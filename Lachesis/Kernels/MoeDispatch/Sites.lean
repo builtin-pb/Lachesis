@@ -7,10 +7,10 @@ open Front Flow
 
 namespace Site
 abbrev prepareEnd : Nat := 41
-abbrev kernelEnd : Nat := 672
+abbrev kernelEnd : Nat := 811
 abbrev sanitizeEnd : Nat := 160
 abbrev expertEnd : Nat := 19
-abbrev stageEnd : Nat := 303
+abbrev stageEnd : Nat := 325
 abbrev combineEnd : Nat := 1358
 end Site
 

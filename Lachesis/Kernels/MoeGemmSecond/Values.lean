@@ -3,7 +3,7 @@ import Kernels.MoeGemmSecond.Sources
 /-! # What the copies bring: the host's numbers, each at its place in a stage -/
 
 namespace Lachesis.MoeGemmSecond
-open Front Exec Exec.Ring
+open Front Exec GemmListener.Ring
 open Flow (State)
 
 variable {k : KLaunch} {d : KDecoded}
@@ -132,38 +132,76 @@ theorem scaled {fp : Fp} {o col R : Nat} (D : Doo t x i 0 (.issue c') i0) (ha : 
 
 /-! ## A stage as the copies fill it -/
 
-theorem leaves_byte {x0 : Nat} (hg : Given k d l) (hl : k.allocLoc 1 x0 = some l) (hs : (H.fp src)[p]? = some l) (hr : H.Reads src) (ho : H.obj src = false) : (H.rv src).part 8 p = some (byteAt k x0) := by
+omit O in
+/-- Every weight is written. For a token or its scale only the counted rows are required. -/
+theorem written_input (h : Setup k d) (hg : g < 16 * its k c) (hβ : β = 2 ∨ β = 3 ∨ β = 5 ∨ β = 6) {q1 q0 b : Nat} (h1 : q1 < (matOf β).box.2.1) (h0 : q0 < (matOf β).box.1) (hb : b < (matOf β).elem)
+    (hsf : β = 2 → 128 * rowOf k (c + 148 * (g / 16)) + q0 < count k (expertOf k (c + 148 * (g / 16))))
+    (htok : β = 5 → 128 * rowOf k (c + 148 * (g / 16)) + 64 * (c % 2) + q1 < count k (expertOf k (c + 148 * (g / 16))))
+    (hl : k.allocLoc 1 ((matOf β).addr k ((srcOf k c g (matOf β)).2.2 + q1) ((srcOf k c g (matOf β)).2.1 + q0) b) = some l) : k.init d l ≠ .leftover := by
+  obtain ⟨G, hG⟩ := tile_here (c := c) (it := g / 16) (k := k) (by omega)
+  obtain ⟨m, r, ω, X, Y, hT⟩ := hG.tile h
+  rcases hβ with rfl | rfl | rfl | rfl
+  · specialize hsf rfl
+    change q1 < 1 at h1
+    change b < 4 at hb
+    obtain rfl : q1 = 0 := by omega
+    simp only [matOf, ↓reduceIte, srcOf, Nat.add_zero, hG.expert] at hl
+    rw [hG.expert] at hsf
+    refine KLaunch.Written.init h.admits (h.host.tokenScales G hG.lt (g % 16 / 4) (by omega)) ?_ hl
+    simp only [Mat.addr, Mat.pitch, Mat.elem, Mat.cols]
+    omega
+  · simp only [show matOf 3 = .weightScales from rfl, srcOf, hG.expert, hT.x] at hl
+    refine KLaunch.Written.init h.admits (h.host.weights .weightScales (by simp)) ?_ hl
+    rw [← Mat.from_addr]
+    exact (within_sfb hG hT (j := g % 16 / 4) (by omega)).byte h0 h1 hb
+  · specialize htok rfl
+    change q0 < 128 at h0
+    change b < 1 at hb
+    simp only [show matOf 5 = .tokens from rfl, srcOf, tileY, hG.expert] at hl
+    rw [hG.expert] at htok
+    refine KLaunch.Written.init h.admits (h.host.tokens G hG.lt) ?_ hl
+    simp only [Mat.addr, Mat.pitch, Mat.elem, Mat.cols, Nat.one_mul]
+    omega
+  · simp only [show matOf 6 = .weights from rfl, srcOf, hG.expert, hT.x] at hl
+    refine KLaunch.Written.init h.admits (h.host.weights .weights (by simp)) ?_ hl
+    rw [← Mat.from_addr]
+    exact (within_weights hG hT (j := g % 16) (by omega)).byte h0 h1 hb
+
+theorem leaves_byte {x0 : Nat} (hg : Given k d l) (hn : k.init d l ≠ .leftover) (hl : k.allocLoc 1 x0 = some l) (hs : (H.fp src)[p]? = some l) (hr : H.Reads src) (ho : H.obj src = false) : (H.rv src).part 8 p = some (byteAt k x0) := by
   obtain ⟨w, hrf⟩ := O.ha.wf.rf_total src l hr (List.mem_of_getElem? hs)
-  obtain ⟨n, h1, h2, h3⟩ := O.from_host hg hrf
+  obtain ⟨n, h1, h2, h3⟩ := O.from_host hg hn hrf
   obtain ⟨e1, e2⟩ := byte_init O.W.set hl h2
   obtain ⟨⟨i, o, rfl⟩, -⟩ := id hg
   have := O.gets hrf ⟨0, by rw [h3]; rfl, by rw [h1, O.bits_heap]; rfl⟩ hs ho
   rw [O.bits_heap] at this
   rw [this, e1]; simp [bits]; omega
 
-/-- **A step's copy fills its stage with the host's numbers.** -/
-theorem fill (h : Play.Stg k d runs P ts H c g β 0 w) (hc : c < 148) (hg : g < 16 * its k c) (hβ : β = 2 ∨ β = 3 ∨ β = 5 ∨ β = 6) {q1 q0 b : Nat} (h1 : q1 < (matOf β).box.2.1) (h0 : q0 < (matOf β).box.1) (hb : b < (matOf β).elem) :
+/-- **A step's copy places the host's number in the stage at each requested byte.** -/
+theorem fill (h : Play.Stg k d runs P ts H c g β 0 w) (hc : c < 148) (hg : g < 16 * its k c) (hβ : β = 2 ∨ β = 3 ∨ β = 5 ∨ β = 6) {q1 q0 b : Nat} (h1 : q1 < (matOf β).box.2.1) (h0 : q0 < (matOf β).box.1) (hb : b < (matOf β).elem)
+    (hsf : β = 2 → 128 * rowOf k (c + 148 * (g / 16)) + q0 < count k (expertOf k (c + 148 * (g / 16))))
+    (htok : β = 5 → 128 * rowOf k (c + 148 * (g / 16)) + 64 * (c % 2) + q1 < count k (expertOf k (c + 148 * (g / 16)))) :
     Leaves H w (sm c (offB β (g % 8) + (matOf β).spot q1 q0 b)) ((matOf β).byte k ((srcOf k c g (matOf β)).2.2 + q1) ((srcOf k c g (matOf β)).2.1 + q0) b) := by
   cases h with
   | @copy t x i i0 _ fp src D hc' hw hl hn h4 he hf =>
     subst hc'
     obtain ⟨X, Y, hs, n, c1, o1, hx⟩ : ∃ X Y, srcOf k t.1 g (matOf β) = (matOf β, X, Y) ∧ ∃ n c1 o1, x.act = .load n (offB β (g % 8)) c1 o1 (matOf β, X, Y) := by
-      have key (y : Entry) (hy : y ∈ step0 k t.1 g) (h1 : y.ph = 1) (h2 : y.n = 64 * g + β) : x = y :=
+      have key (y : Entry) (hy : y ∈ step0 k t.1 g) (h1 : y.ph = 1) (h2 : y.n = 64 * g + 3 + β) : x = y :=
         O.entry D (in0 k t.1 (wp t) (ln t = Elected k t.1 (wp t)) hw hl hg hy) (hn.1.trans h1.symm) (hn.2.trans h2.symm)
       rcases hβ with rfl | rfl | rfl | rfl
-      · rw [key ⟨1, 64 * g + 2, 6, .load 512 (sfaAt (g % 8)) t.1 (sfAt (g % 8)) (srcOf k t.1 g .tokenScales)⟩ (by unfold step0; simp [h4]) rfl rfl]
+      · rw [key ⟨1, 64 * g + 5, 6, .load 512 (sfaAt (g % 8)) t.1 (sfAt (g % 8)) (srcOf k t.1 g .tokenScales)⟩ (by unfold step0; simp [h4]) rfl rfl]
         exact ⟨_, _, rfl, _, _, _, rfl⟩
-      · rw [key ⟨1, 64 * g + 3, 6, .load 512 (sfbAt (g % 8)) t.1 (sfAt (g % 8)) (srcOf k t.1 g .weightScales)⟩ (by unfold step0; simp [h4]) rfl rfl]
+      · rw [key ⟨1, 64 * g + 6, 6, .load 512 (sfbAt (g % 8)) t.1 (sfAt (g % 8)) (srcOf k t.1 g .weightScales)⟩ (by unfold step0; simp [h4]) rfl rfl]
         exact ⟨_, _, rfl, _, _, _, rfl⟩
-      · rw [key ⟨1, 64 * g + 5, 6, .load 8192 (tokAt (g % 8)) (ld t.1) (fullAt (g % 8)) (srcOf k t.1 g .tokens)⟩ (by unfold step0; simp) rfl rfl]
+      · rw [key ⟨1, 64 * g + 8, 6, .load 8192 (tokAt (g % 8)) t.1 (fullAt (g % 8)) (srcOf k t.1 g .tokens)⟩ (by unfold step0; simp) rfl rfl]
         exact ⟨_, _, rfl, _, _, _, rfl⟩
-      · rw [key ⟨1, 64 * g + 6, 6, .load 16384 (wtAt (g % 8)) (ld t.1) (fullAt (g % 8)) (srcOf k t.1 g .weights)⟩ (by unfold step0; simp) rfl rfl]
+      · rw [key ⟨1, 64 * g + 9, 6, .load 16384 (wtAt (g % 8)) t.1 (fullAt (g % 8)) (srcOf k t.1 g .weights)⟩ (by unfold step0; simp) rfl rfl]
         exact ⟨_, _, rfl, _, _, _, rfl⟩
     rw [hs]
     obtain ⟨s, v, hq, hgv, hm⟩ := O.copied D hx he
     obtain ⟨p, l, m1, m2, m3⟩ := hm q1 h1 q0 h0 b hb
     refine ⟨p, by simpa [Exec.fp, he] using m2, ?_⟩
     rw [O.bits_sm, show H.wv w = H.rv src by simp [Exec.wv, he, acc?]]
-    exact O.leaves_byte (hgv l (List.mem_of_getElem? m1)) m3 (by simpa [Exec.fp, hq] using m1) (by simp [Exec.Reads, acc?, hq, Op.reads]) (by simp [Exec.obj, acc?, hq, Op.obj])
+    have hknown := written_input O.W.set hg hβ h1 h0 hb hsf htok (l := l) (by rw [hs]; exact m3)
+    exact O.leaves_byte (hgv l (List.mem_of_getElem? m1)) hknown m3 (by simpa [Exec.fp, hq] using m1) (by simp [Exec.Reads, acc?, hq, Op.reads]) (by simp [Exec.obj, acc?, hq, Op.obj])
 end Over
 end Lachesis.MoeGemmSecond

@@ -7,7 +7,9 @@ Here the blocks count sub-bins at words where, for all that can be told beforeha
 namespace Lachesis.TopK
 open Front
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
+omit [Behind] in
 theorem cut_here {e : Nat → Env Reg Loc} {M0 : Mem} {Inp rd O D X : Loc → Prop} {first : Bool} {B : Nat} {G : Nat → Nat → Option (List Nat)} {L : Nat → List Nat} {M : Mem} {Ts : Nat → Tree} (h : ∀ t < 1024, Stay (e t) M0 Inp X (G (t / 32)) (L (t / 32)) (Ts t)) :
     ∀ {n b : Nat}, Cut e M0 Inp rd O D first B X n b M Ts
   | 0, _ => ⟨G, L, h⟩
@@ -20,6 +22,7 @@ variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) {r : Nat}
 def Xn3 (k : KLaunch) (d : KDecoded) (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) (r : Nat) (l : Loc) : Prop := Shr (blk h hρ r) l ∨ X3 k d h hρ r l
 include h hρ
 
+omit [Behind] in
 theorem own_xn3 (hr : r < 8) (o : Nat) : RdX k d h hρ (Xn3 k d h hρ) r (sr (blk h hρ r) o) := by
   refine ⟨fun ⟨i, _, hm⟩ => ?_, fun r' hr' hne hl' => ?_, .inl rfl⟩
   · obtain ⟨_, _, e⟩ := mine_heap h hm; cases e
@@ -30,6 +33,7 @@ theorem own_xn3 (hr : r < 8) (o : Nat) : RdX k d h hρ (Xn3 k d h hρ) r (sr (bl
       · simp [sr] at e
       · obtain ⟨_, _, e⟩ := wv_mem.1 h2; simp only [sr, Loc.byte.injEq] at e; exact nmC_ne e.1.symm
 
+omit [Behind] in
 /-- PROBE1 from its count on, whatever its threads are told: in the block's own memory. -/
 theorem prB_mild {q F L s n b0 rm bz g : Nat} (hq : q < 1024) (M0 : Mem) (Inp : Loc → Prop) : Stay (eb h hρ r q) M0 Inp (Xn3 k d h hρ r) (G3 (q / 32)) [] (prB (t := tb h hρ r q) F L s n b0 rm bz g) := by
   have hqv : (tb h hρ r q).2.val = q := th_val h hq

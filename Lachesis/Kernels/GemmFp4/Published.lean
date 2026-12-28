@@ -16,13 +16,16 @@ local notation "Eₜ" => Prog.env (ℓ.prog text.program) t
 variable {n : Nat} {x : Seat}
 /-- A unit's payment is a load's, or a commit's of the first CTA's MMA warp, which has passed its first fence. -/
 theorem Pays.unit {k j : Nat} (due : x ∈ due w) (pay : Pays ℓ w n x t p (.unit k j)) :
-    p.pc ∈ ships ∨ kind t = 4 ∧ rank t = 0 ∧ (⟨1,0,1,0,467⟩ : Spot) < p := by
+    p.pc ∈ ships ∨ kind t = 4 ∧ rank t = 0 ∧ (⟨1,0,1,0,458⟩ : Spot) < p := by
   cases w with
   | full z g =>
     obtain ⟨_,_,_,rfl,e⟩ := pay
-    rcases due_full due with ⟨h,_⟩ | ⟨h,_⟩
-    · rw [ite_eq_left h] at e; cases e
-    · exact .inl h
+    split at e
+    · cases e
+    rename_i no
+    rcases due_full due with ⟨_,_,ship⟩ | ⟨_,rfl⟩
+    · exact .inl (ship.resolve_left (no ∘ .inl))
+    · exact (no (.inr rfl)).elim
   | empty u g => obtain ⟨w4,r0,_,rfl,_⟩ := pay; exact .inr ⟨w4,r0,by rw [Spot.lt_def]; dsimp only [inStep]; generalize (5*n+g) / steps ℓ = i; omega⟩
   | accFull u => obtain ⟨w4,r0,_,rfl,_⟩ := pay; exact .inr ⟨w4,r0,by earlier⟩
   | accEmpty z => obtain ⟨_,_,_,_,e⟩ := pay; cases e
@@ -33,8 +36,8 @@ theorem Pays.pair {ref : Ref} (pay : Pays ℓ w n x t p ref) : w.home / 2 = pair
 
 
 theorem Pays.late {f : Ref} (due : x ∈ due w) (pay : Pays ℓ w n x t p f) :
-    heading 156 < p := by
-  have lt : 156 < p.pc := (by decide : ∀ m ∈ payLines, 156 < m) _ (pay.line due).1
+    heading 146 < p := by
+  have lt : 146 < p.pc := (by decide : ∀ m ∈ payLines, 146 < m) _ (pay.line due).1
   rw [Spot.lt_def]; dsimp only [heading]; omega
 
 private theorem Gives.ship {i : Instr Nat} {s z : State} {r : StepOut Loc} {j : Nat} {op : AsyncOp}
@@ -94,8 +97,8 @@ theorem Window.post_init (ar : (ledger stop X name).Arr w e) :
     have := g.ship h ship run at_
     subst code
     exact (direct (by rw [tcgen05,issue]; rfl)).elim
-  have made : Made t (wins ℓ t) ⟨1,0,1,0,467⟩ :=
-    (made_iff (by decide : 467 ∈ control)).mpr (.inr (.inl ⟨0,turns_pos h t,.inr (.inl
+  have made : Made t (wins ℓ t) ⟨1,0,1,0,458⟩ :=
+    (made_iff (by decide : 458 ∈ control)).mpr (.inr (.inl ⟨0,turns_pos h t,.inr (.inl
       ⟨0,by simpa [Role.bodies,role,w4] using steps_pos h,rfl,by simp [Role.inStep,role,w4,r0]⟩)⟩))
   obtain ⟨l,d,g,li,here,at_,fence⟩ := hx.fenced a h hr ad limit le slot made past (f := .tcAfter) (fun _ => rfl)
   have cross : j < l := (sorted_index (tape_sorted _ _) hit here).1.mp (by rw [spot,at_]; earlier)

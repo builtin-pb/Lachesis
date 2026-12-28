@@ -4,7 +4,7 @@ import Kernels.AllReduce.Ring.Thread
 /-! # Inverting the grid coordinates
 
 Both flat grids enumerate a linear index. Stage enumerates rows by
-block and columns by thread plus a multiple of the block size.
+block and columns by thread plus a multiple of the seven active warps.
 -/
 
 namespace Lachesis.Dispatch
@@ -44,15 +44,14 @@ theorem expert_lane (hj : j < C.count) (hr : r < 8) (hv : v < 896*(8*C.slots j))
 theorem stage_lane (hj : j < C.count) (hr : r < 8) (staged : C.direct j r = false)
     (hv : v < 896*(8*C.slots j)) :
     ∃ t : S.Thread, t.1.val = launch j 4 r ∧
-    ∃ a < (if t.2.2.val < 128 then 4 else 3),
-      t.2.1.val*rowBytes+16*t.2.2.val+4096*a = 16*v := by
-  obtain ⟨t,idx,b,u⟩ := h.lane hj (s := 4) (by decide) hr (x := v/896) (u := v%896%256)
+    t.2.2.val < 224 ∧ ∃ a < 4,
+      t.2.1.val*rowBytes+16*t.2.2.val+3584*a = 16*v := by
+  obtain ⟨t,idx,b,u⟩ := h.lane hj (s := 4) (by decide) hr (x := v/896) (u := v%224)
     (by change v/896 < max (if C.direct j r then 0 else 8*C.slots j) 1
         rw [staged]; simp only [Bool.false_eq_true,ite_false]; omega)
-    (Nat.mod_lt _ (by decide))
-  refine ⟨t,idx,v%896/256,?_,?_⟩
-  · rw [u]; split <;> omega
-  · rw [b,u]; unfold rowBytes; omega
+    (by change v%224 < 256; omega)
+  refine ⟨t,idx,by omega,v%896/224,by omega,?_⟩
+  rw [b,u]; unfold rowBytes; omega
 
 end Hosted
 
@@ -62,14 +61,11 @@ theorem flat_ext {t z : S.Thread} (launch : t.1.val = z.1.val)
   thread_ext launch (by omega) (by omega)
 
 theorem stage_ext {t z : S.Thread} {a b : Nat} (launch : t.1.val = z.1.val)
-    (hu : t.2.2.val < 256) (hv : z.2.2.val < 256)
-    (ha : a < if t.2.2.val < 128 then 4 else 3)
-    (hb : b < if z.2.2.val < 128 then 4 else 3)
-    (idx : t.2.1.val*rowBytes+16*t.2.2.val+4096*a = z.2.1.val*rowBytes+16*z.2.2.val+4096*b) :
+    (hu : t.2.2.val < 224) (hv : z.2.2.val < 224)
+    (ha : a < 4) (hb : b < 4)
+    (idx : t.2.1.val*rowBytes+16*t.2.2.val+3584*a = z.2.1.val*rowBytes+16*z.2.2.val+3584*b) :
     t = z ∧ a = b := by
   unfold rowBytes at idx
-  have ht : 16*t.2.2.val+4096*a < 14336 := by split at ha <;> omega
-  have hz : 16*z.2.2.val+4096*b < 14336 := by split at hb <;> omega
   have eq : t.2.1.val = z.2.1.val := by omega
   rw [eq] at idx
   exact ⟨thread_ext launch eq (by omega),by omega⟩

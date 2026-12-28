@@ -187,7 +187,7 @@ theorem bar_all {p : Nat} {v : Val} (hb : H.ev b = .own t (t, i) j (.acc ⟨[.ba
   haveI : Nonempty (Thread k) := ⟨t⟩
   haveI : Nonempty Entry := ⟨elect0⟩
   choose! U I X Z h1 h2 h3 h4 using hwho
-  have hent {a : E} (ha : a ∈ A) : (U a).2.val ∈ P ∧ X a = if wp (U a) = 0 then op 795 (m0 0 + 2) (.barArr 6 160) else op 1049 (m0 (wp (U a))) (.barSync 6 160) := by
+  have hent {a : E} (ha : a ∈ A) : (U a).2.val ∈ P ∧ X a = if wp (U a) = 0 then op 822 (m0 0 + 2) (.barArr 6 160) else op 1094 (m0 (wp (U a))) (.barSync 6 160) := by
     have hF := (stands (Track.mem (h3 a ha))).2
     have := V.set.tid (U a)
     have hd : wp (U a) = (U a).2.val / 32 := rfl

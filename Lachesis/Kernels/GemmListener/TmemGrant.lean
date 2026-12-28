@@ -12,7 +12,7 @@ namespace World
 variable {E : Type} {W : World k d E} {t u : Thread k} {i i' j j' m n c : Nat} {x x' : Entry} {y : Ev Loc} {e a b q : E}
 
 /-- The allocation's entry. -/
-def grantAt : Entry := op 791 (m0 0) .alloc
+def grantAt : Entry := op 818 (m0 0) .alloc
 
 theorem alloc_at (R : W.Right) (D : W.Do t i x j y e) (hx : x.act = .alloc) : wp t = 0 ∧ x = grantAt := by
   obtain ⟨hw, hx⟩ := at_alloc (R.mem D).1 hx; exact ⟨hw, by rw [hx, hw]; rfl⟩
@@ -68,7 +68,7 @@ theorem Grant.own (R : W.Right) (hG : W.Grant c a) (D : W.Do t i x j (.acc b0) e
   · obtain rfl : g = t := thread_ext (h1.trans (fst_even W.set t.1.isLt hr)) (h2.trans hw.symm) (h3.trans h0.symm)
     exact .of_po_acc (do_po R G D (.inl hx)) G.ev D.ev
   · obtain ⟨i1, q, _, ⟨vq, rfl⟩, Q⟩ := D.earlier R (x' := grantAt) (j' := 2) (S := fun y => ∃ v, y = .acc ⟨[.hand (fst k t.1)], .read (.strong .relaxed .cluster) (.wait (.cmp .ne 8 false 0 false)) v⟩) (in_before (by unfold before; rw [ite_eq_left hw, hw]; exact .head _)) (fun h => by cases h) hx fun hp hf h => by
-      change Did k d t.1 (wp t) (ln t) 791 (m0 0) .alloc _ _ _ _ at h
+      change Did k d t.1 (wp t) (ln t) 818 (m0 0) .alloc _ _ _ _ at h
       cases h with
       | allocLane hl => exact (hl h0).elim
       | allocEven _ hc => omega
@@ -86,7 +86,7 @@ theorem alloc_one (R : W.Right) {y' : Ev Loc} (D : W.Do t i grantAt j y a) (D' :
   obtain ⟨r, n, hr, hn⟩ := D.rcd R fun _ => hy
   obtain ⟨n1, n2, h1, h2, h3⟩ := W.number hr.rec_ D.ev D'.ev
   obtain ⟨_, _, _, hp, hd⟩ := hr.said
-  change Did k d t.1 (wp t) (ln t) 791 (m0 0) .alloc _ _ _ _ at hd
+  change Did k d t.1 (wp t) (ln t) 818 (m0 0) .alloc _ _ _ _ at hd
   have one {n : Nat} {y : Ev Loc} (h : (r.own[j]?).bind (·[n]?) = some y) : n = 0 := by
     clear hn h1 h2 h3
     rcases n with _ | n
@@ -108,7 +108,7 @@ structure Made (W : World k d E) (c : Nat) : Prop where
 theorem made_put (R : W.Right) (hc : c < k.nctas) {b0 : Access Loc Empty .thread} (D : W.Do t i grantAt j (.acc b0) e) (hf : b0.fp ≠ [.meet t.1 (wp t) full (m0 0)]) (hj : 3 < j) (h1 : t.1.val = fst k c) (hw : wp t = 0) (h0 : ln t = 0) : W.Made c := by
   obtain ⟨r, n, hr, hn⟩ := D.rcd R fun _ => hf
   obtain ⟨_, _, _, hp, hd⟩ := hr.said
-  change Did k d t.1 (wp t) (ln t) 791 (m0 0) .alloc _ _ _ _ at hd
+  change Did k d t.1 (wp t) (ln t) 818 (m0 0) .alloc _ _ _ _ at hd
   have he : rk k t.1 % 2 = 0 := by rw [h1]; exact even_fst W.set hc
   have ho : bl k t.1 (rk k t.1 + 1) = oth k (fst k c) := by rw [← h1]; exact (oth_even W.set t.1.isLt he).symm
   cases hd with
@@ -127,7 +127,7 @@ theorem made (R : W.Right) (D : W.Do t i x j y e) (hw : wp t = 0) (h0 : ln t = 0
   have mem : grantAt ∈ W.prog t := in_before (by unfold before; rw [ite_eq_left hw, hw]; exact .head _)
   rcases Nat.mod_two_eq_zero_or_one (rk k t.1) with hr | hr
   · obtain ⟨i1, q, _, ⟨n, rfl⟩, Q⟩ := D.earlier R (x' := grantAt) (j' := 5) (S := fun y => ∃ n, y = .acc ⟨[.hand t.1], .write (.strong .relaxed .cluster) n⟩) mem (fun h => by cases h) hx fun hp hf h => by
-      change Did k d t.1 (wp t) (ln t) 791 (m0 0) .alloc _ _ _ _ at h
+      change Did k d t.1 (wp t) (ln t) 818 (m0 0) .alloc _ _ _ _ at h
       cases h with
       | allocLane hl => exact (hl h0).elim
       | allocEven => exact ⟨0, _, rfl, _, rfl⟩
@@ -136,7 +136,7 @@ theorem made (R : W.Right) (D : W.Do t i x j y e) (hw : wp t = 0) (h0 : ln t = 0
       | loose hp' => exact (hp' hp).elim
     exact made_put R t.1.isLt Q (fun h => by cases h) (by decide) (fst_even W.set t.1.isLt hr).symm hw h0
   · obtain ⟨i1, q, _, ⟨vq, rfl⟩, Q⟩ := D.earlier R (x' := grantAt) (j' := 2) (S := fun y => ∃ v, y = .acc ⟨[.hand (fst k t.1)], .read (.strong .relaxed .cluster) (.wait (.cmp .ne 8 false 0 false)) v⟩) mem (fun h => by cases h) hx fun hp hf h => by
-      change Did k d t.1 (wp t) (ln t) 791 (m0 0) .alloc _ _ _ _ at h
+      change Did k d t.1 (wp t) (ln t) 818 (m0 0) .alloc _ _ _ _ at h
       cases h with
       | allocLane hl => exact (hl h0).elim
       | allocEven _ hc => omega
@@ -147,7 +147,7 @@ theorem made (R : W.Right) (D : W.Do t i x j y e) (hw : wp t = 0) (h0 : ln t = 0
     exact made_put R t.1.isLt P (fun h => by cases h) (by decide) h1' h2' h3'
 
 /-- And when any lane of the first block's warp that multiplies is past its meeting. -/
-theorem made_mult (R : W.Right) (D : W.Do t i x j y e) (hw : wp t = 0) (hx : (op 792 (m0 0 + 1) .wbar).lt x) : W.Made t.1 := by
+theorem made_mult (R : W.Right) (D : W.Do t i x j y e) (hw : wp t = 0) (hx : (op 819 (m0 0 + 1) .wbar).lt x) : W.Made t.1 := by
   obtain ⟨g, h1, h2, h3⟩ := W.set.thread (w := 0) (l := 0) t.1.isLt (by decide) (by decide)
   obtain ⟨_, _, _, -, h⟩ := met_ R D hw hx
   obtain ⟨n, m, a, b, A, -, -⟩ := h g (Fin.ext h1) h2

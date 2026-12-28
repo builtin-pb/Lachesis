@@ -42,8 +42,8 @@ theorem write_source (H : History S C)
     (hx : t.2.1.val < C.rows j r) (ha : a.Valid (C.slots j))
     (hm : Maps (Follows (S:=S) t.1 allow) t.1.val C.capacity r t.2.1.val u a)
     (active : a.active u)
-    (p : T.Walk i i 79 2 (voted t.2.1.val u (C.tensor j r 6) a v) []) :
-    T.Walk i (i+20) 99 2 (preserved t.2.1.val u (C.tensor j r 6))
+    (p : T.Walk i i 79 1 (voted t.2.1.val u (C.tensor j r 6) a v) []) :
+    T.Walk i (i+20) 99 1 (preserved t.2.1.val (32+u) (C.tensor j r 6))
       (sourceEvents (S:=S) t.1 C j r t.2.1.val u i a v) := by
   subst j r
   let j := t.1.val/48

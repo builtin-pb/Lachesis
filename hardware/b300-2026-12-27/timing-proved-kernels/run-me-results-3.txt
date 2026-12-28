@@ -1,0 +1,99 @@
+Run by us, December 27, 11:25 EST, one B300 (GPU 1, shared with a quiet neighbour), through the board; command of run-me-3.md.
+topk: OK
+topk-edited.cubin: OK
+topk-shipped.cubin: OK
+device=NVIDIA B300 SXM6 AC sm=103 driver=13050
+
+case qwen3-32 rows=32 vocabulary=151936 blocks=96 k=20
+compare shipped-exact differ=0 of 4861952 words, in 0 rows
+compare edited-exact differ=0 of 4861952 words, in 0 rows
+compare shipped-exact differ=0 of 4861952 words, in 0 rows
+compare edited-exact differ=0 of 4861952 words, in 0 rows
+compare shipped-twice differ=0 of 4861952 words, in 0 rows
+compare edited-twice differ=0 of 4861952 words, in 0 rows
+compare shipped-edited differ=0 of 4861952 words, in 0 rows
+us qwen3-32 mask shipped 45.024 44.928 45.184 45.088 46.976 45.056 45.056 45.088 47.104 45.024 45.088 44.960 45.088 45.056 46.016 45.088 45.024 45.024 44.960 45.024
+us qwen3-32 mask edited 47.136 46.208 47.072 46.080 47.136 47.104 47.072 47.040 47.136 47.072 47.168 47.136 47.136 47.136 47.040 47.104 47.136 47.104 45.088 47.072
+time qwen3-32 mask shipped median=45.056 quartiles=45.024..45.088 range=44.928..47.104 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time qwen3-32 mask edited median=47.104 quartiles=47.064..47.136 range=45.088..47.168 us; to shipped +4.55% (same round +4.51%, quartiles +2.69..+4.61)
+us qwen3-32 call shipped 47.072 45.120 47.136 47.040 45.216 45.024 45.280 47.104 45.056 45.376 45.216 45.152 45.120 45.984 47.008 46.880 45.920 46.976 45.184 45.088
+us qwen3-32 call edited 47.072 46.240 47.104 46.048 47.072 45.184 45.248 47.168 45.248 47.136 47.072 45.024 47.136 47.104 45.856 47.136 45.088 47.136 45.216 47.072
+time qwen3-32 call shipped median=45.328 quartiles=45.144..46.984 range=45.024..47.136 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time qwen3-32 call edited median=47.072 quartiles=45.248..47.112 range=45.024..47.168 us; to shipped +3.85% (same round +0.35%, quartiles -0.07..+2.83)
+us qwen3-32-x20 burst shipped 36.507 36.522 36.507 36.510 36.501 36.499 36.498 36.514 36.414 36.410 36.504 36.506 36.502 36.515 36.504 36.506 36.550 36.491 36.496 36.506
+us qwen3-32-x20 burst edited 36.917 36.816 36.813 36.920 36.910 36.912 36.914 36.910 36.819 36.914 36.912 36.811 36.912 36.811 36.810 36.813 36.814 36.846 36.915 36.926
+time qwen3-32-x20 burst shipped median=36.505 quartiles=36.499..36.508 range=36.410..36.550 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time qwen3-32-x20 burst edited median=36.910 quartiles=36.814..36.914 range=36.810..36.926 us; to shipped +1.11% (same round +1.11%, quartiles +0.84..+1.12)
+compare after-timing-exact differ=0 of 4861952 words, in 0 rows
+compare shipped-control-byte differ=1 of 4861952 words, in 1 rows, first row 0
+compare shipped-control-rows differ=80 of 4861952 words, in 2 rows, first row 0
+compare shipped-control-logit differ=2 of 4861952 words, in 1 rows, first row 16
+compare shipped-control-k differ=1 of 4861952 words, in 1 rows, first row 16
+compare edited-control-byte differ=1 of 4861952 words, in 1 rows, first row 0
+compare edited-control-rows differ=80 of 4861952 words, in 2 rows, first row 0
+compare edited-control-logit differ=2 of 4861952 words, in 1 rows, first row 16
+compare edited-control-k differ=1 of 4861952 words, in 1 rows, first row 16
+
+case qwen3-32 rows=32 vocabulary=151936 blocks=96 mixed k, ties, NaNs, subnormals
+compare shipped-exact differ=0 of 4861952 words, in 0 rows
+compare edited-exact differ=0 of 4861952 words, in 0 rows
+compare shipped-exact differ=0 of 4861952 words, in 0 rows
+compare edited-exact differ=0 of 4861952 words, in 0 rows
+compare shipped-twice differ=0 of 4861952 words, in 0 rows
+compare edited-twice differ=0 of 4861952 words, in 0 rows
+compare shipped-edited differ=0 of 4861952 words, in 0 rows
+compare shipped-control-byte differ=1 of 4861952 words, in 1 rows, first row 0
+compare shipped-control-rows differ=303872 of 4861952 words, in 2 rows, first row 0
+compare edited-control-byte differ=1 of 4861952 words, in 1 rows, first row 0
+compare edited-control-rows differ=303872 of 4861952 words, in 2 rows, first row 0
+case qwen3-32 PASS
+
+case deepseek-128 rows=128 vocabulary=129280 blocks=147 k=20
+compare shipped-exact differ=0 of 16547840 words, in 0 rows
+compare edited-exact differ=0 of 16547840 words, in 0 rows
+compare shipped-exact differ=0 of 16547840 words, in 0 rows
+compare edited-exact differ=0 of 16547840 words, in 0 rows
+compare shipped-twice differ=0 of 16547840 words, in 0 rows
+compare edited-twice differ=0 of 16547840 words, in 0 rows
+compare shipped-edited differ=0 of 16547840 words, in 0 rows
+us deepseek-128 mask shipped 112.640 112.672 112.640 112.768 112.640 113.504 112.640 111.808 112.544 112.640 112.640 112.672 112.640 113.408 112.992 113.536 111.680 113.536 112.576 113.632
+us deepseek-128 mask edited 112.544 112.512 112.672 112.640 112.608 112.736 114.720 112.608 113.664 113.664 112.672 113.632 112.640 112.480 112.640 112.672 112.800 112.640 112.640 112.640
+time deepseek-128 mask shipped median=112.640 quartiles=112.640..113.096 range=111.680..113.632 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time deepseek-128 mask edited median=112.640 quartiles=112.632..112.752 range=112.480..114.720 us; to shipped +0.00% (same round -0.01%, quartiles -0.40..+0.75)
+us deepseek-128 call shipped 112.640 112.832 112.576 113.536 112.672 112.640 112.640 112.512 112.768 112.608 112.736 112.640 112.736 112.736 111.776 112.800 113.664 112.672 112.640 112.672
+us deepseek-128 call edited 112.672 112.704 112.640 112.768 112.640 112.640 112.704 113.696 112.672 112.640 113.664 112.640 112.672 114.784 113.440 112.800 112.640 112.512 112.640 112.640
+time deepseek-128 call shipped median=112.672 quartiles=112.640..112.744 range=111.776..113.664 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time deepseek-128 call edited median=112.672 quartiles=112.640..112.776 range=112.512..114.784 us; to shipped +0.00% (same round +0.00%, quartiles -0.06..+0.06)
+us deepseek-128-x20 burst shipped 107.826 107.830 107.934 107.926 107.965 107.774 107.973 107.778 108.085 108.077 107.766 107.774 107.936 107.814 107.877 108.080 107.672 107.886 107.837 107.875
+us deepseek-128-x20 burst edited 108.182 108.187 108.282 108.080 108.187 108.272 108.240 108.192 108.278 108.085 108.083 108.186 108.173 108.286 108.074 108.230 108.083 108.338 108.187 108.238
+time deepseek-128-x20 burst shipped median=107.876 quartiles=107.805..107.943 range=107.672..108.085 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time deepseek-128-x20 burst edited median=108.187 quartiles=108.151..108.248 range=108.074..108.338 us; to shipped +0.29% (same round +0.32%, quartiles +0.20..+0.38)
+compare after-timing-exact differ=0 of 16547840 words, in 0 rows
+compare shipped-control-byte differ=1 of 16547840 words, in 1 rows, first row 0
+compare shipped-control-rows differ=80 of 16547840 words, in 2 rows, first row 0
+compare shipped-control-logit differ=2 of 16547840 words, in 1 rows, first row 64
+compare shipped-control-k differ=1 of 16547840 words, in 1 rows, first row 64
+compare edited-control-byte differ=1 of 16547840 words, in 1 rows, first row 0
+compare edited-control-rows differ=80 of 16547840 words, in 2 rows, first row 0
+compare edited-control-logit differ=2 of 16547840 words, in 1 rows, first row 64
+compare edited-control-k differ=1 of 16547840 words, in 1 rows, first row 64
+
+case deepseek-128 rows=128 vocabulary=129280 blocks=147 mixed k, ties, NaNs, subnormals
+compare shipped-exact differ=0 of 16547840 words, in 0 rows
+compare edited-exact differ=0 of 16547840 words, in 0 rows
+compare shipped-exact differ=0 of 16547840 words, in 0 rows
+compare edited-exact differ=0 of 16547840 words, in 0 rows
+compare shipped-twice differ=0 of 16547840 words, in 0 rows
+compare edited-twice differ=0 of 16547840 words, in 0 rows
+compare shipped-edited differ=0 of 16547840 words, in 0 rows
+compare shipped-control-byte differ=1 of 16547840 words, in 1 rows, first row 0
+compare shipped-control-rows differ=258560 of 16547840 words, in 2 rows, first row 0
+compare edited-control-byte differ=1 of 16547840 words, in 1 rows, first row 0
+compare edited-control-rows differ=258560 of 16547840 words, in 2 rows, first row 0
+case deepseek-128 PASS
+PASS
+
+real	0m21.852s
+user	0m2.295s
+sys	0m2.575s
+exit 0

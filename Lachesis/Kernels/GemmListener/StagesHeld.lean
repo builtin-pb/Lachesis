@@ -24,7 +24,7 @@ theorem Fills.of (R : W.Right) (F : Fills W c p g e) : Of (g % 8) p := by
   rcases hP with ⟨-, -, rfl⟩ | ⟨-, -, rfl⟩
   · generalize rowsAt (x.g k % 8) = b at *; omega
   · exact .inr ⟨h1, h2⟩
-theorem Takes.of (R : W.Right) (T : Takes W c p g e) : Of (g % 8) p := by obtain ⟨_, _, _, -, h, -⟩ := T.waited R; exact h
+theorem Takes.of (R : W.Right) (T : Takes W c p g e) : Of (g % 8) p := by obtain ⟨_, _, _, _, -, h, -⟩ := T.waited R; exact h
 
 /-- One byte's writes in one filling are of one copy. -/
 theorem Fills.same (R : W.Right) (F : Fills W c p g e) (F' : Fills W c p g e') : W.H.SameUnit e e' := by
@@ -49,15 +49,15 @@ theorem Fills.same (R : W.Right) (F : Fills W c p g e) (F' : Fills W c p g e') :
 theorem Takes.filled (R : W.Right) (hc : c < k.nctas) (T : Takes W c p g e) : ∃ e', Fills W c p g e' := by
   have hrc := W.set.rk_lt c
   have hL := (lead_lt W.set c).1
-  obtain ⟨m, q, G, hm, hp, B, hq, -⟩ := T.waited R
+  obtain ⟨m, q, q1, G, hm, hp, ⟨B, hq, -⟩, B1, hq1, -⟩ := T.waited R
   obtain ⟨r, hr, n, hs, hP⟩ := piece_of hp hrc
   have hkm : rk k m.1 = lead (rk k c) := by rw [hm, W.set.rk_bl hc hL]
   -- a wait in the block itself: the multiplying warp's, or its listener's
-  obtain ⟨u, rd, q', G', hu, B', hq'⟩ : ∃ (u : Thread k) (rd : Rd) (q' G' : E), u.1.val = c ∧ Back W u (fullAt (g % 8)) q' rd G' ∧ W.bars.wait (.full u.1 (g % 8)) (g / 8 + 1) q' := by
+  obtain ⟨u, q', hu, B', hq'⟩ : ∃ (u : Thread k) (q' : E), u.1.val = c ∧ Back W u (fullAt (g % 8)) q' .acquire q' ∧ W.bars.wait (.full u.1 (g % 8)) (g / 8 + 1) q' := by
     by_cases h : rk k c % 2 = 0
-    · exact ⟨m, _, q, G, by rw [hm, show lead (rk k c) = rk k c by unfold lead; omega, W.set.bl_rk hc], B, hq⟩
-    · obtain ⟨u, q', hu, B', hq', -⟩ := heard_mate R B hq (Nat.lt_succ_self _) (by rw [hkm]; exact (lead_lt W.set c).2)
-      exact ⟨u, _, q', q', by rw [hu, hkm, hm, W.set.bl_bl hc hL (by unfold lead; omega), show lead (rk k c) + 1 = rk k c by unfold lead; omega, W.set.bl_rk hc], B', hq'⟩
+    · exact ⟨m, q, by rw [hm, show lead (rk k c) = rk k c by unfold lead; omega, W.set.bl_rk hc], B, hq⟩
+    · obtain ⟨u, q', hu, B', hq', -⟩ := heard_mate R B1 hq1 (Nat.lt_succ_self _) (by rw [hkm]; exact (lead_lt W.set c).2)
+      exact ⟨u, q', by rw [hu, hkm, hm, W.set.bl_bl hc hL (by unfold lead; omega), show lead (rk k c) + 1 = rk k c by unfold lead; omega, W.set.bl_rk hc], B', hq'⟩
   obtain ⟨t, i, u', x, i0, sg, z', ds, o, b, X, Y, Z, D, ht, hv, hj, hG, rfl, hx, -⟩ := heard_full R B' hq' (Nat.lt_succ_self _) (r := r) (n := n) (by rw [hu]; exact hs)
   obtain ⟨-, -, v, -, j, -, hxv, hxj, -, -, hP'⟩ := load_step R D hx
   have hG' : v * steps k + j = g := by unfold Entry.g at hG; rwa [hxv, hxj, Nat.add_sub_cancel, Nat.add_sub_cancel] at hG
@@ -140,7 +140,7 @@ theorem touches (R : W.Right) (hi : ¬W.H.IsInit e) (hl : W.H.In e (sm c p)) (hp
         | cells _ _ h => obtain ⟨_, _, _, -, h⟩ := h _ hl; exact sm_cell h
         | hand => exact sm_hand (sm_one.1 hl)
         | ptrPut | ptr => exact low hl (by decide)
-        | init | test | wait | arrive => exact low hl (by simp only [Off] at ho; omega)
+        | init | test | query | wait | arrive => exact low hl (by simp only [Off] at ho; omega)
         | answer => exact low hl (by simp only [Off] at ho; unfold respAt; omega)
         | scale _ h => exact given_no h.2 hl
         | stage => exact low hl (by simp only at ha; unfold scaleAt; omega)

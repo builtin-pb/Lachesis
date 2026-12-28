@@ -14,7 +14,7 @@ the delivered rows and supplies arbitrary BF16 expert results. The ranks share
 eight workspaces with no launch order between ranks. The text is edited because
 the shipped protocol races on the counts and token rows, the phase word and
 the returned rows. Prepare-dispatch and sanitize give up early starts on every
-call, at unmeasured cost. See host.md for host lines and the restart invariant.
+call, at a cost that host.md gives for two GPUs. See host.md for host lines and the restart invariant.
 -/
 namespace Lachesis.Dispatch
 open Front

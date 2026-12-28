@@ -1,5 +1,4 @@
 import Proofs.Kit.Value.Dot.Decode
-import FloatLib.Floats.Formats.BinaryInterchange.Model.Fields.Proof
 
 /-!
 # Exact transport through a single-precision result
@@ -24,7 +23,7 @@ private theorem fields (hx : x < 2^32) :
     change x / 2 ^ 0 % 2^32 = x
     simpa only [pow_zero,Nat.div_one] using (Nat.mod_eq_of_lt hx)
   have hs : v.signBit = true ↔ 2^31 ≤ x := by
-    rw [Model.signBit_eq_true_iff_signMaskNat_le,hv]
+    rw [signBit_iff,hv]
     rfl
   rw [Model.expField_eq_internal_apply,Model.fracField_eq_internal_apply,
     Model.Internal.expField,Model.Internal.fracField,hv]

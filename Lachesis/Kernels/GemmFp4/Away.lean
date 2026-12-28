@@ -35,7 +35,7 @@ theorem away_take (h : Contract ℓ text.program) (zero : kind t = 0) (lo : o < 
   all_goals subst xs; cases List.mem_singleton.mp hi
   all_goals simp [env_meet,word,miss] at mem
 
-theorem away_leave (h : Contract ℓ text.program) (zero : kind t = 0) {pc : Nat} (line : pc = 872 ∨ pc = 881)
+theorem away_leave (h : Contract ℓ text.program) (zero : kind t = 0) {pc : Nat} (line : pc = 875 ∨ pc = 888)
     (run : Took Eₜ s (callAt t (farewell t pc) (data s)) r z) (hit : (r.own[k]?).bind (·[j]?) = some (.acc b))
     (mem : octet u o ∈ b.fp) (no : b.op.writes = false) : False := by
   obtain ⟨told,key,x,y,blk,rest,_,safe,eq⟩ := (leave_record h zero line run).2 (.inr ⟨_,_,_,hit⟩)

@@ -108,7 +108,7 @@ theorem shipped (done : Finishes ℓ runs) (K : Stage.Kept G runs nm s V c i n w
     have zero : kind (u a) = 0 := by
       have : (u a).2.val / 32 = 0 := Nat.div_eq_of_lt a.isLt
       unfold kind; rw [this]; rfl
-    obtain ⟨c,mem,op,e⟩ := (made_out (t := u a) (win := wins ℓ (u a)) (p := strips V 830) (by decide : (830 : Nat) ∈ outLines)).mpr ⟨V,K.inside,rfl,by omega,fun _ => zero⟩
+    obtain ⟨c,mem,op,e⟩ := (made_out (t := u a) (win := wins ℓ (u a)) (p := strips V 834) (by decide : (834 : Nat) ∈ outLines)).mpr ⟨V,K.inside,rfl,by omega,fun _ => zero⟩
     obtain ⟨m,r,D⟩ := did adm h hr hx ad done (p := c.spot) ⟨c,mem,op,rfl⟩
     obtain ⟨g,x,y,ls,ld,_,C,_⟩ := taken_of h key inj total (e ▸ D)
     exact ⟨m,g,x,y,ls,ld,C⟩

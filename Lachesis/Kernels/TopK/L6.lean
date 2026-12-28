@@ -6,16 +6,20 @@ namespace Lachesis.TopK
 open Front
 noncomputable section
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 /-- The `and` of the eight blocks' words, as the first thread takes it. -/
 def a8 (f : Nat → Nat) : Nat := AluOp.apply (.and 32) [AluOp.apply (.and 32) [AluOp.apply (.and 32) [AluOp.apply (.and 32) [AluOp.apply (.and 32) [AluOp.apply (.and 32) [AluOp.apply (.and 32) [AluOp.apply (.and 32) [f 0, f 1], f 2], f 3], f 4], f 5], f 6], f 7], 1]
+omit [Behind] in
 theorem a8_zero {f : Nat → Nat} (h : ∃ j < 8, f j = 0) : a8 f = 0 := by
   obtain ⟨j, hj, e⟩ := h
   unfold a8
   simp only [a_and]
   obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 := by omega
   all_goals simp [e]
+omit [Behind] in
 theorem an8_eq {w : Nat} {X : Tree} : an8 w X = (.act (.ld (.sp .shared) 4 1 (w + (1064 + 4 * 0))) fun a => .act (.ld (.sp .shared) 4 1 (w + (1064 + 4 * 1))) fun a1 => .act (.ld (.sp .shared) 4 1 (w + (1064 + 4 * 2))) fun a2 => .act (.ld (.sp .shared) 4 1 (w + (1064 + 4 * 3))) fun a3 => .act (.ld (.sp .shared) 4 1 (w + (1064 + 4 * 4))) fun a4 => .act (.ld (.sp .shared) 4 1 (w + (1064 + 4 * 5))) fun a5 => .act (.ld (.sp .shared) 4 1 (w + (1064 + 4 * 6))) fun a6 => .act (.ld (.sp .shared) 4 1 (w + (1064 + 4 * 7))) fun a7 => .act (.st (.sp .shared) 4 (w + (1096 + 0)) [AluOp.apply (.and 32) [AluOp.apply (.and 32) [AluOp.apply (.and 32) [AluOp.apply (.and 32) [AluOp.apply (.and 32) [AluOp.apply (.and 32) [AluOp.apply (.and 32) [AluOp.apply (.and 32) [a.getD 0 0, a1.getD 0 0], a2.getD 0 0], a3.getD 0 0], a4.getD 0 0], a5.getD 0 0], a6.getD 0 0], a7.getD 0 0], 1]]) fun _ => X) := rfl
+omit [Behind] in
 theorem a8_lt {f : Nat → Nat} : a8 f < 2 ^ 32 := by unfold a8; rw [a_and]; exact Nat.mod_lt _ (by decide)
 
 section
@@ -29,7 +33,7 @@ theorem Cta.wayback {L F B N b pv rm : Nat} {f : Nat → Nat} {cf : Nat → LsP}
     (hT : ∀ q < 1024, Ts q = ((ls0 (tb h hρ r q) F (ln L r) (sg L r) (cf q)).next []).next [])
     (fin : ∀ M' Ts', (∀ l, O l → (M' l).plain) → Sn k d h hρ L r pv rm M' →
       (∀ q < 1024, Ts' q = T15759 (t := tb h hρ r q) F (st L r) rm (num (ln L r) fun p => pv < ek (val k d ρ L (st L r + p))) (min (num (ln L r) fun p => ek (val k d ρ L (st L r + p)) = pv) rm)) → Fin M' Ts') :
-    Cta (eb h hρ r) (mem0 k d) (Given k) rdU O D false (B + 220) Fin (N + 4) b M Ts := by
+    Cta (eb h hρ r) (mem0 k d) (Given k) rdU O D false (B + 348) Fin (N + 4) b M Ts := by
   have nn := namesK
   simp only [List.nodup_cons, List.mem_cons, not_or] at nn
   have hbr {q : Nat} : (ls1 (tb h hρ r q) F (ln L r) (sg L r) (cf q)).rests ∧ (ls1 (tb h hρ r q) F (ln L r) (sg L r) (cf q)).halts := by obtain ⟨K, e⟩ := ls1_bar (t := tb h hρ r q) F (ln L r) (sg L r) (cf q); rw [e]; exact ⟨rfl, rfl⟩
@@ -40,7 +44,7 @@ theorem Cta.wayback {L F B N b pv rm : Nat} {f : Nat → Nat} {cf : Nat → LsP}
     · exact ⟨‹_›, List.mem_singleton.1 he⟩
     · cases he
   -- the first thread takes the flags' `and`
-  refine Cta.fixed (Z := fun q => ls1 (tb h hρ r q) F (ln L r) (sg L r) (cf q)) (lg := lg) (B := B + 219) (fun q l => q = 0 ∧ l ∈ wv (blk h hρ r) nmO 0) hO (fun _ h => by cases h) (fun q hq x hx => ?_) (fun q hq q' hq' x hx y hy => ?_) (fun q _ => hbr.2) (fun q hq => ?_) (fun q hq => ?_) fun M1 hp1 hs1 hput1 T1 hT1 => .inr ⟨⟨7966, fun q hq => by rw [hT1 q hq]; exact ls1_bar _ _ _ _⟩, fun T2 hT2 => ?_⟩
+  refine Cta.fixed (Z := fun q => ls1 (tb h hρ r q) F (ln L r) (sg L r) (cf q)) (lg := lg) (B := B + 347) (fun q l => q = 0 ∧ l ∈ wv (blk h hρ r) nmO 0) hO (fun _ h => by cases h) (fun q hq x hx => ?_) (fun q hq q' hq' x hx y hy => ?_) (fun q _ => hbr.2) (fun q hq => ?_) (fun q hq => ?_) fun M1 hp1 hs1 hput1 T1 hT1 => .inr ⟨⟨7923, fun q hq => by rw [hT1 q hq]; exact ls1_bar _ _ _ _⟩, fun T2 hT2 => ?_⟩
   · obtain ⟨_, rfl⟩ := mem hx; exact ⟨_, _, rfl, wv_nodup, fun l hl => (hOo l hl).1⟩
   · obtain ⟨_, rfl⟩ := mem hx; obtain ⟨_, rfl⟩ := mem hy; exact .inr ⟨rfl, rfl⟩
   · rw [hT q hq, ls0_next, show v2 k (tb h hρ r q) = q from th_val h hq, hne0 hq]
@@ -78,12 +82,12 @@ theorem Cta.wayback {L F B N b pv rm : Nat} {f : Nat → Nat} {cf : Nat → LsP}
     obtain ⟨_, _, e⟩ := wv_mem.1 hl; simp only [sr, Loc.byte.injEq] at e; exact nn.2.2.2.2.1.2.2.2.2.1 e.1.symm
   -- the counters are cleared
   let Z (q : Nat) : Tree := T15299 (t := tb h hρ r q) F (st L r) (ln L r) rm (sg L r) pv
-  have hZ {q : Nat} : ∃ K, Z q = .act (.bar 8475) K := T15299_bar
+  have hZ {q : Nat} : ∃ K, Z q = .act (.bar 8432) K := T15299_bar
   have hZr {q : Nat} : (Z q).rests ∧ (Z q).halts := by obtain ⟨K, e⟩ := hZ (q := q); rw [e]; exact ⟨rfl, rfl⟩
   have hn2 {q : Nat} (hq : q < 1024) : T2 q = .act (.ld (.sp .shared) 4 1 (win k (tb h hρ r q) + (1096 + 0))) fun a => br ((AluOp.setp Cmp.eq 32 false).apply [a.getD 0 0, 0]) (TopK.cl2 (win k (tb h hρ r q)) q (ls2 (tb h hρ r q) F (cf q))) (TopK.cl2 (win k (tb h hρ r q)) q (Z q)) := by
     obtain ⟨c1, c3, c4⟩ := hc q hq
     rw [hT2 q hq, hT1 q hq, ls1_next, c1, c3, c4, T15295_z, show v2 k (tb h hρ r q) = q from th_val h hq]; rfl
-  refine Cta.fixed (Z := Z) (lg := z2 (blk h hρ r)) (B := B + 219) (fun q l => q = 0 ∧ (l ∈ wd (blk h hρ r) 128 ∨ l ∈ wd (blk h hρ r) 256)) hp1 (fun _ h => by cases h) (fun q hq x hx => ?_) (fun q hq q' hq' x hx y hy => ?_) (fun q _ => hZr.2) (fun q hq => ?_) (fun q hq => ?_) fun M3 hp3 hs3 hput3 T3 hT3 => .inr ⟨⟨8475, fun q hq => by rw [hT3 q hq]; exact hZ⟩, fun T4 hT4 => ?_⟩
+  refine Cta.fixed (Z := Z) (lg := z2 (blk h hρ r)) (B := B + 347) (fun q l => q = 0 ∧ (l ∈ wd (blk h hρ r) 128 ∨ l ∈ wd (blk h hρ r) 256)) hp1 (fun _ h => by cases h) (fun q hq x hx => ?_) (fun q hq q' hq' x hx y hy => ?_) (fun q _ => hZr.2) (fun q hq => ?_) (fun q hq => ?_) fun M3 hp3 hs3 hput3 T3 hT3 => .inr ⟨⟨8432, fun q hq => by rw [hT3 q hq]; exact hZ⟩, fun T4 hT4 => ?_⟩
   · obtain ⟨_, o, ho, rfl⟩ := z2_mem hx
     exact ⟨_, _, rfl, wd_nodup, fun l hl => by obtain ⟨_, _, rfl⟩ := wd_mem.1 hl; exact (hOw _ (by omega)).1⟩
   · obtain ⟨_, o, ho, rfl⟩ := z2_mem hx; obtain ⟨_, o', ho', rfl⟩ := z2_mem hy

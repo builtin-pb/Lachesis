@@ -66,13 +66,13 @@ theorem _root_.Lachesis.GemmFp4.Contract.shipped (h : Contract ℓ text.program)
     exact ⟨j,hj,(Option.some.inj e).symm⟩
 
 /-- A lane's record at the copy: from the bytes `ls` of the stage to the elements `ld`, both listed by the box. -/
-theorem _root_.Lachesis.GemmFp4.Did.shipped (h : Contract ℓ text.program) (D : Did runs t (strips V 830) m r) : ∃ ps ls ld x, (output (tensor ℓ text.program 10) (M ℓ) (N ℓ)).bytes
+theorem _root_.Lachesis.GemmFp4.Did.shipped (h : Contract ℓ text.program) (D : Did runs t (strips V 834) m r) : ∃ ps ls ld x, (output (tensor ℓ text.program 10) (M ℓ) (N ℓ)).bytes
       [toInt 32 (corner ℓ t V).1,toInt 32 (corner ℓ t V).2] (place (rank t) (stagedAt (V % 4))) = some ps ∧
     ls = (ps.filterMap fun p => p.1.map fun _ => p.2).map (fun a => octet t.1 (a - place (rank t) 0)) ∧
     (ps.filterMap (·.1)).mapM (ℓ.allocLoc 1) = some ld ∧ r = storeRec ls ld x ∧
     (∀ l ∈ ls, ∃ j < 8192, l = octet t.1 (stagedAt (V % 4) + j)) ∧ ∀ l ∈ ld, ∃ n, Within t V n ∧ ℓ.allocLoc 1 n = some l := by
   obtain ⟨s,z,run⟩ := D.took
-  have call : ∀ x, callAt t (strips V 830) x = .cpBulk (.sp .global) (.sp .shared) (.imm 4398049394688) (.imm (place (rank t) (stagedAt (V % 8 % 4))))
+  have call : ∀ x, callAt t (strips V 834) x = .cpBulk (.sp .global) (.sp .shared) (.imm 4398049394688) (.imm (place (rank t) (stagedAt (V % 8 % 4))))
       (.tile [[.imm (corner ℓ t V).1,.imm (corner ℓ t V).2]]) none none false := fun _ => rfl
   rw [call,show V % 8 % 4 = V % 4 by omega] at run
   obtain ⟨ps,ls,ld,x,hps,hls,hld,rfl,stage⟩ := h.shipped (Nat.mod_lt _ (by decide)) run

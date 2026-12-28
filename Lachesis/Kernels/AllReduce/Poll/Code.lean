@@ -75,13 +75,13 @@ structure Code (f : Nat → Flow.Line) (N : Nat) (g : Layout) : Prop where
   group : ∀ q < g.count, Group f N g q
 
 def pushLayout : Layout where
-  start := 148
+  start := 163
   count := 8
-  data := 136
-  top := 342
-  ptr q := if q = 0 then 127 else 128+q
-  pc q := [156,190,223,255,286,316,345,372,398].getD q 0
-  pred q := if q = 7 then 321 else 168+22*q
+  data := 150
+  top := 356
+  ptr q := if q = 0 then 141 else 142+q
+  pc q := [171,205,238,270,301,331,360,387,413].getD q 0
+  pred q := if q = 7 then 335 else 182+22*q
   extra q := if q < 6 then 1 else 0
 
 def normLayout : Layout where

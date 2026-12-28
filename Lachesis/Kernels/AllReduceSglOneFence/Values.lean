@@ -30,7 +30,7 @@ namespace AllReduceSglOneFence
 open Front Flow Exec
 
 namespace Hist
-open Host (base stop isSum Takes Arrives wordOf)
+open Host (isSum)
 variable {S : Launches} {h : Hist S} {t u : S.Thread} {e e' : h.E} {a b k n m i j w off : Nat} {x : Ev (Option Nat × Loc)}
 
 theorem bytes_get {o w : Nat} (hb : i < w) : (bytes m o w)[i]? = some (none, .heap m (o + i)) := by simp [bytes, List.getElem?_map, List.getElem?_range hb]
@@ -48,7 +48,7 @@ theorem put_byte {v : Nat → Nat} (he : h.At e t a k x) (p : Puts t i w off b v
   rw [fp_mem he rfl, hm, bytes_get (Nat.mod_lt _ hw), piece_byte (w := w) h1]
 
 /-- The number that a load gets has the byte. -/
-theorem got_byte {v : Nat → Val} {y : Nat} (he : h.At e t a k x) (p : Loads t i w off b v x) (hw : 0 < w) (h1 : off ≤ b) (hm : S.launches[t.1].memory i = m) (hy : Byte (h.X.fp e) (h.X.rv e) (none, .heap m b) y) :
+theorem got_byte {v : Nat → Val} {y : Nat} (he : h.At e t a k x) (p : Loads t i w off b v x) (h1 : off ≤ b) (hm : S.launches[t.1].memory i = m) (hy : Byte (h.X.fp e) (h.X.rv e) (none, .heap m b) y) :
     ∃ n < 2 ^ (8 * w), v ((b - off) / w) = .num n ∧ bits n (8 * ((b - off) % w)) 8 = y := by
   have ev := he.ev
   rw [Loads] at p; subst p
@@ -113,15 +113,15 @@ theorem takes_init (fed : h.X.Fed) (he : h.At e t a k x) (hl : h.X.In e (none, .
 /-- **A copy's store leaves what its load got.** -/
 theorem copied (he : h.At e t 13 k x) (hl : h.X.In e (none, .heap (to_ h.toHost t) b)) : ∃ e' x', h.At e' t 12 0 x' ∧ h.X.Reads e' ∧ h.X.obj e' = false ∧ h.X.In e' (none, .heap (from_ h.toHost t) b) ∧
     ∀ y, Byte (h.X.fp e') (h.X.rv e') (none, .heap (from_ h.toHost t) b) y → Byte (h.X.fp e) (h.X.wv e) (none, .heap (to_ h.toHost t) b) y := by
-  rcases he.uses hl with ⟨i, s, hi, hm, b1, b2, rfl, l⟩ | ⟨⟨_, _, ⟨-, hu⟩, -⟩, hm, -⟩ | ⟨s, hn, b1, b2, rfl, ⟨h0, -⟩ | ⟨-, -, l⟩⟩
-  · omega
+  rcases he.uses hl with ⟨i, s, hi, hm, b1, b2, rfl, l⟩ | ⟨-, hu, hm, -⟩ | ⟨s, hn, b1, b2, rfl, ⟨h0, -⟩ | ⟨-, -, l⟩⟩
+  · have := h.ld_lt t hi; rcases l with ⟨l, -⟩ | ⟨l, -⟩ <;> omega
   · have := ends h.toHost t; omega
   · omega
   obtain ⟨e', he'⟩ := he.before (.inl (Nat.lt_succ_self 12)) ((Host.Line.fetch s hn).mem _ _ (by simp [far])) (k := 0) rfl (List.mem_map.2 ⟨(b - 32 * Host.number t) / 8, List.mem_range.2 (by omega), rfl⟩)
   have ev := he'.ev
   refine ⟨e', _, he', by simp [Exec.Reads, acc?, ev, Op.reads], by simp [Exec.obj, acc?, ev, Op.obj], ?_, fun y hy => ?_⟩
   · rw [In, fp_mem he' rfl, mem_bytes]; exact ⟨(memory_source _ t).symm, by omega, by omega⟩
-  · obtain ⟨n, ln, on, hb⟩ := got_byte he' (off := 32 * Host.number t) rfl (by decide) b1 (memory_source _ t) hy
+  · obtain ⟨n, ln, on, hb⟩ := got_byte he' (off := 32 * Host.number t) rfl b1 (memory_source _ t) hy
     have := put_byte he l (by decide) b1 (memory_target h.toHost t)
     rwa [on, show (Val.num n).loaded 8 _ = n % 2 ^ 64 from rfl, Nat.mod_mod, Nat.mod_eq_of_lt ln, hb] at this
 
@@ -129,21 +129,21 @@ theorem bits_bits {x a w c k : Nat} (le : c + k ≤ w) : bits (bits x a w) c k =
   unfold bits; rw [bits_mod _ _ _ _ le, Nat.div_div_eq_div_mul, ← pow_add]
 
 /-- A round that was made has added. -/
-theorem adds (en : ∀ t, h.X.Ended (fun _ => True) t) (s : isSum t) (hi : i < h.rounds t) : Adds (h.o t (400 + 2 * i)) := by
-  have R := h.rounds_le t; have f : far = 2 ^ 40 := rfl
+theorem adds (en : ∀ t, h.X.Ended (fun _ => True) t) (s : isSum t) (hi : i < h.rounds t) : AllReduceSglOneFence.Adds (h.o t (h.ld t i)) := by
+  have R := h.ld_lt t hi; have f : far = 2 ^ 40 := rfl
   have line := (Host.Line.gather s hi).mem _ _ (o := h.o t) (by simp; omega)
   rw [gather_eq] at line
   obtain ⟨e, he⟩ := ended (en t) line (k := 0) rfl (List.mem_map.2 ⟨0, List.mem_range.2 (by decide), rfl⟩)
   obtain ⟨_, m, -⟩ := he.act
-  have fair : Fair (400 + 2 * i) (h.o t (400 + 2 * i)) := (h.prefix_ t).good _ m
+  have fair : Fair (h.ld t i) (h.o t (h.ld t i)) := (h.prefix_ t).good _ m
   clear line m he
   exact fair (by omega) (by omega) (by omega)
 
 /-- **A round adds what the copies in have left.** -/
 theorem gathered (fed : h.X.Fed) (en : ∀ t, h.X.Ended (fun _ => True) t) (s : isSum t) (hi : i < h.rounds t) {q : Nat} (hq : q < 8) (b1 : h.tile t i ≤ b) (b2 : b < h.tile t i + 16) :
     ∃ p u y, u.1.val = 24 * (t.1.val / 24) + q ∧ h.At p u 13 0 y ∧ h.X.In p (none, .heap (to_ h.toHost u) b) ∧ h.X.Writes p ∧ ∀ y, Byte (h.X.fp p) (h.X.wv p) (none, .heap (to_ h.toHost u) b) y →
-      ∃ n < 2 ^ 16, (h.o t (400 + 2 * i)).1.own (8 * q + (b - h.tile t i) / 2) = .num n ∧ bits n (8 * ((b - h.tile t i) % 2)) 8 = y := by
-  have T := tile_lt hi; have tl := t.1.isLt; have R := h.rounds_le t
+      ∃ n < 2 ^ 16, (h.o t (h.ld t i)).1.own (8 * q + (b - h.tile t i) / 2) = .num n ∧ bits n (8 * ((b - h.tile t i) % 2)) 8 = y := by
+  have T := tile_lt hi; have tl := t.1.isLt; have R := h.ld_lt t hi
   have s' := s; unfold isSum at s'
   obtain ⟨u, p, y, hu, hp, lp, wp⟩ := put_at (h := h) ⟨24 * (t.1.val / 24) + q, by omega⟩ (by simp; omega) (b := b) ((show b < h.size t.1 by omega).trans_eq (size_call (by simp only; omega))) fun u _ => en u
   have hu := congrArg Fin.val hu; simp only at hu
@@ -158,13 +158,13 @@ theorem gathered (fed : h.X.Fed) (en : ∀ t, h.X.Ended (fun _ => True) t) (s : 
   have le : h.X.In e (none, .heap q b) := by rw [In, fp_mem he rfl, mem_bytes, me]; omega
   refine ⟨p, u, y, hu, hp, lp, wp, fun y hy => ?_⟩
   rw [tm] at lp hy
-  exact got_byte (v := fun j => (h.o t (400 + 2 * i)).1.own (8 * q + j)) he rfl (by decide) b1 me (takes fed he le (.inl hq) (by simp [Exec.Reads, acc?, ev, Op.reads]) (by simp [Exec.obj, acc?, ev, Op.obj]) (by omega) hp lp wp (by unfold time; omega) (fun _ _ _ lt => by unfold time at *; omega) hy)
+  exact got_byte (v := fun j => (h.o t (h.ld t i)).1.own (8 * q + j)) he rfl b1 me (takes fed he le (.inl hq) (by simp [Exec.Reads, acc?, ev, Op.reads]) (by simp [Exec.obj, acc?, ev, Op.obj]) (by omega) hp lp wp (by unfold time; omega) (fun _ _ _ lt => by unfold time at *; omega) hy)
 
 /-- **A copy out hands on what a round has stored.** -/
 theorem handed (fed : h.X.Fed) (en : ∀ t, h.X.Ended (fun _ => True) t) (s : isSum t) (hi : i < h.rounds t) {q : Nat} (hq : q < 8) (b1 : h.tile t i ≤ b) (b2 : b < h.tile t i + 16) :
     ∃ p u y, u.1.val = 24 * (t.1.val / 24) + 16 + q ∧ h.At p u 13 0 y ∧ h.X.In p (none, .heap (to_ h.toHost u) b) ∧ h.X.Writes p ∧
-      Byte (h.X.fp p) (h.X.wv p) (none, .heap (to_ h.toHost u) b) (bits (sums (h.o t (400 + 2 * i))) (8 * (b - h.tile t i)) 8) := by
-  have T := tile_lt hi; have tl := t.1.isLt; have R := h.rounds_le t; have len := h.hc.calls.2
+      Byte (h.X.fp p) (h.X.wv p) (none, .heap (to_ h.toHost u) b) (bits (sums (h.o t (h.ld t i))) (8 * (b - h.tile t i)) 8) := by
+  have T := tile_lt hi; have tl := t.1.isLt; have R := h.ld_lt t hi; have len := h.hc.calls.2
   have s' := s; unfold isSum at s'
   obtain ⟨u, p, y, hu, hp, lp, wp⟩ := put_at (h := h) ⟨24 * (t.1.val / 24) + 16 + q, by omega⟩ (by simp; omega) (b := b) ((show b < h.size t.1 by omega).trans_eq (size_call (by simp only; omega))) fun u _ => en u
   have hu := congrArg Fin.val hu; simp only at hu
@@ -181,12 +181,12 @@ theorem handed (fed : h.X.Fed) (en : ∀ t, h.X.Ended (fun _ => True) t) (s : is
   refine ⟨p, u, y, hu, hp, lp, wp, go _ ?_⟩
   rw [fm] at le ⊢
   refine takes fed he le (.inl hq) re oe rfl hw lw (by simp [Writes, acc?, ev, Op.writes]) (by unfold time; omega) (fun _ _ _ lt => by unfold time at *; omega) ?_
-  have := put_byte (v := fun j => bits (sums (h.o t (400 + 2 * i))) (32 * j) 32) hw rfl (by decide) b1 me
+  have := put_byte (v := fun j => bits (sums (h.o t (h.ld t i))) (32 * j) 32) hw rfl (by decide) b1 me
   rwa [bits_bits (by omega), show 32 * ((b - h.tile t i) / 4) + 8 * ((b - h.tile t i) % 4) = 8 * (b - h.tile t i) by omega] at this
 
 /-- **Only copies out store into a tensor**, each into its own. -/
 theorem tensor_store (he : h.At e t a k x) (hl : h.X.In e (none, .heap m b)) (hw : h.X.Writes e) (big : 16 ≤ m) : t.1.val % 24 / 8 = 2 ∧ a = 13 ∧ to_ h.toHost t = m ∧ b < h.size t.1 := by
-  rcases he.uses hl with ⟨i, s, hi, hm, -⟩ | ⟨⟨_, _, ⟨-, hu⟩, -⟩, hm, -⟩ | ⟨s, hn, b1, b2, rfl, ⟨-, -, l⟩ | ⟨rfl, hm, -⟩⟩
+  rcases he.uses hl with ⟨i, s, hi, hm, -⟩ | ⟨-, hu, hm, -⟩ | ⟨s, hn, b1, b2, rfl, ⟨-, -, l⟩ | ⟨rfl, hm, -⟩⟩
   · omega
   · omega
   · exact (no_write he l hw).elim

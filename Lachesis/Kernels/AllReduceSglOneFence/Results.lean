@@ -7,7 +7,7 @@ import Kernels.AllReduceSglOneFence.Values
 * **`Summed`**: every number of a call's output is a sum of the eight ranks' numbers at that place, as `multimem.ld_reduce` adds them (`Reduction.gives`): it lies between a sum in f32 whose every step, the last one to bf16 too, is rounded down and one whose every step is rounded up, each in some order; where a NaN or an infinity is among the eight, or such a sum leaves the range, that bound is gone. **All eight ranks get the same bits**, since each sum is made once, by one rank, and stored into all eight workspaces.
 * **`once`**: every byte of an output is written by one store, of its own call's copy out.
 * **`still`**: the words are zero again, as `Contract` asks them for further calls.
-* **`only`**: in global memory nothing is written but the workspaces, the 32 words on each rank and the outputs.
+* **`only`**: in global memory nothing is written but the workspaces, two words on each rank and the outputs.
 -/
 
 namespace Lachesis.AllReduceSglOneFence
@@ -54,7 +54,7 @@ structure Output : Prop where
   once : ∀ j r m b, r < 8 → Covers C j r m b → ∃! e, Stores X (copyOut j r) e (byte m b)
   still : ∀ r < 8, ∀ c < 32, Ends X (8 + r) (128 * c + 4) 4 0
   only : ∀ e l, X.Writes e → ¬X.IsInit e → X.In e l → X.space l = .global →
-    (∃ r < 8, (∃ b < C.room, l = byte r b) ∨ ∃ c < 32, ∃ b < 4, l = byte (8 + r) (128 * c + 4 + b)) ∨ ∃ j, ∃ r < 8, ∃ m b, Covers C j r m b ∧ l = byte m b
+    (∃ r < 8, (∃ b < C.room, l = byte r b) ∨ ∃ c < 2, ∃ b < 4, l = byte (8 + r) (128 * c + 4 + b)) ∨ ∃ j, ∃ r < 8, ∃ m b, Covers C j r m b ∧ l = byte m b
 
 end
 
@@ -74,7 +74,7 @@ theorem Hist.output {S : Launches} (h : Hist S) (hx : S.prog.Executes h.runs h.X
     obtain ⟨t, i, s, tj, hi, b1, b2⟩ := h.round_of (b := 2 * k) ⟨24 * j, by omega⟩ (by rw [size hs (by simp)]; omega)
     replace tj : t.1.val / 24 = j := by simp only at tj; omega
     obtain ⟨g, tile⟩ : ∃ g, h.tile t i = 16 * g := ⟨_, rfl⟩
-    have get : ∀ q < 8, ∀ b < 2, ∃ v < 2 ^ 16, (h.o t (400 + 2 * i)).1.own (8 * q + (2 * k - h.tile t i) / 2) = .num v ∧ Finds S h.C h.X j q (2 * k + b) (v / 256 ^ b % 256) := fun q hq b hb => by
+    have get : ∀ q < 8, ∀ b < 2, ∃ v < 2 ^ 16, (h.o t (h.ld t i)).1.own (8 * q + (2 * k - h.tile t i) / 2) = .num v ∧ Finds S h.C h.X j q (2 * k + b) (v / 256 ^ b % 256) := fun q hq b hb => by
       obtain ⟨p, u, y, hu, hp, lp, wp, go⟩ := gathered fed en s hi hq (b := 2 * k + b) (by omega) (by omega)
       obtain ⟨e, x, he, re, oe, le, on⟩ := copied hp lp
       have fm : from_ h.toHost u = h.C.input j q := by unfold from_; rw [ite_eq_left (by omega), show u.1.val / 24 = j by omega, show u.1.val % 8 = q by omega]
@@ -90,7 +90,7 @@ theorem Hist.output {S : Launches} (h : Hist S) (hx : S.prog.Executes h.runs h.X
         refine .inl ⟨u'.1.val / 24, by omega, ⟨_, h.size_get u'.1, (out eu hq).symm.trans a4, a7⟩, fun i' l1 l2 ⟨n', c1, c2, c3⟩ => ?_, p, ⟨a6, not_init_own hp.ev, hp.launchAt.trans eu, a5⟩, a9⟩
         exact absurd (a8 i' n' l1 (by omega) c1 (by rw [show u.1.val % 8 = q by omega]; exact c2)) (by omega)
       · exact .inr ⟨fun i' l1 ⟨n', c1, c2, c3⟩ => absurd (a1 i' n' (by omega) c1 (by rw [show u.1.val % 8 = q by omega]; exact c2)) (by omega), a2⟩
-    refine ⟨fun q => ((h.o t (400 + 2 * i)).1.own (8 * q + (2 * k - h.tile t i) / 2)).loaded 2 ((h.o t (400 + 2 * i)).2.num (8 * q + (2 * k - h.tile t i) / 2)), _, fun q hq => ?_, adds en s hi _ (by omega), fun r hr => ⟨Nat.mod_lt _ (by decide), fun b hb => ?_⟩⟩
+    refine ⟨fun q => ((h.o t (h.ld t i)).1.own (8 * q + (2 * k - h.tile t i) / 2)).loaded 2 ((h.o t (h.ld t i)).2.num (8 * q + (2 * k - h.tile t i) / 2)), _, fun q hq => ?_, adds en s hi _ (by omega), fun r hr => ⟨Nat.mod_lt _ (by decide), fun b hb => ?_⟩⟩
     · obtain ⟨v, lv, ov, -⟩ := get q hq 0 (by decide)
       have num : ∀ m, (Val.num v).loaded 2 m = v := fun _ => Nat.mod_eq_of_lt lv
       simp only [ov, num]
@@ -116,11 +116,22 @@ theorem Hist.output {S : Launches} (h : Hist S) (hx : S.prog.Executes h.runs h.X
     obtain ⟨-, rfl, -⟩ := tensor_store he le w big
     exact alone he hp le lp (.inr big) w (by unfold time; omega)
   · intro r hr c hc b hb
-    obtain ⟨z0, hz0⟩ := MegaMoeEightGpus.inits_of hx (none, .heap (8 + r) (128 * c + 4 + 0))
-    obtain ⟨z, zs, last, val⟩ := still en hr hc ⟨_, _, hz0⟩ (by simp [In, Exec.fp, hz0])
     have mem : byte (8 + r) (128 * c + 4 + b) ∈ cell r c := List.mem_map.2 ⟨b, List.mem_range.2 hb, rfl⟩
-    refine ⟨z, ⟨zs.writes, zs.in_ mem, fun e le co => last e (h.ok.wf.co_wf _ _ co).2.1 _ mem le co⟩, b, 0, ?_, val, by simp [bits]⟩
-    rw [zs.fp]; exact bytes_get hb
+    have nth : ∀ {m off k b : Nat}, b < k → (bytes m off k)[b]? = some (byte m (off + b)) := bytes_get
+    by_cases c2 : c < 2
+    · obtain ⟨z0, hz0⟩ := MegaMoeEightGpus.inits_of hx (none, .heap (8 + r) (128 * c + 4 + 0))
+      obtain ⟨z, zs, last, val⟩ := still en hr c2 ⟨_, _, hz0⟩ (by simp [In, Exec.fp, hz0])
+      refine ⟨z, ⟨zs.writes, zs.in_ mem, fun e le co => last e (h.ok.wf.co_wf _ _ co).2.1 _ mem le co⟩, b, 0, ?_, val, by simp [bits]⟩
+      rw [zs.fp]; exact nth hb
+    · -- no thread writes this word
+      have no {w} (hw : h.X.Writes w) (hl : h.X.In w (byte (8 + r) (128 * c + 4 + b))) : h.X.IsInit w := (word_writes hr mem hw hl).resolve_right fun s => c2 (by obtain ⟨_, _, _, _, _, -, -, c2, -⟩ := s.ev; exact c2)
+      obtain ⟨z0, hz0⟩ := MegaMoeEightGpus.inits_of hx (byte (8 + r) (128 * c + 4 + b))
+      classical
+      obtain ⟨z, zw, zl, last⟩ := last_write (G := h.X) (A := ∅) h.ok (fun w hw hl => .inl (no hw hl)) (by simp) ⟨_, _, hz0⟩ (by simp [In, Exec.fp, hz0])
+      have val := cell_init hr hc (i := b) (nth hb) (no zw zl) zl
+      obtain ⟨l, v, ez⟩ := no zw zl
+      obtain rfl : _ = l := by simpa [In, Exec.fp, ez] using zl
+      exact ⟨z, ⟨zw, zl, fun e le co => last e (h.ok.wf.co_wf _ _ co).2.1 le co⟩, 0, 0, by simp [Exec.fp, ez], val, by simp [bits]⟩
   · intro e l w i le sp
     obtain ⟨t, a, k, x, he⟩ := (h.init_or_at e).resolve_left i
     obtain ⟨m, b, rfl⟩ : ∃ m b, l = (none, .heap m b) := by
@@ -131,9 +142,9 @@ theorem Hist.output {S : Launches} (h : Hist S) (hx : S.prog.Executes h.runs h.X
       · rw [h.res_space t.1 (by simp) rfl] at sp; cases sp
     have room := (h.size_ok t.1).2.2.1
     have call := ends h.toHost t
-    rcases he.uses le with ⟨n, s, hi, hm, b1, b2, -⟩ | @⟨u, ⟨_, _, A, -⟩, hm, b1, b2⟩ | ⟨s, hn, b1, b2, -, ⟨-, -, g⟩ | ⟨-, hm, -⟩⟩
+    rcases he.uses le with ⟨n, s, hi, hm, b1, b2, -⟩ | @⟨q, c, w', hq, hm, b1, b2⟩ | ⟨s, hn, b1, b2, -, ⟨-, -, g⟩ | ⟨-, hm, -⟩⟩
     · exact .inl ⟨m, hm, .inl ⟨b, by have := tile_lt hi; omega, rfl⟩⟩
-    · exact .inl ⟨u.2.2, A.2, .inr ⟨u.2.1, h.toHost.block_lt _ A.1, b - (128 * u.2.1 + 4), by omega, by unfold byte; rw [hm]; congr; omega⟩⟩
+    · exact .inl ⟨q, hq, .inr ⟨c, w'.op.1, b - (128 * c + 4), by omega, by unfold byte; rw [hm]; congr; omega⟩⟩
     · exact (no_write he g w).elim
     · unfold isSum at s
       by_cases first : t.1.val % 24 / 8 = 0

@@ -74,10 +74,10 @@ theorem Window.probe {u o : Nat} (lo : o < 104) (mem : X.In e (octet u o)) (obj 
         obtain ⟨zero,atT⟩ := (steps_iff tensor).mp made
         rcases atT with e|e|e <;> rw [e] at took
         · exact (away_take h zero lo took hit mem).elim
-        · exact (away_leave h zero (pc := 872) (.inl rfl) took hit mem nw).elim
-        exact (away_leave h zero (pc := 881) (.inr rfl) took hit mem nw).elim
+        · exact (away_leave h zero (pc := 875) (.inl rfl) took hit mem nw).elim
+        exact (away_leave h zero (pc := 888) (.inr rfl) took hit mem nw).elim
       obtain ⟨w,n,real,ask⟩ := word_at h made asks
-      obtain ⟨rd,sc,xx,yy,form⟩ := ask.record h real took
+      obtain ⟨rd,sc,xx,yy,form,_⟩ := ask.record h real took
       refine ⟨w,n,t,m,c,real,ask,le,slot,op,?_⟩
       rw [form] at hit
       rcases k with _|_|k <;> rcases j with _|j <;> simp at hit

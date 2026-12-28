@@ -57,9 +57,10 @@ theorem mbp_disj {c i i' : Nat} (hi : i ≠ i') : Disj (mbp c i) (mbp c i') := f
   obtain ⟨_, _, rfl⟩ := mbp_mem.1 h1; obtain ⟨_, _, e⟩ := mbp_mem.1 h2
   have := sr_inj e; omega
 
-/-- How many scores stage `i` has, and where its whole vectors are copied. -/
+/-- How many scores stage `i` has, how many bytes are copied for them, which is whole vectors of eight, and where they go. -/
 def lm (L r i : Nat) : Nat := min (ln L r - 16384 * i) 16384
-def dsts (c L r i : Nat) : Fp := (List.range (16 * (lm L r i / 8))).map fun j => sr c (17024 + 32768 * i + j)
+def cpn (L r i : Nat) : Nat := 16 * ((lm L r i + 7) / 8)
+def dsts (c L r i : Nat) : Fp := (List.range (cpn L r i)).map fun j => sr c (17024 + 32768 * i + j)
 /-- Where the copies of block `c` go, and their arrivals, if its row is long. -/
 def Dl (k : KLaunch) (c : Nat) (l : Loc) : Prop := (16384 : Int) < toInt 32 (length k (rw_ k c)) ∧ ∃ i < sg (length k (rw_ k c)) (rk k c), l ∈ mbp c i ∨ l ∈ dsts c (length k (rw_ k c)) (rk k c) i
 theorem Dl.sr {c : Nat} {l : Loc} (hl : Dl k c l) : ∃ o, l = sr c o := by

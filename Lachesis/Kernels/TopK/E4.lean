@@ -176,7 +176,7 @@ theorem Lw.pfx {F s a b c : Nat} {na te : Nat → Nat} (hr : r < 8) (hq : q = 0)
   exact hX.mono (by omega)
 
 omit h hρ in
-theorem T2773_bar {t : Thread k} {F s a b c : Nat} : ∃ K, T2773 (t := t) F s a b c = .act (.bar 9609) K := ⟨_, rfl⟩
+theorem T2773_bar {t : Thread k} {F s a b c : Nat} : ∃ K, T2773 (t := t) F s a b c = .act (.bar 9573) K := ⟨_, rfl⟩
 
 /-- The three words that a block's first thread writes. -/
 def W4 (c : Nat) (l : Loc) : Prop := l ∈ wv c nmP 0 ∨ l ∈ wv c nmA 0 ∨ l ∈ wv c nmE 0
@@ -251,7 +251,7 @@ theorem pfx4 {F s a b' c' B n b : Nat} {first : Bool} {rd O D : Loc → Prop} {F
       exacts [.inr ⟨rfl, rfl⟩, .inl (dj n1), .inl (dj n2), .inl (dj n1.symm), .inr ⟨rfl, rfl⟩, .inl (dj n3), .inl (dj n2.symm), .inl (dj n3.symm), .inr ⟨rfl, rfl⟩]
     exact ⟨fun q hq q' hq' _ x hx y hy => ag hq hq' hx hy, fun q hq => List.pairwise_of_forall_mem_list fun x hx y hy => ag hq hq hx hy⟩
   · have e0 : es 0 = L3 := by rw [(hP 0 (by omega)).1]; exact ite_eq_left rfl
-    refine .inr ⟨⟨9609, fun q hq => by rw [(hP q hq).2]; exact T2773_bar⟩, fun Ts'' hT'' => next M' Ts'' hpl (fun l hl => hs l fun ⟨q, hq, x, hx, hl'⟩ => ?_) (fun j hj => ?_) (fun j hj => ?_) (fun j hj => ?_) fun q hq => by rw [hT'' q hq, (hP q hq).2]⟩
+    refine .inr ⟨⟨9573, fun q hq => by rw [(hP q hq).2]; exact T2773_bar⟩, fun Ts'' hT'' => next M' Ts'' hpl (fun l hl => hs l fun ⟨q, hq, x, hx, hl'⟩ => ?_) (fun j hj => ?_) (fun j hj => ?_) (fun j hj => ?_) fun q hq => by rw [hT'' q hq, (hP q hq).2]⟩
     · rw [(hP q hq).1] at hx
       have hx := (mem hx).2
       simp only [L3, List.mem_cons, List.not_mem_nil, or_false] at hx

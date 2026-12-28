@@ -6,30 +6,56 @@ namespace Lachesis.Dispatch.Send.Plan
 open Front
 
 variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread}
-    {P : H.Prefix t (fun _ => True)} {j r n z u i : Nat} {rc : Record}
+    {P : H.Prefix t (Router.PairSupplied (S:=S) t.1)} {j r n z u i : Nat} {rc : Record}
     (p : Plan P j r n z u) (hn : n ≠ 0) (hu : u < 8)
 
 include hn in
-theorem find_copy
-    (h : (i,rc) ∈ Bundle.records (S:=S) t C j r z u (p.gate+1+12) p.a.bundle) :
+theorem find_input
+    (h : (i,rc) ∈ preload (S:=S) t.1 C (p.a.sourceAt (rowAt t.1.val n) u (C.slots j))
+      j r z u p.a.inputs) :
     p.Visit i rc := by
-  obtain ⟨d,hd,h⟩ := (Loop.mem ..).mp h
+  have hd := plane_lt u
+  simp only [preload] at h
+  split at h
+  · contradiction
+  rename_i live
   rcases List.mem_append.mp h with h|h
-  · simp only [columns,List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] at h
-    rcases h with ⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> exact .param
-  obtain ⟨k,hk,h⟩ := (Loop.mem ..).mp h
-  rcases List.mem_append.mp h with h|h
-  · obtain ⟨rfl,rfl⟩ := Prod.mk.inj (List.mem_singleton.mp h)
-    exact .get hn hd hk
+  · simp only [List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] at h
+    rcases h with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩
+    · exact .param
+    · exact .param
+    exact .get (k:=0) hn hd ⟨rfl,live,.inl rfl⟩
+  split at h
+  · contradiction
+  rename_i more
+  obtain ⟨rfl,rfl⟩ := Prod.mk.inj (List.mem_singleton.mp h)
+  exact .get (k:=1) hn hd ⟨rfl,live,.inr ⟨rfl,more⟩⟩
+
+include hn in
+theorem find_copy
+    (h : (i,rc) ∈ fan (S:=S) t p.gate u p.a.inputs p.a.ptr) :
+    p.Visit i rc := by
+  unfold fan at h
+  split at h
+  · contradiction
+  rename_i live
+  have hd := plane_lt u
+  have hv : Owns (plane u) u 0 := ⟨rfl,live,.inl rfl⟩
   obtain ⟨a,ha,h⟩ := (Loop.mem ..).mp h
   rcases List.mem_append.mp h with h|h
   · obtain ⟨rfl,rfl⟩ := Prod.mk.inj (List.mem_singleton.mp h)
-    exact .dest hn hd hk ha
+    exact .dest hn hd hv ha
   split at h
   · contradiction
-  next go =>
-    obtain ⟨rfl,rfl⟩ := Prod.mk.inj (List.mem_singleton.mp h)
-    exact .put hn hd hk ha go
+  rename_i go
+  rcases List.mem_append.mp h with h|h
+  · obtain ⟨rfl,rfl⟩ := Prod.mk.inj (List.mem_singleton.mp h)
+    exact .put hn hd hv ha go
+  split at h
+  · contradiction
+  rename_i more
+  obtain ⟨rfl,rfl⟩ := Prod.mk.inj (List.mem_singleton.mp h)
+  exact .put (k:=1) hn hd ⟨rfl,live,.inr ⟨rfl,more⟩⟩ ha go
 
 include hn hu in
 theorem find_cell
@@ -127,8 +153,11 @@ theorem find (h : (i,rc) ∈ p.records) : p.Visit i rc := by
     · contradiction
     next hn =>
       simp only [List.mem_append,List.mem_singleton,Prod.mk.injEq] at h
-      rcases h with ((h|⟨rfl,rfl⟩)|h)|⟨rfl,rfl⟩
+      rcases h with ((((h|h)|h)|⟨rfl,rfl⟩)|h)|⟨rfl,rfl⟩
       · exact p.find_row hn h
+      · simp only [widthReads,List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] at h
+        rcases h with ⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> exact .pair
+      · exact p.find_input hn h
       · exact .ready hn
       · exact p.find_copy hn h
       · exact .copied hn

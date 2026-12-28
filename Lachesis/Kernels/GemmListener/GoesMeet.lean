@@ -156,7 +156,7 @@ theorem Least.round_goes {s : Strength Rd} {v : Val} (h : W.Least G t i x j ⟨[
   let th (q : Fin 1024) : Thread k := (⟨bl k t.1 (q.val / 256), W.set.bl_lt t.1.isLt (by have := q.isLt; omega)⟩, ⟨q.val % 256, by omega⟩)
   have hth (q : Fin 1024) : clu (th q) = clu t := W.set.bl_bl t.1.isLt (by have := q.isLt; omega) (by decide)
   have come (q : Fin 1024) : ∃ e i' j' s v, W.H.ev e = .own (th q) (th q, i') j' (.acc ⟨[.cround (bl k t.1 0) 0], .rmw s .rendezvousArrive none v⟩) := by
-    have hy : op 249 (u6 (wp (th q))) (.clu true) ∈ W.prog (th q) := mem_acts.2 (.inl (by unfold opening; simp))
+    have hy : op 252 (u6 (wp (th q))) (.clu true) ∈ W.prog (th q) := mem_acts.2 (.inl (by unfold opening; simp))
     obtain ⟨i', r, h'⟩ := h.over S (hth q) hy nofun (by unfold tau phase; rw [hv]; simp only [op, ↓reduceIte, hi, Bool.false_eq_true]; omega)
     obtain ⟨m, hd⟩ := h'.did
     have hd' : ∃ v, (r.own[2]?).bind (·[0]?) = some (.acc ⟨[.cround (bl k (th q).1 0) 0], .rmw (.strong (.relaxed, .relaxed) .cluster) .rendezvousArrive none v⟩) := by

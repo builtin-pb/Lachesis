@@ -29,10 +29,10 @@ def obtained (k : KLaunch) (r : Nat) (u : Word) : Nat :=
 
 noncomputable def remoteRead (t : S.Thread) (k : KLaunch) (i r : Nat) (u : Word) : Events :=
   if rows k ≤ 8*r then []
-  else [(i+22,Dispatch.oneRead (Region.hist.word r (tid t)) u.read)]
+  else [(i+22+min r 1,Dispatch.oneRead (Region.hist.word r (tid t)) u.read)]
 
 def movePast (k : KLaunch) (i r : Nat) : Nat :=
-  if rows k ≤ 8*r then i+3 else i+23
+  if rows k ≤ 8*r then i+3 else i+23+min r 1
 
 def Peer (k : KLaunch) (t : S.Thread) (r : Nat) (good : Record → Prop) (w : Word) : Prop :=
   8*r < rows k → w.preferred good (Region.hist.word r (tid t))
@@ -68,7 +68,7 @@ theorem exactSums {k : KLaunch} (V : Values k) {e : Nat} (he : e < 256) (hs : ro
       omega
 
 def ScanOffers (t : S.Thread) (allow : Record → Prop) : Prop :=
-  ∀ n < 5, ∀ x, ∃ y, allow (Dispatch.ballot (S := S) t (5+n) (1006+4*n) x (offers (1006+4*n) y))
+  ∀ n < 5, ∀ x, ∃ y, allow (Dispatch.ballot (S := S) t (5+n) (1017+4*n) x (offers (1017+4*n) y))
 
 structure Shot where
   told : Told
@@ -79,7 +79,7 @@ def Shot.after (s : Shot) (x : Nat) : Nat :=
   if s.predicate = 0 then s.word else (s.word + x)%2^32
 
 def Shot.record (s : Shot) (t : S.Thread) (n x : Nat) : Record :=
-  exchange (S := S) t (5+n) (1006+4*n) (x%2^32) (source .up (tid t) (2^n) 0) s.told
+  exchange (S := S) t (5+n) (1017+4*n) (x%2^32) (source .up (tid t) (2^n) 0) s.told
 
 def Shot.correct (s : Shot) (t : S.Thread) (allow : Record → Prop) (n x : Nat) : Prop :=
   allow (s.record t n x) ∧
@@ -95,13 +95,13 @@ def sweepEvents (t : S.Thread) (i x : Nat) (u : Nat → Shot) : Events :=
 
 abbrev lastLane (t : S.Thread) := tid t % 32 = 31
 
-def warpGate (t : S.Thread) (i : Nat) : Nat := if lastLane t then i+7 else i+2
+def warpGate (t : S.Thread) (i : Nat) : Nat := if lastLane t then i+8 else i+2
 
 noncomputable def storeTotal (t : S.Thread) (z : Nat) : Record :=
   writeVec [Region.scan.word (rank t) (warp t)] .weak 4 [z]
 
 noncomputable def publishedTotal (t : S.Thread) (i z : Nat) : Events :=
-  if lastLane t then [(i+6,storeTotal t z)] else []
+  if lastLane t then [(i+7,storeTotal t z)] else []
 
 noncomputable def scanVec (t : S.Thread) (o : Nat) : List (List Location) :=
   (List.range 4).map fun i => Region.scan.word (rank t) (o+i)
@@ -119,7 +119,7 @@ def firstTile (t : S.Thread) (x z : Nat) (w : Nat → Nat) : Nat :=
   (partialSum w (warp t) + others t x z)%2^32
 
 noncomputable def vectorEvents (t : S.Thread) (i : Nat) (q : Told) (u v : VectorRead) : Events :=
-  [(i,Dispatch.barrier (S := S) t 10 1032 q),
+  [(i,Dispatch.barrier (S := S) t 10 1046 q),
    (i+1,readVec (scanVec t 0) .weak u.told),(i+12,readVec (scanVec t 4) .weak v.told)]
 
 def startOf (t : S.Thread) (k : KLaunch) (h : Nat → Nat) (a : Nat) : Nat :=
@@ -162,13 +162,13 @@ def releaseAt (t : S.Thread) (k : KLaunch) (d : Contribution) :=
   peerAt k (readAt t k d) 8 + 22
 def shufflesAt (t : S.Thread) (k : KLaunch) (d : Contribution) := releaseAt t k d + 14
 def totalAt (t : S.Thread) (k : KLaunch) (d : Contribution) := shufflesAt t k d + 19
-def vectorAt (t : S.Thread) (k : KLaunch) (d : Contribution) := warpGate t (totalAt t k d)
-def tileAt (t : S.Thread) (k : KLaunch) (d : Contribution) := vectorAt t k d + 35
+def vectorAt (t : S.Thread) (k : KLaunch) (d : Contribution) := warpGate t (totalAt t k d) + 2
+def tileAt (t : S.Thread) (k : KLaunch) (d : Contribution) := vectorAt t k d + 36
 
 noncomputable def Sheet.events (s : Sheet) (t : S.Thread) (k : KLaunch) (d : Contribution) : Events :=
   published t (d.arrived t k) s.arrive s.wait ++
   peersEvents k t (readAt t k d) s.counts 8 ++
-  [(releaseAt t k d,Cluster.arrive (S := S) t 4 989 1 s.release)] ++
+  [(releaseAt t k d,Cluster.arrive (S := S) t 4 1000 1 s.release)] ++
   sweepEvents t (shufflesAt t k d) (s.input k) s.shots ++
   publishedTotal t (totalAt t k d) (s.scanned k) ++
   vectorEvents t (vectorAt t k d) s.block s.low s.high

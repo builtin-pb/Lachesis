@@ -20,7 +20,7 @@ variable {ℓ : KLaunch} {E : Type} {X : Exec (ids (Thread ℓ) Nat Nat Loc) E}
   (cover : ∀ v, ((ℓ.prog text.program).evAt runs v).isSome → ∃ e, name e = v)
 
 theorem Fill.loc (F : Fill X runs name t N q m x i s) (mem : X.In x (octet u o)) :
-    other t = u ∧ Spans (N%5) o 1 := by
+    t.1.val = u ∧ Spans (N%5) o 1 := by
   obtain ⟨_,hj,eq⟩ := F.span _ mem
   obtain ⟨rfl,rfl⟩ := octet_inj.mp eq
   exact ⟨rfl,slab_spans hj⟩
@@ -34,8 +34,7 @@ theorem Fill.one (F : Fill X runs name t N q m x i s) (w5 : kind t = 5) (win : w
   obtain ⟨a,b⟩ := octet_inj.mp e₁; obtain ⟨a',b'⟩ := octet_inj.mp e₂
   obtain rfl := slab_one (Nat.mod_lt _ (by decide)) F.ship F'.ship hj hj' (b.symm.trans b')
   have one : t = t' := by
-    have rl := rank_lt t; have rl' := rank_lt t'; have o := own_eq t; have o' := own_eq t'
-    exact picks_one (by unfold other at a a'; omega) (by decide) w5 w5' win win'
+    exact picks_one (a.symm.trans a') (by decide) w5 w5' win win'
   subst one
   obtain ⟨_,D⟩ := F.did; obtain ⟨_,D'⟩ := F'.did
   obtain ⟨rfl,_⟩ := D.same D'
@@ -72,7 +71,7 @@ theorem ring_refilled (lo : 33792 ≤ o) : X.Refilled (octet u o)
 include named inj cover in
 theorem Used.source (U : Used X runs t N q m u o x i) (lead : Lead t (wins ℓ t))
     (lt : N < turns ℓ (pair t) * steps ℓ) (rf : X.rf w (octet u o) x) :
-    ∃ t' q' m' i' s, Fill X runs name t' N q' m' w i' s ∧ kind t' = 5 ∧ wins ℓ t' ∧ other t' = u := by
+    ∃ t' q' m' i' s, Fill X runs name t' N q' m' w i' s ∧ kind t' = 5 ∧ wins ℓ t' ∧ t'.1.val = u := by
   obtain ⟨at_,t',q',m',i',s,F,_,w5,win'⟩ := (ring_refilled a h hr hx ad named inj cover
     (U.span.inside (Nat.mod_lt _ (by decide))).1).source ad rf ⟨t,q,m,i,U,lt,lead⟩
   exact ⟨t',q',m',i',s,F,w5,win',(F.loc at_).1⟩

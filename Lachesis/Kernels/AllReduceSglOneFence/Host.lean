@@ -110,7 +110,7 @@ theorem window : (S.prog.env t).window = 0 := by
   simp only [Launches.prog]
   split <;> change S.launches[κ].ℓ.clusters.rank c.val * PTX.ctaSharedWindow = 0 <;> rw [hr, Nat.zero_mul]
 
-theorem sum_text (h : S.launches[t.1].d = sumK) : OfText (S.prog.env t) text.line 93 0 := by
+theorem sum_text (h : S.launches[t.1].d = sumK) : OfText (S.prog.env t) text.line 169 0 := by
   refine ⟨fun {pc} hp => ?_, H.window t⟩
   have hp := Nat.blt_eq.mp hp
   rw [H.code, h, List.getElem?_append_left (by rw [text.body]; simpa using hp), text.body]
@@ -123,7 +123,7 @@ theorem copy_text (h : S.launches[t.1].d = copyK) : OfText (S.prog.env t) copyTe
   simp [hp]
 
 /-- The special registers that each text reads. -/
-def entry (t : S.Thread) : Regs := if t.1.val % 24 / 8 = 1 then [(0, t.2.1.val), (1, t.2.2.val), (2, 32), (3, 512)] else [(0, t.2.1.val), (1, 128), (2, t.2.2.val)]
+def entry (t : S.Thread) : Regs := if t.1.val % 24 / 8 = 1 then [(0, t.2.1.val), (1, t.2.2.val), (2, 512), (3, 32)] else [(0, t.2.1.val), (1, 128), (2, t.2.2.val)]
 
 theorem initial : Knows (S.prog.env t).start (entry t) := by
   have hc := H.cta_lt t; have hu := H.tid_lt t
@@ -134,7 +134,7 @@ theorem initial : Knows (S.prog.env t).start (entry t) := by
   dsimp only at hc hu
   intro r v hv
   rw [init, (S.launches[κ].ℓ.kenv S.launches[κ].d c u).initial r]
-  have sum : sumK.sregs = [.ctaid .x, .tid .x, .nctaid .x, .ntid .x] := by decide +kernel
+  have sum : sumK.sregs = [.ctaid .x, .tid .x, .ntid .x, .nctaid .x] := by decide +kernel
   have copy : copyK.sregs = [.ctaid .x, .ntid .x, .tid .x] := by decide +kernel
   have e1 : c.val % S.launches[κ].ℓ.grid.1 = c.val := by rw [s.1]; exact Nat.mod_eq_of_lt hc
   have e2 : u.val % S.launches[κ].ℓ.block.1 = u.val := by rw [s.2]; exact Nat.mod_eq_of_lt hu
@@ -142,7 +142,7 @@ theorem initial : Knows (S.prog.env t).start (entry t) := by
   · rw [d, sum]; simp only [entry, h, ite_true] at hv
     simp only [blocks, threads, h, ite_true] at s
     rcases r with _ | _ | _ | _ | r <;> simp [List.lookup_cons] at hv <;> subst hv
-    exacts [congrArg some e1, congrArg some e2, congrArg (some ·.1) s.1, congrArg (some ·.1) s.2]
+    exacts [congrArg some e1, congrArg some e2, congrArg (some ·.1) s.2, congrArg (some ·.1) s.1]
   · rw [d, copy]; simp only [entry, h, ite_false] at hv
     simp only [threads, h, ite_false] at s
     rcases r with _ | _ | _ | r <;> simp [List.lookup_cons] at hv <;> subst hv

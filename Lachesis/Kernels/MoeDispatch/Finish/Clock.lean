@@ -25,7 +25,7 @@ end Finish
 
 namespace Send.Plan
 
-variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread} {P : H.Prefix t (fun _ => True)}
+variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread} {P : H.Prefix t (Router.PairSupplied (S:=S) t.1)}
     {j r n z u i k : Nat} {x : Ev Location} {e : H.E} (p : Plan P j r n z u)
 
 theorem past_grid : ∃ g < p.triggerAt, P.recd g = ⟨[[.asyncWait .grid]],[]⟩ := by
@@ -37,11 +37,14 @@ theorem past_grid : ∃ g < p.triggerAt, P.recd g = ⟨[[.asyncWait .grid]],[]�
 theorem flag_value {b : Nat} (K : Clock H) (pa : P.Aligned)
     (hr : r < 8) (idx : t.1.val = launch b 1 r) (hu : u < 32) (yes : p.last.bid.chosen)
     (he : H.X.ev e = .own t (t,i) k x) (lt : postAt p.triggerAt n u+3 < i) :
-    p.last.flag.phase.get 0 = tag C.before (2*b) := by
+    p.last.flag.value = tag C.before (2*b) := by
   obtain ⟨g,ga,grid⟩ := p.past_grid
-  exact K.reply_before hr (.inl idx) pa he grid
+  have value := K.reply_before hr idx (by decide) (by decide) pa he grid
     (show g < postAt p.triggerAt n u+3 from ga.trans ((post_lower p.triggerAt n u).trans (by omega)))
-    (flag_phase_at p.post.path hu yes) lt _
+    (flag_phase_at p.post.path hu yes) lt p.last.flag.phase.pick
+  rw [Flag.value, AllReduce.VectorRead.get, value]
+  unfold tag
+  omega
 
 theorem count_bank {b : Nat} (K : Clock H) (pa : P.Aligned)
     (hr : r < 8) (idx : t.1.val = launch b 1 r) (hu : u < 8) (yes : p.last.bid.chosen)
@@ -52,21 +55,21 @@ theorem count_bank {b : Nat} (K : Clock H) (pa : P.Aligned)
     have l := count_after p.triggerAt n u
     unfold shuffleAt at l
     split at l <;> omega
-  have tag := K.reply_before hr (.inl idx) pa he grid gl
+  have tag := K.reply_before hr idx (by decide) (by decide) pa he grid gl
     (count_phase_at p.post.path hu yes) lt p.last.count.phase.pick
-  rw [AllReduce.VectorRead.get,tag,odd_bank]
+  rw [AllReduce.VectorRead.get,tag,even_bank]
 
 theorem signal_word (hu : u < 8) (yes : p.last.bid.chosen) :
-    (P.recd (postAt p.triggerAt n u+13)).own[0]? =
+    (P.recd (postAt p.triggerAt n u+14)).own[0]? =
       some [.acc ⟨heapBytes t.1.val u (At.dispatch r) 4,
-        .write (.strong .relaxed .sys) (p.last.flag.phase.get 0%2^32)⟩] := by
+        .write (.strong .relaxed .sys) (p.last.flag.value%2^32)⟩] := by
   rw [triggerAt,signal_at p.post.path hu yes]
   rfl
 
 theorem poll_word (hu : u < 8) (yes : p.last.bid.chosen) :
-    (P.recd (postAt p.triggerAt n u+23)).own[1]? =
+    (P.recd (postAt p.triggerAt n u+24)).own[1]? =
       some [.acc ⟨heapBytes t.1.val r (At.dispatch u) 4,
-        .read (.strong .relaxed .sys) (.wait (.cmp .ne 32 true (p.last.flag.phase.get 0) true))
+        .read (.strong .relaxed .sys) (.wait (.cmp .ne 32 true p.last.flag.value true))
           (p.last.flag.spin.own 1)⟩] := by
   rw [triggerAt,spin_at p.post.path hu yes]
   rfl

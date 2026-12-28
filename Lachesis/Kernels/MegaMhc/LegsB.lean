@@ -1,0 +1,52 @@
+import Kernels.MegaMhc.Heads
+
+/-! # The legs of warps 8 to 11, that mix, but for the hidden blocks. `E`: elected, `N`: not; `h`: a lane that is not its four's first; `L`: the last split -/
+
+namespace Lachesis.MegaMhc
+open Front Flow
+
+record legBGo := path 9 true [] [(2598, false)] 462 (carry 2) [2610]
+record legBNo := path 9 true [] [(2598, true)] 462 (carry 2) [3555]
+record legBOut := path 9 true [] [] 3555 (carry 9) [3886]
+record legBPE0 := path 9 true [] [] 2610 (headP 1 0) [2737]
+record legBPN0 := path 9 false [] [] 2610 (headP 1 0) [2737]
+record legBPE1 := path 9 true [] [] 2610 (headP 1 1) [2737]
+record legBPN1 := path 9 false [] [] 2610 (headP 1 1) [2737]
+record legBPE2 := path 9 true [] [] 2610 (headP 1 2) [2737]
+record legBPN2 := path 9 false [] [] 2610 (headP 1 2) [2737]
+record legBPE3 := path 9 true [] [] 2610 (headP 1 3) [2737]
+record legBPN3 := path 9 false [] [] 2610 (headP 1 3) [2737]
+record legBEE0 := path 9 true [] [(3521, false), (3554, true)] 3494 (headPe 1 0) [2610]
+record legBEE0L := path 9 true [] [(3521, false), (3554, false)] 3494 (headPe 1 0) [3555]
+record legBEE0h := path 9 true [] [(3521, true), (3554, true)] 3494 (headPe 1 0) [2610]
+record legBEE0hL := path 9 true [] [(3521, true), (3554, false)] 3494 (headPe 1 0) [3555]
+record legBEN0 := path 9 false [] [(3521, false), (3554, true)] 3494 (headPe 1 0) [2610]
+record legBEN0L := path 9 false [] [(3521, false), (3554, false)] 3494 (headPe 1 0) [3555]
+record legBEN0h := path 9 false [] [(3521, true), (3554, true)] 3494 (headPe 1 0) [2610]
+record legBEN0hL := path 9 false [] [(3521, true), (3554, false)] 3494 (headPe 1 0) [3555]
+record legBEE1 := path 9 true [] [(3521, false), (3554, true)] 3494 (headPe 1 1) [2610]
+record legBEE1L := path 9 true [] [(3521, false), (3554, false)] 3494 (headPe 1 1) [3555]
+record legBEE1h := path 9 true [] [(3521, true), (3554, true)] 3494 (headPe 1 1) [2610]
+record legBEE1hL := path 9 true [] [(3521, true), (3554, false)] 3494 (headPe 1 1) [3555]
+record legBEN1 := path 9 false [] [(3521, false), (3554, true)] 3494 (headPe 1 1) [2610]
+record legBEN1L := path 9 false [] [(3521, false), (3554, false)] 3494 (headPe 1 1) [3555]
+record legBEN1h := path 9 false [] [(3521, true), (3554, true)] 3494 (headPe 1 1) [2610]
+record legBEN1hL := path 9 false [] [(3521, true), (3554, false)] 3494 (headPe 1 1) [3555]
+record legBEE2 := path 9 true [] [(3521, false), (3554, true)] 3494 (headPe 1 2) [2610]
+record legBEE2L := path 9 true [] [(3521, false), (3554, false)] 3494 (headPe 1 2) [3555]
+record legBEE2h := path 9 true [] [(3521, true), (3554, true)] 3494 (headPe 1 2) [2610]
+record legBEE2hL := path 9 true [] [(3521, true), (3554, false)] 3494 (headPe 1 2) [3555]
+record legBEN2 := path 9 false [] [(3521, false), (3554, true)] 3494 (headPe 1 2) [2610]
+record legBEN2L := path 9 false [] [(3521, false), (3554, false)] 3494 (headPe 1 2) [3555]
+record legBEN2h := path 9 false [] [(3521, true), (3554, true)] 3494 (headPe 1 2) [2610]
+record legBEN2hL := path 9 false [] [(3521, true), (3554, false)] 3494 (headPe 1 2) [3555]
+record legBEE3 := path 9 true [] [(3521, false), (3554, true)] 3494 (headPe 1 3) [2610]
+record legBEE3L := path 9 true [] [(3521, false), (3554, false)] 3494 (headPe 1 3) [3555]
+record legBEE3h := path 9 true [] [(3521, true), (3554, true)] 3494 (headPe 1 3) [2610]
+record legBEE3hL := path 9 true [] [(3521, true), (3554, false)] 3494 (headPe 1 3) [3555]
+record legBEN3 := path 9 false [] [(3521, false), (3554, true)] 3494 (headPe 1 3) [2610]
+record legBEN3L := path 9 false [] [(3521, false), (3554, false)] 3494 (headPe 1 3) [3555]
+record legBEN3h := path 9 false [] [(3521, true), (3554, true)] 3494 (headPe 1 3) [2610]
+record legBEN3hL := path 9 false [] [(3521, true), (3554, false)] 3494 (headPe 1 3) [3555]
+
+end Lachesis.MegaMhc

@@ -32,7 +32,7 @@ theorem Window.seeded (a : ℓ.Admits text.program) (h : Contract ℓ text.progr
     rw [Exec.In,word] at inz
     obtain ⟨j,lt,rfl⟩ := mem_bytes.mp inz
     have lo : w.off + j < 104 := by have := (Word.bounds real).2; omega
-    rcases hx.written a h hr ad named lo ni wr mem with ⟨_,q,o,n,origin,began,left,right⟩|⟨u,re,arr⟩
+    rcases hx.written a h hr ad named lo ni wr mem with ⟨_,q,o,origin,began,left,right⟩|⟨u,re,arr⟩
     · have eq := seeds_apart _ origin _ (Word.seed real) (by dsimp only; omega) (by dsimp only; omega)
       cases eq
       exact .inr (.inl (began.one inj origin seed))

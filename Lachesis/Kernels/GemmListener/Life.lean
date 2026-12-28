@@ -160,7 +160,7 @@ theorem own_meant {c : Nat} (D : W.Do t i x j y e) (hr : Reach k t.1 x.act y c) 
   | grant | look | reset =>
     cases far (by rw [ha]; rfl) with
     | alloc hw hv hj hi =>
-      refine ⟨.inr ⟨hv.symm, .inr ⟨hj.symm, by rw [hi]; exact (by decide : 359 < 791)⟩⟩, _, hm, rfl, ?_⟩
+      refine ⟨.inr ⟨hv.symm, .inr ⟨hj.symm, by rw [hi]; exact (by decide : 362 < 818)⟩⟩, _, hm, rfl, ?_⟩
       first
       | exact ends_look R hd D hw hv
       | exact ends_reset R hd D hw ‹_› hv

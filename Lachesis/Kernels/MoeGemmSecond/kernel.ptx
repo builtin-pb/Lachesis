@@ -29,19 +29,18 @@
 .maxntid 256
 .minnctapersm 1
 {
-	.reg .pred 	%p<109>;
+	.reg .pred 	%p<153>;
 	.reg .b16 	%rs<6>;
-	.reg .b32 	%r<875>;
-	.reg .b64 	%rd<91>;
+	.reg .b32 	%r<1094>;
+	.reg .b64 	%rd<70>;
 
-	ld.param.b64 	%rd7, [_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj7168ELj2048ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj2ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9operators8IdentityEEEvPijjjNS_20EpilogueOperatorArgsE14CUtensorMap_stSD_SD_SD_SD__param_0];
-	ld.param.b32 	%r52, [_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj7168ELj2048ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj2ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9operators8IdentityEEEvPijjjNS_20EpilogueOperatorArgsE14CUtensorMap_stSD_SD_SD_SD__param_1];
+	ld.param.b64 	%rd8, [_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj7168ELj2048ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj2ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9operators8IdentityEEEvPijjjNS_20EpilogueOperatorArgsE14CUtensorMap_stSD_SD_SD_SD__param_0];
+	ld.param.b32 	%r79, [_ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj7168ELj2048ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj2ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9operators8IdentityEEEvPijjjNS_20EpilogueOperatorArgsE14CUtensorMap_stSD_SD_SD_SD__param_1];
 	mov.b64 	%rd5, _ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj7168ELj2048ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj2ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9operators8IdentityEEEvPijjjNS_20EpilogueOperatorArgsE14CUtensorMap_stSD_SD_SD_SD__param_5;
 	mov.b64 	%rd4, _ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj7168ELj2048ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj2ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9operators8IdentityEEEvPijjjNS_20EpilogueOperatorArgsE14CUtensorMap_stSD_SD_SD_SD__param_6;
 	mov.b64 	%rd3, _ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj7168ELj2048ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj2ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9operators8IdentityEEEvPijjjNS_20EpilogueOperatorArgsE14CUtensorMap_stSD_SD_SD_SD__param_7;
 	mov.b64 	%rd2, _ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj7168ELj2048ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj2ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9operators8IdentityEEEvPijjjNS_20EpilogueOperatorArgsE14CUtensorMap_stSD_SD_SD_SD__param_8;
 	mov.b64 	%rd1, _ZN9deep_gemm28sm100_fp8_fp4_gemm_1d1d_implILN4cute4UMMA5MajorE0ELS3_0ELj128ELj128ELj128ELj0ELj7168ELj2048ELj128ELj128ELj128ELj32ELj128ELj128ELj128ELj8ELj2ELj128ELj128ELj2ELb1ELj148ELb1ELb1ELNS_8GemmTypeE2ELb0EN7cutlass12float_e4m3_tES6_NS5_10bfloat16_tENS_8epilogue9operators8IdentityEEEvPijjjNS_20EpilogueOperatorArgsE14CUtensorMap_stSD_SD_SD_SD__param_9;
-	cvta.to.global.u64 	%rd6, %rd7;
 	// begin inline asm
 	barrier.cluster.arrive.relaxed.aligned;
 
@@ -51,14 +50,14 @@
 
 	// end inline asm
 	// begin inline asm
-	mov.u32 %r53, %cluster_ctarank;
+	mov.u32 %r80, %cluster_ctarank;
 
 	// end inline asm
-	mov.u32 	%r55, %tid.x;
-	shr.u32 	%r56, %r55, 5;
-	shfl.sync.idx.b32 	%r1|%p1, %r56, 0, 31, -1;
+	mov.u32 	%r82, %tid.x;
+	shr.u32 	%r83, %r82, 5;
+	shfl.sync.idx.b32 	%r1|%p1, %r83, 0, 31, -1;
 	// begin inline asm
-	mov.u32 %r54, %laneid;
+	mov.u32 %r81, %laneid;
 	// end inline asm
 	add.s32 	%r2, %r1, -4;
 	setp.eq.b32 	%p2, %r1, 2;
@@ -67,225 +66,226 @@
 	@%p3 bra 	$L__BB0_4;
 	setp.ne.b32 	%p4, %r1, 0;
 	@%p4 bra 	$L__BB0_7;
-	cvta.param.u64 	%rd8, %rd5;
-	// begin inline asm
-	prefetch.tensormap [%rd8];
-	// end inline asm
-	cvta.param.u64 	%rd9, %rd4;
+	cvta.param.u64 	%rd9, %rd5;
 	// begin inline asm
 	prefetch.tensormap [%rd9];
 	// end inline asm
-	cvta.param.u64 	%rd10, %rd3;
+	cvta.param.u64 	%rd10, %rd4;
 	// begin inline asm
 	prefetch.tensormap [%rd10];
 	// end inline asm
-	cvta.param.u64 	%rd11, %rd2;
+	cvta.param.u64 	%rd11, %rd3;
 	// begin inline asm
 	prefetch.tensormap [%rd11];
 	// end inline asm
-	cvta.param.u64 	%rd12, %rd1;
+	cvta.param.u64 	%rd12, %rd2;
 	// begin inline asm
 	prefetch.tensormap [%rd12];
 	// end inline asm
+	cvta.param.u64 	%rd13, %rd1;
+	// begin inline asm
+	prefetch.tensormap [%rd13];
+	// end inline asm
 	bra.uni 	$L__BB0_7;
 $L__BB0_4:
-	mov.b32 	%r62, -1;
-	mov.b32 	%r61, 0;
-	mov.b32 	%r60, %r61;
+	mov.b32 	%r89, -1;
+	mov.b32 	%r88, 0;
+	mov.b32 	%r87, %r88;
 	// begin inline asm
 	{
 .reg .b32 %rx;
 .reg .pred %px;
-     elect.sync %rx|%px, %r62;
-@%px mov.s32 %r61, 1;
-     mov.s32 %r60, %rx;
+     elect.sync %rx|%px, %r89;
+@%px mov.s32 %r88, 1;
+     mov.s32 %r87, %rx;
 }
 
 	// end inline asm
-	setp.eq.b32 	%p5, %r61, 0;
+	setp.eq.b32 	%p5, %r88, 0;
 	@%p5 bra 	$L__BB0_7;
-	mov.b32 	%r96, _ZN9deep_gemm11smem_bufferE;
-	add.s32 	%r64, %r96, 213056;
-	mov.b32 	%r63, 1;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r64], %r63; 
-}
-	// end inline asm
-	add.s32 	%r65, %r96, 213120;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r65], %r63; 
-}
-	// end inline asm
-	add.s32 	%r67, %r96, 212992;
-	mov.b32 	%r66, 66;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r67], %r66; 
-}
-	// end inline asm
-	add.s32 	%r68, %r96, 213064;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r68], %r63; 
-}
-	// end inline asm
-	add.s32 	%r69, %r96, 213128;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r69], %r63; 
-}
-	// end inline asm
-	add.s32 	%r70, %r96, 213000;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r70], %r66; 
-}
-	// end inline asm
-	add.s32 	%r71, %r96, 213072;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r71], %r63; 
-}
-	// end inline asm
-	add.s32 	%r72, %r96, 213136;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r72], %r63; 
-}
-	// end inline asm
-	add.s32 	%r73, %r96, 213008;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r73], %r66; 
-}
-	// end inline asm
-	add.s32 	%r74, %r96, 213080;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r74], %r63; 
-}
-	// end inline asm
-	add.s32 	%r75, %r96, 213144;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r75], %r63; 
-}
-	// end inline asm
-	add.s32 	%r76, %r96, 213016;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r76], %r66; 
-}
-	// end inline asm
-	add.s32 	%r77, %r96, 213088;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r77], %r63; 
-}
-	// end inline asm
-	add.s32 	%r78, %r96, 213152;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r78], %r63; 
-}
-	// end inline asm
-	add.s32 	%r79, %r96, 213024;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r79], %r66; 
-}
-	// end inline asm
-	add.s32 	%r80, %r96, 213096;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r80], %r63; 
-}
-	// end inline asm
-	add.s32 	%r81, %r96, 213160;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r81], %r63; 
-}
-	// end inline asm
-	add.s32 	%r82, %r96, 213032;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r82], %r66; 
-}
-	// end inline asm
-	add.s32 	%r83, %r96, 213104;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r83], %r63; 
-}
-	// end inline asm
-	add.s32 	%r84, %r96, 213168;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r84], %r63; 
-}
-	// end inline asm
-	add.s32 	%r85, %r96, 213040;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r85], %r66; 
-}
-	// end inline asm
-	add.s32 	%r86, %r96, 213112;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r86], %r63; 
-}
-	// end inline asm
-	add.s32 	%r87, %r96, 213176;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r87], %r63; 
-}
-	// end inline asm
-	add.s32 	%r88, %r96, 213048;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r88], %r66; 
-}
-	// end inline asm
-	add.s32 	%r89, %r96, 213184;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r89], %r63; 
-}
-	// end inline asm
-	add.s32 	%r91, %r96, 213200;
-	mov.b32 	%r90, 256;
+	setp.eq.b32 	%p6, %r80, 0;
+	selp.b32 	%r93, 34, 33, %p6;
+	mov.b32 	%r123, _ZN9deep_gemm11smem_bufferE;
+	add.s32 	%r91, %r123, 213056;
+	mov.b32 	%r90, 1;
 	// begin inline asm
 	{
 	mbarrier.init.shared::cta.b64 [%r91], %r90; 
 }
 	// end inline asm
-	add.s32 	%r92, %r96, 213216;
+	add.s32 	%r92, %r123, 213120;
 	// begin inline asm
 	{
 	mbarrier.init.shared::cta.b64 [%r92], %r90; 
 }
 	// end inline asm
-	add.s32 	%r93, %r96, 213192;
+	add.s32 	%r94, %r123, 212992;
 	// begin inline asm
 	{
-	mbarrier.init.shared::cta.b64 [%r93], %r63; 
+	mbarrier.init.shared::cta.b64 [%r94], %r93; 
 }
 	// end inline asm
-	add.s32 	%r94, %r96, 213208;
-	// begin inline asm
-	{
-	mbarrier.init.shared::cta.b64 [%r94], %r90; 
-}
-	// end inline asm
-	add.s32 	%r95, %r96, 213224;
+	add.s32 	%r95, %r123, 213064;
 	// begin inline asm
 	{
 	mbarrier.init.shared::cta.b64 [%r95], %r90; 
+}
+	// end inline asm
+	add.s32 	%r96, %r123, 213128;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r96], %r90; 
+}
+	// end inline asm
+	add.s32 	%r97, %r123, 213000;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r97], %r93; 
+}
+	// end inline asm
+	add.s32 	%r98, %r123, 213072;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r98], %r90; 
+}
+	// end inline asm
+	add.s32 	%r99, %r123, 213136;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r99], %r90; 
+}
+	// end inline asm
+	add.s32 	%r100, %r123, 213008;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r100], %r93; 
+}
+	// end inline asm
+	add.s32 	%r101, %r123, 213080;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r101], %r90; 
+}
+	// end inline asm
+	add.s32 	%r102, %r123, 213144;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r102], %r90; 
+}
+	// end inline asm
+	add.s32 	%r103, %r123, 213016;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r103], %r93; 
+}
+	// end inline asm
+	add.s32 	%r104, %r123, 213088;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r104], %r90; 
+}
+	// end inline asm
+	add.s32 	%r105, %r123, 213152;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r105], %r90; 
+}
+	// end inline asm
+	add.s32 	%r106, %r123, 213024;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r106], %r93; 
+}
+	// end inline asm
+	add.s32 	%r107, %r123, 213096;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r107], %r90; 
+}
+	// end inline asm
+	add.s32 	%r108, %r123, 213160;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r108], %r90; 
+}
+	// end inline asm
+	add.s32 	%r109, %r123, 213032;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r109], %r93; 
+}
+	// end inline asm
+	add.s32 	%r110, %r123, 213104;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r110], %r90; 
+}
+	// end inline asm
+	add.s32 	%r111, %r123, 213168;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r111], %r90; 
+}
+	// end inline asm
+	add.s32 	%r112, %r123, 213040;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r112], %r93; 
+}
+	// end inline asm
+	add.s32 	%r113, %r123, 213112;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r113], %r90; 
+}
+	// end inline asm
+	add.s32 	%r114, %r123, 213176;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r114], %r90; 
+}
+	// end inline asm
+	add.s32 	%r115, %r123, 213048;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r115], %r93; 
+}
+	// end inline asm
+	add.s32 	%r116, %r123, 213184;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r116], %r90; 
+}
+	// end inline asm
+	add.s32 	%r118, %r123, 213200;
+	mov.b32 	%r117, 256;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r118], %r117; 
+}
+	// end inline asm
+	add.s32 	%r119, %r123, 213216;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r119], %r117; 
+}
+	// end inline asm
+	add.s32 	%r120, %r123, 213192;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r120], %r90; 
+}
+	// end inline asm
+	add.s32 	%r121, %r123, 213208;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r121], %r117; 
+}
+	// end inline asm
+	add.s32 	%r122, %r123, 213224;
+	// begin inline asm
+	{
+	mbarrier.init.shared::cta.b64 [%r122], %r117; 
 }
 	// end inline asm
 	// begin inline asm
@@ -295,13 +295,14 @@ $L__BB0_4:
 	// end inline asm
 	bra.uni 	$L__BB0_7;
 $L__BB0_6:
-	mov.b32 	%r59, _ZN9deep_gemm11smem_bufferE;
-	add.s32 	%r57, %r59, 213232;
-	mov.b32 	%r58, 512;
+	mov.b32 	%r86, _ZN9deep_gemm11smem_bufferE;
+	add.s32 	%r84, %r86, 213232;
+	mov.b32 	%r85, 512;
 	// begin inline asm
-	tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [%r57], %r58;
+	tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [%r84], %r85;
 	// end inline asm
 $L__BB0_7:
+	cvta.to.global.u64 	%rd14, %rd8;
 	// begin inline asm
 	barrier.cluster.arrive.aligned;
 
@@ -313,1905 +314,1996 @@ $L__BB0_7:
 	// begin inline asm
 	griddepcontrol.wait;
 	// end inline asm
-	setp.eq.b32 	%p6, %r1, 2;
-	@%p6 bra 	$L__BB0_66;
-	setp.eq.b32 	%p7, %r1, 1;
-	@%p7 bra 	$L__BB0_35;
-	setp.ne.b32 	%p8, %r1, 0;
-	@%p8 bra 	$L__BB0_121;
-	mov.b32 	%r335, -1;
-	mov.b32 	%r334, 0;
-	mov.b32 	%r333, %r334;
+	ld.global.b32 	%r3, [%rd14];
+	ld.global.b32 	%r4, [%rd14+4];
+	ld.global.b32 	%r5, [%rd14+8];
+	ld.global.b32 	%r6, [%rd14+12];
+	ld.global.b32 	%r7, [%rd14+16];
+	ld.global.b32 	%r8, [%rd14+20];
+	ld.global.b32 	%r9, [%rd14+24];
+	ld.global.b32 	%r10, [%rd14+28];
+	ld.global.b32 	%r11, [%rd14+32];
+	ld.global.b32 	%r12, [%rd14+36];
+	ld.global.b32 	%r13, [%rd14+40];
+	ld.global.b32 	%r14, [%rd14+44];
+	ld.global.b32 	%r15, [%rd14+48];
+	ld.global.b32 	%r16, [%rd14+52];
+	ld.global.b32 	%r17, [%rd14+56];
+	ld.global.b32 	%r18, [%rd14+60];
+	ld.global.b32 	%r19, [%rd14+64];
+	ld.global.b32 	%r20, [%rd14+68];
+	ld.global.b32 	%r21, [%rd14+72];
+	ld.global.b32 	%r22, [%rd14+76];
+	ld.global.b32 	%r23, [%rd14+80];
+	ld.global.b32 	%r24, [%rd14+84];
+	ld.global.b32 	%r25, [%rd14+88];
+	ld.global.b32 	%r26, [%rd14+92];
+	ld.global.b32 	%r27, [%rd14+96];
+	ld.global.b32 	%r28, [%rd14+100];
+	ld.global.b32 	%r29, [%rd14+104];
+	ld.global.b32 	%r30, [%rd14+108];
+	ld.global.b32 	%r31, [%rd14+112];
+	ld.global.b32 	%r32, [%rd14+116];
+	ld.global.b32 	%r33, [%rd14+120];
+	ld.global.b32 	%r34, [%rd14+124];
+	setp.eq.b32 	%p7, %r1, 2;
+	@%p7 bra 	$L__BB0_52;
+	setp.eq.b32 	%p8, %r1, 1;
+	@%p8 bra 	$L__BB0_22;
+	setp.ne.b32 	%p9, %r1, 0;
+	@%p9 bra 	$L__BB0_65;
+	mov.b32 	%r490, -1;
+	mov.b32 	%r489, 0;
+	mov.b32 	%r488, %r489;
 	// begin inline asm
 	{
 .reg .b32 %rx;
 .reg .pred %px;
-     elect.sync %rx|%px, %r335;
-@%px mov.s32 %r334, 1;
-     mov.s32 %r333, %rx;
+     elect.sync %rx|%px, %r490;
+@%px mov.s32 %r489, 1;
+     mov.s32 %r488, %rx;
 }
 
 	// end inline asm
-	setp.eq.b32 	%p45, %r334, 0;
-	@%p45 bra 	$L__BB0_121;
-	mov.u32 	%r3, %ctaid.x;
-	cvta.param.u64 	%rd75, %rd3;
-	cvta.param.u64 	%rd77, %rd2;
-	cvta.param.u64 	%rd80, %rd5;
-	cvta.param.u64 	%rd82, %rd4;
-	mov.b32 	%r850, -1;
-	mov.b32 	%r852, 0;
-	mov.b32 	%r848, %r852;
-	mov.b32 	%r849, %r852;
-	mov.b32 	%r854, %r852;
+	setp.eq.b32 	%p82, %r489, 0;
+	@%p82 bra 	$L__BB0_65;
+	mov.u32 	%r35, %ctaid.x;
+	cvta.param.u64 	%rd61, %rd3;
+	cvta.param.u64 	%rd63, %rd2;
+	cvta.param.u64 	%rd6, %rd5;
+	cvta.param.u64 	%rd7, %rd4;
+	mov.b32 	%r1064, -1;
+	mov.b32 	%r1069, 0;
+	mov.b32 	%r1068, %r1069;
+	mov.b32 	%r1065, %r1069;
+	mov.b32 	%r1066, %r1069;
 $L__BB0_12:
-	add.s32 	%r4, %r850, 1;
-	mad.lo.s32 	%r336, %r850, 148, %r3;
-	add.s32 	%r5, %r336, 148;
-	setp.eq.b32 	%p46, %r852, 32;
-	mov.pred 	%p107, -1;
-	mov.b32 	%r853, 32;
-	@%p46 bra 	$L__BB0_17;
-	mov.b32 	%r851, %r854;
+	add.s32 	%r36, %r1064, 1;
+	mad.lo.s32 	%r491, %r1064, 148, %r35;
+	add.s32 	%r37, %r491, 148;
+	setp.eq.b32 	%p83, %r1068, 32;
+	mov.pred 	%p151, -1;
+	mov.b32 	%r1070, 32;
+	@%p83 bra 	$L__BB0_17;
+	mov.b32 	%r1067, %r1069;
 $L__BB0_14:
-	mul.wide.u32 	%rd73, %r852, 4;
-	add.s64 	%rd74, %rd6, %rd73;
-	ld.global.b32 	%r337, [%rd74];
-	add.s32 	%r338, %r337, 127;
-	shr.u32 	%r6, %r338, 7;
-	add.s32 	%r854, %r6, %r851;
-	mul.lo.s32 	%r339, %r854, 56;
-	setp.lt.u32 	%p47, %r5, %r339;
-	@%p47 bra 	$L__BB0_16;
-	add.s32 	%r852, %r852, 1;
-	setp.eq.b32 	%p48, %r852, 32;
-	mov.b32 	%r851, %r854;
-	@%p48 bra 	$L__BB0_17;
+	and.b32 	%r492, %r1068, 1;
+	setp.ne.b32 	%p84, %r492, 0;
+	selp.b32 	%r493, %r4, %r3, %p84;
+	selp.b32 	%r494, %r6, %r5, %p84;
+	and.b32 	%r495, %r1068, 2;
+	setp.eq.b32 	%p85, %r495, 0;
+	selp.b32 	%r496, %r493, %r494, %p85;
+	selp.b32 	%r497, %r8, %r7, %p84;
+	selp.b32 	%r498, %r10, %r9, %p84;
+	selp.b32 	%r499, %r497, %r498, %p85;
+	and.b32 	%r500, %r1068, 4;
+	setp.eq.b32 	%p86, %r500, 0;
+	selp.b32 	%r501, %r496, %r499, %p86;
+	selp.b32 	%r502, %r12, %r11, %p84;
+	selp.b32 	%r503, %r14, %r13, %p84;
+	selp.b32 	%r504, %r502, %r503, %p85;
+	selp.b32 	%r505, %r16, %r15, %p84;
+	selp.b32 	%r506, %r18, %r17, %p84;
+	selp.b32 	%r507, %r505, %r506, %p85;
+	selp.b32 	%r508, %r504, %r507, %p86;
+	and.b32 	%r509, %r1068, 8;
+	setp.eq.b32 	%p87, %r509, 0;
+	selp.b32 	%r510, %r501, %r508, %p87;
+	selp.b32 	%r511, %r20, %r19, %p84;
+	selp.b32 	%r512, %r22, %r21, %p84;
+	selp.b32 	%r513, %r511, %r512, %p85;
+	selp.b32 	%r514, %r24, %r23, %p84;
+	selp.b32 	%r515, %r26, %r25, %p84;
+	selp.b32 	%r516, %r514, %r515, %p85;
+	selp.b32 	%r517, %r513, %r516, %p86;
+	selp.b32 	%r518, %r28, %r27, %p84;
+	selp.b32 	%r519, %r30, %r29, %p84;
+	selp.b32 	%r520, %r518, %r519, %p85;
+	selp.b32 	%r521, %r32, %r31, %p84;
+	selp.b32 	%r522, %r34, %r33, %p84;
+	selp.b32 	%r523, %r521, %r522, %p85;
+	selp.b32 	%r524, %r520, %r523, %p86;
+	selp.b32 	%r525, %r517, %r524, %p87;
+	and.b32 	%r526, %r1068, 16;
+	setp.eq.b32 	%p88, %r526, 0;
+	selp.b32 	%r527, %r510, %r525, %p88;
+	add.s32 	%r528, %r527, 127;
+	shr.u32 	%r38, %r528, 7;
+	add.s32 	%r1069, %r38, %r1067;
+	mul.lo.s32 	%r529, %r1069, 56;
+	setp.lt.u32 	%p89, %r37, %r529;
+	@%p89 bra 	$L__BB0_16;
+	add.s32 	%r1068, %r1068, 1;
+	setp.eq.b32 	%p90, %r1068, 32;
+	mov.b32 	%r1067, %r1069;
+	@%p90 bra 	$L__BB0_17;
 	bra.uni 	$L__BB0_14;
 $L__BB0_16:
-	mad.lo.s32 	%r340, %r851, -56, %r5;
-	shl.b32 	%r341, %r6, 4;
-	div.u32 	%r342, %r340, %r341;
-	shl.b32 	%r343, %r342, 4;
-	mul.lo.s32 	%r344, %r342, %r341;
-	sub.s32 	%r345, %r340, %r344;
-	sub.s32 	%r346, 56, %r343;
-	min.u32 	%r347, %r346, 16;
-	div.u32 	%r856, %r345, %r347;
-	mul.lo.s32 	%r348, %r856, %r347;
-	sub.s32 	%r349, %r345, %r348;
-	add.s32 	%r855, %r343, %r349;
-	mov.pred 	%p107, 0;
-	mov.b32 	%r853, %r852;
-	mov.b32 	%r854, %r851;
+	mad.lo.s32 	%r530, %r1067, -56, %r37;
+	shl.b32 	%r531, %r38, 4;
+	div.u32 	%r532, %r530, %r531;
+	shl.b32 	%r533, %r532, 4;
+	mul.lo.s32 	%r534, %r532, %r531;
+	sub.s32 	%r535, %r530, %r534;
+	sub.s32 	%r536, 56, %r533;
+	min.u32 	%r537, %r536, 16;
+	div.u32 	%r1072, %r535, %r537;
+	mul.lo.s32 	%r538, %r1072, %r537;
+	sub.s32 	%r539, %r535, %r538;
+	add.s32 	%r1071, %r533, %r539;
+	mov.pred 	%p151, 0;
+	mov.b32 	%r1069, %r1067;
+	mov.b32 	%r1070, %r1068;
 $L__BB0_17:
-	@%p107 bra 	$L__BB0_33;
-	shl.b32 	%r356, %r856, 7;
-	mad.lo.s32 	%r7, %r853, %r52, %r356;
-	shl.b32 	%r358, %r855, 7;
-	mad.lo.s32 	%r429, %r853, 7168, %r358;
-	shl.b32 	%r857, %r853, 2;
-	mov.b32 	%r858, 384;
-$L__BB0_19:
-	setp.ne.b32 	%p49, %r53, 0;
-	xor.b32 	%r351, %r849, 1;
-	shl.b32 	%r365, %r848, 3;
-	mov.b32 	%r366, _ZN9deep_gemm11smem_bufferE;
-	add.s32 	%r367, %r366, %r365;
-	add.s32 	%r350, %r367, 213120;
-	mov.b32 	%r352, 10000000;
+	not.pred 	%p91, %p151;
+	@%p91 bra 	$L__BB0_19;
+	xor.b32 	%r625, %r1066, 1;
+	shl.b32 	%r641, %r1065, 3;
+	mov.b32 	%r642, _ZN9deep_gemm11smem_bufferE;
+	add.s32 	%r643, %r642, %r641;
+	add.s32 	%r624, %r643, 213120;
+	mov.b32 	%r626, 10000000;
 	// begin inline asm
 	{
 	.reg .pred P;
 	RETRY:
-	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P, [%r350], %r351, %r352;
-	@P bra DONE;
-	bra RETRY;
-	DONE:
+	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%r624], %r625, %r626;
+	@!P bra RETRY;
 	}
 	// end inline asm
-	add.s32 	%r362, %r858, -384;
+	setp.eq.b32 	%p101, %r1065, 7;
+	add.s32 	%r644, %r1065, 1;
+	selp.b32 	%r645, 0, %r644, %p101;
+	setp.eq.b32 	%p102, %r645, 0;
+	selp.b32 	%r646, 1, 0, %p102;
+	xor.b32 	%r628, %r625, %r646;
+	shl.b32 	%r647, %r645, 3;
+	add.s32 	%r648, %r642, %r647;
+	add.s32 	%r627, %r648, 213120;
 	// begin inline asm
-	mov.u32 %r353, %cluster_ctarank;
+	{
+	.reg .pred P;
+	RETRY:
+	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%r627], %r628, %r626;
+	@!P bra RETRY;
+	}
+	// end inline asm
+	setp.eq.b32 	%p103, %r645, 7;
+	add.s32 	%r649, %r645, 1;
+	selp.b32 	%r650, 0, %r649, %p103;
+	setp.eq.b32 	%p104, %r650, 0;
+	selp.b32 	%r651, 1, 0, %p104;
+	xor.b32 	%r630, %r628, %r651;
+	shl.b32 	%r652, %r650, 3;
+	add.s32 	%r653, %r642, %r652;
+	add.s32 	%r629, %r653, 213120;
+	// begin inline asm
+	{
+	.reg .pred P;
+	RETRY:
+	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%r629], %r630, %r626;
+	@!P bra RETRY;
+	}
+	// end inline asm
+	setp.eq.b32 	%p105, %r650, 7;
+	add.s32 	%r654, %r650, 1;
+	selp.b32 	%r655, 0, %r654, %p105;
+	setp.eq.b32 	%p106, %r655, 0;
+	selp.b32 	%r656, 1, 0, %p106;
+	xor.b32 	%r632, %r630, %r656;
+	shl.b32 	%r657, %r655, 3;
+	add.s32 	%r658, %r642, %r657;
+	add.s32 	%r631, %r658, 213120;
+	// begin inline asm
+	{
+	.reg .pred P;
+	RETRY:
+	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%r631], %r632, %r626;
+	@!P bra RETRY;
+	}
+	// end inline asm
+	setp.eq.b32 	%p107, %r655, 7;
+	add.s32 	%r659, %r655, 1;
+	selp.b32 	%r660, 0, %r659, %p107;
+	setp.eq.b32 	%p108, %r660, 0;
+	selp.b32 	%r661, 1, 0, %p108;
+	xor.b32 	%r634, %r632, %r661;
+	shl.b32 	%r662, %r660, 3;
+	add.s32 	%r663, %r642, %r662;
+	add.s32 	%r633, %r663, 213120;
+	// begin inline asm
+	{
+	.reg .pred P;
+	RETRY:
+	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%r633], %r634, %r626;
+	@!P bra RETRY;
+	}
+	// end inline asm
+	setp.eq.b32 	%p109, %r660, 7;
+	add.s32 	%r664, %r660, 1;
+	selp.b32 	%r665, 0, %r664, %p109;
+	setp.eq.b32 	%p110, %r665, 0;
+	selp.b32 	%r666, 1, 0, %p110;
+	xor.b32 	%r636, %r634, %r666;
+	shl.b32 	%r667, %r665, 3;
+	add.s32 	%r668, %r642, %r667;
+	add.s32 	%r635, %r668, 213120;
+	// begin inline asm
+	{
+	.reg .pred P;
+	RETRY:
+	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%r635], %r636, %r626;
+	@!P bra RETRY;
+	}
+	// end inline asm
+	setp.eq.b32 	%p111, %r665, 7;
+	add.s32 	%r669, %r665, 1;
+	selp.b32 	%r670, 0, %r669, %p111;
+	setp.eq.b32 	%p112, %r670, 0;
+	selp.b32 	%r671, 1, 0, %p112;
+	xor.b32 	%r638, %r636, %r671;
+	shl.b32 	%r672, %r670, 3;
+	add.s32 	%r673, %r642, %r672;
+	add.s32 	%r637, %r673, 213120;
+	// begin inline asm
+	{
+	.reg .pred P;
+	RETRY:
+	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%r637], %r638, %r626;
+	@!P bra RETRY;
+	}
+	// end inline asm
+	setp.eq.b32 	%p113, %r670, 7;
+	add.s32 	%r674, %r670, 1;
+	selp.b32 	%r675, 0, %r674, %p113;
+	setp.eq.b32 	%p114, %r675, 0;
+	selp.b32 	%r676, 1, 0, %p114;
+	xor.b32 	%r640, %r638, %r676;
+	shl.b32 	%r677, %r675, 3;
+	add.s32 	%r678, %r642, %r677;
+	add.s32 	%r639, %r678, 213120;
+	// begin inline asm
+	{
+	.reg .pred P;
+	RETRY:
+	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%r639], %r640, %r626;
+	@!P bra RETRY;
+	}
+	// end inline asm
+	bra.uni 	$L__BB0_118;
+$L__BB0_19:
+	shl.b32 	%r547, %r1072, 7;
+	mad.lo.s32 	%r39, %r1070, %r79, %r547;
+	shl.b32 	%r549, %r1071, 7;
+	mad.lo.s32 	%r555, %r1070, 7168, %r549;
+	shl.b32 	%r1074, %r1070, 2;
+	mov.b32 	%r1073, 384;
+$L__BB0_20:
+	xor.b32 	%r541, %r1066, 1;
+	shl.b32 	%r584, %r1065, 3;
+	mov.b32 	%r585, _ZN9deep_gemm11smem_bufferE;
+	add.s32 	%r586, %r585, %r584;
+	add.s32 	%r540, %r586, 213120;
+	mov.b32 	%r542, 10000000;
+	// begin inline asm
+	{
+	.reg .pred P;
+	RETRY:
+	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%r540], %r541, %r542;
+	@!P bra RETRY;
+	}
+	// end inline asm
+	add.s32 	%r543, %r586, 212992;
+	// begin inline asm
+	{
+	.reg .pred P;
+	RETRY:
+	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%r543], %r541, %r542;
+	@!P bra RETRY;
+	}
+	// end inline asm
+	// begin inline asm
+	fence.acquire.cluster;
+	// end inline asm
+	add.s32 	%r552, %r1073, -384;
+	// begin inline asm
+	mov.u32 %r544, %cluster_ctarank;
 
 	// end inline asm
-	shl.b32 	%r368, %r353, 6;
-	add.s32 	%r363, %r7, %r368;
+	shl.b32 	%r587, %r544, 6;
+	add.s32 	%r553, %r39, %r587;
 	// begin inline asm
 	{
 	fence.proxy.async.shared::cta; 
 }
 	// end inline asm
-	add.s32 	%r355, %r367, 213056;
-	mad.lo.s32 	%r369, %r848, 504, %r367;
-	add.s32 	%r354, %r369, 204800;
-	mov.b64 	%rd76, 1152921504606846976;
+	add.s32 	%r546, %r586, 213056;
+	mad.lo.s32 	%r588, %r1065, 504, %r586;
+	add.s32 	%r545, %r588, 204800;
+	mov.b64 	%rd62, 1152921504606846976;
 	// begin inline asm
-	cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint [%r354], [%rd75, {%r356, %r857}], [%r355], %rd76;
+	cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint [%r545], [%rd61, {%r547, %r1074}], [%r546], %rd62;
 	// end inline asm
-	add.s32 	%r357, %r369, 208896;
+	add.s32 	%r548, %r588, 208896;
 	// begin inline asm
-	cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint [%r357], [%rd77, {%r358, %r857}], [%r355], %rd76;
+	cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint [%r548], [%rd63, {%r549, %r1074}], [%r546], %rd62;
 	// end inline asm
-	mov.b32 	%r359, 1024;
-	// begin inline asm
-	{
-	mbarrier.arrive.expect_tx.shared::cta.b64 _, [%r355], %r359; 
-	}
-	// end inline asm
-	add.s32 	%r8, %r367, 212992;
-	and.b32 	%r361, %r8, -16777224;
-	mad.lo.s32 	%r370, %r848, 8184, %r367;
-	add.s32 	%r360, %r370, 8192;
-	// begin inline asm
-	cp.async.bulk.tensor.2d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint [%r360], [%rd80, {%r362, %r363}], [%r361], %rd76;
-	// end inline asm
-	shl.b32 	%r371, %r848, 13;
-	add.s32 	%r372, %r370, %r371;
-	add.s32 	%r364, %r372, 73728;
-	// begin inline asm
-	cp.async.bulk.tensor.2d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint [%r364], [%rd82, {%r362, %r429}], [%r361], %rd76;
-	// end inline asm
-	@%p49 bra 	$L__BB0_21;
-	mov.b32 	%r374, 49152;
+	mov.b32 	%r550, 1024;
 	// begin inline asm
 	{
-	mbarrier.arrive.expect_tx.shared::cta.b64 _, [%r8], %r374; 
+	mbarrier.arrive.expect_tx.shared::cta.b64 _, [%r546], %r550; 
 	}
 	// end inline asm
-	bra.uni 	$L__BB0_22;
-$L__BB0_21:
-	mov.b32 	%r373, 0;
+	mad.lo.s32 	%r589, %r1065, 7680, %r588;
+	add.s32 	%r551, %r589, 8192;
 	// begin inline asm
-	{
-	.reg .b32 remAddr32;
-	mapa.shared::cluster.u32  remAddr32, %r8, %r373;
-	mbarrier.arrive.shared::cluster.b64  _, [remAddr32];
-	}
+	cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint [%r551], [%rd6, {%r552, %r553}], [%r543], %rd62;
 	// end inline asm
-$L__BB0_22:
-	setp.eq.b32 	%p50, %r53, 0;
-	setp.eq.b32 	%p51, %r848, 7;
-	add.s32 	%r386, %r848, 1;
-	selp.b32 	%r9, 0, %r386, %p51;
-	setp.eq.b32 	%p52, %r9, 0;
-	selp.b32 	%r387, 1, 0, %p52;
-	xor.b32 	%r10, %r849, %r387;
-	xor.b32 	%r376, %r10, 1;
-	shl.b32 	%r388, %r9, 3;
-	mov.b32 	%r389, _ZN9deep_gemm11smem_bufferE;
-	add.s32 	%r390, %r389, %r388;
-	add.s32 	%r375, %r390, 213120;
-	mov.b32 	%r377, 10000000;
+	shl.b32 	%r590, %r1065, 13;
+	add.s32 	%r591, %r589, %r590;
+	add.s32 	%r554, %r591, 73728;
+	// begin inline asm
+	cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint [%r554], [%rd7, {%r552, %r555}], [%r543], %rd62;
+	// end inline asm
+	mov.b32 	%r556, 24576;
+	// begin inline asm
+	mbarrier.arrive.expect_tx.relaxed.cluster.shared::cta.b64 _, [%r543], %r556;
+	// end inline asm
+	setp.eq.b32 	%p92, %r1065, 7;
+	add.s32 	%r592, %r1065, 1;
+	selp.b32 	%r593, 0, %r592, %p92;
+	setp.eq.b32 	%p93, %r593, 0;
+	selp.b32 	%r594, 1, 0, %p93;
+	xor.b32 	%r595, %r1066, %r594;
+	xor.b32 	%r558, %r595, 1;
+	shl.b32 	%r596, %r593, 3;
+	add.s32 	%r597, %r585, %r596;
+	add.s32 	%r557, %r597, 213120;
 	// begin inline asm
 	{
 	.reg .pred P;
 	RETRY:
-	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P, [%r375], %r376, %r377;
-	@P bra DONE;
-	bra RETRY;
-	DONE:
+	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%r557], %r558, %r542;
+	@!P bra RETRY;
 	}
 	// end inline asm
-	add.s32 	%r383, %r858, -256;
+	add.s32 	%r559, %r597, 212992;
 	// begin inline asm
-	mov.u32 %r378, %cluster_ctarank;
+	{
+	.reg .pred P;
+	RETRY:
+	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%r559], %r558, %r542;
+	@!P bra RETRY;
+	}
+	// end inline asm
+	// begin inline asm
+	fence.acquire.cluster;
+	// end inline asm
+	add.s32 	%r564, %r1073, -256;
+	// begin inline asm
+	mov.u32 %r560, %cluster_ctarank;
 
 	// end inline asm
-	shl.b32 	%r391, %r378, 6;
-	add.s32 	%r384, %r7, %r391;
-	add.s32 	%r380, %r390, 213056;
-	mov.b32 	%r379, 0;
+	shl.b32 	%r598, %r560, 6;
+	add.s32 	%r565, %r39, %r598;
+	add.s32 	%r562, %r597, 213056;
+	mov.b32 	%r561, 0;
 	// begin inline asm
 	{
-	mbarrier.arrive.expect_tx.shared::cta.b64 _, [%r380], %r379; 
+	mbarrier.arrive.expect_tx.shared::cta.b64 _, [%r562], %r561; 
 	}
 	// end inline asm
-	add.s32 	%r11, %r390, 212992;
-	and.b32 	%r382, %r11, -16777224;
-	mad.lo.s32 	%r392, %r9, 8184, %r390;
-	add.s32 	%r381, %r392, 8192;
-	mov.b64 	%rd78, 1152921504606846976;
+	mad.lo.s32 	%r599, %r593, 8184, %r597;
+	add.s32 	%r563, %r599, 8192;
 	// begin inline asm
-	cp.async.bulk.tensor.2d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint [%r381], [%rd80, {%r383, %r384}], [%r382], %rd78;
+	cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint [%r563], [%rd6, {%r564, %r565}], [%r559], %rd62;
 	// end inline asm
-	shl.b32 	%r393, %r9, 13;
-	add.s32 	%r394, %r392, %r393;
-	add.s32 	%r385, %r394, 73728;
+	shl.b32 	%r600, %r593, 13;
+	add.s32 	%r601, %r599, %r600;
+	add.s32 	%r566, %r601, 73728;
 	// begin inline asm
-	cp.async.bulk.tensor.2d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint [%r385], [%rd82, {%r383, %r429}], [%r382], %rd78;
+	cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint [%r566], [%rd7, {%r564, %r555}], [%r559], %rd62;
 	// end inline asm
-	@%p50 bra 	$L__BB0_24;
-	mov.b32 	%r395, 0;
+	// begin inline asm
+	mbarrier.arrive.expect_tx.relaxed.cluster.shared::cta.b64 _, [%r559], %r556;
+	// end inline asm
+	setp.eq.b32 	%p94, %r593, 7;
+	add.s32 	%r602, %r593, 1;
+	selp.b32 	%r603, 0, %r602, %p94;
+	setp.eq.b32 	%p95, %r603, 0;
+	selp.b32 	%r604, 1, 0, %p95;
+	xor.b32 	%r605, %r595, %r604;
+	xor.b32 	%r568, %r605, 1;
+	shl.b32 	%r606, %r603, 3;
+	add.s32 	%r607, %r585, %r606;
+	add.s32 	%r567, %r607, 213120;
 	// begin inline asm
 	{
-	.reg .b32 remAddr32;
-	mapa.shared::cluster.u32  remAddr32, %r11, %r395;
-	mbarrier.arrive.shared::cluster.b64  _, [remAddr32];
+	.reg .pred P;
+	RETRY:
+	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%r567], %r568, %r542;
+	@!P bra RETRY;
 	}
 	// end inline asm
+	add.s32 	%r569, %r607, 212992;
+	// begin inline asm
+	{
+	.reg .pred P;
+	RETRY:
+	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%r569], %r568, %r542;
+	@!P bra RETRY;
+	}
+	// end inline asm
+	// begin inline asm
+	fence.acquire.cluster;
+	// end inline asm
+	add.s32 	%r573, %r1073, -128;
+	// begin inline asm
+	mov.u32 %r570, %cluster_ctarank;
+
+	// end inline asm
+	shl.b32 	%r608, %r570, 6;
+	add.s32 	%r574, %r39, %r608;
+	add.s32 	%r571, %r607, 213056;
+	// begin inline asm
+	{
+	mbarrier.arrive.expect_tx.shared::cta.b64 _, [%r571], %r561; 
+	}
+	// end inline asm
+	mad.lo.s32 	%r609, %r603, 8184, %r607;
+	add.s32 	%r572, %r609, 8192;
+	// begin inline asm
+	cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint [%r572], [%rd6, {%r573, %r574}], [%r569], %rd62;
+	// end inline asm
+	shl.b32 	%r610, %r603, 13;
+	add.s32 	%r611, %r609, %r610;
+	add.s32 	%r575, %r611, 73728;
+	// begin inline asm
+	cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint [%r575], [%rd7, {%r573, %r555}], [%r569], %rd62;
+	// end inline asm
+	// begin inline asm
+	mbarrier.arrive.expect_tx.relaxed.cluster.shared::cta.b64 _, [%r569], %r556;
+	// end inline asm
+	setp.eq.b32 	%p96, %r603, 7;
+	add.s32 	%r612, %r603, 1;
+	selp.b32 	%r613, 0, %r612, %p96;
+	setp.eq.b32 	%p97, %r613, 0;
+	selp.b32 	%r614, 1, 0, %p97;
+	xor.b32 	%r615, %r605, %r614;
+	xor.b32 	%r577, %r615, 1;
+	shl.b32 	%r616, %r613, 3;
+	add.s32 	%r617, %r585, %r616;
+	add.s32 	%r576, %r617, 213120;
+	// begin inline asm
+	{
+	.reg .pred P;
+	RETRY:
+	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%r576], %r577, %r542;
+	@!P bra RETRY;
+	}
+	// end inline asm
+	add.s32 	%r578, %r617, 212992;
+	// begin inline asm
+	{
+	.reg .pred P;
+	RETRY:
+	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%r578], %r577, %r542;
+	@!P bra RETRY;
+	}
+	// end inline asm
+	// begin inline asm
+	fence.acquire.cluster;
+	// end inline asm
+	// begin inline asm
+	mov.u32 %r579, %cluster_ctarank;
+
+	// end inline asm
+	shl.b32 	%r618, %r579, 6;
+	add.s32 	%r582, %r39, %r618;
+	add.s32 	%r580, %r617, 213056;
+	// begin inline asm
+	{
+	mbarrier.arrive.expect_tx.shared::cta.b64 _, [%r580], %r561; 
+	}
+	// end inline asm
+	mad.lo.s32 	%r619, %r613, 8184, %r617;
+	add.s32 	%r581, %r619, 8192;
+	// begin inline asm
+	cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint [%r581], [%rd6, {%r1073, %r582}], [%r578], %rd62;
+	// end inline asm
+	shl.b32 	%r620, %r613, 13;
+	add.s32 	%r621, %r619, %r620;
+	add.s32 	%r583, %r621, 73728;
+	// begin inline asm
+	cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint [%r583], [%rd7, {%r1073, %r555}], [%r578], %rd62;
+	// end inline asm
+	// begin inline asm
+	mbarrier.arrive.expect_tx.relaxed.cluster.shared::cta.b64 _, [%r578], %r556;
+	// end inline asm
+	setp.eq.b32 	%p98, %r613, 7;
+	add.s32 	%r622, %r613, 1;
+	selp.b32 	%r1065, 0, %r622, %p98;
+	setp.eq.b32 	%p99, %r1065, 0;
+	selp.b32 	%r623, 1, 0, %p99;
+	xor.b32 	%r1066, %r615, %r623;
+	add.s32 	%r1074, %r1074, 1;
+	add.s32 	%r1073, %r1073, 512;
+	setp.eq.b32 	%p100, %r1073, 2432;
+	@%p100 bra 	$L__BB0_21;
+	bra.uni 	$L__BB0_20;
+$L__BB0_21:
+	mov.b32 	%r1068, %r1070;
+	mov.b32 	%r1064, %r36;
+	bra.uni 	$L__BB0_12;
+$L__BB0_22:
+	setp.ne.b32 	%p26, %r80, 0;
+	@%p26 bra 	$L__BB0_58;
+	mov.b32 	%r288, _ZN9deep_gemm11smem_bufferE;
+	add.s32 	%r289, %r288, 8192;
+	shr.u32 	%r290, %r289, 4;
+	and.b32 	%r291, %r290, 16320;
+	add.s32 	%r292, %r288, 73728;
+	shr.u32 	%r293, %r292, 4;
+	and.b32 	%r294, %r293, 16320;
+	setp.lt.u32 	%p44, %r81, 8;
+	shl.b32 	%r295, %r81, 9;
+	add.s32 	%r296, %r295, %r291;
+	selp.b32 	%r40, %r296, 0, %p44;
+	shl.b32 	%r297, %r81, 10;
+	add.s32 	%r298, %r297, %r294;
+	selp.b32 	%r41, %r298, 0, %p44;
+	mov.b32 	%r44, 0;
+	mov.u32 	%r42, %ctaid.x;
+	mov.b32 	%r45, %r44;
+	mov.b32 	%r1078, %r44;
+	mov.b32 	%r1076, %r44;
+	mov.b32 	%r1077, %r44;
 	bra.uni 	$L__BB0_25;
 $L__BB0_24:
-	mov.b32 	%r396, 49152;
-	// begin inline asm
-	{
-	mbarrier.arrive.expect_tx.shared::cta.b64 _, [%r11], %r396; 
-	}
-	// end inline asm
+	add.s32 	%r1078, %r1078, 1;
+	setp.eq.b32 	%p81, %r45, 32;
+	@%p81 bra 	$L__BB0_28;
 $L__BB0_25:
-	setp.eq.b32 	%p53, %r53, 0;
-	setp.eq.b32 	%p54, %r9, 7;
-	add.s32 	%r408, %r9, 1;
-	selp.b32 	%r12, 0, %r408, %p54;
-	setp.eq.b32 	%p55, %r12, 0;
-	selp.b32 	%r409, 1, 0, %p55;
-	xor.b32 	%r13, %r10, %r409;
-	xor.b32 	%r398, %r13, 1;
-	shl.b32 	%r410, %r12, 3;
-	mov.b32 	%r411, _ZN9deep_gemm11smem_bufferE;
-	add.s32 	%r412, %r411, %r410;
-	add.s32 	%r397, %r412, 213120;
-	mov.b32 	%r399, 10000000;
-	// begin inline asm
-	{
-	.reg .pred P;
-	RETRY:
-	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P, [%r397], %r398, %r399;
-	@P bra DONE;
-	bra RETRY;
-	DONE:
-	}
-	// end inline asm
-	add.s32 	%r405, %r858, -128;
-	// begin inline asm
-	mov.u32 %r400, %cluster_ctarank;
-
-	// end inline asm
-	shl.b32 	%r413, %r400, 6;
-	add.s32 	%r406, %r7, %r413;
-	add.s32 	%r402, %r412, 213056;
-	mov.b32 	%r401, 0;
-	// begin inline asm
-	{
-	mbarrier.arrive.expect_tx.shared::cta.b64 _, [%r402], %r401; 
-	}
-	// end inline asm
-	add.s32 	%r14, %r412, 212992;
-	and.b32 	%r404, %r14, -16777224;
-	mad.lo.s32 	%r414, %r12, 8184, %r412;
-	add.s32 	%r403, %r414, 8192;
-	mov.b64 	%rd79, 1152921504606846976;
-	// begin inline asm
-	cp.async.bulk.tensor.2d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint [%r403], [%rd80, {%r405, %r406}], [%r404], %rd79;
-	// end inline asm
-	shl.b32 	%r415, %r12, 13;
-	add.s32 	%r416, %r414, %r415;
-	add.s32 	%r407, %r416, 73728;
-	// begin inline asm
-	cp.async.bulk.tensor.2d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint [%r407], [%rd82, {%r405, %r429}], [%r404], %rd79;
-	// end inline asm
-	@%p53 bra 	$L__BB0_27;
-	mov.b32 	%r417, 0;
-	// begin inline asm
-	{
-	.reg .b32 remAddr32;
-	mapa.shared::cluster.u32  remAddr32, %r14, %r417;
-	mbarrier.arrive.shared::cluster.b64  _, [remAddr32];
-	}
-	// end inline asm
-	bra.uni 	$L__BB0_28;
-$L__BB0_27:
-	mov.b32 	%r418, 49152;
-	// begin inline asm
-	{
-	mbarrier.arrive.expect_tx.shared::cta.b64 _, [%r14], %r418; 
-	}
-	// end inline asm
+	mad.lo.s32 	%r43, %r1078, 148, %r42;
+$L__BB0_26:
+	and.b32 	%r299, %r45, 1;
+	setp.ne.b32 	%p45, %r299, 0;
+	selp.b32 	%r300, %r4, %r3, %p45;
+	selp.b32 	%r301, %r6, %r5, %p45;
+	and.b32 	%r302, %r45, 2;
+	setp.eq.b32 	%p46, %r302, 0;
+	selp.b32 	%r303, %r300, %r301, %p46;
+	selp.b32 	%r304, %r8, %r7, %p45;
+	selp.b32 	%r305, %r10, %r9, %p45;
+	selp.b32 	%r306, %r304, %r305, %p46;
+	and.b32 	%r307, %r45, 4;
+	setp.eq.b32 	%p47, %r307, 0;
+	selp.b32 	%r308, %r303, %r306, %p47;
+	selp.b32 	%r309, %r12, %r11, %p45;
+	selp.b32 	%r310, %r14, %r13, %p45;
+	selp.b32 	%r311, %r309, %r310, %p46;
+	selp.b32 	%r312, %r16, %r15, %p45;
+	selp.b32 	%r313, %r18, %r17, %p45;
+	selp.b32 	%r314, %r312, %r313, %p46;
+	selp.b32 	%r315, %r311, %r314, %p47;
+	and.b32 	%r316, %r45, 8;
+	setp.eq.b32 	%p48, %r316, 0;
+	selp.b32 	%r317, %r308, %r315, %p48;
+	selp.b32 	%r318, %r20, %r19, %p45;
+	selp.b32 	%r319, %r22, %r21, %p45;
+	selp.b32 	%r320, %r318, %r319, %p46;
+	selp.b32 	%r321, %r24, %r23, %p45;
+	selp.b32 	%r322, %r26, %r25, %p45;
+	selp.b32 	%r323, %r321, %r322, %p46;
+	selp.b32 	%r324, %r320, %r323, %p47;
+	selp.b32 	%r325, %r28, %r27, %p45;
+	selp.b32 	%r326, %r30, %r29, %p45;
+	selp.b32 	%r327, %r325, %r326, %p46;
+	selp.b32 	%r328, %r32, %r31, %p45;
+	selp.b32 	%r329, %r34, %r33, %p45;
+	selp.b32 	%r330, %r328, %r329, %p46;
+	selp.b32 	%r331, %r327, %r330, %p47;
+	selp.b32 	%r332, %r324, %r331, %p48;
+	and.b32 	%r333, %r45, 16;
+	setp.eq.b32 	%p49, %r333, 0;
+	selp.b32 	%r334, %r317, %r332, %p49;
+	add.s32 	%r335, %r334, 127;
+	shr.u32 	%r336, %r335, 7;
+	add.s32 	%r46, %r336, %r44;
+	mul.lo.s32 	%r337, %r46, 56;
+	setp.lt.u32 	%p50, %r43, %r337;
+	@%p50 bra 	$L__BB0_29;
+	add.s32 	%r45, %r45, 1;
+	setp.eq.b32 	%p51, %r45, 32;
+	mov.b32 	%r44, %r46;
+	@%p51 bra 	$L__BB0_28;
+	bra.uni 	$L__BB0_26;
 $L__BB0_28:
-	setp.eq.b32 	%p56, %r53, 0;
-	setp.eq.b32 	%p57, %r12, 7;
-	add.s32 	%r430, %r12, 1;
-	selp.b32 	%r15, 0, %r430, %p57;
-	setp.eq.b32 	%p58, %r15, 0;
-	selp.b32 	%r431, 1, 0, %p58;
-	xor.b32 	%r16, %r13, %r431;
-	xor.b32 	%r420, %r16, 1;
-	shl.b32 	%r432, %r15, 3;
-	mov.b32 	%r433, _ZN9deep_gemm11smem_bufferE;
-	add.s32 	%r434, %r433, %r432;
-	add.s32 	%r419, %r434, 213120;
-	mov.b32 	%r421, 10000000;
+	shr.u32 	%r476, %r1078, 1;
+	not.b32 	%r477, %r476;
+	and.b32 	%r472, %r477, 1;
+	shl.b32 	%r478, %r1078, 3;
+	and.b32 	%r479, %r478, 8;
+	mov.b32 	%r480, _ZN9deep_gemm11smem_bufferE;
+	add.s32 	%r481, %r480, %r479;
+	add.s32 	%r471, %r481, 213200;
+	mov.b32 	%r473, 10000000;
 	// begin inline asm
 	{
 	.reg .pred P;
 	RETRY:
-	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P, [%r419], %r420, %r421;
-	@P bra DONE;
-	bra RETRY;
-	DONE:
+	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%r471], %r472, %r473;
+	@!P bra RETRY;
 	}
 	// end inline asm
-	// begin inline asm
-	mov.u32 %r422, %cluster_ctarank;
-
-	// end inline asm
-	shl.b32 	%r435, %r422, 6;
-	add.s32 	%r427, %r7, %r435;
-	add.s32 	%r424, %r434, 213056;
-	mov.b32 	%r423, 0;
+	add.s32 	%r482, %r1078, 1;
+	shr.u32 	%r483, %r482, 1;
+	not.b32 	%r484, %r483;
+	and.b32 	%r475, %r484, 1;
+	shl.b32 	%r485, %r482, 3;
+	and.b32 	%r486, %r485, 8;
+	add.s32 	%r487, %r480, %r486;
+	add.s32 	%r474, %r487, 213200;
 	// begin inline asm
 	{
-	mbarrier.arrive.expect_tx.shared::cta.b64 _, [%r424], %r423; 
+	.reg .pred P;
+	RETRY:
+	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%r474], %r475, %r473;
+	@!P bra RETRY;
 	}
 	// end inline asm
-	add.s32 	%r17, %r434, 212992;
-	and.b32 	%r426, %r17, -16777224;
-	mad.lo.s32 	%r436, %r15, 8184, %r434;
-	add.s32 	%r425, %r436, 8192;
-	mov.b64 	%rd81, 1152921504606846976;
-	// begin inline asm
-	cp.async.bulk.tensor.2d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint [%r425], [%rd80, {%r858, %r427}], [%r426], %rd81;
-	// end inline asm
-	shl.b32 	%r437, %r15, 13;
-	add.s32 	%r438, %r436, %r437;
-	add.s32 	%r428, %r438, 73728;
-	// begin inline asm
-	cp.async.bulk.tensor.2d.cta_group::2.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint [%r428], [%rd82, {%r858, %r429}], [%r426], %rd81;
-	// end inline asm
-	@%p56 bra 	$L__BB0_30;
-	mov.b32 	%r439, 0;
+	bra.uni 	$L__BB0_118;
+$L__BB0_29:
+	shr.u32 	%r341, %r1078, 1;
+	not.b32 	%r342, %r341;
+	and.b32 	%r339, %r342, 1;
+	shl.b32 	%r343, %r1078, 3;
+	and.b32 	%r344, %r343, 8;
+	mov.b32 	%r345, _ZN9deep_gemm11smem_bufferE;
+	add.s32 	%r346, %r345, %r344;
+	add.s32 	%r338, %r346, 213200;
+	mov.b32 	%r340, 10000000;
 	// begin inline asm
 	{
-	.reg .b32 remAddr32;
-	mapa.shared::cluster.u32  remAddr32, %r17, %r439;
-	mbarrier.arrive.shared::cluster.b64  _, [remAddr32];
+	.reg .pred P;
+	RETRY:
+	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%r338], %r339, %r340;
+	@!P bra RETRY;
 	}
 	// end inline asm
-	bra.uni 	$L__BB0_31;
+	// begin inline asm
+	tcgen05.fence::after_thread_sync;
+	// end inline asm
+	shl.b32 	%r347, %r1078, 7;
+	and.b32 	%r449, %r347, 128;
+	add.s32 	%r468, %r346, 213184;
+	mov.b32 	%r1075, 0;
 $L__BB0_30:
-	mov.b32 	%r440, 49152;
+	.pragma "nounroll";
+	shfl.sync.idx.b32 	%r47|%p52, %r40, %r1077, 31, -1;
+	shfl.sync.idx.b32 	%r48|%p53, %r41, %r1077, 31, -1;
+	shl.b32 	%r353, %r1077, 3;
+	mov.b32 	%r354, _ZN9deep_gemm11smem_bufferE;
+	add.s32 	%r49, %r354, %r353;
+	add.s32 	%r348, %r49, 212992;
+	mov.b32 	%r349, 10000000;
 	// begin inline asm
 	{
-	mbarrier.arrive.expect_tx.shared::cta.b64 _, [%r17], %r440; 
+	.reg .pred P;
+	RETRY:
+	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%r348], %r1076, %r349;
+	@!P bra RETRY;
 	}
 	// end inline asm
-$L__BB0_31:
-	setp.eq.b32 	%p59, %r15, 7;
-	add.s32 	%r441, %r15, 1;
-	selp.b32 	%r848, 0, %r441, %p59;
-	setp.eq.b32 	%p60, %r848, 0;
-	selp.b32 	%r442, 1, 0, %p60;
-	xor.b32 	%r849, %r16, %r442;
-	add.s32 	%r858, %r858, 512;
-	add.s32 	%r857, %r857, 1;
-	setp.eq.b32 	%p61, %r858, 2432;
-	@%p61 bra 	$L__BB0_32;
-	bra.uni 	$L__BB0_19;
+	// begin inline asm
+	fence.acquire.cluster;
+	// end inline asm
+	// begin inline asm
+	tcgen05.fence::after_thread_sync;
+	// end inline asm
+	mov.b32 	%r352, -1;
+	mov.b32 	%r350, 0;
+	mov.b32 	%r351, %r350;
+	// begin inline asm
+	{
+.reg .b32 %rx;
+.reg .pred %px;
+     elect.sync %rx|%px, %r352;
+@%px mov.s32 %r351, 1;
+     mov.s32 %r350, %rx;
+}
+
+	// end inline asm
+	setp.eq.b32 	%p54, %r351, 0;
+	@%p54 bra 	$L__BB0_32;
+	mad.lo.s32 	%r357, %r1077, 504, %r49;
+	add.s32 	%r358, %r357, 204800;
+	shr.u32 	%r359, %r358, 4;
+	and.b32 	%r360, %r359, 16352;
+	cvt.u64.u32 	%rd27, %r360;
+	or.b64 	%rd25, %rd27, 70403103916032;
+	mov.b32 	%r355, 256;
+	// begin inline asm
+	tcgen05.cp.cta_group::2.32x128b.warpx4 [%r355], %rd25;
+	// end inline asm
+	add.s32 	%r361, %r357, 208896;
+	shr.u32 	%r362, %r361, 4;
+	and.b32 	%r363, %r362, 16352;
+	cvt.u64.u32 	%rd28, %r363;
+	or.b64 	%rd26, %rd28, 70403103916032;
+	mov.b32 	%r356, 260;
+	// begin inline asm
+	tcgen05.cp.cta_group::2.32x128b.warpx4 [%r356], %rd26;
+	// end inline asm
 $L__BB0_32:
-	mov.b32 	%r850, %r4;
-	mov.b32 	%r852, %r853;
-	bra.uni 	$L__BB0_12;
-$L__BB0_33:
-	setp.eq.b32 	%p62, %r53, 0;
-	@%p62 bra 	$L__BB0_122;
-	xor.b32 	%r444, %r849, 1;
-	shl.b32 	%r460, %r848, 3;
-	mov.b32 	%r461, _ZN9deep_gemm11smem_bufferE;
-	add.s32 	%r462, %r461, %r460;
-	add.s32 	%r443, %r462, 213120;
-	mov.b32 	%r445, 10000000;
-	// begin inline asm
-	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r443], %r444, %r445; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
-	}
-	// end inline asm
-	setp.eq.b32 	%p63, %r848, 7;
-	add.s32 	%r463, %r848, 1;
-	selp.b32 	%r464, 0, %r463, %p63;
-	setp.eq.b32 	%p64, %r464, 0;
-	selp.b32 	%r465, 1, 0, %p64;
-	xor.b32 	%r447, %r444, %r465;
-	shl.b32 	%r466, %r464, 3;
-	add.s32 	%r467, %r461, %r466;
-	add.s32 	%r446, %r467, 213120;
-	// begin inline asm
-	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r446], %r447, %r445; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
-	}
-	// end inline asm
-	setp.eq.b32 	%p65, %r464, 7;
-	add.s32 	%r468, %r464, 1;
-	selp.b32 	%r469, 0, %r468, %p65;
-	setp.eq.b32 	%p66, %r469, 0;
-	selp.b32 	%r470, 1, 0, %p66;
-	xor.b32 	%r449, %r447, %r470;
-	shl.b32 	%r471, %r469, 3;
-	add.s32 	%r472, %r461, %r471;
-	add.s32 	%r448, %r472, 213120;
-	// begin inline asm
-	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r448], %r449, %r445; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
-	}
-	// end inline asm
-	setp.eq.b32 	%p67, %r469, 7;
-	add.s32 	%r473, %r469, 1;
-	selp.b32 	%r474, 0, %r473, %p67;
-	setp.eq.b32 	%p68, %r474, 0;
-	selp.b32 	%r475, 1, 0, %p68;
-	xor.b32 	%r451, %r449, %r475;
-	shl.b32 	%r476, %r474, 3;
-	add.s32 	%r477, %r461, %r476;
-	add.s32 	%r450, %r477, 213120;
-	// begin inline asm
-	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r450], %r451, %r445; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
-	}
-	// end inline asm
-	setp.eq.b32 	%p69, %r474, 7;
-	add.s32 	%r478, %r474, 1;
-	selp.b32 	%r479, 0, %r478, %p69;
-	setp.eq.b32 	%p70, %r479, 0;
-	selp.b32 	%r480, 1, 0, %p70;
-	xor.b32 	%r453, %r451, %r480;
-	shl.b32 	%r481, %r479, 3;
-	add.s32 	%r482, %r461, %r481;
-	add.s32 	%r452, %r482, 213120;
-	// begin inline asm
-	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r452], %r453, %r445; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
-	}
-	// end inline asm
-	setp.eq.b32 	%p71, %r479, 7;
-	add.s32 	%r483, %r479, 1;
-	selp.b32 	%r484, 0, %r483, %p71;
-	setp.eq.b32 	%p72, %r484, 0;
-	selp.b32 	%r485, 1, 0, %p72;
-	xor.b32 	%r455, %r453, %r485;
-	shl.b32 	%r486, %r484, 3;
-	add.s32 	%r487, %r461, %r486;
-	add.s32 	%r454, %r487, 213120;
-	// begin inline asm
-	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r454], %r455, %r445; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
-	}
-	// end inline asm
-	setp.eq.b32 	%p73, %r484, 7;
-	add.s32 	%r488, %r484, 1;
-	selp.b32 	%r489, 0, %r488, %p73;
-	setp.eq.b32 	%p74, %r489, 0;
-	selp.b32 	%r490, 1, 0, %p74;
-	xor.b32 	%r457, %r455, %r490;
-	shl.b32 	%r491, %r489, 3;
-	add.s32 	%r492, %r461, %r491;
-	add.s32 	%r456, %r492, 213120;
-	// begin inline asm
-	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r456], %r457, %r445; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
-	}
-	// end inline asm
-	setp.eq.b32 	%p75, %r489, 7;
-	add.s32 	%r493, %r489, 1;
-	selp.b32 	%r494, 0, %r493, %p75;
-	setp.eq.b32 	%p76, %r494, 0;
-	selp.b32 	%r495, 1, 0, %p76;
-	xor.b32 	%r459, %r457, %r495;
-	shl.b32 	%r496, %r494, 3;
-	add.s32 	%r497, %r461, %r496;
-	add.s32 	%r458, %r497, 213120;
-	// begin inline asm
-	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r458], %r459, %r445; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
-	}
-	// end inline asm
-	bra.uni 	$L__BB0_122;
-$L__BB0_35:
-	setp.ne.b32 	%p11, %r53, 0;
-	@%p11 bra 	$L__BB0_121;
-	mov.b32 	%r176, _ZN9deep_gemm11smem_bufferE;
-	add.s32 	%r177, %r176, 8192;
-	shr.u32 	%r178, %r177, 4;
-	and.b32 	%r179, %r178, 16320;
-	add.s32 	%r180, %r176, 73728;
-	shr.u32 	%r181, %r180, 4;
-	and.b32 	%r182, %r181, 16320;
-	setp.lt.u32 	%p12, %r54, 8;
-	shl.b32 	%r183, %r54, 9;
-	add.s32 	%r184, %r183, %r179;
-	selp.b32 	%r18, %r184, 0, %p12;
-	shl.b32 	%r185, %r54, 10;
-	add.s32 	%r186, %r185, %r182;
-	selp.b32 	%r19, %r186, 0, %p12;
-	mov.b32 	%r859, -1;
-	mov.b32 	%r860, 0;
-	mov.u32 	%r20, %ctaid.x;
-	mov.b32 	%r864, %r860;
-	mov.b32 	%r863, %r860;
-	mov.b32 	%r861, %r860;
-$L__BB0_37:
-	add.s32 	%r21, %r859, 1;
-	mad.lo.s32 	%r187, %r859, 148, %r20;
-	add.s32 	%r22, %r187, 148;
-$L__BB0_38:
-	mul.wide.u32 	%rd35, %r861, 4;
-	add.s64 	%rd36, %rd6, %rd35;
-	ld.global.b32 	%r188, [%rd36];
-	add.s32 	%r189, %r188, 127;
-	shr.u32 	%r190, %r189, 7;
-	add.s32 	%r23, %r190, %r860;
-	mul.lo.s32 	%r191, %r23, 56;
-	setp.lt.u32 	%p13, %r22, %r191;
-	@%p13 bra 	$L__BB0_42;
-	add.s32 	%r861, %r861, 1;
-	setp.eq.b32 	%p14, %r861, 32;
-	mov.b32 	%r860, %r23;
-	@%p14 bra 	$L__BB0_40;
-	bra.uni 	$L__BB0_38;
-$L__BB0_40:
-	setp.lt.s32 	%p15, %r859, 0;
-	@%p15 bra 	$L__BB0_122;
-	shr.u32 	%r195, %r859, 1;
-	and.b32 	%r193, %r195, 1;
-	shl.b32 	%r196, %r859, 3;
-	and.b32 	%r197, %r196, 8;
-	mov.b32 	%r198, _ZN9deep_gemm11smem_bufferE;
-	add.s32 	%r199, %r198, %r197;
-	add.s32 	%r192, %r199, 213200;
-	mov.b32 	%r194, 10000000;
-	// begin inline asm
-	{
-	.reg .pred P;
-	RETRY:
-	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P, [%r192], %r193, %r194;
-	@P bra DONE;
-	bra RETRY;
-	DONE:
-	}
-	// end inline asm
-	bra.uni 	$L__BB0_122;
-$L__BB0_42:
-	shr.u32 	%r203, %r21, 1;
-	not.b32 	%r204, %r203;
-	and.b32 	%r201, %r204, 1;
-	shl.b32 	%r205, %r21, 3;
-	and.b32 	%r206, %r205, 8;
-	mov.b32 	%r207, _ZN9deep_gemm11smem_bufferE;
-	add.s32 	%r208, %r207, %r206;
-	add.s32 	%r200, %r208, 213200;
-	mov.b32 	%r202, 10000000;
-	// begin inline asm
-	{
-	.reg .pred P;
-	RETRY:
-	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P, [%r200], %r201, %r202;
-	@P bra DONE;
-	bra RETRY;
-	DONE:
-	}
-	// end inline asm
-	// begin inline asm
-	tcgen05.fence::after_thread_sync;
-	// end inline asm
-	shl.b32 	%r209, %r21, 7;
-	and.b32 	%r311, %r209, 128;
-	add.s32 	%r330, %r208, 213184;
-	mov.b32 	%r862, 0;
-$L__BB0_43:
-	shfl.sync.idx.b32 	%r24|%p16, %r18, %r864, 31, -1;
-	shfl.sync.idx.b32 	%r25|%p17, %r19, %r864, 31, -1;
-	shl.b32 	%r215, %r864, 3;
-	mov.b32 	%r216, _ZN9deep_gemm11smem_bufferE;
-	add.s32 	%r26, %r216, %r215;
-	add.s32 	%r210, %r26, 212992;
-	mov.b32 	%r211, 10000000;
-	// begin inline asm
-	{
-	.reg .pred P;
-	RETRY:
-	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P, [%r210], %r863, %r211;
-	@P bra DONE;
-	bra RETRY;
-	DONE:
-	}
-	// end inline asm
-	// begin inline asm
-	fence.release.cluster;
-	// end inline asm
-	// begin inline asm
-	tcgen05.fence::after_thread_sync;
-	// end inline asm
-	mov.b32 	%r214, -1;
-	mov.b32 	%r213, 0;
-	mov.b32 	%r212, %r213;
-	// begin inline asm
-	{
-.reg .b32 %rx;
-.reg .pred %px;
-     elect.sync %rx|%px, %r214;
-@%px mov.s32 %r213, 1;
-     mov.s32 %r212, %rx;
-}
-
-	// end inline asm
-	setp.eq.b32 	%p18, %r213, 0;
-	@%p18 bra 	$L__BB0_45;
-	mad.lo.s32 	%r219, %r864, 504, %r26;
-	add.s32 	%r220, %r219, 204800;
-	shr.u32 	%r221, %r220, 4;
-	and.b32 	%r222, %r221, 16352;
-	cvt.u64.u32 	%rd39, %r222;
-	or.b64 	%rd37, %rd39, 70403103916032;
-	mov.b32 	%r217, 256;
-	// begin inline asm
-	tcgen05.cp.cta_group::2.32x128b.warpx4 [%r217], %rd37;
-	// end inline asm
-	add.s32 	%r223, %r219, 208896;
-	shr.u32 	%r224, %r223, 4;
-	and.b32 	%r225, %r224, 16352;
-	cvt.u64.u32 	%rd40, %r225;
-	or.b64 	%rd38, %rd40, 70403103916032;
-	mov.b32 	%r218, 260;
-	// begin inline asm
-	tcgen05.cp.cta_group::2.32x128b.warpx4 [%r218], %rd38;
-	// end inline asm
-$L__BB0_45:
 	bar.warp.sync 	-1;
-	mov.b32 	%r228, -1;
-	mov.b32 	%r227, 0;
-	mov.b32 	%r226, %r227;
+	mov.b32 	%r366, -1;
+	mov.b32 	%r365, 0;
+	mov.b32 	%r364, %r365;
 	// begin inline asm
 	{
 .reg .b32 %rx;
 .reg .pred %px;
-     elect.sync %rx|%px, %r228;
-@%px mov.s32 %r227, 1;
-     mov.s32 %r226, %rx;
+     elect.sync %rx|%px, %r366;
+@%px mov.s32 %r365, 1;
+     mov.s32 %r364, %rx;
 }
 
 	// end inline asm
-	setp.eq.b32 	%p19, %r227, 0;
-	@%p19 bra 	$L__BB0_47;
-	mov.b32 	%r234, 1073758272;
-	mov.b64 	%rd41, {%r25, %r234};
-	mov.b64 	%rd42, {%r24, %r234};
-	setp.ne.b32 	%p20, %r862, 0;
-	selp.b32 	%r230, 1, 0, %p20;
-	mov.b32 	%r229, 278921216;
-	mov.b32 	%r231, 260;
-	mov.b32 	%r232, 256;
+	setp.eq.b32 	%p55, %r365, 0;
+	@%p55 bra 	$L__BB0_34;
+	mov.b32 	%r372, 1073758272;
+	mov.b64 	%rd29, {%r48, %r372};
+	mov.b64 	%rd30, {%r47, %r372};
+	setp.ne.b32 	%p56, %r1075, 0;
+	selp.b32 	%r368, 1, 0, %p56;
+	mov.b32 	%r367, 278921216;
+	mov.b32 	%r369, 260;
+	mov.b32 	%r370, 256;
 	// begin inline asm
 	{
 	.reg .pred p;
-	setp.ne.b32 p, %r230, 0;
-	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r311], %rd41, %rd42, %r229, [%r231], [%r232], p; 
+	setp.ne.b32 p, %r368, 0;
+	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r449], %rd29, %rd30, %r367, [%r369], [%r370], p; 
 	}
 
 	// end inline asm
-	add.s32 	%r235, %r24, 2;
-	add.s32 	%r236, %r25, 2;
-	mov.b64 	%rd43, {%r236, %r234};
-	mov.b64 	%rd44, {%r235, %r234};
-	mov.b32 	%r233, 1;
+	add.s32 	%r373, %r47, 2;
+	add.s32 	%r374, %r48, 2;
+	mov.b64 	%rd31, {%r374, %r372};
+	mov.b64 	%rd32, {%r373, %r372};
+	mov.b32 	%r371, 1;
 	// begin inline asm
 	{
 	.reg .pred p;
-	setp.ne.b32 p, %r233, 0;
-	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r311], %rd43, %rd44, %r229, [%r231], [%r232], p; 
+	setp.ne.b32 p, %r371, 0;
+	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r449], %rd31, %rd32, %r367, [%r369], [%r370], p; 
 	}
 
 	// end inline asm
-	add.s32 	%r237, %r24, 4;
-	add.s32 	%r238, %r25, 4;
-	mov.b64 	%rd45, {%r238, %r234};
-	mov.b64 	%rd46, {%r237, %r234};
+	add.s32 	%r375, %r47, 4;
+	add.s32 	%r376, %r48, 4;
+	mov.b64 	%rd33, {%r376, %r372};
+	mov.b64 	%rd34, {%r375, %r372};
 	// begin inline asm
 	{
 	.reg .pred p;
-	setp.ne.b32 p, %r233, 0;
-	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r311], %rd45, %rd46, %r229, [%r231], [%r232], p; 
+	setp.ne.b32 p, %r371, 0;
+	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r449], %rd33, %rd34, %r367, [%r369], [%r370], p; 
 	}
 
 	// end inline asm
-	add.s32 	%r239, %r24, 6;
-	add.s32 	%r240, %r25, 6;
-	mov.b64 	%rd47, {%r240, %r234};
-	mov.b64 	%rd48, {%r239, %r234};
+	add.s32 	%r377, %r47, 6;
+	add.s32 	%r378, %r48, 6;
+	mov.b64 	%rd35, {%r378, %r372};
+	mov.b64 	%rd36, {%r377, %r372};
 	// begin inline asm
 	{
 	.reg .pred p;
-	setp.ne.b32 p, %r233, 0;
-	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r311], %rd47, %rd48, %r229, [%r231], [%r232], p; 
+	setp.ne.b32 p, %r371, 0;
+	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r449], %rd35, %rd36, %r367, [%r369], [%r370], p; 
 	}
 
 	// end inline asm
-$L__BB0_47:
+$L__BB0_34:
 	bar.warp.sync 	-1;
-	mov.b32 	%r243, -1;
-	mov.b32 	%r241, 0;
-	mov.b32 	%r242, %r241;
+	mov.b32 	%r381, -1;
+	mov.b32 	%r380, 0;
+	mov.b32 	%r379, %r380;
 	// begin inline asm
 	{
 .reg .b32 %rx;
 .reg .pred %px;
-     elect.sync %rx|%px, %r243;
-@%px mov.s32 %r242, 1;
-     mov.s32 %r241, %rx;
+     elect.sync %rx|%px, %r381;
+@%px mov.s32 %r380, 1;
+     mov.s32 %r379, %rx;
 }
 
 	// end inline asm
-	setp.eq.b32 	%p21, %r242, 0;
-	@%p21 bra 	$L__BB0_49;
-	add.s32 	%r244, %r26, 213120;
+	setp.eq.b32 	%p57, %r380, 0;
+	@%p57 bra 	$L__BB0_36;
+	add.s32 	%r382, %r49, 213120;
 	mov.b16 	%rs1, 3;
 	// begin inline asm
 	{
-	tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [%r244], %rs1; 
+	tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [%r382], %rs1; 
 	}
 	// end inline asm
-$L__BB0_49:
+$L__BB0_36:
 	bar.warp.sync 	-1;
-	setp.eq.b32 	%p22, %r864, 7;
-	add.s32 	%r253, %r864, 1;
-	selp.b32 	%r27, 0, %r253, %p22;
-	setp.eq.b32 	%p23, %r27, 0;
-	selp.b32 	%r254, 1, 0, %p23;
-	xor.b32 	%r246, %r863, %r254;
-	shfl.sync.idx.b32 	%r28|%p24, %r18, %r27, 31, -1;
-	shfl.sync.idx.b32 	%r29|%p25, %r19, %r27, 31, -1;
-	shl.b32 	%r255, %r27, 3;
-	mov.b32 	%r256, _ZN9deep_gemm11smem_bufferE;
-	add.s32 	%r30, %r256, %r255;
-	add.s32 	%r245, %r30, 212992;
-	mov.b32 	%r247, 10000000;
+	setp.eq.b32 	%p58, %r1077, 7;
+	add.s32 	%r391, %r1077, 1;
+	selp.b32 	%r50, 0, %r391, %p58;
+	setp.eq.b32 	%p59, %r50, 0;
+	selp.b32 	%r392, 1, 0, %p59;
+	xor.b32 	%r384, %r1076, %r392;
+	shfl.sync.idx.b32 	%r51|%p60, %r40, %r50, 31, -1;
+	shfl.sync.idx.b32 	%r52|%p61, %r41, %r50, 31, -1;
+	shl.b32 	%r393, %r50, 3;
+	mov.b32 	%r394, _ZN9deep_gemm11smem_bufferE;
+	add.s32 	%r53, %r394, %r393;
+	add.s32 	%r383, %r53, 212992;
+	mov.b32 	%r385, 10000000;
 	// begin inline asm
 	{
 	.reg .pred P;
 	RETRY:
-	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P, [%r245], %r246, %r247;
-	@P bra DONE;
-	bra RETRY;
-	DONE:
+	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%r383], %r384, %r385;
+	@!P bra RETRY;
 	}
 	// end inline asm
 	// begin inline asm
-	fence.release.cluster;
+	fence.acquire.cluster;
 	// end inline asm
 	// begin inline asm
 	tcgen05.fence::after_thread_sync;
 	// end inline asm
-	mov.b32 	%r250, -1;
-	mov.b32 	%r251, 0;
-	mov.b32 	%r248, %r251;
-	mov.b32 	%r249, %r251;
+	mov.b32 	%r388, -1;
+	mov.b32 	%r389, 0;
+	mov.b32 	%r386, %r389;
+	mov.b32 	%r387, %r389;
 	// begin inline asm
 	{
 .reg .b32 %rx;
 .reg .pred %px;
-     elect.sync %rx|%px, %r250;
-@%px mov.s32 %r249, 1;
-     mov.s32 %r248, %rx;
+     elect.sync %rx|%px, %r388;
+@%px mov.s32 %r387, 1;
+     mov.s32 %r386, %rx;
 }
 
 	// end inline asm
 	bar.warp.sync 	-1;
-	mov.b32 	%r252, %r251;
+	mov.b32 	%r390, %r389;
 	// begin inline asm
 	{
 .reg .b32 %rx;
 .reg .pred %px;
-     elect.sync %rx|%px, %r250;
-@%px mov.s32 %r252, 1;
-     mov.s32 %r251, %rx;
+     elect.sync %rx|%px, %r388;
+@%px mov.s32 %r390, 1;
+     mov.s32 %r389, %rx;
 }
 
 	// end inline asm
-	setp.eq.b32 	%p26, %r252, 0;
-	@%p26 bra 	$L__BB0_51;
-	mov.b32 	%r261, 1073758272;
-	mov.b64 	%rd49, {%r29, %r261};
-	mov.b64 	%rd50, {%r28, %r261};
-	mov.b32 	%r257, 815792144;
-	mov.b32 	%r258, 1;
-	mov.b32 	%r259, 260;
-	mov.b32 	%r260, 256;
+	setp.eq.b32 	%p62, %r390, 0;
+	@%p62 bra 	$L__BB0_38;
+	mov.b32 	%r399, 1073758272;
+	mov.b64 	%rd37, {%r52, %r399};
+	mov.b64 	%rd38, {%r51, %r399};
+	mov.b32 	%r395, 815792144;
+	mov.b32 	%r396, 1;
+	mov.b32 	%r397, 260;
+	mov.b32 	%r398, 256;
 	// begin inline asm
 	{
 	.reg .pred p;
-	setp.ne.b32 p, %r258, 0;
-	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r311], %rd49, %rd50, %r257, [%r259], [%r260], p; 
+	setp.ne.b32 p, %r396, 0;
+	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r449], %rd37, %rd38, %r395, [%r397], [%r398], p; 
 	}
 
 	// end inline asm
-	add.s32 	%r262, %r28, 2;
-	add.s32 	%r263, %r29, 2;
-	mov.b64 	%rd51, {%r263, %r261};
-	mov.b64 	%rd52, {%r262, %r261};
+	add.s32 	%r400, %r51, 2;
+	add.s32 	%r401, %r52, 2;
+	mov.b64 	%rd39, {%r401, %r399};
+	mov.b64 	%rd40, {%r400, %r399};
 	// begin inline asm
 	{
 	.reg .pred p;
-	setp.ne.b32 p, %r258, 0;
-	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r311], %rd51, %rd52, %r257, [%r259], [%r260], p; 
+	setp.ne.b32 p, %r396, 0;
+	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r449], %rd39, %rd40, %r395, [%r397], [%r398], p; 
 	}
 
 	// end inline asm
-	add.s32 	%r264, %r28, 4;
-	add.s32 	%r265, %r29, 4;
-	mov.b64 	%rd53, {%r265, %r261};
-	mov.b64 	%rd54, {%r264, %r261};
+	add.s32 	%r402, %r51, 4;
+	add.s32 	%r403, %r52, 4;
+	mov.b64 	%rd41, {%r403, %r399};
+	mov.b64 	%rd42, {%r402, %r399};
 	// begin inline asm
 	{
 	.reg .pred p;
-	setp.ne.b32 p, %r258, 0;
-	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r311], %rd53, %rd54, %r257, [%r259], [%r260], p; 
+	setp.ne.b32 p, %r396, 0;
+	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r449], %rd41, %rd42, %r395, [%r397], [%r398], p; 
 	}
 
 	// end inline asm
-	add.s32 	%r266, %r28, 6;
-	add.s32 	%r267, %r29, 6;
-	mov.b64 	%rd55, {%r267, %r261};
-	mov.b64 	%rd56, {%r266, %r261};
+	add.s32 	%r404, %r51, 6;
+	add.s32 	%r405, %r52, 6;
+	mov.b64 	%rd43, {%r405, %r399};
+	mov.b64 	%rd44, {%r404, %r399};
 	// begin inline asm
 	{
 	.reg .pred p;
-	setp.ne.b32 p, %r258, 0;
-	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r311], %rd55, %rd56, %r257, [%r259], [%r260], p; 
+	setp.ne.b32 p, %r396, 0;
+	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r449], %rd43, %rd44, %r395, [%r397], [%r398], p; 
 	}
 
 	// end inline asm
-$L__BB0_51:
+$L__BB0_38:
 	bar.warp.sync 	-1;
-	mov.b32 	%r270, -1;
-	mov.b32 	%r269, 0;
-	mov.b32 	%r268, %r269;
+	mov.b32 	%r408, -1;
+	mov.b32 	%r407, 0;
+	mov.b32 	%r406, %r407;
 	// begin inline asm
 	{
 .reg .b32 %rx;
 .reg .pred %px;
-     elect.sync %rx|%px, %r270;
-@%px mov.s32 %r269, 1;
-     mov.s32 %r268, %rx;
+     elect.sync %rx|%px, %r408;
+@%px mov.s32 %r407, 1;
+     mov.s32 %r406, %rx;
 }
 
 	// end inline asm
-	setp.eq.b32 	%p27, %r269, 0;
-	@%p27 bra 	$L__BB0_53;
-	add.s32 	%r271, %r30, 213120;
+	setp.eq.b32 	%p63, %r407, 0;
+	@%p63 bra 	$L__BB0_40;
+	add.s32 	%r409, %r53, 213120;
 	mov.b16 	%rs2, 3;
 	// begin inline asm
 	{
-	tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [%r271], %rs2; 
+	tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [%r409], %rs2; 
 	}
 	// end inline asm
-$L__BB0_53:
+$L__BB0_40:
 	bar.warp.sync 	-1;
-	setp.eq.b32 	%p28, %r27, 7;
-	add.s32 	%r280, %r27, 1;
-	selp.b32 	%r31, 0, %r280, %p28;
-	setp.eq.b32 	%p29, %r31, 0;
-	selp.b32 	%r281, 1, 0, %p29;
-	xor.b32 	%r273, %r246, %r281;
-	shfl.sync.idx.b32 	%r32|%p30, %r18, %r31, 31, -1;
-	shfl.sync.idx.b32 	%r33|%p31, %r19, %r31, 31, -1;
-	shl.b32 	%r282, %r31, 3;
-	mov.b32 	%r283, _ZN9deep_gemm11smem_bufferE;
-	add.s32 	%r34, %r283, %r282;
-	add.s32 	%r272, %r34, 212992;
-	mov.b32 	%r274, 10000000;
+	setp.eq.b32 	%p64, %r50, 7;
+	add.s32 	%r418, %r50, 1;
+	selp.b32 	%r54, 0, %r418, %p64;
+	setp.eq.b32 	%p65, %r54, 0;
+	selp.b32 	%r419, 1, 0, %p65;
+	xor.b32 	%r411, %r384, %r419;
+	shfl.sync.idx.b32 	%r55|%p66, %r40, %r54, 31, -1;
+	shfl.sync.idx.b32 	%r56|%p67, %r41, %r54, 31, -1;
+	shl.b32 	%r420, %r54, 3;
+	mov.b32 	%r421, _ZN9deep_gemm11smem_bufferE;
+	add.s32 	%r57, %r421, %r420;
+	add.s32 	%r410, %r57, 212992;
+	mov.b32 	%r412, 10000000;
 	// begin inline asm
 	{
 	.reg .pred P;
 	RETRY:
-	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P, [%r272], %r273, %r274;
-	@P bra DONE;
-	bra RETRY;
-	DONE:
+	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%r410], %r411, %r412;
+	@!P bra RETRY;
 	}
 	// end inline asm
 	// begin inline asm
-	fence.release.cluster;
+	fence.acquire.cluster;
 	// end inline asm
 	// begin inline asm
 	tcgen05.fence::after_thread_sync;
 	// end inline asm
-	mov.b32 	%r277, -1;
-	mov.b32 	%r278, 0;
-	mov.b32 	%r275, %r278;
-	mov.b32 	%r276, %r278;
+	mov.b32 	%r415, -1;
+	mov.b32 	%r417, 0;
+	mov.b32 	%r413, %r417;
+	mov.b32 	%r414, %r417;
 	// begin inline asm
 	{
 .reg .b32 %rx;
 .reg .pred %px;
-     elect.sync %rx|%px, %r277;
-@%px mov.s32 %r276, 1;
-     mov.s32 %r275, %rx;
+     elect.sync %rx|%px, %r415;
+@%px mov.s32 %r414, 1;
+     mov.s32 %r413, %rx;
 }
 
 	// end inline asm
 	bar.warp.sync 	-1;
-	mov.b32 	%r279, %r278;
+	mov.b32 	%r416, %r417;
 	// begin inline asm
 	{
 .reg .b32 %rx;
 .reg .pred %px;
-     elect.sync %rx|%px, %r277;
-@%px mov.s32 %r279, 1;
-     mov.s32 %r278, %rx;
+     elect.sync %rx|%px, %r415;
+@%px mov.s32 %r417, 1;
+     mov.s32 %r416, %rx;
 }
 
 	// end inline asm
-	setp.eq.b32 	%p32, %r279, 0;
-	@%p32 bra 	$L__BB0_55;
-	mov.b32 	%r288, 1073758272;
-	mov.b64 	%rd57, {%r33, %r288};
-	mov.b64 	%rd58, {%r32, %r288};
-	mov.b32 	%r284, 1352663072;
-	mov.b32 	%r285, 1;
-	mov.b32 	%r286, 260;
-	mov.b32 	%r287, 256;
+	setp.eq.b32 	%p68, %r417, 0;
+	@%p68 bra 	$L__BB0_42;
+	mov.b32 	%r426, 1073758272;
+	mov.b64 	%rd45, {%r56, %r426};
+	mov.b64 	%rd46, {%r55, %r426};
+	mov.b32 	%r422, 1352663072;
+	mov.b32 	%r423, 1;
+	mov.b32 	%r424, 260;
+	mov.b32 	%r425, 256;
 	// begin inline asm
 	{
 	.reg .pred p;
-	setp.ne.b32 p, %r285, 0;
-	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r311], %rd57, %rd58, %r284, [%r286], [%r287], p; 
+	setp.ne.b32 p, %r423, 0;
+	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r449], %rd45, %rd46, %r422, [%r424], [%r425], p; 
 	}
 
 	// end inline asm
-	add.s32 	%r289, %r32, 2;
-	add.s32 	%r290, %r33, 2;
-	mov.b64 	%rd59, {%r290, %r288};
-	mov.b64 	%rd60, {%r289, %r288};
+	add.s32 	%r427, %r55, 2;
+	add.s32 	%r428, %r56, 2;
+	mov.b64 	%rd47, {%r428, %r426};
+	mov.b64 	%rd48, {%r427, %r426};
 	// begin inline asm
 	{
 	.reg .pred p;
-	setp.ne.b32 p, %r285, 0;
-	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r311], %rd59, %rd60, %r284, [%r286], [%r287], p; 
+	setp.ne.b32 p, %r423, 0;
+	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r449], %rd47, %rd48, %r422, [%r424], [%r425], p; 
 	}
 
 	// end inline asm
-	add.s32 	%r291, %r32, 4;
-	add.s32 	%r292, %r33, 4;
-	mov.b64 	%rd61, {%r292, %r288};
-	mov.b64 	%rd62, {%r291, %r288};
+	add.s32 	%r429, %r55, 4;
+	add.s32 	%r430, %r56, 4;
+	mov.b64 	%rd49, {%r430, %r426};
+	mov.b64 	%rd50, {%r429, %r426};
 	// begin inline asm
 	{
 	.reg .pred p;
-	setp.ne.b32 p, %r285, 0;
-	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r311], %rd61, %rd62, %r284, [%r286], [%r287], p; 
+	setp.ne.b32 p, %r423, 0;
+	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r449], %rd49, %rd50, %r422, [%r424], [%r425], p; 
 	}
 
 	// end inline asm
-	add.s32 	%r293, %r32, 6;
-	add.s32 	%r294, %r33, 6;
-	mov.b64 	%rd63, {%r294, %r288};
-	mov.b64 	%rd64, {%r293, %r288};
+	add.s32 	%r431, %r55, 6;
+	add.s32 	%r432, %r56, 6;
+	mov.b64 	%rd51, {%r432, %r426};
+	mov.b64 	%rd52, {%r431, %r426};
 	// begin inline asm
 	{
 	.reg .pred p;
-	setp.ne.b32 p, %r285, 0;
-	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r311], %rd63, %rd64, %r284, [%r286], [%r287], p; 
+	setp.ne.b32 p, %r423, 0;
+	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r449], %rd51, %rd52, %r422, [%r424], [%r425], p; 
 	}
 
 	// end inline asm
-$L__BB0_55:
+$L__BB0_42:
 	bar.warp.sync 	-1;
-	mov.b32 	%r297, -1;
-	mov.b32 	%r296, 0;
-	mov.b32 	%r295, %r296;
+	mov.b32 	%r435, -1;
+	mov.b32 	%r434, 0;
+	mov.b32 	%r433, %r434;
 	// begin inline asm
 	{
 .reg .b32 %rx;
 .reg .pred %px;
-     elect.sync %rx|%px, %r297;
-@%px mov.s32 %r296, 1;
-     mov.s32 %r295, %rx;
+     elect.sync %rx|%px, %r435;
+@%px mov.s32 %r434, 1;
+     mov.s32 %r433, %rx;
 }
 
 	// end inline asm
-	setp.eq.b32 	%p33, %r296, 0;
-	@%p33 bra 	$L__BB0_57;
-	add.s32 	%r298, %r34, 213120;
+	setp.eq.b32 	%p69, %r434, 0;
+	@%p69 bra 	$L__BB0_44;
+	add.s32 	%r436, %r57, 213120;
 	mov.b16 	%rs3, 3;
 	// begin inline asm
 	{
-	tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [%r298], %rs3; 
+	tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [%r436], %rs3; 
 	}
 	// end inline asm
-$L__BB0_57:
+$L__BB0_44:
 	bar.warp.sync 	-1;
-	setp.eq.b32 	%p34, %r31, 7;
-	add.s32 	%r307, %r31, 1;
-	selp.b32 	%r35, 0, %r307, %p34;
-	setp.eq.b32 	%p35, %r35, 0;
-	selp.b32 	%r308, 1, 0, %p35;
-	xor.b32 	%r300, %r273, %r308;
-	shfl.sync.idx.b32 	%r36|%p36, %r18, %r35, 31, -1;
-	shfl.sync.idx.b32 	%r37|%p37, %r19, %r35, 31, -1;
-	shl.b32 	%r309, %r35, 3;
-	mov.b32 	%r310, _ZN9deep_gemm11smem_bufferE;
-	add.s32 	%r38, %r310, %r309;
-	add.s32 	%r299, %r38, 212992;
-	mov.b32 	%r301, 10000000;
+	setp.eq.b32 	%p70, %r54, 7;
+	add.s32 	%r445, %r54, 1;
+	selp.b32 	%r58, 0, %r445, %p70;
+	setp.eq.b32 	%p71, %r58, 0;
+	selp.b32 	%r446, 1, 0, %p71;
+	xor.b32 	%r438, %r411, %r446;
+	shfl.sync.idx.b32 	%r59|%p72, %r40, %r58, 31, -1;
+	shfl.sync.idx.b32 	%r60|%p73, %r41, %r58, 31, -1;
+	shl.b32 	%r447, %r58, 3;
+	mov.b32 	%r448, _ZN9deep_gemm11smem_bufferE;
+	add.s32 	%r61, %r448, %r447;
+	add.s32 	%r437, %r61, 212992;
+	mov.b32 	%r439, 10000000;
 	// begin inline asm
 	{
 	.reg .pred P;
 	RETRY:
-	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P, [%r299], %r300, %r301;
-	@P bra DONE;
-	bra RETRY;
-	DONE:
+	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%r437], %r438, %r439;
+	@!P bra RETRY;
 	}
 	// end inline asm
 	// begin inline asm
-	fence.release.cluster;
+	fence.acquire.cluster;
 	// end inline asm
 	// begin inline asm
 	tcgen05.fence::after_thread_sync;
 	// end inline asm
-	mov.b32 	%r304, -1;
-	mov.b32 	%r306, 0;
-	mov.b32 	%r302, %r306;
-	mov.b32 	%r303, %r306;
+	mov.b32 	%r442, -1;
+	mov.b32 	%r444, 0;
+	mov.b32 	%r440, %r444;
+	mov.b32 	%r441, %r444;
 	// begin inline asm
 	{
 .reg .b32 %rx;
 .reg .pred %px;
-     elect.sync %rx|%px, %r304;
-@%px mov.s32 %r303, 1;
-     mov.s32 %r302, %rx;
+     elect.sync %rx|%px, %r442;
+@%px mov.s32 %r441, 1;
+     mov.s32 %r440, %rx;
 }
 
 	// end inline asm
 	bar.warp.sync 	-1;
-	mov.b32 	%r305, %r306;
+	mov.b32 	%r443, %r444;
 	// begin inline asm
 	{
 .reg .b32 %rx;
 .reg .pred %px;
-     elect.sync %rx|%px, %r304;
-@%px mov.s32 %r306, 1;
-     mov.s32 %r305, %rx;
+     elect.sync %rx|%px, %r442;
+@%px mov.s32 %r444, 1;
+     mov.s32 %r443, %rx;
 }
 
 	// end inline asm
-	setp.eq.b32 	%p38, %r306, 0;
-	@%p38 bra 	$L__BB0_59;
-	mov.b32 	%r316, 1073758272;
-	mov.b64 	%rd65, {%r37, %r316};
-	mov.b64 	%rd66, {%r36, %r316};
-	mov.b32 	%r312, 1889534000;
-	mov.b32 	%r313, 1;
-	mov.b32 	%r314, 260;
-	mov.b32 	%r315, 256;
+	setp.eq.b32 	%p74, %r444, 0;
+	@%p74 bra 	$L__BB0_46;
+	mov.b32 	%r454, 1073758272;
+	mov.b64 	%rd53, {%r60, %r454};
+	mov.b64 	%rd54, {%r59, %r454};
+	mov.b32 	%r450, 1889534000;
+	mov.b32 	%r451, 1;
+	mov.b32 	%r452, 260;
+	mov.b32 	%r453, 256;
 	// begin inline asm
 	{
 	.reg .pred p;
-	setp.ne.b32 p, %r313, 0;
-	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r311], %rd65, %rd66, %r312, [%r314], [%r315], p; 
+	setp.ne.b32 p, %r451, 0;
+	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r449], %rd53, %rd54, %r450, [%r452], [%r453], p; 
 	}
 
 	// end inline asm
-	add.s32 	%r317, %r36, 2;
-	add.s32 	%r318, %r37, 2;
-	mov.b64 	%rd67, {%r318, %r316};
-	mov.b64 	%rd68, {%r317, %r316};
+	add.s32 	%r455, %r59, 2;
+	add.s32 	%r456, %r60, 2;
+	mov.b64 	%rd55, {%r456, %r454};
+	mov.b64 	%rd56, {%r455, %r454};
 	// begin inline asm
 	{
 	.reg .pred p;
-	setp.ne.b32 p, %r313, 0;
-	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r311], %rd67, %rd68, %r312, [%r314], [%r315], p; 
+	setp.ne.b32 p, %r451, 0;
+	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r449], %rd55, %rd56, %r450, [%r452], [%r453], p; 
 	}
 
 	// end inline asm
-	add.s32 	%r319, %r36, 4;
-	add.s32 	%r320, %r37, 4;
-	mov.b64 	%rd69, {%r320, %r316};
-	mov.b64 	%rd70, {%r319, %r316};
+	add.s32 	%r457, %r59, 4;
+	add.s32 	%r458, %r60, 4;
+	mov.b64 	%rd57, {%r458, %r454};
+	mov.b64 	%rd58, {%r457, %r454};
 	// begin inline asm
 	{
 	.reg .pred p;
-	setp.ne.b32 p, %r313, 0;
-	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r311], %rd69, %rd70, %r312, [%r314], [%r315], p; 
+	setp.ne.b32 p, %r451, 0;
+	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r449], %rd57, %rd58, %r450, [%r452], [%r453], p; 
 	}
 
 	// end inline asm
-	add.s32 	%r321, %r36, 6;
-	add.s32 	%r322, %r37, 6;
-	mov.b64 	%rd71, {%r322, %r316};
-	mov.b64 	%rd72, {%r321, %r316};
+	add.s32 	%r459, %r59, 6;
+	add.s32 	%r460, %r60, 6;
+	mov.b64 	%rd59, {%r460, %r454};
+	mov.b64 	%rd60, {%r459, %r454};
 	// begin inline asm
 	{
 	.reg .pred p;
-	setp.ne.b32 p, %r313, 0;
-	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r311], %rd71, %rd72, %r312, [%r314], [%r315], p; 
+	setp.ne.b32 p, %r451, 0;
+	tcgen05.mma.cta_group::2.kind::mxf8f6f4.block_scale [%r449], %rd59, %rd60, %r450, [%r452], [%r453], p; 
 	}
 
 	// end inline asm
-$L__BB0_59:
+$L__BB0_46:
 	bar.warp.sync 	-1;
-	mov.b32 	%r325, -1;
-	mov.b32 	%r324, 0;
-	mov.b32 	%r323, %r324;
+	mov.b32 	%r463, -1;
+	mov.b32 	%r461, 0;
+	mov.b32 	%r462, %r461;
 	// begin inline asm
 	{
 .reg .b32 %rx;
 .reg .pred %px;
-     elect.sync %rx|%px, %r325;
-@%px mov.s32 %r324, 1;
-     mov.s32 %r323, %rx;
+     elect.sync %rx|%px, %r463;
+@%px mov.s32 %r462, 1;
+     mov.s32 %r461, %rx;
 }
 
 	// end inline asm
-	setp.eq.b32 	%p39, %r324, 0;
-	@%p39 bra 	$L__BB0_61;
-	add.s32 	%r326, %r38, 213120;
+	setp.eq.b32 	%p75, %r462, 0;
+	@%p75 bra 	$L__BB0_48;
+	add.s32 	%r464, %r61, 213120;
 	mov.b16 	%rs4, 3;
 	// begin inline asm
 	{
-	tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [%r326], %rs4; 
+	tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [%r464], %rs4; 
 	}
 	// end inline asm
-$L__BB0_61:
-	setp.ne.b32 	%p40, %r862, 12;
-	@%p40 bra 	$L__BB0_64;
-	mov.b32 	%r329, -1;
-	mov.b32 	%r327, 0;
-	mov.b32 	%r328, %r327;
+$L__BB0_48:
+	setp.ne.b32 	%p76, %r1075, 12;
+	@%p76 bra 	$L__BB0_51;
+	mov.b32 	%r467, -1;
+	mov.b32 	%r466, 0;
+	mov.b32 	%r465, %r466;
 	// begin inline asm
 	{
 .reg .b32 %rx;
 .reg .pred %px;
-     elect.sync %rx|%px, %r329;
-@%px mov.s32 %r328, 1;
-     mov.s32 %r327, %rx;
+     elect.sync %rx|%px, %r467;
+@%px mov.s32 %r466, 1;
+     mov.s32 %r465, %rx;
 }
 
 	// end inline asm
-	setp.eq.b32 	%p41, %r328, 0;
-	@%p41 bra 	$L__BB0_64;
+	setp.eq.b32 	%p77, %r466, 0;
+	@%p77 bra 	$L__BB0_51;
 	mov.b16 	%rs5, 3;
 	// begin inline asm
 	{
-	tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [%r330], %rs5; 
+	tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [%r468], %rs5; 
 	}
 	// end inline asm
+$L__BB0_51:
+	bar.warp.sync 	-1;
+	add.s32 	%r1075, %r1075, 4;
+	setp.eq.b32 	%p78, %r58, 7;
+	add.s32 	%r469, %r58, 1;
+	selp.b32 	%r1077, 0, %r469, %p78;
+	setp.eq.b32 	%p79, %r1077, 0;
+	selp.b32 	%r470, 1, 0, %p79;
+	xor.b32 	%r1076, %r438, %r470;
+	setp.eq.b32 	%p80, %r1075, 16;
+	@%p80 bra 	$L__BB0_24;
+	bra.uni 	$L__BB0_30;
+$L__BB0_52:
+	mov.u32 	%r62, %ctaid.x;
+	shl.b32 	%r63, %r81, 4;
+	mov.b32 	%r65, 0;
+	mov.b32 	%r66, %r65;
+	mov.b32 	%r1079, %r65;
+	mov.b32 	%r1080, %r65;
+	mov.b32 	%r1081, %r65;
+	bra.uni 	$L__BB0_54;
+$L__BB0_53:
+	add.s32 	%r1079, %r1079, 1;
+$L__BB0_54:
+	mad.lo.s32 	%r64, %r1079, 148, %r62;
+$L__BB0_55:
+	and.b32 	%r124, %r66, 1;
+	setp.ne.b32 	%p10, %r124, 0;
+	selp.b32 	%r125, %r4, %r3, %p10;
+	selp.b32 	%r126, %r6, %r5, %p10;
+	and.b32 	%r127, %r66, 2;
+	setp.eq.b32 	%p11, %r127, 0;
+	selp.b32 	%r128, %r125, %r126, %p11;
+	selp.b32 	%r129, %r8, %r7, %p10;
+	selp.b32 	%r130, %r10, %r9, %p10;
+	selp.b32 	%r131, %r129, %r130, %p11;
+	and.b32 	%r132, %r66, 4;
+	setp.eq.b32 	%p12, %r132, 0;
+	selp.b32 	%r133, %r128, %r131, %p12;
+	selp.b32 	%r134, %r12, %r11, %p10;
+	selp.b32 	%r135, %r14, %r13, %p10;
+	selp.b32 	%r136, %r134, %r135, %p11;
+	selp.b32 	%r137, %r16, %r15, %p10;
+	selp.b32 	%r138, %r18, %r17, %p10;
+	selp.b32 	%r139, %r137, %r138, %p11;
+	selp.b32 	%r140, %r136, %r139, %p12;
+	and.b32 	%r141, %r66, 8;
+	setp.eq.b32 	%p13, %r141, 0;
+	selp.b32 	%r142, %r133, %r140, %p13;
+	selp.b32 	%r143, %r20, %r19, %p10;
+	selp.b32 	%r144, %r22, %r21, %p10;
+	selp.b32 	%r145, %r143, %r144, %p11;
+	selp.b32 	%r146, %r24, %r23, %p10;
+	selp.b32 	%r147, %r26, %r25, %p10;
+	selp.b32 	%r148, %r146, %r147, %p11;
+	selp.b32 	%r149, %r145, %r148, %p12;
+	selp.b32 	%r150, %r28, %r27, %p10;
+	selp.b32 	%r151, %r30, %r29, %p10;
+	selp.b32 	%r152, %r150, %r151, %p11;
+	selp.b32 	%r153, %r32, %r31, %p10;
+	selp.b32 	%r154, %r34, %r33, %p10;
+	selp.b32 	%r155, %r153, %r154, %p11;
+	selp.b32 	%r156, %r152, %r155, %p12;
+	selp.b32 	%r157, %r149, %r156, %p13;
+	and.b32 	%r158, %r66, 16;
+	setp.eq.b32 	%p14, %r158, 0;
+	selp.b32 	%r159, %r142, %r157, %p14;
+	add.s32 	%r160, %r159, 127;
+	shr.u32 	%r161, %r160, 7;
+	add.s32 	%r67, %r161, %r65;
+	mul.lo.s32 	%r162, %r67, 56;
+	setp.ge.u32 	%p15, %r64, %r162;
+	@%p15 bra 	$L__BB0_121;
+	mov.b32 	%r1082, 0;
+$L__BB0_57:
+	shl.b32 	%r183, %r1081, 3;
+	mov.b32 	%r184, _ZN9deep_gemm11smem_bufferE;
+	add.s32 	%r185, %r184, %r183;
+	add.s32 	%r163, %r185, 213056;
+	mov.b32 	%r164, 10000000;
+	// begin inline asm
+	{
+	.reg .pred       P1; 
+	LAB_WAIT: 
+	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r163], %r1080, %r164; 
+	@P1 bra DONE; 
+	bra     LAB_WAIT; 
+	DONE: 
+	}
+	// end inline asm
+	mad.lo.s32 	%r186, %r1081, 504, %r185;
+	shl.b32 	%r187, %r81, 2;
+	add.s32 	%r188, %r186, %r187;
+	add.s32 	%r189, %r188, 204800;
+	cvt.u64.u32 	%rd15, %r189;
+	// begin inline asm
+	ld.shared.u32 %r165, [%rd15];
+	// end inline asm
+	add.s32 	%r190, %r188, 204928;
+	cvt.u64.u32 	%rd16, %r190;
+	// begin inline asm
+	ld.shared.u32 %r166, [%rd16];
+	// end inline asm
+	add.s32 	%r191, %r188, 205056;
+	cvt.u64.u32 	%rd17, %r191;
+	// begin inline asm
+	ld.shared.u32 %r167, [%rd17];
+	// end inline asm
+	add.s32 	%r192, %r188, 205184;
+	cvt.u64.u32 	%rd18, %r192;
+	// begin inline asm
+	ld.shared.u32 %r168, [%rd18];
+	// end inline asm
+	bar.warp.sync 	-1;
+	add.s32 	%r193, %r186, %r63;
+	add.s32 	%r194, %r193, 204800;
+	cvt.u64.u32 	%rd19, %r194;
+	// begin inline asm
+	st.shared.v4.u32 [%rd19], {%r165, %r166, %r167, %r168};
+	// end inline asm
+	add.s32 	%r195, %r188, 208896;
+	cvt.u64.u32 	%rd20, %r195;
+	// begin inline asm
+	ld.shared.u32 %r169, [%rd20];
+	// end inline asm
+	add.s32 	%r196, %r188, 209024;
+	cvt.u64.u32 	%rd21, %r196;
+	// begin inline asm
+	ld.shared.u32 %r170, [%rd21];
+	// end inline asm
+	add.s32 	%r197, %r188, 209152;
+	cvt.u64.u32 	%rd22, %r197;
+	// begin inline asm
+	ld.shared.u32 %r171, [%rd22];
+	// end inline asm
+	add.s32 	%r198, %r188, 209280;
+	cvt.u64.u32 	%rd23, %r198;
+	// begin inline asm
+	ld.shared.u32 %r172, [%rd23];
+	// end inline asm
+	bar.warp.sync 	-1;
+	add.s32 	%r199, %r193, 208896;
+	cvt.u64.u32 	%rd24, %r199;
+	// begin inline asm
+	st.shared.v4.u32 [%rd24], {%r169, %r170, %r171, %r172};
+	// end inline asm
+	// begin inline asm
+	{
+	fence.proxy.async.shared::cta; 
+}
+	// end inline asm
+	// begin inline asm
+	fence.release.sync_restrict::shared::cta.cluster;
+	// end inline asm
+	add.s32 	%r173, %r185, 212992;
+	// begin inline asm
+	mbarrier.arrive.relaxed.cluster.shared::cta.b64 _, [%r173];
+	// end inline asm
+	setp.eq.b32 	%p17, %r1081, 7;
+	add.s32 	%r200, %r1081, 1;
+	selp.b32 	%r201, 0, %r200, %p17;
+	setp.eq.b32 	%p18, %r201, 0;
+	selp.b32 	%r202, 1, 0, %p18;
+	xor.b32 	%r175, %r1080, %r202;
+	shl.b32 	%r203, %r201, 3;
+	add.s32 	%r204, %r184, %r203;
+	add.s32 	%r174, %r204, 213056;
+	// begin inline asm
+	{
+	.reg .pred       P1; 
+	LAB_WAIT: 
+	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r174], %r175, %r164; 
+	@P1 bra DONE; 
+	bra     LAB_WAIT; 
+	DONE: 
+	}
+	// end inline asm
+	// begin inline asm
+	{
+	fence.proxy.async.shared::cta; 
+}
+	// end inline asm
+	// begin inline asm
+	fence.release.sync_restrict::shared::cta.cluster;
+	// end inline asm
+	add.s32 	%r176, %r204, 212992;
+	// begin inline asm
+	mbarrier.arrive.relaxed.cluster.shared::cta.b64 _, [%r176];
+	// end inline asm
+	setp.eq.b32 	%p19, %r201, 7;
+	add.s32 	%r205, %r201, 1;
+	selp.b32 	%r206, 0, %r205, %p19;
+	setp.eq.b32 	%p20, %r206, 0;
+	selp.b32 	%r207, 1, 0, %p20;
+	xor.b32 	%r178, %r175, %r207;
+	shl.b32 	%r208, %r206, 3;
+	add.s32 	%r209, %r184, %r208;
+	add.s32 	%r177, %r209, 213056;
+	// begin inline asm
+	{
+	.reg .pred       P1; 
+	LAB_WAIT: 
+	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r177], %r178, %r164; 
+	@P1 bra DONE; 
+	bra     LAB_WAIT; 
+	DONE: 
+	}
+	// end inline asm
+	// begin inline asm
+	{
+	fence.proxy.async.shared::cta; 
+}
+	// end inline asm
+	// begin inline asm
+	fence.release.sync_restrict::shared::cta.cluster;
+	// end inline asm
+	add.s32 	%r179, %r209, 212992;
+	// begin inline asm
+	mbarrier.arrive.relaxed.cluster.shared::cta.b64 _, [%r179];
+	// end inline asm
+	setp.eq.b32 	%p21, %r206, 7;
+	add.s32 	%r210, %r206, 1;
+	selp.b32 	%r211, 0, %r210, %p21;
+	setp.eq.b32 	%p22, %r211, 0;
+	selp.b32 	%r212, 1, 0, %p22;
+	xor.b32 	%r181, %r178, %r212;
+	shl.b32 	%r213, %r211, 3;
+	add.s32 	%r214, %r184, %r213;
+	add.s32 	%r180, %r214, 213056;
+	// begin inline asm
+	{
+	.reg .pred       P1; 
+	LAB_WAIT: 
+	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r180], %r181, %r164; 
+	@P1 bra DONE; 
+	bra     LAB_WAIT; 
+	DONE: 
+	}
+	// end inline asm
+	// begin inline asm
+	{
+	fence.proxy.async.shared::cta; 
+}
+	// end inline asm
+	// begin inline asm
+	fence.release.sync_restrict::shared::cta.cluster;
+	// end inline asm
+	add.s32 	%r182, %r214, 212992;
+	// begin inline asm
+	mbarrier.arrive.relaxed.cluster.shared::cta.b64 _, [%r182];
+	// end inline asm
+	setp.eq.b32 	%p23, %r211, 7;
+	add.s32 	%r215, %r211, 1;
+	selp.b32 	%r1081, 0, %r215, %p23;
+	setp.eq.b32 	%p24, %r1081, 0;
+	selp.b32 	%r216, 1, 0, %p24;
+	xor.b32 	%r1080, %r181, %r216;
+	add.s32 	%r1082, %r1082, 4;
+	setp.eq.b32 	%p25, %r1082, 16;
+	@%p25 bra 	$L__BB0_53;
+	bra.uni 	$L__BB0_57;
+$L__BB0_58:
+	mov.b32 	%r219, -1;
+	mov.b32 	%r217, 0;
+	mov.b32 	%r218, %r217;
+	// begin inline asm
+	{
+.reg .b32 %rx;
+.reg .pred %px;
+     elect.sync %rx|%px, %r219;
+@%px mov.s32 %r218, 1;
+     mov.s32 %r217, %rx;
+}
+
+	// end inline asm
+	setp.eq.b32 	%p27, %r218, 0;
+	@%p27 bra 	$L__BB0_65;
+	mov.b32 	%r70, 0;
+	mov.u32 	%r68, %ctaid.x;
+	mov.b32 	%r71, %r70;
+	mov.b32 	%r1083, %r70;
+	mov.b32 	%r1084, %r70;
+	mov.b32 	%r1085, %r70;
+	bra.uni 	$L__BB0_61;
+$L__BB0_60:
+	add.s32 	%r1083, %r1083, 1;
+$L__BB0_61:
+	mad.lo.s32 	%r69, %r1083, 148, %r68;
+$L__BB0_62:
+	and.b32 	%r220, %r71, 1;
+	setp.ne.b32 	%p28, %r220, 0;
+	selp.b32 	%r221, %r4, %r3, %p28;
+	selp.b32 	%r222, %r6, %r5, %p28;
+	and.b32 	%r223, %r71, 2;
+	setp.eq.b32 	%p29, %r223, 0;
+	selp.b32 	%r224, %r221, %r222, %p29;
+	selp.b32 	%r225, %r8, %r7, %p28;
+	selp.b32 	%r226, %r10, %r9, %p28;
+	selp.b32 	%r227, %r225, %r226, %p29;
+	and.b32 	%r228, %r71, 4;
+	setp.eq.b32 	%p30, %r228, 0;
+	selp.b32 	%r229, %r224, %r227, %p30;
+	selp.b32 	%r230, %r12, %r11, %p28;
+	selp.b32 	%r231, %r14, %r13, %p28;
+	selp.b32 	%r232, %r230, %r231, %p29;
+	selp.b32 	%r233, %r16, %r15, %p28;
+	selp.b32 	%r234, %r18, %r17, %p28;
+	selp.b32 	%r235, %r233, %r234, %p29;
+	selp.b32 	%r236, %r232, %r235, %p30;
+	and.b32 	%r237, %r71, 8;
+	setp.eq.b32 	%p31, %r237, 0;
+	selp.b32 	%r238, %r229, %r236, %p31;
+	selp.b32 	%r239, %r20, %r19, %p28;
+	selp.b32 	%r240, %r22, %r21, %p28;
+	selp.b32 	%r241, %r239, %r240, %p29;
+	selp.b32 	%r242, %r24, %r23, %p28;
+	selp.b32 	%r243, %r26, %r25, %p28;
+	selp.b32 	%r244, %r242, %r243, %p29;
+	selp.b32 	%r245, %r241, %r244, %p30;
+	selp.b32 	%r246, %r28, %r27, %p28;
+	selp.b32 	%r247, %r30, %r29, %p28;
+	selp.b32 	%r248, %r246, %r247, %p29;
+	selp.b32 	%r249, %r32, %r31, %p28;
+	selp.b32 	%r250, %r34, %r33, %p28;
+	selp.b32 	%r251, %r249, %r250, %p29;
+	selp.b32 	%r252, %r248, %r251, %p30;
+	selp.b32 	%r253, %r245, %r252, %p31;
+	and.b32 	%r254, %r71, 16;
+	setp.eq.b32 	%p32, %r254, 0;
+	selp.b32 	%r255, %r238, %r253, %p32;
+	add.s32 	%r256, %r255, 127;
+	shr.u32 	%r257, %r256, 7;
+	add.s32 	%r72, %r257, %r70;
+	mul.lo.s32 	%r258, %r72, 56;
+	setp.ge.u32 	%p33, %r69, %r258;
+	@%p33 bra 	$L__BB0_122;
+	mov.b32 	%r1086, 0;
 $L__BB0_64:
-	bar.warp.sync 	-1;
-	add.s32 	%r862, %r862, 4;
-	setp.eq.b32 	%p42, %r35, 7;
-	add.s32 	%r331, %r35, 1;
-	selp.b32 	%r864, 0, %r331, %p42;
-	setp.eq.b32 	%p43, %r864, 0;
-	selp.b32 	%r332, 1, 0, %p43;
-	xor.b32 	%r863, %r300, %r332;
-	setp.eq.b32 	%p44, %r862, 16;
-	@%p44 bra 	$L__BB0_65;
-	bra.uni 	$L__BB0_43;
+	.pragma "nounroll";
+	shl.b32 	%r268, %r1085, 3;
+	mov.b32 	%r269, _ZN9deep_gemm11smem_bufferE;
+	add.s32 	%r270, %r269, %r268;
+	add.s32 	%r259, %r270, 212992;
+	mov.b32 	%r260, 10000000;
+	// begin inline asm
+	{
+	.reg .pred       P1; 
+	LAB_WAIT: 
+	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r259], %r1084, %r260; 
+	@P1 bra DONE; 
+	bra     LAB_WAIT; 
+	DONE: 
+	}
+	// end inline asm
+	// begin inline asm
+	fence.release.sync_restrict::shared::cta.cluster;
+	// end inline asm
+	mov.b32 	%r261, 0;
+	// begin inline asm
+	{
+	.reg .b32 dst;
+	mapa.shared::cluster.u32 dst, %r259, %r261;
+	mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [dst];
+	}
+	// end inline asm
+	setp.eq.b32 	%p35, %r1085, 7;
+	add.s32 	%r271, %r1085, 1;
+	selp.b32 	%r272, 0, %r271, %p35;
+	setp.eq.b32 	%p36, %r272, 0;
+	selp.b32 	%r273, 1, 0, %p36;
+	xor.b32 	%r263, %r1084, %r273;
+	shl.b32 	%r274, %r272, 3;
+	add.s32 	%r275, %r269, %r274;
+	add.s32 	%r262, %r275, 212992;
+	// begin inline asm
+	{
+	.reg .pred       P1; 
+	LAB_WAIT: 
+	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r262], %r263, %r260; 
+	@P1 bra DONE; 
+	bra     LAB_WAIT; 
+	DONE: 
+	}
+	// end inline asm
+	// begin inline asm
+	fence.release.sync_restrict::shared::cta.cluster;
+	// end inline asm
+	// begin inline asm
+	{
+	.reg .b32 dst;
+	mapa.shared::cluster.u32 dst, %r262, %r261;
+	mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [dst];
+	}
+	// end inline asm
+	setp.eq.b32 	%p37, %r272, 7;
+	add.s32 	%r276, %r272, 1;
+	selp.b32 	%r277, 0, %r276, %p37;
+	setp.eq.b32 	%p38, %r277, 0;
+	selp.b32 	%r278, 1, 0, %p38;
+	xor.b32 	%r265, %r263, %r278;
+	shl.b32 	%r279, %r277, 3;
+	add.s32 	%r280, %r269, %r279;
+	add.s32 	%r264, %r280, 212992;
+	// begin inline asm
+	{
+	.reg .pred       P1; 
+	LAB_WAIT: 
+	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r264], %r265, %r260; 
+	@P1 bra DONE; 
+	bra     LAB_WAIT; 
+	DONE: 
+	}
+	// end inline asm
+	// begin inline asm
+	fence.release.sync_restrict::shared::cta.cluster;
+	// end inline asm
+	// begin inline asm
+	{
+	.reg .b32 dst;
+	mapa.shared::cluster.u32 dst, %r264, %r261;
+	mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [dst];
+	}
+	// end inline asm
+	setp.eq.b32 	%p39, %r277, 7;
+	add.s32 	%r281, %r277, 1;
+	selp.b32 	%r282, 0, %r281, %p39;
+	setp.eq.b32 	%p40, %r282, 0;
+	selp.b32 	%r283, 1, 0, %p40;
+	xor.b32 	%r267, %r265, %r283;
+	shl.b32 	%r284, %r282, 3;
+	add.s32 	%r285, %r269, %r284;
+	add.s32 	%r266, %r285, 212992;
+	// begin inline asm
+	{
+	.reg .pred       P1; 
+	LAB_WAIT: 
+	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r266], %r267, %r260; 
+	@P1 bra DONE; 
+	bra     LAB_WAIT; 
+	DONE: 
+	}
+	// end inline asm
+	// begin inline asm
+	fence.release.sync_restrict::shared::cta.cluster;
+	// end inline asm
+	// begin inline asm
+	{
+	.reg .b32 dst;
+	mapa.shared::cluster.u32 dst, %r266, %r261;
+	mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [dst];
+	}
+	// end inline asm
+	setp.eq.b32 	%p41, %r282, 7;
+	add.s32 	%r286, %r282, 1;
+	selp.b32 	%r1085, 0, %r286, %p41;
+	setp.eq.b32 	%p42, %r1085, 0;
+	selp.b32 	%r287, 1, 0, %p42;
+	xor.b32 	%r1084, %r267, %r287;
+	add.s32 	%r1086, %r1086, 4;
+	setp.eq.b32 	%p43, %r1086, 16;
+	@%p43 bra 	$L__BB0_60;
+	bra.uni 	$L__BB0_64;
 $L__BB0_65:
-	mov.b32 	%r859, %r21;
-	bra.uni 	$L__BB0_37;
-$L__BB0_66:
-	mov.u32 	%r39, %ctaid.x;
-	shl.b32 	%r97, %r54, 4;
-	mov.b32 	%r98, _ZN9deep_gemm11smem_bufferE;
-	add.s32 	%r40, %r98, %r97;
-	add.s32 	%r41, %r40, 204800;
-	add.s32 	%r42, %r40, 208896;
-	mov.b32 	%r866, 0;
-	mov.b32 	%r865, -1;
-	cvt.u64.u32 	%rd19, %r41;
-	cvt.u64.u32 	%rd24, %r42;
-	mov.b32 	%r867, %r866;
-$L__BB0_67:
-	add.s32 	%r43, %r865, 1;
-	mad.lo.s32 	%r99, %r865, 148, %r39;
-	add.s32 	%r44, %r99, 148;
-$L__BB0_68:
-	mul.wide.u32 	%rd13, %r867, 4;
-	add.s64 	%rd14, %rd6, %rd13;
-	ld.global.b32 	%r100, [%rd14];
-	add.s32 	%r101, %r100, 127;
-	shr.u32 	%r102, %r101, 7;
-	add.s32 	%r45, %r102, %r866;
-	mul.lo.s32 	%r103, %r45, 56;
-	setp.lt.u32 	%p9, %r44, %r103;
-	@%p9 bra 	$L__BB0_70;
-	add.s32 	%r867, %r867, 1;
-	setp.eq.b32 	%p10, %r867, 32;
-	mov.b32 	%r866, %r45;
-	@%p10 bra 	$L__BB0_122;
-	bra.uni 	$L__BB0_68;
-$L__BB0_70:
-	mov.b32 	%r155, _ZN9deep_gemm11smem_bufferE;
-	add.s32 	%r104, %r155, 213056;
-	mov.b32 	%r105, 0;
-	mov.b32 	%r106, 10000000;
-	// begin inline asm
-	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r104], %r105, %r106; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
-	}
-	// end inline asm
-	shl.b32 	%r156, %r54, 2;
-	add.s32 	%r157, %r155, %r156;
-	add.s32 	%r158, %r157, 204800;
-	cvt.u64.u32 	%rd15, %r158;
-	// begin inline asm
-	ld.shared.u32 %r107, [%rd15];
-	// end inline asm
-	add.s32 	%r159, %r157, 204928;
-	cvt.u64.u32 	%rd16, %r159;
-	// begin inline asm
-	ld.shared.u32 %r108, [%rd16];
-	// end inline asm
-	add.s32 	%r160, %r157, 205056;
-	cvt.u64.u32 	%rd17, %r160;
-	// begin inline asm
-	ld.shared.u32 %r109, [%rd17];
-	// end inline asm
-	add.s32 	%r161, %r157, 205184;
-	cvt.u64.u32 	%rd18, %r161;
-	// begin inline asm
-	ld.shared.u32 %r110, [%rd18];
-	// end inline asm
-	bar.warp.sync 	-1;
-	// begin inline asm
-	st.shared.v4.u32 [%rd19], {%r107, %r108, %r109, %r110};
-	// end inline asm
-	add.s32 	%r162, %r157, 208896;
-	cvt.u64.u32 	%rd20, %r162;
-	// begin inline asm
-	ld.shared.u32 %r111, [%rd20];
-	// end inline asm
-	add.s32 	%r163, %r157, 209024;
-	cvt.u64.u32 	%rd21, %r163;
-	// begin inline asm
-	ld.shared.u32 %r112, [%rd21];
-	// end inline asm
-	add.s32 	%r164, %r157, 209152;
-	cvt.u64.u32 	%rd22, %r164;
-	// begin inline asm
-	ld.shared.u32 %r113, [%rd22];
-	// end inline asm
-	add.s32 	%r165, %r157, 209280;
-	cvt.u64.u32 	%rd23, %r165;
-	// begin inline asm
-	ld.shared.u32 %r114, [%rd23];
-	// end inline asm
-	bar.warp.sync 	-1;
-	// begin inline asm
-	st.shared.v4.u32 [%rd24], {%r111, %r112, %r113, %r114};
-	// end inline asm
-	// begin inline asm
-	{
-	fence.proxy.async.shared::cta; 
-}
-	// end inline asm
-	add.s32 	%r115, %r155, 212992;
-	// begin inline asm
-	{
-	.reg .b32 dst;
-	mapa.shared::cluster.u32 dst, %r115, %r105;
-	mbarrier.arrive.release.cluster.shared::cluster.b64 _, [dst];
-	}
-	// end inline asm
-	add.s32 	%r116, %r155, 213064;
-	// begin inline asm
-	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r116], %r105, %r106; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
-	}
-	// end inline asm
-	// begin inline asm
-	{
-	fence.proxy.async.shared::cta; 
-}
-	// end inline asm
-	add.s32 	%r117, %r155, 213000;
-	// begin inline asm
-	{
-	.reg .b32 dst;
-	mapa.shared::cluster.u32 dst, %r117, %r105;
-	mbarrier.arrive.release.cluster.shared::cluster.b64 _, [dst];
-	}
-	// end inline asm
-	add.s32 	%r118, %r155, 213072;
-	// begin inline asm
-	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r118], %r105, %r106; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
-	}
-	// end inline asm
-	// begin inline asm
-	{
-	fence.proxy.async.shared::cta; 
-}
-	// end inline asm
-	add.s32 	%r119, %r155, 213008;
-	// begin inline asm
-	{
-	.reg .b32 dst;
-	mapa.shared::cluster.u32 dst, %r119, %r105;
-	mbarrier.arrive.release.cluster.shared::cluster.b64 _, [dst];
-	}
-	// end inline asm
-	add.s32 	%r120, %r155, 213080;
-	// begin inline asm
-	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r120], %r105, %r106; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
-	}
-	// end inline asm
-	// begin inline asm
-	{
-	fence.proxy.async.shared::cta; 
-}
-	// end inline asm
-	add.s32 	%r121, %r155, 213016;
-	// begin inline asm
-	{
-	.reg .b32 dst;
-	mapa.shared::cluster.u32 dst, %r121, %r105;
-	mbarrier.arrive.release.cluster.shared::cluster.b64 _, [dst];
-	}
-	// end inline asm
-	add.s32 	%r122, %r155, 213088;
-	// begin inline asm
-	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r122], %r105, %r106; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
-	}
-	// end inline asm
-	add.s32 	%r166, %r157, 206848;
-	cvt.u64.u32 	%rd25, %r166;
-	// begin inline asm
-	ld.shared.u32 %r123, [%rd25];
-	// end inline asm
-	add.s32 	%r167, %r157, 206976;
-	cvt.u64.u32 	%rd26, %r167;
-	// begin inline asm
-	ld.shared.u32 %r124, [%rd26];
-	// end inline asm
-	add.s32 	%r168, %r157, 207104;
-	cvt.u64.u32 	%rd27, %r168;
-	// begin inline asm
-	ld.shared.u32 %r125, [%rd27];
-	// end inline asm
-	add.s32 	%r169, %r157, 207232;
-	cvt.u64.u32 	%rd28, %r169;
-	// begin inline asm
-	ld.shared.u32 %r126, [%rd28];
-	// end inline asm
-	bar.warp.sync 	-1;
-	add.s32 	%r170, %r40, 206848;
-	cvt.u64.u32 	%rd29, %r170;
-	// begin inline asm
-	st.shared.v4.u32 [%rd29], {%r123, %r124, %r125, %r126};
-	// end inline asm
-	add.s32 	%r171, %r157, 210944;
-	cvt.u64.u32 	%rd30, %r171;
-	// begin inline asm
-	ld.shared.u32 %r127, [%rd30];
-	// end inline asm
-	add.s32 	%r172, %r157, 211072;
-	cvt.u64.u32 	%rd31, %r172;
-	// begin inline asm
-	ld.shared.u32 %r128, [%rd31];
-	// end inline asm
-	add.s32 	%r173, %r157, 211200;
-	cvt.u64.u32 	%rd32, %r173;
-	// begin inline asm
-	ld.shared.u32 %r129, [%rd32];
-	// end inline asm
-	add.s32 	%r174, %r157, 211328;
-	cvt.u64.u32 	%rd33, %r174;
-	// begin inline asm
-	ld.shared.u32 %r130, [%rd33];
-	// end inline asm
-	bar.warp.sync 	-1;
-	add.s32 	%r175, %r40, 210944;
-	cvt.u64.u32 	%rd34, %r175;
-	// begin inline asm
-	st.shared.v4.u32 [%rd34], {%r127, %r128, %r129, %r130};
-	// end inline asm
-	// begin inline asm
-	{
-	fence.proxy.async.shared::cta; 
-}
-	// end inline asm
-	add.s32 	%r131, %r155, 213024;
-	// begin inline asm
-	{
-	.reg .b32 dst;
-	mapa.shared::cluster.u32 dst, %r131, %r105;
-	mbarrier.arrive.release.cluster.shared::cluster.b64 _, [dst];
-	}
-	// end inline asm
-	add.s32 	%r132, %r155, 213096;
-	// begin inline asm
-	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r132], %r105, %r106; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
-	}
-	// end inline asm
-	// begin inline asm
-	{
-	fence.proxy.async.shared::cta; 
-}
-	// end inline asm
-	add.s32 	%r133, %r155, 213032;
-	// begin inline asm
-	{
-	.reg .b32 dst;
-	mapa.shared::cluster.u32 dst, %r133, %r105;
-	mbarrier.arrive.release.cluster.shared::cluster.b64 _, [dst];
-	}
-	// end inline asm
-	add.s32 	%r134, %r155, 213104;
-	// begin inline asm
-	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r134], %r105, %r106; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
-	}
-	// end inline asm
-	// begin inline asm
-	{
-	fence.proxy.async.shared::cta; 
-}
-	// end inline asm
-	add.s32 	%r135, %r155, 213040;
-	// begin inline asm
-	{
-	.reg .b32 dst;
-	mapa.shared::cluster.u32 dst, %r135, %r105;
-	mbarrier.arrive.release.cluster.shared::cluster.b64 _, [dst];
-	}
-	// end inline asm
-	add.s32 	%r136, %r155, 213112;
-	// begin inline asm
-	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r136], %r105, %r106; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
-	}
-	// end inline asm
-	// begin inline asm
-	{
-	fence.proxy.async.shared::cta; 
-}
-	// end inline asm
-	add.s32 	%r137, %r155, 213048;
-	// begin inline asm
-	{
-	.reg .b32 dst;
-	mapa.shared::cluster.u32 dst, %r137, %r105;
-	mbarrier.arrive.release.cluster.shared::cluster.b64 _, [dst];
-	}
-	// end inline asm
-	mov.b32 	%r138, 1;
-	// begin inline asm
-	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r104], %r138, %r106; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
-	}
-	// end inline asm
-	// begin inline asm
-	ld.shared.u32 %r139, [%rd15];
-	// end inline asm
-	// begin inline asm
-	ld.shared.u32 %r140, [%rd16];
-	// end inline asm
-	// begin inline asm
-	ld.shared.u32 %r141, [%rd17];
-	// end inline asm
-	// begin inline asm
-	ld.shared.u32 %r142, [%rd18];
-	// end inline asm
-	bar.warp.sync 	-1;
-	// begin inline asm
-	st.shared.v4.u32 [%rd19], {%r139, %r140, %r141, %r142};
-	// end inline asm
-	// begin inline asm
-	ld.shared.u32 %r143, [%rd20];
-	// end inline asm
-	// begin inline asm
-	ld.shared.u32 %r144, [%rd21];
-	// end inline asm
-	// begin inline asm
-	ld.shared.u32 %r145, [%rd22];
-	// end inline asm
-	// begin inline asm
-	ld.shared.u32 %r146, [%rd23];
-	// end inline asm
-	bar.warp.sync 	-1;
-	// begin inline asm
-	st.shared.v4.u32 [%rd24], {%r143, %r144, %r145, %r146};
-	// end inline asm
-	// begin inline asm
-	{
-	fence.proxy.async.shared::cta; 
-}
-	// end inline asm
-	// begin inline asm
-	{
-	.reg .b32 dst;
-	mapa.shared::cluster.u32 dst, %r115, %r105;
-	mbarrier.arrive.release.cluster.shared::cluster.b64 _, [dst];
-	}
-	// end inline asm
-	// begin inline asm
-	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r116], %r138, %r106; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
-	}
-	// end inline asm
-	// begin inline asm
-	{
-	fence.proxy.async.shared::cta; 
-}
-	// end inline asm
-	// begin inline asm
-	{
-	.reg .b32 dst;
-	mapa.shared::cluster.u32 dst, %r117, %r105;
-	mbarrier.arrive.release.cluster.shared::cluster.b64 _, [dst];
-	}
-	// end inline asm
-	// begin inline asm
-	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r118], %r138, %r106; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
-	}
-	// end inline asm
-	// begin inline asm
-	{
-	fence.proxy.async.shared::cta; 
-}
-	// end inline asm
-	// begin inline asm
-	{
-	.reg .b32 dst;
-	mapa.shared::cluster.u32 dst, %r119, %r105;
-	mbarrier.arrive.release.cluster.shared::cluster.b64 _, [dst];
-	}
-	// end inline asm
-	// begin inline asm
-	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r120], %r138, %r106; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
-	}
-	// end inline asm
-	// begin inline asm
-	{
-	fence.proxy.async.shared::cta; 
-}
-	// end inline asm
-	// begin inline asm
-	{
-	.reg .b32 dst;
-	mapa.shared::cluster.u32 dst, %r121, %r105;
-	mbarrier.arrive.release.cluster.shared::cluster.b64 _, [dst];
-	}
-	// end inline asm
-	// begin inline asm
-	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r122], %r138, %r106; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
-	}
-	// end inline asm
-	// begin inline asm
-	ld.shared.u32 %r147, [%rd25];
-	// end inline asm
-	// begin inline asm
-	ld.shared.u32 %r148, [%rd26];
-	// end inline asm
-	// begin inline asm
-	ld.shared.u32 %r149, [%rd27];
-	// end inline asm
-	// begin inline asm
-	ld.shared.u32 %r150, [%rd28];
-	// end inline asm
-	bar.warp.sync 	-1;
-	// begin inline asm
-	st.shared.v4.u32 [%rd29], {%r147, %r148, %r149, %r150};
-	// end inline asm
-	// begin inline asm
-	ld.shared.u32 %r151, [%rd30];
-	// end inline asm
-	// begin inline asm
-	ld.shared.u32 %r152, [%rd31];
-	// end inline asm
-	// begin inline asm
-	ld.shared.u32 %r153, [%rd32];
-	// end inline asm
-	// begin inline asm
-	ld.shared.u32 %r154, [%rd33];
-	// end inline asm
-	bar.warp.sync 	-1;
-	// begin inline asm
-	st.shared.v4.u32 [%rd34], {%r151, %r152, %r153, %r154};
-	// end inline asm
-	// begin inline asm
-	{
-	fence.proxy.async.shared::cta; 
-}
-	// end inline asm
-	// begin inline asm
-	{
-	.reg .b32 dst;
-	mapa.shared::cluster.u32 dst, %r131, %r105;
-	mbarrier.arrive.release.cluster.shared::cluster.b64 _, [dst];
-	}
-	// end inline asm
-	// begin inline asm
-	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r132], %r138, %r106; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
-	}
-	// end inline asm
-	// begin inline asm
-	{
-	fence.proxy.async.shared::cta; 
-}
-	// end inline asm
-	// begin inline asm
-	{
-	.reg .b32 dst;
-	mapa.shared::cluster.u32 dst, %r133, %r105;
-	mbarrier.arrive.release.cluster.shared::cluster.b64 _, [dst];
-	}
-	// end inline asm
-	// begin inline asm
-	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r134], %r138, %r106; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
-	}
-	// end inline asm
-	// begin inline asm
-	{
-	fence.proxy.async.shared::cta; 
-}
-	// end inline asm
-	// begin inline asm
-	{
-	.reg .b32 dst;
-	mapa.shared::cluster.u32 dst, %r135, %r105;
-	mbarrier.arrive.release.cluster.shared::cluster.b64 _, [dst];
-	}
-	// end inline asm
-	// begin inline asm
-	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r136], %r138, %r106; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
-	}
-	// end inline asm
-	// begin inline asm
-	{
-	fence.proxy.async.shared::cta; 
-}
-	// end inline asm
-	// begin inline asm
-	{
-	.reg .b32 dst;
-	mapa.shared::cluster.u32 dst, %r137, %r105;
-	mbarrier.arrive.release.cluster.shared::cluster.b64 _, [dst];
-	}
-	// end inline asm
-	mov.b32 	%r865, %r43;
-	bra.uni 	$L__BB0_67;
-$L__BB0_71:
-	mov.b32 	%r499, _ZN9deep_gemm11smem_bufferE;
-	add.s32 	%r500, %r499, 213232;
-	cvt.u64.u32 	%rd83, %r500;
-	// begin inline asm
-	ld.shared.u32 %r498, [%rd83];
-	// end inline asm
-	setp.eq.b32 	%p78, %r498, 0;
-	@%p78 bra 	$L__BB0_73;
+	setp.gt.u32 	%p115, %r2, 3;
+	@%p115 bra 	$L__BB0_118;
+	mov.b32 	%r680, _ZN9deep_gemm11smem_bufferE;
+	add.s32 	%r681, %r680, 213232;
+	cvt.u64.u32 	%rd64, %r681;
+	// begin inline asm
+	ld.shared.u32 %r679, [%rd64];
+	// end inline asm
+	setp.eq.b32 	%p116, %r679, 0;
+	@%p116 bra 	$L__BB0_68;
 	// begin inline asm
 	trap;
 	// end inline asm
+$L__BB0_68:
+	mov.u32 	%r73, %ctaid.x;
+	shl.b32 	%r74, %r2, 21;
+	and.b32 	%r682, %r81, 7;
+	shl.b32 	%r683, %r1, 2;
+	and.b32 	%r684, %r683, 4;
+	shr.u32 	%r685, %r81, 3;
+	add.s32 	%r686, %r684, %r685;
+	shl.b32 	%r687, %r81, 7;
+	and.b32 	%r688, %r687, 896;
+	xor.b32 	%r689, %r686, %r682;
+	shl.b32 	%r690, %r689, 4;
+	add.s32 	%r691, %r690, %r688;
+	cvta.param.u64 	%rd69, %rd1;
+	shl.b32 	%r692, %r1, 10;
+	and.b32 	%r693, %r692, 2048;
+	add.s32 	%r694, %r691, %r693;
+	mov.b32 	%r695, _ZN9deep_gemm11smem_bufferE;
+	add.s32 	%r696, %r695, %r694;
+	cvt.u64.u32 	%rd65, %r696;
+	add.s32 	%r697, %r696, 1024;
+	cvt.u64.u32 	%rd66, %r697;
+	add.s32 	%r698, %r696, 4096;
+	cvt.u64.u32 	%rd67, %r698;
+	add.s32 	%r699, %r696, 5120;
+	cvt.u64.u32 	%rd68, %r699;
+	mov.b32 	%r1087, -1;
+	mov.b32 	%r1090, 0;
+	mov.b32 	%r1089, %r1090;
+$L__BB0_69:
+	add.s32 	%r75, %r1087, 1;
+	mad.lo.s32 	%r700, %r1087, 148, %r73;
+	add.s32 	%r76, %r700, 148;
+	setp.eq.b32 	%p117, %r1089, 32;
+	mov.pred 	%p152, -1;
+	mov.b32 	%r1091, 32;
+	@%p117 bra 	$L__BB0_74;
+	mov.b32 	%r1088, %r1090;
+$L__BB0_71:
+	and.b32 	%r701, %r1089, 1;
+	setp.ne.b32 	%p118, %r701, 0;
+	selp.b32 	%r702, %r4, %r3, %p118;
+	selp.b32 	%r703, %r6, %r5, %p118;
+	and.b32 	%r704, %r1089, 2;
+	setp.eq.b32 	%p119, %r704, 0;
+	selp.b32 	%r705, %r702, %r703, %p119;
+	selp.b32 	%r706, %r8, %r7, %p118;
+	selp.b32 	%r707, %r10, %r9, %p118;
+	selp.b32 	%r708, %r706, %r707, %p119;
+	and.b32 	%r709, %r1089, 4;
+	setp.eq.b32 	%p120, %r709, 0;
+	selp.b32 	%r710, %r705, %r708, %p120;
+	selp.b32 	%r711, %r12, %r11, %p118;
+	selp.b32 	%r712, %r14, %r13, %p118;
+	selp.b32 	%r713, %r711, %r712, %p119;
+	selp.b32 	%r714, %r16, %r15, %p118;
+	selp.b32 	%r715, %r18, %r17, %p118;
+	selp.b32 	%r716, %r714, %r715, %p119;
+	selp.b32 	%r717, %r713, %r716, %p120;
+	and.b32 	%r718, %r1089, 8;
+	setp.eq.b32 	%p121, %r718, 0;
+	selp.b32 	%r719, %r710, %r717, %p121;
+	selp.b32 	%r720, %r20, %r19, %p118;
+	selp.b32 	%r721, %r22, %r21, %p118;
+	selp.b32 	%r722, %r720, %r721, %p119;
+	selp.b32 	%r723, %r24, %r23, %p118;
+	selp.b32 	%r724, %r26, %r25, %p118;
+	selp.b32 	%r725, %r723, %r724, %p119;
+	selp.b32 	%r726, %r722, %r725, %p120;
+	selp.b32 	%r727, %r28, %r27, %p118;
+	selp.b32 	%r728, %r30, %r29, %p118;
+	selp.b32 	%r729, %r727, %r728, %p119;
+	selp.b32 	%r730, %r32, %r31, %p118;
+	selp.b32 	%r731, %r34, %r33, %p118;
+	selp.b32 	%r732, %r730, %r731, %p119;
+	selp.b32 	%r733, %r729, %r732, %p120;
+	selp.b32 	%r734, %r726, %r733, %p121;
+	and.b32 	%r735, %r1089, 16;
+	setp.eq.b32 	%p122, %r735, 0;
+	selp.b32 	%r736, %r719, %r734, %p122;
+	add.s32 	%r737, %r736, 127;
+	shr.u32 	%r77, %r737, 7;
+	add.s32 	%r1090, %r77, %r1088;
+	mul.lo.s32 	%r738, %r1090, 56;
+	setp.lt.u32 	%p123, %r76, %r738;
+	@%p123 bra 	$L__BB0_73;
+	add.s32 	%r1089, %r1089, 1;
+	setp.eq.b32 	%p124, %r1089, 32;
+	mov.b32 	%r1088, %r1090;
+	@%p124 bra 	$L__BB0_74;
+	bra.uni 	$L__BB0_71;
 $L__BB0_73:
-	mov.u32 	%r46, %ctaid.x;
-	shl.b32 	%r47, %r2, 21;
-	and.b32 	%r501, %r54, 7;
-	shl.b32 	%r502, %r1, 2;
-	and.b32 	%r503, %r502, 4;
-	shr.u32 	%r504, %r54, 3;
-	add.s32 	%r505, %r503, %r504;
-	shl.b32 	%r506, %r54, 7;
-	and.b32 	%r507, %r506, 896;
-	xor.b32 	%r508, %r505, %r501;
-	shl.b32 	%r509, %r508, 4;
-	add.s32 	%r510, %r509, %r507;
-	cvta.param.u64 	%rd90, %rd1;
-	shl.b32 	%r511, %r1, 10;
-	and.b32 	%r512, %r511, 2048;
-	add.s32 	%r513, %r510, %r512;
-	mov.b32 	%r514, _ZN9deep_gemm11smem_bufferE;
-	add.s32 	%r515, %r514, %r513;
-	cvt.u64.u32 	%rd86, %r515;
-	add.s32 	%r516, %r515, 1024;
-	cvt.u64.u32 	%rd87, %r516;
-	add.s32 	%r517, %r515, 4096;
-	cvt.u64.u32 	%rd88, %r517;
-	add.s32 	%r518, %r515, 5120;
-	cvt.u64.u32 	%rd89, %r518;
-	mov.b32 	%r870, 0;
-	mov.b32 	%r868, -1;
-	mov.b32 	%r872, %r870;
+	mad.lo.s32 	%r739, %r1088, -56, %r76;
+	shl.b32 	%r740, %r77, 4;
+	div.u32 	%r741, %r739, %r740;
+	shl.b32 	%r742, %r741, 4;
+	mul.lo.s32 	%r743, %r741, %r740;
+	sub.s32 	%r744, %r739, %r743;
+	sub.s32 	%r745, 56, %r742;
+	min.u32 	%r746, %r745, 16;
+	div.u32 	%r1093, %r744, %r746;
+	mul.lo.s32 	%r747, %r1093, %r746;
+	sub.s32 	%r748, %r744, %r747;
+	add.s32 	%r1092, %r742, %r748;
+	mov.pred 	%p152, 0;
+	mov.b32 	%r1090, %r1088;
+	mov.b32 	%r1091, %r1089;
 $L__BB0_74:
-	add.s32 	%r48, %r868, 1;
-	mad.lo.s32 	%r519, %r868, 148, %r46;
-	add.s32 	%r49, %r519, 148;
-	setp.eq.b32 	%p79, %r870, 32;
-	mov.pred 	%p108, -1;
-	mov.b32 	%r871, 32;
-	@%p79 bra 	$L__BB0_79;
-	mov.b32 	%r869, %r872;
-$L__BB0_76:
-	mul.wide.u32 	%rd84, %r870, 4;
-	add.s64 	%rd85, %rd6, %rd84;
-	ld.global.b32 	%r520, [%rd85];
-	add.s32 	%r521, %r520, 127;
-	shr.u32 	%r50, %r521, 7;
-	add.s32 	%r872, %r50, %r869;
-	mul.lo.s32 	%r522, %r872, 56;
-	setp.lt.u32 	%p80, %r49, %r522;
-	@%p80 bra 	$L__BB0_78;
-	add.s32 	%r870, %r870, 1;
-	setp.eq.b32 	%p81, %r870, 32;
-	mov.b32 	%r869, %r872;
-	@%p81 bra 	$L__BB0_79;
-	bra.uni 	$L__BB0_76;
-$L__BB0_78:
-	mad.lo.s32 	%r523, %r869, -56, %r49;
-	shl.b32 	%r524, %r50, 4;
-	div.u32 	%r525, %r523, %r524;
-	shl.b32 	%r526, %r525, 4;
-	mul.lo.s32 	%r527, %r525, %r524;
-	sub.s32 	%r528, %r523, %r527;
-	sub.s32 	%r529, 56, %r526;
-	min.u32 	%r530, %r529, 16;
-	div.u32 	%r874, %r528, %r530;
-	mul.lo.s32 	%r531, %r874, %r530;
-	sub.s32 	%r532, %r528, %r531;
-	add.s32 	%r873, %r526, %r532;
-	mov.pred 	%p108, 0;
-	mov.b32 	%r871, %r870;
-	mov.b32 	%r872, %r869;
-$L__BB0_79:
-	@%p108 bra 	$L__BB0_122;
-	setp.ne.b32 	%p82, %r2, 0;
-	shr.u32 	%r536, %r48, 1;
-	and.b32 	%r534, %r536, 1;
-	shl.b32 	%r537, %r48, 3;
-	and.b32 	%r538, %r537, 8;
-	mov.b32 	%r539, _ZN9deep_gemm11smem_bufferE;
-	add.s32 	%r51, %r539, %r538;
-	add.s32 	%r533, %r51, 213184;
-	mov.b32 	%r535, 10000000;
+	@%p152 bra 	$L__BB0_116;
+	setp.ne.b32 	%p125, %r2, 0;
+	shr.u32 	%r752, %r75, 1;
+	and.b32 	%r750, %r752, 1;
+	shl.b32 	%r753, %r75, 3;
+	and.b32 	%r754, %r753, 8;
+	mov.b32 	%r755, _ZN9deep_gemm11smem_bufferE;
+	add.s32 	%r78, %r755, %r754;
+	add.s32 	%r749, %r78, 213184;
+	mov.b32 	%r751, 10000000;
 	// begin inline asm
 	{
-	.reg .pred       P1; 
-	LAB_WAIT: 
-	mbarrier.try_wait.parity.shared::cta.b64 P1, [%r533], %r534, %r535; 
-	@P1 bra DONE; 
-	bra     LAB_WAIT; 
-	DONE: 
+	.reg .pred P;
+	RETRY:
+	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%r749], %r750, %r751;
+	@!P bra RETRY;
 	}
 	// end inline asm
 	// begin inline asm
 	tcgen05.fence::after_thread_sync;
 	// end inline asm
-	shl.b32 	%r540, %r48, 7;
-	and.b32 	%r541, %r540, 128;
-	add.s32 	%r545, %r541, %r47;
-	shl.b32 	%r542, %r874, 7;
-	mad.lo.s32 	%r577, %r871, %r52, %r542;
-	shl.b32 	%r841, %r873, 7;
-	@%p82 bra 	$L__BB0_82;
+	shl.b32 	%r756, %r75, 7;
+	and.b32 	%r757, %r756, 128;
+	add.s32 	%r761, %r757, %r74;
+	shl.b32 	%r758, %r1093, 7;
+	mad.lo.s32 	%r793, %r1091, %r79, %r758;
+	shl.b32 	%r1057, %r1092, 7;
+	@%p125 bra 	$L__BB0_77;
+	// begin inline asm
+	cp.async.bulk.wait_group.read 1;
+	// end inline asm
+	// begin inline asm
+	{
+	fence.proxy.async.shared::cta; 
+}
+	// end inline asm
+$L__BB0_77:
+	setp.ne.b32 	%p126, %r2, 0;
+	mov.b32 	%r759, 8;
+	mov.b32 	%r760, 128;
+	// begin inline asm
+	bar.sync %r759, %r760;
+	// end inline asm
+	// begin inline asm
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r763, %r764, %r765, %r766},[%r761];
+
+	// end inline asm
+	or.b32 	%r762, %r761, 1048576;
+	// begin inline asm
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r767, %r768, %r769, %r770},[%r762];
+
+	// end inline asm
+	// begin inline asm
+	{
+	tcgen05.wait::ld.sync.aligned; 
+}
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r771, %r764, %r763;}
+
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r772, %r766, %r765;}
+
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r773, %r768, %r767;}
+
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r774, %r770, %r769;}
+
+	// end inline asm
+	// begin inline asm
+	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd65], {%r771, %r772, %r773, %r774};
+
+	// end inline asm
+	add.s32 	%r775, %r761, 8;
+	// begin inline asm
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r777, %r778, %r779, %r780},[%r775];
+
+	// end inline asm
+	add.s32 	%r776, %r761, 1048584;
+	// begin inline asm
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r781, %r782, %r783, %r784},[%r776];
+
+	// end inline asm
+	// begin inline asm
+	{
+	tcgen05.wait::ld.sync.aligned; 
+}
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r785, %r778, %r777;}
+
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r786, %r780, %r779;}
+
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r787, %r782, %r781;}
+
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r788, %r784, %r783;}
+
+	// end inline asm
+	// begin inline asm
+	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd66], {%r785, %r786, %r787, %r788};
+
+	// end inline asm
+	// begin inline asm
+	fence.proxy.async.shared::cta;
+	// end inline asm
+	// begin inline asm
+	bar.sync %r759, %r760;
+	// end inline asm
+	@%p126 bra 	$L__BB0_80;
+	mov.b32 	%r791, -1;
+	mov.b32 	%r790, 0;
+	mov.b32 	%r789, %r790;
+	// begin inline asm
+	{
+.reg .b32 %rx;
+.reg .pred %px;
+     elect.sync %rx|%px, %r791;
+@%px mov.s32 %r790, 1;
+     mov.s32 %r789, %rx;
+}
+
+	// end inline asm
+	setp.eq.b32 	%p127, %r790, 0;
+	@%p127 bra 	$L__BB0_80;
+	mov.b32 	%r792, _ZN9deep_gemm11smem_bufferE;
+	// begin inline asm
+	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd69, {%r1057, %r793}], [%r792];
+	// end inline asm
+	add.s32 	%r795, %r1057, 64;
+	add.s32 	%r794, %r792, 2048;
+	// begin inline asm
+	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd69, {%r795, %r793}], [%r794];
+	// end inline asm
+	// begin inline asm
+	cp.async.bulk.commit_group;
+	// end inline asm
+$L__BB0_80:
+	setp.ne.b32 	%p128, %r2, 0;
+	bar.warp.sync 	-1;
+	@%p128 bra 	$L__BB0_82;
 	// begin inline asm
 	cp.async.bulk.wait_group.read 1;
 	// end inline asm
@@ -2221,54 +2313,20 @@ $L__BB0_79:
 }
 	// end inline asm
 $L__BB0_82:
-	setp.ne.b32 	%p83, %r2, 0;
-	mov.b32 	%r543, 8;
-	mov.b32 	%r544, 128;
+	setp.ne.b32 	%p129, %r2, 0;
+	mov.b32 	%r796, 8;
+	mov.b32 	%r797, 128;
 	// begin inline asm
-	bar.sync %r543, %r544;
+	bar.sync %r796, %r797;
 	// end inline asm
+	add.s32 	%r798, %r761, 16;
 	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r547, %r548, %r549, %r550},[%r545];
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r800, %r801, %r802, %r803},[%r798];
 
 	// end inline asm
-	or.b32 	%r546, %r545, 1048576;
+	add.s32 	%r799, %r761, 1048592;
 	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r551, %r552, %r553, %r554},[%r546];
-
-	// end inline asm
-	// begin inline asm
-	{
-	tcgen05.wait::ld.sync.aligned; 
-}
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r555, %r548, %r547;}
-
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r556, %r550, %r549;}
-
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r557, %r552, %r551;}
-
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r558, %r554, %r553;}
-
-	// end inline asm
-	// begin inline asm
-	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd86], {%r555, %r556, %r557, %r558};
-
-	// end inline asm
-	add.s32 	%r559, %r545, 8;
-	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r561, %r562, %r563, %r564},[%r559];
-
-	// end inline asm
-	add.s32 	%r560, %r545, 1048584;
-	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r565, %r566, %r567, %r568},[%r560];
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r804, %r805, %r806, %r807},[%r799];
 
 	// end inline asm
 	// begin inline asm
@@ -2277,63 +2335,100 @@ $L__BB0_82:
 }
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r569, %r562, %r561;}
+	{ cvt.rn.bf16x2.f32 %r808, %r801, %r800;}
 
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r570, %r564, %r563;}
+	{ cvt.rn.bf16x2.f32 %r809, %r803, %r802;}
 
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r571, %r566, %r565;}
+	{ cvt.rn.bf16x2.f32 %r810, %r805, %r804;}
 
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r572, %r568, %r567;}
+	{ cvt.rn.bf16x2.f32 %r811, %r807, %r806;}
 
 	// end inline asm
 	// begin inline asm
-	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd87], {%r569, %r570, %r571, %r572};
+	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd67], {%r808, %r809, %r810, %r811};
+
+	// end inline asm
+	add.s32 	%r812, %r761, 24;
+	// begin inline asm
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r814, %r815, %r816, %r817},[%r812];
+
+	// end inline asm
+	add.s32 	%r813, %r761, 1048600;
+	// begin inline asm
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r818, %r819, %r820, %r821},[%r813];
+
+	// end inline asm
+	// begin inline asm
+	{
+	tcgen05.wait::ld.sync.aligned; 
+}
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r822, %r815, %r814;}
+
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r823, %r817, %r816;}
+
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r824, %r819, %r818;}
+
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r825, %r821, %r820;}
+
+	// end inline asm
+	// begin inline asm
+	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd68], {%r822, %r823, %r824, %r825};
 
 	// end inline asm
 	// begin inline asm
 	fence.proxy.async.shared::cta;
 	// end inline asm
 	// begin inline asm
-	bar.sync %r543, %r544;
+	bar.sync %r796, %r797;
 	// end inline asm
-	@%p83 bra 	$L__BB0_85;
-	mov.b32 	%r575, -1;
-	mov.b32 	%r574, 0;
-	mov.b32 	%r573, %r574;
+	@%p129 bra 	$L__BB0_85;
+	mov.b32 	%r828, -1;
+	mov.b32 	%r826, 0;
+	mov.b32 	%r827, %r826;
 	// begin inline asm
 	{
 .reg .b32 %rx;
 .reg .pred %px;
-     elect.sync %rx|%px, %r575;
-@%px mov.s32 %r574, 1;
-     mov.s32 %r573, %rx;
+     elect.sync %rx|%px, %r828;
+@%px mov.s32 %r827, 1;
+     mov.s32 %r826, %rx;
 }
 
 	// end inline asm
-	setp.eq.b32 	%p84, %r574, 0;
-	@%p84 bra 	$L__BB0_85;
-	mov.b32 	%r576, _ZN9deep_gemm11smem_bufferE;
+	setp.eq.b32 	%p130, %r827, 0;
+	@%p130 bra 	$L__BB0_85;
+	add.s32 	%r830, %r793, 16;
+	mov.b32 	%r833, _ZN9deep_gemm11smem_bufferE;
+	add.s32 	%r829, %r833, 4096;
 	// begin inline asm
-	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd90, {%r841, %r577}], [%r576];
+	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd69, {%r1057, %r830}], [%r829];
 	// end inline asm
-	add.s32 	%r579, %r841, 64;
-	add.s32 	%r578, %r576, 2048;
+	add.s32 	%r832, %r1057, 64;
+	add.s32 	%r831, %r833, 6144;
 	// begin inline asm
-	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd90, {%r579, %r577}], [%r578];
+	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd69, {%r832, %r830}], [%r831];
 	// end inline asm
 	// begin inline asm
 	cp.async.bulk.commit_group;
 	// end inline asm
 $L__BB0_85:
-	setp.ne.b32 	%p85, %r2, 0;
+	setp.ne.b32 	%p131, %r2, 0;
 	bar.warp.sync 	-1;
-	@%p85 bra 	$L__BB0_87;
+	@%p131 bra 	$L__BB0_87;
 	// begin inline asm
 	cp.async.bulk.wait_group.read 1;
 	// end inline asm
@@ -2343,55 +2438,20 @@ $L__BB0_85:
 }
 	// end inline asm
 $L__BB0_87:
-	setp.ne.b32 	%p86, %r2, 0;
-	mov.b32 	%r580, 8;
-	mov.b32 	%r581, 128;
+	setp.ne.b32 	%p132, %r2, 0;
+	mov.b32 	%r834, 8;
+	mov.b32 	%r835, 128;
 	// begin inline asm
-	bar.sync %r580, %r581;
+	bar.sync %r834, %r835;
 	// end inline asm
-	add.s32 	%r582, %r545, 16;
+	add.s32 	%r836, %r761, 32;
 	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r584, %r585, %r586, %r587},[%r582];
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r838, %r839, %r840, %r841},[%r836];
 
 	// end inline asm
-	add.s32 	%r583, %r545, 1048592;
+	add.s32 	%r837, %r761, 1048608;
 	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r588, %r589, %r590, %r591},[%r583];
-
-	// end inline asm
-	// begin inline asm
-	{
-	tcgen05.wait::ld.sync.aligned; 
-}
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r592, %r585, %r584;}
-
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r593, %r587, %r586;}
-
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r594, %r589, %r588;}
-
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r595, %r591, %r590;}
-
-	// end inline asm
-	// begin inline asm
-	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd88], {%r592, %r593, %r594, %r595};
-
-	// end inline asm
-	add.s32 	%r596, %r545, 24;
-	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r598, %r599, %r600, %r601},[%r596];
-
-	// end inline asm
-	add.s32 	%r597, %r545, 1048600;
-	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r602, %r603, %r604, %r605},[%r597];
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r842, %r843, %r844, %r845},[%r837];
 
 	// end inline asm
 	// begin inline asm
@@ -2400,65 +2460,99 @@ $L__BB0_87:
 }
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r606, %r599, %r598;}
+	{ cvt.rn.bf16x2.f32 %r846, %r839, %r838;}
 
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r607, %r601, %r600;}
+	{ cvt.rn.bf16x2.f32 %r847, %r841, %r840;}
 
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r608, %r603, %r602;}
+	{ cvt.rn.bf16x2.f32 %r848, %r843, %r842;}
 
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r609, %r605, %r604;}
+	{ cvt.rn.bf16x2.f32 %r849, %r845, %r844;}
 
 	// end inline asm
 	// begin inline asm
-	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd89], {%r606, %r607, %r608, %r609};
+	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd65], {%r846, %r847, %r848, %r849};
+
+	// end inline asm
+	add.s32 	%r850, %r761, 40;
+	// begin inline asm
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r852, %r853, %r854, %r855},[%r850];
+
+	// end inline asm
+	add.s32 	%r851, %r761, 1048616;
+	// begin inline asm
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r856, %r857, %r858, %r859},[%r851];
+
+	// end inline asm
+	// begin inline asm
+	{
+	tcgen05.wait::ld.sync.aligned; 
+}
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r860, %r853, %r852;}
+
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r861, %r855, %r854;}
+
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r862, %r857, %r856;}
+
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r863, %r859, %r858;}
+
+	// end inline asm
+	// begin inline asm
+	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd66], {%r860, %r861, %r862, %r863};
 
 	// end inline asm
 	// begin inline asm
 	fence.proxy.async.shared::cta;
 	// end inline asm
 	// begin inline asm
-	bar.sync %r580, %r581;
+	bar.sync %r834, %r835;
 	// end inline asm
-	@%p86 bra 	$L__BB0_90;
-	mov.b32 	%r612, -1;
-	mov.b32 	%r611, 0;
-	mov.b32 	%r610, %r611;
+	@%p132 bra 	$L__BB0_90;
+	mov.b32 	%r866, -1;
+	mov.b32 	%r865, 0;
+	mov.b32 	%r864, %r865;
 	// begin inline asm
 	{
 .reg .b32 %rx;
 .reg .pred %px;
-     elect.sync %rx|%px, %r612;
-@%px mov.s32 %r611, 1;
-     mov.s32 %r610, %rx;
+     elect.sync %rx|%px, %r866;
+@%px mov.s32 %r865, 1;
+     mov.s32 %r864, %rx;
 }
 
 	// end inline asm
-	setp.eq.b32 	%p87, %r611, 0;
-	@%p87 bra 	$L__BB0_90;
-	add.s32 	%r614, %r577, 16;
-	mov.b32 	%r617, _ZN9deep_gemm11smem_bufferE;
-	add.s32 	%r613, %r617, 4096;
+	setp.eq.b32 	%p133, %r865, 0;
+	@%p133 bra 	$L__BB0_90;
+	add.s32 	%r868, %r793, 32;
+	mov.b32 	%r867, _ZN9deep_gemm11smem_bufferE;
 	// begin inline asm
-	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd90, {%r841, %r614}], [%r613];
+	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd69, {%r1057, %r868}], [%r867];
 	// end inline asm
-	add.s32 	%r616, %r841, 64;
-	add.s32 	%r615, %r617, 6144;
+	add.s32 	%r870, %r1057, 64;
+	add.s32 	%r869, %r867, 2048;
 	// begin inline asm
-	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd90, {%r616, %r614}], [%r615];
+	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd69, {%r870, %r868}], [%r869];
 	// end inline asm
 	// begin inline asm
 	cp.async.bulk.commit_group;
 	// end inline asm
 $L__BB0_90:
-	setp.ne.b32 	%p88, %r2, 0;
+	setp.ne.b32 	%p134, %r2, 0;
 	bar.warp.sync 	-1;
-	@%p88 bra 	$L__BB0_92;
+	@%p134 bra 	$L__BB0_92;
 	// begin inline asm
 	cp.async.bulk.wait_group.read 1;
 	// end inline asm
@@ -2468,55 +2562,20 @@ $L__BB0_90:
 }
 	// end inline asm
 $L__BB0_92:
-	setp.ne.b32 	%p89, %r2, 0;
-	mov.b32 	%r618, 8;
-	mov.b32 	%r619, 128;
+	setp.ne.b32 	%p135, %r2, 0;
+	mov.b32 	%r871, 8;
+	mov.b32 	%r872, 128;
 	// begin inline asm
-	bar.sync %r618, %r619;
+	bar.sync %r871, %r872;
 	// end inline asm
-	add.s32 	%r620, %r545, 32;
+	add.s32 	%r873, %r761, 48;
 	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r622, %r623, %r624, %r625},[%r620];
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r875, %r876, %r877, %r878},[%r873];
 
 	// end inline asm
-	add.s32 	%r621, %r545, 1048608;
+	add.s32 	%r874, %r761, 1048624;
 	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r626, %r627, %r628, %r629},[%r621];
-
-	// end inline asm
-	// begin inline asm
-	{
-	tcgen05.wait::ld.sync.aligned; 
-}
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r630, %r623, %r622;}
-
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r631, %r625, %r624;}
-
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r632, %r627, %r626;}
-
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r633, %r629, %r628;}
-
-	// end inline asm
-	// begin inline asm
-	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd86], {%r630, %r631, %r632, %r633};
-
-	// end inline asm
-	add.s32 	%r634, %r545, 40;
-	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r636, %r637, %r638, %r639},[%r634];
-
-	// end inline asm
-	add.s32 	%r635, %r545, 1048616;
-	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r640, %r641, %r642, %r643},[%r635];
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r879, %r880, %r881, %r882},[%r874];
 
 	// end inline asm
 	// begin inline asm
@@ -2525,64 +2584,100 @@ $L__BB0_92:
 }
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r644, %r637, %r636;}
+	{ cvt.rn.bf16x2.f32 %r883, %r876, %r875;}
 
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r645, %r639, %r638;}
+	{ cvt.rn.bf16x2.f32 %r884, %r878, %r877;}
 
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r646, %r641, %r640;}
+	{ cvt.rn.bf16x2.f32 %r885, %r880, %r879;}
 
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r647, %r643, %r642;}
+	{ cvt.rn.bf16x2.f32 %r886, %r882, %r881;}
 
 	// end inline asm
 	// begin inline asm
-	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd87], {%r644, %r645, %r646, %r647};
+	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd67], {%r883, %r884, %r885, %r886};
+
+	// end inline asm
+	add.s32 	%r887, %r761, 56;
+	// begin inline asm
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r889, %r890, %r891, %r892},[%r887];
+
+	// end inline asm
+	add.s32 	%r888, %r761, 1048632;
+	// begin inline asm
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r893, %r894, %r895, %r896},[%r888];
+
+	// end inline asm
+	// begin inline asm
+	{
+	tcgen05.wait::ld.sync.aligned; 
+}
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r897, %r890, %r889;}
+
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r898, %r892, %r891;}
+
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r899, %r894, %r893;}
+
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r900, %r896, %r895;}
+
+	// end inline asm
+	// begin inline asm
+	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd68], {%r897, %r898, %r899, %r900};
 
 	// end inline asm
 	// begin inline asm
 	fence.proxy.async.shared::cta;
 	// end inline asm
 	// begin inline asm
-	bar.sync %r618, %r619;
+	bar.sync %r871, %r872;
 	// end inline asm
-	@%p89 bra 	$L__BB0_95;
-	mov.b32 	%r650, -1;
-	mov.b32 	%r648, 0;
-	mov.b32 	%r649, %r648;
+	@%p135 bra 	$L__BB0_95;
+	mov.b32 	%r903, -1;
+	mov.b32 	%r902, 0;
+	mov.b32 	%r901, %r902;
 	// begin inline asm
 	{
 .reg .b32 %rx;
 .reg .pred %px;
-     elect.sync %rx|%px, %r650;
-@%px mov.s32 %r649, 1;
-     mov.s32 %r648, %rx;
+     elect.sync %rx|%px, %r903;
+@%px mov.s32 %r902, 1;
+     mov.s32 %r901, %rx;
 }
 
 	// end inline asm
-	setp.eq.b32 	%p90, %r649, 0;
-	@%p90 bra 	$L__BB0_95;
-	add.s32 	%r652, %r577, 32;
-	mov.b32 	%r651, _ZN9deep_gemm11smem_bufferE;
+	setp.eq.b32 	%p136, %r902, 0;
+	@%p136 bra 	$L__BB0_95;
+	add.s32 	%r905, %r793, 48;
+	mov.b32 	%r908, _ZN9deep_gemm11smem_bufferE;
+	add.s32 	%r904, %r908, 4096;
 	// begin inline asm
-	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd90, {%r841, %r652}], [%r651];
+	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd69, {%r1057, %r905}], [%r904];
 	// end inline asm
-	add.s32 	%r654, %r841, 64;
-	add.s32 	%r653, %r651, 2048;
+	add.s32 	%r907, %r1057, 64;
+	add.s32 	%r906, %r908, 6144;
 	// begin inline asm
-	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd90, {%r654, %r652}], [%r653];
+	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd69, {%r907, %r905}], [%r906];
 	// end inline asm
 	// begin inline asm
 	cp.async.bulk.commit_group;
 	// end inline asm
 $L__BB0_95:
-	setp.ne.b32 	%p91, %r2, 0;
+	setp.ne.b32 	%p137, %r2, 0;
 	bar.warp.sync 	-1;
-	@%p91 bra 	$L__BB0_97;
+	@%p137 bra 	$L__BB0_97;
 	// begin inline asm
 	cp.async.bulk.wait_group.read 1;
 	// end inline asm
@@ -2592,55 +2687,20 @@ $L__BB0_95:
 }
 	// end inline asm
 $L__BB0_97:
-	setp.ne.b32 	%p92, %r2, 0;
-	mov.b32 	%r655, 8;
-	mov.b32 	%r656, 128;
+	setp.ne.b32 	%p138, %r2, 0;
+	mov.b32 	%r909, 8;
+	mov.b32 	%r910, 128;
 	// begin inline asm
-	bar.sync %r655, %r656;
+	bar.sync %r909, %r910;
 	// end inline asm
-	add.s32 	%r657, %r545, 48;
+	add.s32 	%r911, %r761, 64;
 	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r659, %r660, %r661, %r662},[%r657];
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r913, %r914, %r915, %r916},[%r911];
 
 	// end inline asm
-	add.s32 	%r658, %r545, 1048624;
+	add.s32 	%r912, %r761, 1048640;
 	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r663, %r664, %r665, %r666},[%r658];
-
-	// end inline asm
-	// begin inline asm
-	{
-	tcgen05.wait::ld.sync.aligned; 
-}
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r667, %r660, %r659;}
-
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r668, %r662, %r661;}
-
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r669, %r664, %r663;}
-
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r670, %r666, %r665;}
-
-	// end inline asm
-	// begin inline asm
-	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd88], {%r667, %r668, %r669, %r670};
-
-	// end inline asm
-	add.s32 	%r671, %r545, 56;
-	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r673, %r674, %r675, %r676},[%r671];
-
-	// end inline asm
-	add.s32 	%r672, %r545, 1048632;
-	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r677, %r678, %r679, %r680},[%r672];
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r917, %r918, %r919, %r920},[%r912];
 
 	// end inline asm
 	// begin inline asm
@@ -2649,65 +2709,99 @@ $L__BB0_97:
 }
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r681, %r674, %r673;}
+	{ cvt.rn.bf16x2.f32 %r921, %r914, %r913;}
 
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r682, %r676, %r675;}
+	{ cvt.rn.bf16x2.f32 %r922, %r916, %r915;}
 
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r683, %r678, %r677;}
+	{ cvt.rn.bf16x2.f32 %r923, %r918, %r917;}
 
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r684, %r680, %r679;}
+	{ cvt.rn.bf16x2.f32 %r924, %r920, %r919;}
 
 	// end inline asm
 	// begin inline asm
-	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd89], {%r681, %r682, %r683, %r684};
+	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd65], {%r921, %r922, %r923, %r924};
+
+	// end inline asm
+	add.s32 	%r925, %r761, 72;
+	// begin inline asm
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r927, %r928, %r929, %r930},[%r925];
+
+	// end inline asm
+	add.s32 	%r926, %r761, 1048648;
+	// begin inline asm
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r931, %r932, %r933, %r934},[%r926];
+
+	// end inline asm
+	// begin inline asm
+	{
+	tcgen05.wait::ld.sync.aligned; 
+}
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r935, %r928, %r927;}
+
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r936, %r930, %r929;}
+
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r937, %r932, %r931;}
+
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r938, %r934, %r933;}
+
+	// end inline asm
+	// begin inline asm
+	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd66], {%r935, %r936, %r937, %r938};
 
 	// end inline asm
 	// begin inline asm
 	fence.proxy.async.shared::cta;
 	// end inline asm
 	// begin inline asm
-	bar.sync %r655, %r656;
+	bar.sync %r909, %r910;
 	// end inline asm
-	@%p92 bra 	$L__BB0_100;
-	mov.b32 	%r687, -1;
-	mov.b32 	%r686, 0;
-	mov.b32 	%r685, %r686;
+	@%p138 bra 	$L__BB0_100;
+	mov.b32 	%r941, -1;
+	mov.b32 	%r939, 0;
+	mov.b32 	%r940, %r939;
 	// begin inline asm
 	{
 .reg .b32 %rx;
 .reg .pred %px;
-     elect.sync %rx|%px, %r687;
-@%px mov.s32 %r686, 1;
-     mov.s32 %r685, %rx;
+     elect.sync %rx|%px, %r941;
+@%px mov.s32 %r940, 1;
+     mov.s32 %r939, %rx;
 }
 
 	// end inline asm
-	setp.eq.b32 	%p93, %r686, 0;
-	@%p93 bra 	$L__BB0_100;
-	add.s32 	%r689, %r577, 48;
-	mov.b32 	%r692, _ZN9deep_gemm11smem_bufferE;
-	add.s32 	%r688, %r692, 4096;
+	setp.eq.b32 	%p139, %r940, 0;
+	@%p139 bra 	$L__BB0_100;
+	add.s32 	%r943, %r793, 64;
+	mov.b32 	%r942, _ZN9deep_gemm11smem_bufferE;
 	// begin inline asm
-	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd90, {%r841, %r689}], [%r688];
+	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd69, {%r1057, %r943}], [%r942];
 	// end inline asm
-	add.s32 	%r691, %r841, 64;
-	add.s32 	%r690, %r692, 6144;
+	add.s32 	%r945, %r1057, 64;
+	add.s32 	%r944, %r942, 2048;
 	// begin inline asm
-	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd90, {%r691, %r689}], [%r690];
+	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd69, {%r945, %r943}], [%r944];
 	// end inline asm
 	// begin inline asm
 	cp.async.bulk.commit_group;
 	// end inline asm
 $L__BB0_100:
-	setp.ne.b32 	%p94, %r2, 0;
+	setp.ne.b32 	%p140, %r2, 0;
 	bar.warp.sync 	-1;
-	@%p94 bra 	$L__BB0_102;
+	@%p140 bra 	$L__BB0_102;
 	// begin inline asm
 	cp.async.bulk.wait_group.read 1;
 	// end inline asm
@@ -2717,55 +2811,20 @@ $L__BB0_100:
 }
 	// end inline asm
 $L__BB0_102:
-	setp.ne.b32 	%p95, %r2, 0;
-	mov.b32 	%r693, 8;
-	mov.b32 	%r694, 128;
+	setp.ne.b32 	%p141, %r2, 0;
+	mov.b32 	%r946, 8;
+	mov.b32 	%r947, 128;
 	// begin inline asm
-	bar.sync %r693, %r694;
+	bar.sync %r946, %r947;
 	// end inline asm
-	add.s32 	%r695, %r545, 64;
+	add.s32 	%r948, %r761, 80;
 	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r697, %r698, %r699, %r700},[%r695];
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r950, %r951, %r952, %r953},[%r948];
 
 	// end inline asm
-	add.s32 	%r696, %r545, 1048640;
+	add.s32 	%r949, %r761, 1048656;
 	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r701, %r702, %r703, %r704},[%r696];
-
-	// end inline asm
-	// begin inline asm
-	{
-	tcgen05.wait::ld.sync.aligned; 
-}
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r705, %r698, %r697;}
-
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r706, %r700, %r699;}
-
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r707, %r702, %r701;}
-
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r708, %r704, %r703;}
-
-	// end inline asm
-	// begin inline asm
-	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd86], {%r705, %r706, %r707, %r708};
-
-	// end inline asm
-	add.s32 	%r709, %r545, 72;
-	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r711, %r712, %r713, %r714},[%r709];
-
-	// end inline asm
-	add.s32 	%r710, %r545, 1048648;
-	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r715, %r716, %r717, %r718},[%r710];
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r954, %r955, %r956, %r957},[%r949];
 
 	// end inline asm
 	// begin inline asm
@@ -2774,64 +2833,100 @@ $L__BB0_102:
 }
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r719, %r712, %r711;}
+	{ cvt.rn.bf16x2.f32 %r958, %r951, %r950;}
 
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r720, %r714, %r713;}
+	{ cvt.rn.bf16x2.f32 %r959, %r953, %r952;}
 
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r721, %r716, %r715;}
+	{ cvt.rn.bf16x2.f32 %r960, %r955, %r954;}
 
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r722, %r718, %r717;}
+	{ cvt.rn.bf16x2.f32 %r961, %r957, %r956;}
 
 	// end inline asm
 	// begin inline asm
-	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd87], {%r719, %r720, %r721, %r722};
+	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd67], {%r958, %r959, %r960, %r961};
+
+	// end inline asm
+	add.s32 	%r962, %r761, 88;
+	// begin inline asm
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r964, %r965, %r966, %r967},[%r962];
+
+	// end inline asm
+	add.s32 	%r963, %r761, 1048664;
+	// begin inline asm
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r968, %r969, %r970, %r971},[%r963];
+
+	// end inline asm
+	// begin inline asm
+	{
+	tcgen05.wait::ld.sync.aligned; 
+}
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r972, %r965, %r964;}
+
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r973, %r967, %r966;}
+
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r974, %r969, %r968;}
+
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r975, %r971, %r970;}
+
+	// end inline asm
+	// begin inline asm
+	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd68], {%r972, %r973, %r974, %r975};
 
 	// end inline asm
 	// begin inline asm
 	fence.proxy.async.shared::cta;
 	// end inline asm
 	// begin inline asm
-	bar.sync %r693, %r694;
+	bar.sync %r946, %r947;
 	// end inline asm
-	@%p95 bra 	$L__BB0_105;
-	mov.b32 	%r725, -1;
-	mov.b32 	%r724, 0;
-	mov.b32 	%r723, %r724;
+	@%p141 bra 	$L__BB0_105;
+	mov.b32 	%r978, -1;
+	mov.b32 	%r977, 0;
+	mov.b32 	%r976, %r977;
 	// begin inline asm
 	{
 .reg .b32 %rx;
 .reg .pred %px;
-     elect.sync %rx|%px, %r725;
-@%px mov.s32 %r724, 1;
-     mov.s32 %r723, %rx;
+     elect.sync %rx|%px, %r978;
+@%px mov.s32 %r977, 1;
+     mov.s32 %r976, %rx;
 }
 
 	// end inline asm
-	setp.eq.b32 	%p96, %r724, 0;
-	@%p96 bra 	$L__BB0_105;
-	add.s32 	%r727, %r577, 64;
-	mov.b32 	%r726, _ZN9deep_gemm11smem_bufferE;
+	setp.eq.b32 	%p142, %r977, 0;
+	@%p142 bra 	$L__BB0_105;
+	add.s32 	%r980, %r793, 80;
+	mov.b32 	%r983, _ZN9deep_gemm11smem_bufferE;
+	add.s32 	%r979, %r983, 4096;
 	// begin inline asm
-	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd90, {%r841, %r727}], [%r726];
+	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd69, {%r1057, %r980}], [%r979];
 	// end inline asm
-	add.s32 	%r729, %r841, 64;
-	add.s32 	%r728, %r726, 2048;
+	add.s32 	%r982, %r1057, 64;
+	add.s32 	%r981, %r983, 6144;
 	// begin inline asm
-	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd90, {%r729, %r727}], [%r728];
+	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd69, {%r982, %r980}], [%r981];
 	// end inline asm
 	// begin inline asm
 	cp.async.bulk.commit_group;
 	// end inline asm
 $L__BB0_105:
-	setp.ne.b32 	%p97, %r2, 0;
+	setp.ne.b32 	%p143, %r2, 0;
 	bar.warp.sync 	-1;
-	@%p97 bra 	$L__BB0_107;
+	@%p143 bra 	$L__BB0_107;
 	// begin inline asm
 	cp.async.bulk.wait_group.read 1;
 	// end inline asm
@@ -2841,55 +2936,20 @@ $L__BB0_105:
 }
 	// end inline asm
 $L__BB0_107:
-	setp.ne.b32 	%p98, %r2, 0;
-	mov.b32 	%r730, 8;
-	mov.b32 	%r731, 128;
+	setp.ne.b32 	%p144, %r2, 0;
+	mov.b32 	%r984, 8;
+	mov.b32 	%r985, 128;
 	// begin inline asm
-	bar.sync %r730, %r731;
+	bar.sync %r984, %r985;
 	// end inline asm
-	add.s32 	%r732, %r545, 80;
+	add.s32 	%r986, %r761, 96;
 	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r734, %r735, %r736, %r737},[%r732];
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r988, %r989, %r990, %r991},[%r986];
 
 	// end inline asm
-	add.s32 	%r733, %r545, 1048656;
+	add.s32 	%r987, %r761, 1048672;
 	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r738, %r739, %r740, %r741},[%r733];
-
-	// end inline asm
-	// begin inline asm
-	{
-	tcgen05.wait::ld.sync.aligned; 
-}
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r742, %r735, %r734;}
-
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r743, %r737, %r736;}
-
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r744, %r739, %r738;}
-
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r745, %r741, %r740;}
-
-	// end inline asm
-	// begin inline asm
-	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd88], {%r742, %r743, %r744, %r745};
-
-	// end inline asm
-	add.s32 	%r746, %r545, 88;
-	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r748, %r749, %r750, %r751},[%r746];
-
-	// end inline asm
-	add.s32 	%r747, %r545, 1048664;
-	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r752, %r753, %r754, %r755},[%r747];
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r992, %r993, %r994, %r995},[%r987];
 
 	// end inline asm
 	// begin inline asm
@@ -2898,65 +2958,99 @@ $L__BB0_107:
 }
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r756, %r749, %r748;}
+	{ cvt.rn.bf16x2.f32 %r996, %r989, %r988;}
 
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r757, %r751, %r750;}
+	{ cvt.rn.bf16x2.f32 %r997, %r991, %r990;}
 
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r758, %r753, %r752;}
+	{ cvt.rn.bf16x2.f32 %r998, %r993, %r992;}
 
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r759, %r755, %r754;}
+	{ cvt.rn.bf16x2.f32 %r999, %r995, %r994;}
 
 	// end inline asm
 	// begin inline asm
-	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd89], {%r756, %r757, %r758, %r759};
+	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd65], {%r996, %r997, %r998, %r999};
+
+	// end inline asm
+	add.s32 	%r1000, %r761, 104;
+	// begin inline asm
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r1002, %r1003, %r1004, %r1005},[%r1000];
+
+	// end inline asm
+	add.s32 	%r1001, %r761, 1048680;
+	// begin inline asm
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r1006, %r1007, %r1008, %r1009},[%r1001];
+
+	// end inline asm
+	// begin inline asm
+	{
+	tcgen05.wait::ld.sync.aligned; 
+}
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r1010, %r1003, %r1002;}
+
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r1011, %r1005, %r1004;}
+
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r1012, %r1007, %r1006;}
+
+	// end inline asm
+	// begin inline asm
+	{ cvt.rn.bf16x2.f32 %r1013, %r1009, %r1008;}
+
+	// end inline asm
+	// begin inline asm
+	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd66], {%r1010, %r1011, %r1012, %r1013};
 
 	// end inline asm
 	// begin inline asm
 	fence.proxy.async.shared::cta;
 	// end inline asm
 	// begin inline asm
-	bar.sync %r730, %r731;
+	bar.sync %r984, %r985;
 	// end inline asm
-	@%p98 bra 	$L__BB0_110;
-	mov.b32 	%r762, -1;
-	mov.b32 	%r761, 0;
-	mov.b32 	%r760, %r761;
+	@%p144 bra 	$L__BB0_110;
+	mov.b32 	%r1016, -1;
+	mov.b32 	%r1015, 0;
+	mov.b32 	%r1014, %r1015;
 	// begin inline asm
 	{
 .reg .b32 %rx;
 .reg .pred %px;
-     elect.sync %rx|%px, %r762;
-@%px mov.s32 %r761, 1;
-     mov.s32 %r760, %rx;
+     elect.sync %rx|%px, %r1016;
+@%px mov.s32 %r1015, 1;
+     mov.s32 %r1014, %rx;
 }
 
 	// end inline asm
-	setp.eq.b32 	%p99, %r761, 0;
-	@%p99 bra 	$L__BB0_110;
-	add.s32 	%r764, %r577, 80;
-	mov.b32 	%r767, _ZN9deep_gemm11smem_bufferE;
-	add.s32 	%r763, %r767, 4096;
+	setp.eq.b32 	%p145, %r1015, 0;
+	@%p145 bra 	$L__BB0_110;
+	add.s32 	%r1018, %r793, 96;
+	mov.b32 	%r1017, _ZN9deep_gemm11smem_bufferE;
 	// begin inline asm
-	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd90, {%r841, %r764}], [%r763];
+	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd69, {%r1057, %r1018}], [%r1017];
 	// end inline asm
-	add.s32 	%r766, %r841, 64;
-	add.s32 	%r765, %r767, 6144;
+	add.s32 	%r1020, %r1057, 64;
+	add.s32 	%r1019, %r1017, 2048;
 	// begin inline asm
-	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd90, {%r766, %r764}], [%r765];
+	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd69, {%r1020, %r1018}], [%r1019];
 	// end inline asm
 	// begin inline asm
 	cp.async.bulk.commit_group;
 	// end inline asm
 $L__BB0_110:
-	setp.ne.b32 	%p100, %r2, 0;
+	setp.ne.b32 	%p146, %r2, 0;
 	bar.warp.sync 	-1;
-	@%p100 bra 	$L__BB0_112;
+	@%p146 bra 	$L__BB0_112;
 	// begin inline asm
 	cp.async.bulk.wait_group.read 1;
 	// end inline asm
@@ -2966,55 +3060,21 @@ $L__BB0_110:
 }
 	// end inline asm
 $L__BB0_112:
-	setp.ne.b32 	%p101, %r2, 0;
-	mov.b32 	%r768, 8;
-	mov.b32 	%r769, 128;
+	add.s32 	%r1039, %r78, 213200;
+	setp.ne.b32 	%p147, %r2, 0;
+	mov.b32 	%r1021, 8;
+	mov.b32 	%r1022, 128;
 	// begin inline asm
-	bar.sync %r768, %r769;
+	bar.sync %r1021, %r1022;
 	// end inline asm
-	add.s32 	%r770, %r545, 96;
+	add.s32 	%r1023, %r761, 112;
 	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r772, %r773, %r774, %r775},[%r770];
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r1025, %r1026, %r1027, %r1028},[%r1023];
 
 	// end inline asm
-	add.s32 	%r771, %r545, 1048672;
+	add.s32 	%r1024, %r761, 1048688;
 	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r776, %r777, %r778, %r779},[%r771];
-
-	// end inline asm
-	// begin inline asm
-	{
-	tcgen05.wait::ld.sync.aligned; 
-}
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r780, %r773, %r772;}
-
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r781, %r775, %r774;}
-
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r782, %r777, %r776;}
-
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r783, %r779, %r778;}
-
-	// end inline asm
-	// begin inline asm
-	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd86], {%r780, %r781, %r782, %r783};
-
-	// end inline asm
-	add.s32 	%r784, %r545, 104;
-	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r786, %r787, %r788, %r789},[%r784];
-
-	// end inline asm
-	add.s32 	%r785, %r545, 1048680;
-	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r790, %r791, %r792, %r793},[%r785];
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r1029, %r1030, %r1031, %r1032},[%r1024];
 
 	// end inline asm
 	// begin inline asm
@@ -3023,123 +3083,33 @@ $L__BB0_112:
 }
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r794, %r787, %r786;}
+	{ cvt.rn.bf16x2.f32 %r1033, %r1026, %r1025;}
 
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r795, %r789, %r788;}
+	{ cvt.rn.bf16x2.f32 %r1034, %r1028, %r1027;}
 
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r796, %r791, %r790;}
+	{ cvt.rn.bf16x2.f32 %r1035, %r1030, %r1029;}
 
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r797, %r793, %r792;}
+	{ cvt.rn.bf16x2.f32 %r1036, %r1032, %r1031;}
 
 	// end inline asm
 	// begin inline asm
-	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd87], {%r794, %r795, %r796, %r797};
+	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd67], {%r1033, %r1034, %r1035, %r1036};
 
 	// end inline asm
+	add.s32 	%r1037, %r761, 120;
 	// begin inline asm
-	fence.proxy.async.shared::cta;
-	// end inline asm
-	// begin inline asm
-	bar.sync %r768, %r769;
-	// end inline asm
-	@%p101 bra 	$L__BB0_115;
-	mov.b32 	%r800, -1;
-	mov.b32 	%r799, 0;
-	mov.b32 	%r798, %r799;
-	// begin inline asm
-	{
-.reg .b32 %rx;
-.reg .pred %px;
-     elect.sync %rx|%px, %r800;
-@%px mov.s32 %r799, 1;
-     mov.s32 %r798, %rx;
-}
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r1041, %r1042, %r1043, %r1044},[%r1037];
 
 	// end inline asm
-	setp.eq.b32 	%p102, %r799, 0;
-	@%p102 bra 	$L__BB0_115;
-	add.s32 	%r802, %r577, 96;
-	mov.b32 	%r801, _ZN9deep_gemm11smem_bufferE;
+	add.s32 	%r1038, %r761, 1048696;
 	// begin inline asm
-	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd90, {%r841, %r802}], [%r801];
-	// end inline asm
-	add.s32 	%r804, %r841, 64;
-	add.s32 	%r803, %r801, 2048;
-	// begin inline asm
-	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd90, {%r804, %r802}], [%r803];
-	// end inline asm
-	// begin inline asm
-	cp.async.bulk.commit_group;
-	// end inline asm
-$L__BB0_115:
-	setp.ne.b32 	%p103, %r2, 0;
-	bar.warp.sync 	-1;
-	@%p103 bra 	$L__BB0_117;
-	// begin inline asm
-	cp.async.bulk.wait_group.read 1;
-	// end inline asm
-	// begin inline asm
-	{
-	fence.proxy.async.shared::cta; 
-}
-	// end inline asm
-$L__BB0_117:
-	add.s32 	%r823, %r51, 213200;
-	setp.ne.b32 	%p104, %r2, 0;
-	mov.b32 	%r805, 8;
-	mov.b32 	%r806, 128;
-	// begin inline asm
-	bar.sync %r805, %r806;
-	// end inline asm
-	add.s32 	%r807, %r545, 112;
-	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r809, %r810, %r811, %r812},[%r807];
-
-	// end inline asm
-	add.s32 	%r808, %r545, 1048688;
-	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r813, %r814, %r815, %r816},[%r808];
-
-	// end inline asm
-	// begin inline asm
-	{
-	tcgen05.wait::ld.sync.aligned; 
-}
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r817, %r810, %r809;}
-
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r818, %r812, %r811;}
-
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r819, %r814, %r813;}
-
-	// end inline asm
-	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r820, %r816, %r815;}
-
-	// end inline asm
-	// begin inline asm
-	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd88], {%r817, %r818, %r819, %r820};
-
-	// end inline asm
-	add.s32 	%r821, %r545, 120;
-	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r825, %r826, %r827, %r828},[%r821];
-
-	// end inline asm
-	add.s32 	%r822, %r545, 1048696;
-	// begin inline asm
-	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r829, %r830, %r831, %r832},[%r822];
+	tcgen05.ld.sync.aligned.16x256b.x1.b32{%r1045, %r1046, %r1047, %r1048},[%r1038];
 
 	// end inline asm
 	// begin inline asm
@@ -3150,98 +3120,114 @@ $L__BB0_117:
 	// begin inline asm
 	tcgen05.fence::before_thread_sync;
 	// end inline asm
-	mov.b32 	%r824, 0;
+	mov.b32 	%r1040, 0;
 	// begin inline asm
 	{
 	.reg .b32 dst;
-	mapa.shared::cluster.u32 dst, %r823, %r824;
-	mbarrier.arrive.release.cluster.shared::cluster.b64 _, [dst];
+	mapa.shared::cluster.u32 dst, %r1039, %r1040;
+	mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [dst];
 	}
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r833, %r826, %r825;}
+	{ cvt.rn.bf16x2.f32 %r1049, %r1042, %r1041;}
 
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r834, %r828, %r827;}
+	{ cvt.rn.bf16x2.f32 %r1050, %r1044, %r1043;}
 
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r835, %r830, %r829;}
+	{ cvt.rn.bf16x2.f32 %r1051, %r1046, %r1045;}
 
 	// end inline asm
 	// begin inline asm
-	{ cvt.rn.bf16x2.f32 %r836, %r832, %r831;}
+	{ cvt.rn.bf16x2.f32 %r1052, %r1048, %r1047;}
 
 	// end inline asm
 	// begin inline asm
-	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd89], {%r833, %r834, %r835, %r836};
+	stmatrix.sync.aligned.x4.m8n8.shared.b16.trans [%rd68], {%r1049, %r1050, %r1051, %r1052};
 
 	// end inline asm
 	// begin inline asm
 	fence.proxy.async.shared::cta;
 	// end inline asm
 	// begin inline asm
-	bar.sync %r805, %r806;
+	bar.sync %r1021, %r1022;
 	// end inline asm
-	@%p104 bra 	$L__BB0_120;
-	mov.b32 	%r839, -1;
-	mov.b32 	%r838, 0;
-	mov.b32 	%r837, %r838;
+	@%p147 bra 	$L__BB0_115;
+	mov.b32 	%r1055, -1;
+	mov.b32 	%r1054, 0;
+	mov.b32 	%r1053, %r1054;
 	// begin inline asm
 	{
 .reg .b32 %rx;
 .reg .pred %px;
-     elect.sync %rx|%px, %r839;
-@%px mov.s32 %r838, 1;
-     mov.s32 %r837, %rx;
+     elect.sync %rx|%px, %r1055;
+@%px mov.s32 %r1054, 1;
+     mov.s32 %r1053, %rx;
 }
 
 	// end inline asm
-	setp.eq.b32 	%p105, %r838, 0;
-	@%p105 bra 	$L__BB0_120;
-	add.s32 	%r842, %r577, 112;
-	mov.b32 	%r845, _ZN9deep_gemm11smem_bufferE;
-	add.s32 	%r840, %r845, 4096;
+	setp.eq.b32 	%p148, %r1054, 0;
+	@%p148 bra 	$L__BB0_115;
+	add.s32 	%r1058, %r793, 112;
+	mov.b32 	%r1061, _ZN9deep_gemm11smem_bufferE;
+	add.s32 	%r1056, %r1061, 4096;
 	// begin inline asm
-	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd90, {%r841, %r842}], [%r840];
+	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd69, {%r1057, %r1058}], [%r1056];
 	// end inline asm
-	add.s32 	%r844, %r841, 64;
-	add.s32 	%r843, %r845, 6144;
+	add.s32 	%r1060, %r1057, 64;
+	add.s32 	%r1059, %r1061, 6144;
 	// begin inline asm
-	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd90, {%r844, %r842}], [%r843];
+	cp.async.bulk.tensor.2d.global.shared::cta.bulk_group [%rd69, {%r1060, %r1058}], [%r1059];
 	// end inline asm
 	// begin inline asm
 	cp.async.bulk.commit_group;
 	// end inline asm
-$L__BB0_120:
+$L__BB0_115:
 	bar.warp.sync 	-1;
-	mov.b32 	%r868, %r48;
-	mov.b32 	%r870, %r871;
-	bra.uni 	$L__BB0_74;
-$L__BB0_121:
-	setp.lt.u32 	%p77, %r2, 4;
-	@%p77 bra 	$L__BB0_71;
-$L__BB0_122:
+	mov.b32 	%r1089, %r1091;
+	mov.b32 	%r1087, %r75;
+	bra.uni 	$L__BB0_69;
+$L__BB0_116:
+	setp.ne.b32 	%p149, %r2, 0;
+	@%p149 bra 	$L__BB0_118;
 	// begin inline asm
-	barrier.cluster.arrive.aligned;
+	cp.async.bulk.wait_group.read 0;
+	// end inline asm
+$L__BB0_118:
+	bar.sync 	0;
+	// begin inline asm
+	barrier.cluster.arrive.relaxed.aligned;
 
 	// end inline asm
 	// begin inline asm
 	barrier.cluster.wait.aligned;
 
 	// end inline asm
-	setp.ne.b32 	%p106, %r1, 0;
-	@%p106 bra 	$L__BB0_124;
-	mov.b32 	%r846, 0;
-	mov.b32 	%r847, 512;
+	setp.ne.b32 	%p150, %r1, 0;
+	@%p150 bra 	$L__BB0_120;
+	mov.b32 	%r1062, 0;
+	mov.b32 	%r1063, 512;
 	// begin inline asm
 	{
-	tcgen05.dealloc.cta_group::2.sync.aligned.b32  %r846, %r847; 
+	tcgen05.dealloc.cta_group::2.sync.aligned.b32  %r1062, %r1063; 
 	}
 	// end inline asm
-$L__BB0_124:
+$L__BB0_120:
 	ret;
+$L__BB0_121:
+	add.s32 	%r66, %r66, 1;
+	setp.eq.b32 	%p16, %r66, 32;
+	mov.b32 	%r65, %r67;
+	@%p16 bra 	$L__BB0_118;
+	bra.uni 	$L__BB0_55;
+$L__BB0_122:
+	add.s32 	%r71, %r71, 1;
+	setp.eq.b32 	%p34, %r71, 32;
+	mov.b32 	%r70, %r72;
+	@%p34 bra 	$L__BB0_118;
+	bra.uni 	$L__BB0_62;
 
 }
 

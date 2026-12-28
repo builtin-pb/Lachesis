@@ -10,7 +10,7 @@ open Front Exec Finish Exchange
 
 namespace Send.Plan
 
-variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread} {P : H.Prefix t (fun _ => True)}
+variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread} {P : H.Prefix t (Router.PairSupplied (S:=S) t.1)}
     {j r n z u : Nat} (p : Plan P j r n z u)
 
 theorem after_shuffle (hu : u < 32) : shuffleAt p.triggerAt n u+3 < p.endStep := by
@@ -23,7 +23,7 @@ theorem after_shuffle (hu : u < 32) : shuffleAt p.triggerAt n u+3 < p.endStep :=
   · exact Nat.lt_succ_self _
 
 theorem after_poll (hu : u < 8) (yes : p.last.bid.chosen) :
-    p.endStep = postAt p.triggerAt n u + 29 := by
+    p.endStep = postAt p.triggerAt n u + 30 := by
   rw [endStep,Data.endStep,Data.last,ite_eq_left (by omega),ite_eq_left yes,acquireAt,ite_eq_left hu]
   rfl
 
@@ -44,14 +44,14 @@ theorem receive (he : D.Polled j s r e)
   let p := D.plan t hk
   let n := C.rows (t.1.val/48) (t.1.val%8)
   let b := postAt p.triggerAt n t.2.2.val
-  have last : b+29 ≤ i+1 := (p.after_poll hs yes).symm.trans_le (D.after_exit ha)
-  have acquire : (D.path t).recd (b+27) = ⟨[[.fence (.thread .acquire .sys)]],[]⟩ := by
+  have last : b+30 ≤ i+1 := (p.after_poll hs yes).symm.trans_le (D.after_exit ha)
+  have acquire : (D.path t).recd (b+28) = ⟨[[.fence (.thread .acquire .sys)]],[]⟩ := by
     have eq := acquire_at p.post.path (by omega) yes
     rw [acquireAt,ite_eq_left hs] at eq
     exact eq
-  obtain ⟨g,eg,_⟩ := previous (D.aligned t hk) ha (i:=b+27)
+  obtain ⟨g,eg,_⟩ := previous (D.aligned t hk) ha (i:=b+28)
     (k:=0) (x:=.fence (.thread .acquire .sys)) (by omega) (by rw [acquire]; rfl)
-  exact ⟨g,t,_,_,eg,H.po ev eg (.inl (Nat.add_lt_add_left (by decide : 23 < 27) b))⟩
+  exact ⟨g,t,_,_,eg,H.po ev eg (.inl (Nat.add_lt_add_left (by decide : 24 < 28) b))⟩
 
 theorem Election.finished (E : D.Election) (hj : j < C.count)
     (hs : s < 8) (hr : r < 8)

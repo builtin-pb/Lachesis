@@ -33,7 +33,7 @@ theorem base_store (wr : X.Writes w) (real : ¬X.IsInit w) (mem : X.In w (octet 
     octet u o ∈ bytes t.1 hand 4)).1
   have soft : Soft (octet u o) := buffer_soft lo
   obtain ⟨m',j,p,r',pairEq,nw,d,hit,site⟩ := direct_call a h hr hx ad named ev soft mem
-  have line : p.pc = 643 := by
+  have line : p.pc = 646 := by
     rcases site with ⟨outer,_⟩|⟨q,loc,low|high⟩
     · exact outer.elim
     · exact low.2.2

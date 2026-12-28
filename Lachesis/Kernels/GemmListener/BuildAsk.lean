@@ -24,7 +24,7 @@ theorem meets_asking {c l l' W V V' : Nat} {a a' : Nat → Nat} {x : Entry} (hr 
       · cases h
     · exact .inl (.inr h)
     · exact .inr h
-  have vis (l W a v) : visit k c 1 l W a v = asking 1 l v := by unfold visit; rw [ite_eq_right (by decide), ite_eq_right (by decide), ite_eq_left ⟨rfl, hr⟩]
+  have vis (l W a v) : visit k c 1 l W a v = asking 1 l v := by unfold visit; rw [ite_eq_right (by decide), ite_eq_right (by simp), ite_eq_left ⟨rfl, hr⟩]
   rcases parts hx with h | h | ⟨v, hv', h⟩ | h
   · have := (run_opening k c 1 l W).at h; unfold Spot.le at this; dsimp only at this; omega
   · cases h
@@ -117,12 +117,12 @@ theorem got_one {q q' : E} (hs : s < 2) (h : GotP H T L s p m q) (h' : GotP H T 
 theorem sig_ask {r : Nat} (hrk : rk k L = 0) (hs : s < 2) (h : SigP H T L s r m e) : ∃ l q, AskP H T L s l m q ∧ l.val = chosen k L 1 ∧ H.Before q e := by
   obtain ⟨u, i, n, i0, v, hu, hw, ht, hi, he⟩ := h
   obtain ⟨-, -, hv, hl⟩ := ask_lane V hh ht (.of hi)
-  obtain ⟨i', hi', ht'⟩ := Track.Came.all V (.inl ht) (asks_on V hw (hu ▸ hrk) hv).1 (.inr ⟨rfl, .inr ⟨rfl, show 713 < 730 by decide⟩⟩) rfl
+  obtain ⟨i', hi', ht'⟩ := Track.Came.all V (.inl ht) (asks_on V hw (hu ▸ hrk) hv).1 (.inr ⟨rfl, .inr ⟨rfl, show 740 < 757 by decide⟩⟩) rfl
   obtain ⟨z', q', hq⟩ := wait_ev V ht' (ask_act hs) (.of hi) hi'
   refine ⟨⟨ln u, Nat.mod_lt _ (by decide)⟩, q', ⟨u, i', z', hu, hw, rfl, hv, ht', hu ▸ hq⟩, by rw [← hu]; exact hl, (before_wait V hq rfl hi (.inl hi') (.inr ⟨.inr (.inr (.inl ⟨e, by simp [issueOf, he]⟩)), .inl fun h => ?_⟩)).trans (.single (.inl (.inr (.inl (by simp [issueOf, he])))))⟩
   simp [WriteOnly, Exec.Writes, acc?, hi] at h
 
-variable (T) (hL : L < k.nctas) (hL0 : bl k L 0 = L) (hs : s < 2) {zb : E} (hb : Zeroed T H L (backAt s) 928 zb) {zr : Reader → E} (hr : ∀ p : Reader, Zeroed T H (bl k L p.1.1) (ansAt s) 1 (zr p))
+variable (T) (hL : L < k.nctas) (hL0 : bl k L 0 = L) (hs : s < 2) {zb : E} (hb : Zeroed T H L (backAt s) 802 zb) {zr : Reader → E} (hr : ∀ p : Reader, Zeroed T H (bl k L p.1.1) (ansAt s) 1 (zr p))
 include hL hL0 hs hb hr
 
 /-- **Who waits for a request has heard it.** -/

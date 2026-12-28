@@ -35,13 +35,13 @@ include a
 theorem test (here : t.1.val/8 = n) (hu : t.2.2.val < 8)
     (yes : (D.plan t hk).last.bid.chosen) :
     ∃ e x, σ.H.X.ev e = .own t (t,postAt (D.plan t hk).triggerAt
-      (C.rows (t.1.val/48) (t.1.val%8)) t.2.2.val+23) 0 x := by
+      (C.rows (t.1.val/48) (t.1.val%8)) t.2.2.val+24) 0 x := by
   obtain ⟨cut,done⟩ := a.posted here (hk:=hk) (.poll hu yes)
   have recd := (D.path t).agree _ cut
   let p := D.plan t hk
   rw [Send.Plan.triggerAt,spin_at p.post.path hu yes] at recd
   obtain ⟨e,ev⟩ := done (j:=0) (x:=.acc ⟨heapBytes t.1.val (t.1.val%8) (At.dispatch t.2.2.val) 4,
-      .read (.strong .relaxed .sys) (.test (.cmp .ne 32 true (p.last.flag.phase.get 0) true))
+      .read (.strong .relaxed .sys) (.test (.cmp .ne 32 true p.last.flag.value true))
         (p.last.flag.spin.own 0)⟩) (by rw [ownAt,Send.Plan.triggerAt,recd]; rfl)
   exact ⟨_,_,ev⟩
 

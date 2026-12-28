@@ -3,7 +3,7 @@ import Kernels.MoeGemmSecond.Protect
 /-! # The host's bytes, the pointer's, and the word that the pair hands it on by -/
 
 namespace Lachesis.MoeGemmSecond
-open Front Exec Exec.Ring
+open Front Exec GemmListener.Ring
 open Flow (State)
 
 variable {k : KLaunch} {d : KDecoded}
@@ -20,21 +20,21 @@ theorem space_ (l : Loc) : H.space l = d.V.spaceOf l ∧ H.home l = l.home := by
   obtain ⟨_, _, _, _, _, hct, hcl, hsp, hh, -⟩ := id W.he
   exact ⟨by rw [hsp]; rfl, by rw [hh]; rfl⟩
 
-theorem space_host (hk : (∃ i o, l = .heap i o) ∨ ∃ n j, l = .byte n none j) : ¬(H.space l = .shared ∨ H.space l = .tmem) := by
+theorem space_host (hk : (∃ i o, l = .heap i o) ∨ ∃ n j, l = .byte n none j) : ¬(H.space l = .shared ∨ H.space l = .tmem) ∧ H.space l ≠ .local := by
   rw [(W.space_ l).1]
   rcases hk with ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩
   · simp [Vars.spaceOf]
   · simp only [Vars.spaceOf]; split <;> simp
 
 /-- An event of a thread by its place in its record. -/
-theorem heap_num (h : Puts k d runs P ts H l e) (hf : ∀ c < 148, ∀ p < 8192, H.FedAt (sm c p)) : H.Data e ∧ ∃ n, H.wv e = .num n := by
+theorem heap_num (h : Puts k d runs P ts H l e) (hf : ∀ c < 148, ∀ p < 8192, H.FedAt' (sm c p)) : H.Data e ∧ ∃ n, H.wv e = .num n := by
   obtain ⟨t, x, i, i0, fp, q, r, b, rc, b1, D, -, -, -, -, -, -, -, he, -, -, hq, hb, w, hv⟩ := h
   refine ⟨.copy he, ?_⟩
   obtain ⟨fp1, op1⟩ := b1
   simp only at hv hb; subst hv
   have : H.wv e = H.rv q := by simp [Exec.wv, he, acc?]
   rw [this]
-  refine fed_value W.ha (by simp [Exec.Reads, acc?, hq, Op.reads]) (by simp [Exec.obj, acc?, hq, Op.obj]) fun l hl => ?_
+  refine fed_value' W.ha (by simp [Exec.Reads, acc?, hq, Op.reads]) (by simp [Exec.obj, acc?, hq, Op.obj]) fun l hl => ?_
   obtain ⟨p, hp, rfl⟩ := hb l (by simpa [Exec.In, Exec.fp, hq] using hl)
   exact hf _ (W.set.cta t) p hp
 
@@ -42,8 +42,8 @@ variable {done : Prop} (hX : (k.prog d).Executes runs H) (hL : done → Done k d
 include hX
 
 /-- The host's bytes. -/
-theorem protect_host (hk : (∃ i o, l = .heap i o) ∨ ∃ n j, l = .byte n none j) (hf : ∀ c < 148, ∀ p < 8192, H.FedAt (sm c p)) (hi : ¬H.IsInit e) (hl : H.In e l) (hm : H.IsMemOp e) : H.Protected l ((k.prog d).Complete runs) := by
-  have hsp := W.space_host hk
+theorem protect_host (hk : (∃ i o, l = .heap i o) ∨ ∃ n j, l = .byte n none j) (hf : ∀ c < 148, ∀ p < 8192, H.FedAt' (sm c p)) (hi : ¬H.IsInit e) (hl : H.In e l) (hm : H.IsMemOp e) : H.Protected' l ((k.prog d).Complete runs) := by
+  obtain ⟨hsp, hn⟩ := W.space_host hk
   by_cases ho : Out k l
   · have at_ {a : E} (hi : ¬H.IsInit a) (hl : H.In a l) : Puts k d runs P ts H l a :=
       (W.heap_at hi hl hk).resolve_left fun h => h.2.2.elim (out_fixed W.set ho) (out_given ho)
@@ -59,7 +59,7 @@ theorem protect_host (hk : (∃ i o, l = .heap i o) ∨ ∃ n j, l = .byte n non
       simp [Exec.Reads, acc?, he, Op.reads] at hr
   · have at_ {a : E} (hi : ¬H.IsInit a) (hl : H.In a l) : ¬H.Writes a ∧ H.Data a ∧ (Fixed k l ∨ Given k d l) :=
       (W.heap_at hi hl hk).resolve_right fun h => ho (Puts.out W h)
-    exact hX.read_only W.ha ((at_ hi hl).2.2.elim (fixed_init W.set) fun h => h.2.1) hsp fun hi hl => ⟨(at_ hi hl).2.1, (at_ hi hl).1⟩
+    exact hX.read_only' W.ha ((at_ hi hl).2.2.elim (fun h => .inl (fixed_init W.set h)) fun h => h.2.1) hsp hn fun hi hl => ⟨(at_ hi hl).2.1, (at_ hi hl).1⟩
 
 /-! ## The allocation's record -/
 
@@ -113,7 +113,7 @@ theorem ptr_at (hp : ptrAt ≤ p ∧ p < ptrAt + 4) (hi : ¬H.IsInit e) (hl : H.
         case ld | stv => obtain ⟨-, h1, h2⟩ := sm_by hl'; have := ho (ln t) (Nat.mod_lt _ (by decide)); omega
         case init o cnt n hn =>
           obtain ⟨-, h1, h2⟩ := sm_by hl'
-          have := (show ∀ p ∈ inits, p.1 + 8 ≤ 213232 from by decide) _ ho; simp only at this; omega
+          have := (init_offsets ho).2.2; simp only at this; omega
         case test | wait | arrive => obtain ⟨-, h1, h2⟩ := sm_by hl'; unfold Bar at ho; omega
         case cells => exact ((List.mem_append.1 hl').elim sm_cells sm_cells).elim
         case freeCells => exact (sm_cells hl').elim
@@ -193,7 +193,7 @@ theorem put_first (D : Doo t x i 0 y e) (hx : 51 < x.at_ k t.1) (hy : tcEv y = f
 
 include hL in
 /-- The pointer's bytes. -/
-theorem protect_ptr (hp : ptrAt ≤ p ∧ p < ptrAt + 4) : H.Protected (sm c p) done := by
+theorem protect_ptr (hp : ptrAt ≤ p ∧ p < ptrAt + 4) : H.Protected' (sm c p) done := by
   have hs := (W.sp_sm c p)
   have ord {a b : E} (ha : ¬H.IsInit a) (hla : H.In a (sm c p)) (hb : ¬H.IsInit b) (hlb : H.In b (sm c p)) (hw : H.Writes a) (hne : a ≠ b) : H.BaseCause a b ∨ H.BaseCause b a := by
     obtain ⟨t, x, i, hc, hx, ⟨-, -, v, D⟩ | ⟨q, j, b1, hq, hj, h0, -, D⟩⟩ := W.ptr_at hp ha hla

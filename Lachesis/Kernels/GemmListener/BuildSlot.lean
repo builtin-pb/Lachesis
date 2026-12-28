@@ -62,6 +62,7 @@ theorem upon_at (T : Track k d runs st a N) {l : Loc} (ho : 208 ≤ o ∧ o < 24
       case test | wait => 
         obtain ⟨rfl, rfl⟩ := mb_same V hh hl2 hlo hF.2.1 ho.2.2
         exact .wait rfl ht hx hev ⟨_, by first | exact .inl rfl | exact .inr rfl⟩
+      case query => exact (nsm hl2 (by omega)).elim
       case arrive =>
         obtain ⟨rfl, rfl⟩ := mb_same V hh hl2 hlo hF.2.1 ho.2.2
         obtain ⟨v, rfl⟩ := Track.arrive_rec ht hr hx
@@ -119,7 +120,7 @@ theorem opened (T : Track k d runs st a N) {z : Ev Loc} {cnt : Nat} (hf : H.ev f
     ∃ i0 e, ∃ n : MbCount, T.tag u i0 = some x ∧ n.1 = cnt ∧ H.ev e = .own u (u, i0) 0 (.acc ⟨mb u.1 o, .fresh n⟩) ∧ H.BaseCause e f := by
   have hsN := same_none (H := H) T
   -- the thread's wait at the cluster's barrier
-  have hm1 : op 359 (u6 (wp t) + 1) (.clu false) ∈ plan a N t := by unfold plan acts opening; simp
+  have hm1 : op 362 (u6 (wp t) + 1) (.clu false) ∈ plan a N t := by unfold plan acts opening; simp
   obtain ⟨i1, hi1, ht1⟩ := Track.Came.all V (.inl hy) hm1 (.inl hv) rfl
   obtain ⟨r1, hr1⟩ := Track.tag_rec ht1
   have hfl := fine_at V hh hsN ht1 rfl (.inl rfl) hr1 ((Nears.of hf).le hi1)
@@ -128,7 +129,7 @@ theorem opened (T : Track k d runs st a N) {z : Ev Loc} {cnt : Nat} (hf : H.ev f
     cases hm with
     | stray h _ _ => exact absurd h.1 (by simp [op])
     | did hmm hd _ _ =>
-      have hd : Did k d t.1 (wp t) (ln t) 359 _ (.clu false) _ r1 _ _ := hd
+      have hd : Did k d t.1 (wp t) (ln t) 362 _ (.clu false) _ r1 _ _ := hd
       generalize T.told t i1 = q at hd; generalize T.told t (i1 + 1) = q' at hd
       cases hd with
       | come => exact ⟨_, rfl⟩
@@ -142,9 +143,9 @@ theorem opened (T : Track k d runs st a N) {z : Ev Loc} {cnt : Nat} (hf : H.ev f
   have hx0 := (stands hx).2
   rw [hxa] at hx0; simp only at hx0
   obtain ⟨hxv, hxj, hxi, -⟩ := hx0
-  obtain ⟨i0, hi0, ht0⟩ := done_at V hh hsN (.inl ht2) (.of ha1) (.inl rfl) hx (.inr ⟨hxv, .inr ⟨hxj, by change x.i < 249; omega⟩⟩) hd
-  have hm3 : initFence 248 (u6 (wp u)) ∈ plan a N u := by unfold plan acts opening; simp
-  obtain ⟨i3, hi3, ht3⟩ := Track.Came.all V (.inl ht2) hm3 (.inr ⟨rfl, .inr ⟨rfl, show 248 < 249 by decide⟩⟩) rfl
+  obtain ⟨i0, hi0, ht0⟩ := done_at V hh hsN (.inl ht2) (.of ha1) (.inl rfl) hx (.inr ⟨hxv, .inr ⟨hxj, by change x.i < 252; omega⟩⟩) hd
+  have hm3 : initFence 251 (u6 (wp u)) ∈ plan a N u := by unfold plan acts opening; simp
+  obtain ⟨i3, hi3, ht3⟩ := Track.Came.all V (.inl ht2) hm3 (.inr ⟨rfl, .inr ⟨rfl, show 251 < 252 by decide⟩⟩) rfl
   have hi03 : i0 < i3 := (Track.lt_iff V ht0 ht3).2 (.inr ⟨hxv, .inr ⟨hxj, hxi⟩⟩)
   obtain ⟨r0, hr0⟩ := Track.tag_rec ht0
   obtain ⟨n, hn, rfl⟩ := Track.init_rec ht0 hr0 hxa

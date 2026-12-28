@@ -6,17 +6,20 @@ namespace Lachesis.TopK
 open Front
 noncomputable section
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 section
 variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) {M : Mem} {r q : Nat}
 include h hρ
 
+omit [Behind] in
 theorem st_v {R : Loc → Prop} {a sz x : Nat} {nm : String} (hv : ∀ {al c o : Nat}, o < sz → 4 % al = 0 → o % al = 0 → shLoc al c (a + o) = some (.byte nm (some (c, none)) o)) (ha : a + sz ≤ 1280) (h2 : 4 ≤ sz) (hR : ∀ l ∈ wv (blk h hρ r) nm 0, R l) :
     (Act.st (.sp .shared) 4 (win k (tb h hρ r q) + a) [x]).into (eb h hρ r q) R := fun fps he fp hf l hl => by
   replace he : (eb h hρ r q).elems (.sp .shared) 4 1 (win k (tb h hρ r q) + (a + 0)) = some fps := he
   rw [elems_v h hρ hv ha (by omega) (by omega)] at he
   cases he; rw [List.mem_singleton.1 hf] at hl; exact hR l hl
 
+omit [Behind] in
 theorem Free.pfR {M1 : Mem} {I1 R A : Loc → Prop} {x : Fp} {B r0 ro : Nat} {X : Tree} (hR : ∀ l, l ∈ wv (blk h hρ r) nmQ 0 ∨ l ∈ wv (blk h hρ r) nmT 0 → R l) (hX : Free (eb h hρ r q) M1 I1 R A x B r0 X) :
     ∀ n j L H, Free (eb h hρ r q) M1 I1 R A x B r0 (TopK.pfR (win k (tb h hρ r q)) ro X n j L H)
   | 0, _, _, _ => hX
@@ -30,6 +33,7 @@ theorem Free.pfR {M1 : Mem} {I1 R A : Loc → Prop} {x : Fp} {B r0 ro : Nat} {X 
     unfold TopK.pfR
     refine .inr (.inl ⟨trivial, fun a _ => ?_⟩)
     exact Free.br' (fun _ => .inr (.inl ⟨st_v h hρ (fun h1 h2 h3 => shLoc_Q h1 h2 h3) (by omega) (by omega) fun l hl => hR l (.inl hl), fun _ _ => Free.pfR hR hX (n + 1) _ _ _⟩)) fun _ => Free.pfR hR hX (n + 1) _ _ _
+omit [Behind] in
 theorem Free.pfN {M1 : Mem} {I1 R A : Loc → Prop} {x : Fp} {B r0 ro : Nat} {X : Tree} (hR : ∀ l, l ∈ wv (blk h hρ r) nmQ 0 ∨ l ∈ wv (blk h hρ r) nmT 0 → R l) (hX : Free (eb h hρ r q) M1 I1 R A x B r0 X) :
     Free (eb h hρ r q) M1 I1 R A x B r0 (TopK.pfN (win k (tb h hρ r q)) ro X) := by
   unfold TopK.pfN
@@ -49,6 +53,7 @@ def Own5 (k : KLaunch) (ρ : Nat) (na te : Nat → Nat) (r : Nat) (l : Loc) : Pr
 def Out5 (k : KLaunch) (ρ : Nat) (na te : Nat → Nat) (rm s r : Nat) (I J : Nat → Nat) (M : Mem) : Prop :=
   (∀ i < na r, M.Has (outw k ρ (pre na r + i)) (I i + s)) ∧ ∀ i < te r, pre te r + i < rm → pre na 8 + rm = 2048 → M.Has (outw k ρ (pre na 8 + pre te r + i)) (J i + s)
 
+omit [Behind] in
 /-- **A block's last step.** -/
 theorem Cta.ending {na te : Nat → Nat} {rm s F B N b sb : Nat} {I J : Nat → Nat} {Ts Bt : Nat → Tree} {Md : Nat → Nat → Nat → Nat → Tree} (hF : 2 ≤ F) (hr : r < 8) (hrm : rm ≤ 2048) (htot : pre na 8 ≤ 2047) (hte : ∀ j < 8, te j ≤ 2048)
     (hc : ∀ j < 8, HoldsV M (blk h hρ r) nmK (4 * j) (na j + 65536 * te j))

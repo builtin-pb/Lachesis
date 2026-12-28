@@ -20,7 +20,7 @@ def plain : Instr Reg → Bool
   | _ => false
 
 theorem barrier_lines (h : Setup k d) : ∀ gi ∈ d.body, gi = (none, .bar (.imm 0) (.imm 0) .sync) ∨ plain gi.2 = true := by
-  have : ((List.range 2746).map line).all (fun gi => decide (gi = (none, .bar (.imm 0) (.imm 0) .sync)) || plain gi.2) = true := by decide +kernel
+  have : ((List.range 2919).map line).all (fun gi => decide (gi = (none, .bar (.imm 0) (.imm 0) .sync)) || plain gi.2) = true := by decide +kernel
   rw [← h.dec.body, List.all_eq_true] at this
   intro gi hg
   simpa using this gi hg
@@ -116,7 +116,7 @@ theorem no_units (h : Setup k d) (hr : ∀ t, ∃ s, Run (env k d t) (env k d t)
   obtain ⟨_, _, hv⟩ := Warp.valid_at hr hi
   exact no_unit h hv
 
-theorem no_line (h : Setup k d) (p : Instr Reg → Bool) (hp : ((List.range 2746).map line).all (fun gi => p gi.2) = true) : ∀ g i, (g, i) ∈ d.body → p i = true := by
+theorem no_line (h : Setup k d) (p : Instr Reg → Bool) (hp : ((List.range 2919).map line).all (fun gi => p gi.2) = true) : ∀ g i, (g, i) ∈ d.body → p i = true := by
   intro g i hg
   rw [h.dec.body] at hg
   exact (List.all_eq_true.1 hp) _ hg

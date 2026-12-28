@@ -74,7 +74,7 @@ theorem clears (he : H.slotClear j r b e) : H.PastGrid e ∧ Due (C.prior j) b �
   obtain ⟨_,_,_,hn,_⟩ := H.graph
   obtain ⟨t,hp,i,p,v,_,rfl,rfl,given,visit,ev,past⟩ := B.erased hn he
   obtain ⟨_,_,active,lt,hw,eq⟩ := clear_position given visit
-  exact ⟨past,eq.symm ▸ H.contract.clear_due given.valid active lt hw,t,_,_,_,
+  exact ⟨past,eq.symm ▸ H.contract.clear_due given.valid active (Calls.word_lt lt hw),t,_,_,_,
     by unfold push; omega,ev⟩
 
 end Lachesis.AllReduce.History.Buffers

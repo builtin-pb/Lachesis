@@ -1,5 +1,4 @@
 import Kernels.TopK.PathA
-import Lean
 
 /-! # What holds of the whole text, whatever a thread is told: tactics -/
 
@@ -77,6 +76,17 @@ theorem mb_own {a v} : (Act.mbInit a v).into (env k d t) (Rg k t) := fun _ he =>
 theorem ex_own {a v x} : (Act.expect a v x).into (env k d t) (Rg k t) := fun _ he => bytes_own h t he
 theorem cp_own {a b n m} : (Act.copy a b n m).into (env k d t) (Rg k t) := ⟨fun _ he => bytes_own h t he, fun _ he => bytes_own h t he⟩
 
+omit h t in
+theorem and_msk (x : Nat) : AluOp.apply (.and 64) [AluOp.apply (.cvt 64 32 false) [AluOp.apply (.shl 32) [x, 2]], 8188] = 4 * (x % 2048) := by
+  have e : ∀ y : Nat, y &&& 8188 = y / 4 % 2048 * 4 := fun y => by
+    refine Nat.eq_of_testBit_eq fun i => ?_
+    rw [show 8188 = (2 ^ 11 - 1) * 2 ^ 2 from rfl, show 4 = 2 ^ 2 from rfl, show 2048 = 2 ^ 11 from rfl, Nat.testBit_and, Nat.testBit_mul_two_pow, Nat.testBit_mul_two_pow, Nat.testBit_two_pow_sub_one, Nat.testBit_mod_two_pow, Nat.testBit_div_two_pow]
+    by_cases hi : 2 ≤ i
+    · rw [show i - 2 + 2 = i by omega]; cases y.testBit i <;> simp [hi]
+    · simp [hi]
+  rw [show AluOp.apply (.and 64) [AluOp.apply (.cvt 64 32 false) [AluOp.apply (.shl 32) [x, 2]], 8188] = (AluOp.apply (.cvt 64 32 false) [AluOp.apply (.shl 32) [x, 2]] &&& 8188) % 2 ^ 64 by simp [AluOp.apply], a_cvt64, a_shl, e, show Nat.min (2 % 2 ^ 32) 32 = 2 from rfl]
+  omega
+
 /-- The row's output. -/
 def obase (k : KLaunch) (t : Thread k) : Nat := Arr.output.addr k + 8192 * rw_ k t.1
 
@@ -96,6 +106,13 @@ theorem st_out {b r v : Nat} (hb : b = obase k t) (hr : r % 2 ^ 32 < 2048) : (Ac
   rw [List.mem_singleton.1 hf] at hl
   exact mine_rg h t (outw_mine h h1.1 hr l hl)
 
+/-- The same place with its index cut to eleven bits by a mask. -/
+theorem st_msk {b x v : Nat} (hb : b = obase k t) : (Act.st (.sp .global) 4 (dis 64 (AluOp.apply (.add 64) [b, AluOp.apply (.and 64) [AluOp.apply (.cvt 64 32 false) [AluOp.apply (.shl 32) [x, 2]], 8188]]) 0) [v]).into (env k d t) (Rg k t) := by
+  have e : AluOp.apply (.and 64) [AluOp.apply (.cvt 64 32 false) [AluOp.apply (.shl 32) [x, 2]], 8188] = AluOp.apply (.mulWide 32 false) [x % 2048, 4] := by
+    have hm := and_msk x
+    rw [a_mulWide, hm]; omega
+  rw [e]; exact st_out h t hb (by omega)
+
 theorem s41 : v41 k t = obase k t := by
   have h1 := h.row33 t; have h2 := h.arr_lt .output
   simp only [Arr.size] at h2
@@ -109,6 +126,13 @@ theorem or1_zero {x y : Nat} : AluOp.apply (.or 1) [x, y] = 0 ↔ x % 2 = 0 ∧ 
   change (x ||| y) % 2 ^ 1 = 0 ↔ _
   rw [Nat.pow_one, ← Nat.and_one_is_mod, Nat.and_or_distrib_right, Nat.or_eq_zero_iff, Nat.and_one_is_mod, Nat.and_one_is_mod]
 theorem ind_mod {p : Prop} [Decidable p] : ind p % 2 = 0 ↔ ¬p := by unfold ind; split <;> simp_all
+
+/-- An index cut to eleven bits stays below 2,048 with one of them turned. -/
+theorem low_and {x : Nat} : AluOp.apply (.and 32) [x, 2047] < 2048 := by
+  rw [a_and, show 2047 = 2 ^ 11 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]; omega
+theorem low_xor {x : Nat} (hx : x < 2048) : AluOp.apply (.xor 32) [x, 1024] % 2 ^ 32 < 2048 := by
+  have := Nat.xor_lt_two_pow (n := 11) (x := x) (y := 1024) hx (by decide)
+  rw [show AluOp.apply (.xor 32) [x, 1024] = (x ^^^ 1024) % 2 ^ 32 by simp [AluOp.apply]]; omega
 
 /-- The end of a store to the output: its index is below 2,048, by the branch before. -/
 macro "index_lt" : tactic => `(tactic| (simp only [a_gtu, a_leu, a_geu, or1_zero, ind_mod, ind_eq, ind_ne, ne_eq] at *; first | omega | (simp only [a_add] at *; omega)))
@@ -197,7 +221,7 @@ partial def wholeTerm (stx : TSyntax `ident) (h k d t e R T : Expr) : TermElabM 
   let nat := mkConst ``Nat
   let side (g : Expr) : TermElabM Expr := do
     let m ← mkFreshExprMVar g
-    let gs ← try Tactic.run m.mvarId! (evalTactic (← `(tactic| first | (with_reducible assumption) | (with_reducible exact s41 $stx _) | (with_reducible exact pack8 $stx _ ‹_›) | exact pack8 $stx _ (s41 $stx _) | (with_reducible exact s1266 $stx _) | (with_reducible exact AtO.next $stx _ ‹_› ‹_›) | exact AtO.start $stx _ | index_lt))) catch _ => throwError "side {m.mvarId!}"
+    let gs ← try Tactic.run m.mvarId! (evalTactic (← `(tactic| first | (with_reducible assumption) | (with_reducible exact s41 $stx _) | (with_reducible exact pack8 $stx _ ‹_›) | exact pack8 $stx _ (s41 $stx _) | (with_reducible exact s1266 $stx _) | (with_reducible exact AtO.next $stx _ ‹_› ‹_›) | exact AtO.start $stx _ | (with_reducible exact low_and) | (with_reducible exact low_xor ‹_›) | (with_reducible exact Nat.mod_lt_of_lt ‹_›) | index_lt))) catch _ => throwError "side {m.mvarId!}"
     unless gs.isEmpty do throwError "side {g}"
     instantiateMVars m
   let leaf (f : Expr) (args : Array Expr) : TermElabM Expr := do
@@ -246,7 +270,7 @@ partial def wholeTerm (stx : TSyntax `ident) (h k d t e R T : Expr) : TermElabM 
       | _, _ =>
         let g := mkApp3 (mkConst ``Act.into) e R a
         let m ← mkFreshExprMVar g
-        let gs ← Tactic.run m.mvarId! (evalTactic (← `(tactic| with_reducible first | refine st_out $stx _ ?_ ?_ | exact st_ato $stx _ ‹_› | refine st_wsp $stx _ ?_ ?_)))
+        let gs ← Tactic.run m.mvarId! (evalTactic (← `(tactic| with_reducible first | refine st_out $stx _ ?_ ?_ | exact st_ato $stx _ ‹_› | refine st_msk $stx _ ?_ | refine st_wsp $stx _ ?_ ?_)))
         for g in gs do g.assign (← g.withContext do side (← g.getType))
         return mkAppN (mkConst ``Whole.st') (#[e, R, K, p] ++ as ++ #[← instantiateMVars m])
     | c => throwError "act {c}"

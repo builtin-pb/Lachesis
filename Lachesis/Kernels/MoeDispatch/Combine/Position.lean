@@ -49,7 +49,7 @@ private theorem position (p : Plan P a) (has : writesRow r)
   · rcases List.mem_append.mp first with pre|warp
     · exact (absent pre has rfl).elim
     apply (absent warp has ?_).elim
-    unfold compaction firstWarp fetchIndex publishCount
+    unfold compaction gather fetchIndex publishCount
     split_ifs <;> rfl
   simp only [activity,List.mem_append] at loop'
   rcases loop' with ((count|vec)|trig)|out

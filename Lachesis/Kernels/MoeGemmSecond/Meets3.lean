@@ -12,7 +12,7 @@ variable {n pc m cl : Nat} {b b' : Regs} {F F' : List Entry}
 
 theorem pack_false (xs : List Nat) : tcPack false xs = xs := by cases xs <;> rfl
 
-theorem Go.tcld (h : Setup k d) {ph q mm p r0 r1 r2 r3 A A' row col : Nat} {a : Src Reg} (hp : Nat.blt pc 1536 = true) (hc : line pc = (none, .tcLd .s16x256b false [r0, r1, r2, r3] a 0 0)) (hm : mm = m) (e : p = pc)
+theorem Go.tcld (h : Setup k d) {ph q mm p r0 r1 r2 r3 A A' row col : Nat} {a : Src Reg} (hp : Nat.blt pc 1750 = true) (hc : line pc = (none, .tcLd .s16x256b false [r0, r1, r2, r3] a 0 0)) (hm : mm = m) (e : p = pc)
     (ha : opd (win t) b a = some A) (hA : A = row * 2 ^ 16 + col) (hr : row < 128 ∧ row / 32 = t.2.val % 128 / 32 ∧ row % 32 ≤ 16 ∧ row % 16 = 0) (hcol : col + 8 ≤ 512) (e' : A' = A)
     (cont : ∀ v0 v1 v2 v3, Go k d t n (pc + 1) (m + 1) cl ((r3, v3) :: (r2, v2) :: (r1, v1) :: (r0, v0) :: b) F) : Go k d t (n + 1) pc m cl b (⟨ph, q, mm, .tcld p A'⟩ :: F) := by
   subst e e' hA
@@ -54,7 +54,7 @@ theorem Go.tcld (h : Setup k d) {ph q mm p r0 r1 r2 r3 A A' row col : Nat} {a : 
       exact ⟨.tcld rfl hvl, fun hb => (hb.2 _ (.tail _ (.head _)) _ (.tail _ (.head _))).elim, fun _ => ⟨.tcld hvl, p + 1, cl, _, At.meet ((((hs.set r0 _).set r1 _).set r2 _).set r3 _), cont _ _ _ _⟩⟩
 
 /-- A store of four words. -/
-theorem Go.stv (h : Setup k d) {ph q mm o r0 r1 r2 r3 v0 v1 v2 v3 : Nat} {f : Nat → Nat} {a : Src Reg} (hp : Nat.blt pc 1536 = true) (hc : line pc = (none, .st .weak (.sp .shared) 4 a [.reg r0, .reg r1, .reg r2, .reg r3])) (hm : mm = m) (ha : opd (win t) b a = some (adr t.1 o))
+theorem Go.stv (h : Setup k d) {ph q mm o r0 r1 r2 r3 v0 v1 v2 v3 : Nat} {f : Nat → Nat} {a : Src Reg} (hp : Nat.blt pc 1750 = true) (hc : line pc = (none, .st .weak (.sp .shared) 4 a [.reg r0, .reg r1, .reg r2, .reg r3])) (hm : mm = m) (ha : opd (win t) b a = some (adr t.1 o))
     (h0 : b.lookup r0 = some v0) (h1 : b.lookup r1 = some v1) (h2 : b.lookup r2 = some v2) (h3 : b.lookup r3 = some v3)
     (ho : o + 16 ≤ smBytes ∧ o % 16 = 0) (e : f (ln t) = o) (cont : Go k d t n (pc + 1) m cl b F) : Go k d t (n + 1) pc m cl b (⟨ph, q, mm, .stv f⟩ :: F) := by
   subst e

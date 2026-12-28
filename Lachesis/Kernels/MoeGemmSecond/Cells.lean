@@ -6,7 +6,7 @@ A block's cells are granted before the loops and freed after them. In them, one 
 -/
 
 namespace Lachesis.MoeGemmSecond
-open Front Exec Exec.Ring
+open Front Exec GemmListener.Ring
 open Flow (State)
 
 variable {k : KLaunch} {d : KDecoded}
@@ -21,13 +21,13 @@ def colOfB (β : Nat) : Nat := 248 + 4 * β
 inductive Cel (k : KLaunch) (d : KDecoded) (runs P : Thread k → List Rec) (ts : Thread k → List (Option Entry)) (H : Exec (ids (Thread k) Nat Nat Loc) E) (c r q : Nat) (e : E) : Prop
   | grant {t x i j n v p} (D : Do k d runs P ts H t x i j (.acc ⟨cells (ld c) ++ cells (ld c + 1), .rmw .weak (.alloc n 16) none v⟩) e) (hq : x.act = .alloc p) (hj : 1 < j) (h0 : ln t = 0) (hc : t.1.val = ld c)
   | free {t x i v p} (D : Do k d runs P ts H t x i 2 (.acc ⟨cells c, .rmw .weak (.dealloc (c % 2) 0 16) none v⟩) e) (hq : x.act = .dealloc p) (h0 : ln t = 0) (hc : t.1.val = c)
-  | sum {t x i i0 g j} {b : Access Loc E .unit} (D : Do k d runs P ts H t x i 0 (.issue (.mma (128 * (g / 16 % 2)) (256, 128))) i0) (hw : wp t = 1) (hl : Lead t) (hc : t.1.val = ld c) (hg : g < 16 * its k c) (hn : x.ph = 1 ∧ x.n = 64 * g + 12 + j ∧ j < 4) (he : H.ev e = .unit i0 b)
+  | sum {t x i i0 g j} {b : Access Loc E .unit} (D : Do k d runs P ts H t x i 0 (.issue (.mma (128 * (g / 16 % 2)) (256, 128))) i0) (hw : wp t = 1) (hl : Lead t) (hc : t.1.val = ld c) (hg : g < 16 * its k c) (hn : x.ph = 1 ∧ x.n = 64 * g + 13 + j ∧ j < 4) (he : H.ev e = .unit i0 b)
       (hq : 128 * (g / 16 % 2) ≤ q ∧ q < 128 * (g / 16 % 2) + 128) (hb : (∃ n, b.op = .write .weak n) ∨ (0 < j ∨ g % 16 ≠ 0) ∧ ∃ v, b.op = .read .weak (.feed .acc) v) (hf : ∀ l, l ∈ b.fp ↔ ∃ r < 128, ∃ q < 128, l = .cell c r (128 * (g / 16 % 2) + q)) : Cel k d runs P ts H c r q e
-  | scale {t x i i0 g j} {b : Access Loc E .unit} (D : Do k d runs P ts H t x i 0 (.issue (.mma (128 * (g / 16 % 2)) (256, 128))) i0) (hw : wp t = 1) (hl : Lead t) (hc : t.1.val = ld c) (hg : g < 16 * its k c) (hn : x.ph = 1 ∧ x.n = 64 * g + 12 + j ∧ j < 4) (he : H.ev e = .unit i0 b)
+  | scale {t x i i0 g j} {b : Access Loc E .unit} (D : Do k d runs P ts H t x i 0 (.issue (.mma (128 * (g / 16 % 2)) (256, 128))) i0) (hw : wp t = 1) (hl : Lead t) (hc : t.1.val = ld c) (hg : g < 16 * its k c) (hn : x.ph = 1 ∧ x.n = 64 * g + 13 + j ∧ j < 4) (he : H.ev e = .unit i0 b)
       (hq : 256 ≤ q) (hb : ∃ v, b.op = .read .weak (.feed .tmem) v) (hf : b.fp = scaleA c ∨ b.fp = scaleB c) : Cel k d runs P ts H c r q e
-  | cp {t x i i0 g β w} {b : Access Loc E .unit} (D : Do k d runs P ts H t x i 0 (.issue (.tcCp true)) i0) (hw : wp t = 1) (hl : Lead t) (hc : t.1.val = ld c) (hg : g < 16 * its k c ∧ g % 4 = 0) (hβ : β = 2 ∨ β = 3) (hn : x.ph = 1 ∧ x.n = 64 * g + 6 + β) (he : H.ev e = .unit i0 b)
+  | cp {t x i i0 g β w} {b : Access Loc E .unit} (D : Do k d runs P ts H t x i 0 (.issue (.tcCp true)) i0) (hw : wp t = 1) (hl : Lead t) (hc : t.1.val = ld c) (hg : g < 16 * its k c ∧ g % 4 = 0) (hβ : β = 2 ∨ β = 3) (hn : x.ph = 1 ∧ x.n = 64 * g + 7 + β) (he : H.ev e = .unit i0 b)
       (hq : colOfB β ≤ q ∧ q < colOfB β + 4) (hb : ∃ a, b.op = .copy a) (hw4 : w < 4 ∧ 32 * w ≤ r ∧ r < 32 * w + 32) (hf : b.fp = (List.range 32).flatMap fun r => (List.range 4).map fun j => .cell c (32 * w + r) (colOfB β + j)) : Cel k d runs P ts H c r q e
-  | load {t x i i0 g b h v} (D : Do k d runs P ts H t x i 0 (.issue .tcLd) i0) (hw : 3 < wp t) (hc : t.1.val = c) (hg : g < 8 * its k c) (hn : x.ph = 1 ∧ x.n = 64 * g + 5 + b + 4 * h ∧ b < 2 ∧ h < 2) (he : H.ev e = .unit i0 ⟨[.cell c r q], .read .weak (.feed .tmem) v⟩)
+  | load {t x i i0 g b h v} (D : Do k d runs P ts H t x i 0 (.issue .tcLd) i0) (hw : 3 < wp t) (hc : t.1.val = c) (hg : g < 8 * its k c) (hn : x.ph = 1 ∧ x.n = 64 * g + 6 + b + 4 * h ∧ b < 2 ∧ h < 2) (he : H.ev e = .unit i0 ⟨[.cell c r q], .read .weak (.feed .tmem) v⟩)
       (hq : 128 * (g / 8 % 2) ≤ q ∧ q < 128 * (g / 8 % 2) + 128) : Cel k d runs P ts H c r q e
 
 variable (W : Play k d pre runs H P Q ts F' z) {t u v : Thread k} {i i' j j' k' c o m n p g β κ κ' q r : Nat} {x x' : Entry} {e e' a b f i0 i1 : E} {y y' : Ev Loc} {l : Loc}

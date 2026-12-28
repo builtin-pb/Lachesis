@@ -9,14 +9,14 @@ namespace Lachesis.Dispatch.Finish
 open Front Lachesis.Flow
 open AllReduce (VectorRead)
 
-private def op : Instr Reg := .shfl .idx 396 397 (.reg 395) (.imm 0) (.imm 31) (.imm full)
+private def op : Instr Reg := .shfl .idx 496 497 (.reg 495) (.imm 0) (.imm 31) (.imm full)
 
 private theorem missing (e : Env Reg Location) (s : State) (c : Pick) :
-    (s.past e op c).regs = ((s.set 396 (c.num 0)).set 397 (c.num 1)).regs := by
+    (s.past e op c).regs = ((s.set 496 (c.num 0)).set 497 (c.num 1)).regs := by
   funext d
-  by_cases h : d = 396
+  by_cases h : d = 496
   · subst d; rfl
-  by_cases k : d = 397
+  by_cases k : d = 497
   · subst d; rfl
   simp [TState.past,op,Instr.dsts,TState.set,k,h]
 
@@ -33,25 +33,25 @@ set_option maxHeartbeats 800000
 
 theorem broadcast (h : OfText (S.prog.env t) kernelText.line Site.kernelEnd 0)
     (allowMeet : AllowsMeet allow) (a : VectorRead)
-    (p : T.Walk i j Site.lastWarp m ((395,vote n u a)::Send.args n r u) rs) :
+    (p : T.Walk i j Site.lastWarp m ((495,vote n u a)::Send.args n r u) rs) :
     ∃ f c, T.Walk i (j+1) (Site.lastWarp+1) (m+1)
-      ((396,(Bid.mk a f c).value)::Send.args n r u)
+      ((496,(Bid.mk a f c).value)::Send.args n r u)
       (rs ++ [(j,shuffle (S:=S) t m (vote n u a) f)]) := by
   let x := vote n u a
   let v := offer (T.state j) x
   have hm : op.mask = some (.imm full) := rfl
   have src : shflSrc .idx (S.prog.env t).lane 0 31 = (0,true) := by simp [shflSrc]
-  have read := p.here.kn.opd h (a:=.reg 395) (v:=vote n u a) rfl
-  change (T.state j).regs 395 = some (vote n u a) at read
+  have read := p.here.kn.opd h (a:=.reg 495) (v:=vote n u a) rfl
+  change (T.state j).regs 495 = some (vote n u a) at read
   have step (y : Told) (c : Pick) : Instr.step (S.prog.env t) (T.state j) y c op =
       meetStep (S.prog.env t) (T.state j) op x false y c []
-        ((y.ins 0).map (fun o => ((T.state j).set 396 o.arg).set 397 1)) := by
+        ((y.ins 0).map (fun o => ((T.state j).set 496 o.arg).set 497 1)) := by
     simp only [op,Instr.step,read,TState.val,Option.bind_eq_bind,Option.bind_some,src,
       Nat.mod_eq_of_lt (vote_small n u a)]
     rfl
   have ready : Instr.step (S.prog.env t) (T.state j) v .all op =
       some (ballot (S:=S) t m Site.lastWarp x v,
-        {((T.state j).set 396 x).set 397 1 with meets := (T.state j).meets+1}.adv) := by
+        {((T.state j).set 496 x).set 497 1 with meets := (T.state j).meets+1}.adv) := by
     rw [step,show v.ins 0 = some ⟨(T.state j).pc,x⟩ from rfl,Option.map_some,
       meetStep_some (by rw [hm]; rfl) (names_full hm) (by unfold v; rw [meet_offer]; rfl),
       maskAt_full hm,sync p.here.mt p.here.pc,List.append_nil]
@@ -74,17 +74,17 @@ theorem broadcast (h : OfText (S.prog.env t) kernelText.line Site.kernelEnd 0)
   rw [← next,Bid.value]
   cases hy : y.ins 0 with
   | some o =>
-    have kn := ((p.here.set 396 o.arg).set 397 1).kn
+    have kn := ((p.here.set 496 o.arg).set 497 1).kn
     refine ⟨p.here.next.pc,congrArg (·+1) p.here.mt,fun d z lookup => kn ?_,trivial⟩
-    exact (show Keeps _ ((396,o.arg)::Send.args n r u) by
+    exact (show Keeps _ ((496,o.arg)::Send.args n r u) by
       repeat' first | refine ⟨rfl,?_⟩ | trivial).lookup lookup
   | none =>
-    have kn := ((p.here.set 396 (c.num 0)).set 397 (c.num 1)).kn
+    have kn := ((p.here.set 496 (c.num 0)).set 497 (c.num 1)).kn
     refine ⟨p.here.next.pc,congrArg (·+1) p.here.mt,?_,trivial⟩
     intro d z lookup
     change ((T.state j).past (S.prog.env t) op c).regs d = _
     rw [missing]
-    exact kn ((show Keeps _ ((396,c.num 0)::Send.args n r u) by
+    exact kn ((show Keeps _ ((496,c.num 0)::Send.args n r u) by
       repeat' first | refine ⟨rfl,?_⟩ | trivial).lookup lookup)
 
 theorem warp (h : OfText (S.prog.env t) kernelText.line Site.kernelEnd 0)

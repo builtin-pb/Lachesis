@@ -43,10 +43,10 @@ theorem Pays.record (h : Contract ℓ text.program) (real : w.Real ℓ)
     rw [upd,Word.fp,home]
     interval_cases i <;> exact .inr ⟨_,_,_,_,rfl,rfl,rfl⟩
   | load hi big pay' brings into placed box =>
-    rename_i g _ _ _ _ _ _ _
-    obtain ⟨due',upd⟩ := brings_due (rank_lt t) brings (z := pair t) (g := g)
+    rename_i g _ _ _ _ _ _ _ _
+    obtain ⟨due',upd⟩ := brings_due brings (u := t.1.val) (g := g)
     obtain rfl := fits.third (pay'.line due').2.1
-    obtain ⟨rfl,rfl,rfl⟩ := pay.label (w' := .full (pair t) g) real ⟨big,hi⟩ due due' pay'
+    obtain ⟨rfl,rfl,rfl⟩ := pay.label (w' := .full t.1.val g) real ⟨big,hi⟩ due due' pay'
     obtain ⟨_,_,_,_,_,rfl,_⟩ := h.box_record hi into placed box run
     rw [upd]
     exact .inr ⟨_,_,_,_,rfl,rfl,rfl⟩

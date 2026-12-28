@@ -6,7 +6,7 @@ import Proofs.Kit.Loops
 /-! # The allocators, and the word by which a pair hands an address on -/
 
 namespace Lachesis.MoeGemm
-open Front Exec Exec.Ring Flow
+open Front Exec GemmListener.Ring Flow
 
 variable {k : KLaunch} {d : KDecoded}
 
@@ -102,7 +102,7 @@ theorem hand_at {L : Nat} (hi : ¬H.IsInit e) (hl : H.In e (.hand L)) : ∃ t x 
 variable {done : Prop} (hX : (k.prog d).Executes runs H) (hL : done → Done k d runs F' z)
 
 include hX hL in
-theorem protect_hand (L : Nat) : H.Protected (.hand L) done := by
+theorem protect_hand (L : Nat) : H.Protected' (.hand L) done := by
   have hsp : H.space (.hand L) = .shared := by rw [(W.space_ _).1]; rfl
   have num {a : E} (hi : ¬H.IsInit a) (hl : H.In a (.hand L)) (hw : H.Writes a) : ∃ n, H.wv a = .num n := by
     obtain ⟨t, x, i, q, j, n, -, -, -, -, ⟨_, D⟩ | D⟩ := W.hand_at hi hl
@@ -122,7 +122,7 @@ theorem protect_hand (L : Nat) : H.Protected (.hand L) done := by
       simp [ScopeIncludes, scope?, acc?, h, hy, W.clu_own h, W.clu_own h', hc]
     have hc := h1.trans h1'.symm
     rcases h with ⟨_, D⟩ | D <;> rcases h' with ⟨_, D'⟩ | D' <;> exact .inl (.of_acc D.ev D'.ev (.inr ⟨sc D.ev D'.ev hc (by simp [Op.scope?]), sc D'.ev D.ev hc.symm (by simp [Op.scope?])⟩))
-  · intro r w _ _ _ _ hw hl; exact .inl (num' hl hw)
+  · intro r w _ _ _ _ hw hl; exact .inl (.inl (num' hl hw))
   · intro _ e hi _ hl op hop
     obtain ⟨t, x, i, q, j, n, -, -, -, -, ⟨_, D⟩ | D⟩ := W.hand_at hi hl <;> simp [acc?, D.ev, Op.mapR] at hop <;> subst hop
     · rfl
@@ -139,9 +139,8 @@ theorem protect_hand (L : Nat) : H.Protected (.hand L) done := by
     have h3 := at_alloc (stands _ _ _ _ hs.mem) hq
     have h4 := W.set.cta t
     have h5 : x.at_ k t.1 = 3 := by unfold Entry.at_ Entry.key; rw [h3.2.1, h3.2.2]; omega
-    have h6 := W.past_big (k := k) (d := d) t.1
     refine W.life (hL hd) hX (c := L) (by rw [← hL', ld_idem]) (by unfold ld at hL'; omega) D (by omega) (.inl rfl) fun u x' i' w b hu Db => ?_
-    exact W.last_own Db D (by omega) (by rw [hu, ← hL', ld_idem])
+    exact .inl (W.last_own Db D (by omega) (by rw [hu, ← hL', ld_idem]))
   · intro _ _ a hw hi hl _
     obtain ⟨n, hn⟩ := num hi hl hw
     rw [hn]; rfl
@@ -168,7 +167,7 @@ theorem to_free {b1 : Access Loc Empty .thread} (D : Doo t x i j y a) (D' : Doo 
   refine CausalPo.base ⟨W.po D.ev D'.ev (.inl h), not_allocator (D.tc.trans hy), .inr (.inr (.inr ?_))⟩
   simp [Exec.allocator, D'.tc, hy', acc?, D'.ev]
 
-theorem free_past {q : Nat} (D : Doo t x i j y e) (hq : x.act = .dealloc q) : wp t = 0 ∧ x.at_ k t.1 = 2 * past k t.1 + 2 := by
+theorem free_past {q : Nat} (D : Doo t x i j y e) (hq : x.act = .dealloc q) : wp t = 0 ∧ x.at_ k t.1 = 2 * past k t.1 + 3 := by
   obtain ⟨⟨r, hs⟩, -⟩ := id D
   obtain ⟨h1, h2, h3⟩ := at_free (stands _ _ _ _ hs.mem) hq
   exact ⟨h1, by unfold Entry.at_ Entry.key; rw [h2, h3]⟩
@@ -184,8 +183,7 @@ theorem free_last {q : Nat} {b1 : Access Loc Empty .thread} (D' : Doo t x' i' j'
 
 theorem grant_free {q q' : Nat} {b1 b2 : Access Loc Empty .thread} (D : Doo t x i j (.acc b1) a) (hq : x.act = .alloc q) (D' : Doo u x' i' j' (.acc b2) b) (hq' : x'.act = .dealloc q') (hy' : tcEv (.acc b2) = true) (hc : ld t.1 = ld u.1) : H.BaseCause a b := by
   obtain ⟨yb, ib, w, b0, Db, hp⟩ := W.free_last D' hq' hy'
-  have := W.past_big (k := k) (d := d) t.1
-  exact (W.last_own Db D (by rw [(W.grant_past D hq).2]; omega) hc).path hp
+  exact (W.last_own Db D (by rw [(W.grant_past D hq).2]; decide) hc).path hp
 
 theorem alo_mod {L : Nat} (h : Alo k d runs P ts H L e) : ¬H.IsInit e ∧ H.fp e = [.alloc L 2] ∧ H.Reads e ∧ H.obj e = true ∧ H.proxy e = .generic := by
   have key {t : Thread k} {x : Entry} {i j : Nat} {op : Op Empty .thread} (D : Doo t x i j (.acc ⟨[.alloc L 2], op⟩) e) (h1 : op.reads = true) (h2 : op.obj = true) (h3 : ∀ v, op ≠ .nc v) : ¬H.IsInit e ∧ H.fp e = [.alloc L 2] ∧ H.Reads e ∧ H.obj e = true ∧ H.proxy e = .generic :=
@@ -365,7 +363,7 @@ theorem freed (hd : Done k d runs F' z) {c : Nat} (hc : c < 148) : ∃ (f : E) (
   obtain ⟨u, hu1, hu2⟩ := W.thread c 0 hc (by decide)
   have hwp : wp u = 0 := by change u.2.val / 32 = 0; omega
   have hln : ln u = 0 := by change u.2.val % 32 = 0; omega
-  obtain ⟨m, hm⟩ : ∃ m, (⟨2, 2, m, .dealloc 1457⟩ : Entry) ∈ plan u := ⟨8, by unfold plan prog main fin; rw [hwp]; simp⟩
+  obtain ⟨m, hm⟩ : ∃ m, (⟨2, 3, m, .dealloc 1740⟩ : Entry) ∈ plan u := ⟨9, by unfold plan prog main fin; rw [hwp]; simp⟩
   obtain ⟨i', rc, hs'⟩ := W.seen_all hd hX hm
   have hdd := hs'.is
   unfold Is at hdd
@@ -376,7 +374,7 @@ theorem freed (hd : Done k d runs F' z) {c : Nat} (hc : c < 148) : ∃ (f : E) (
   exact ⟨f, u, _, i', _, w, by rw [hu1]; exact Df, rfl, hln, hu1⟩
 
 include hX hL in
-theorem protect_alloc {L : Nat} (hL2 : L < 148) (hld : ld L = L) : H.Protected (.alloc L 2) done := by
+theorem protect_alloc {L : Nat} (hL2 : L < 148) (hld : ld L = L) : H.Protected' (.alloc L 2) done := by
   have in_ {a : E} (h : Alo k d runs P ts H L a) : H.In a (.alloc L 2) := by rw [Exec.In, (W.alo_mod h).2.1]; exact List.mem_singleton_self _
   have at_ {a b : E} (h : Alo k d runs P ts H L a) (h' : Alo k d runs P ts H L b) : H.AtomicWith a b := by
     have h1 := W.alo_mod h; have h2 := W.alo_mod h'

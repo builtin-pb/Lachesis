@@ -45,7 +45,7 @@ theorem load (H : History S C)
     (hn : 2 < d.count) (ha : a < 896)
     (p : T.Walk i i 222 m (head d.count y a) []) :
     ∃ f, T.Walk i (i+delay d.count) 337 m
-      (loaded (matrix d.count f) ++ (197,16*a)::head d.count y a)
+      (loaded (matrix d.count f) ++ (199,16*a)::head d.count y a)
       (pulls t.1.val t.2.1.val C j r d a i f) := by
   have within : AluOp.apply (.setp .ge 32 true) [16*a,14336] = 0 := by
     rw [a_ges,toInt_small (by decide),toInt_small (by omega)]

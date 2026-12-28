@@ -45,7 +45,7 @@ theorem readyMeet {r : Record} {x : Nat} {u : Told} {rest : List (List (Ev Locat
 namespace Segment
 
 variable (q : Segment T i j pc m c b rs)
-    (h : OfText (S.prog.env t) cluster.line 2228 W) (hp : Nat.blt pc 2228 = true)
+    (h : OfText (S.prog.env t) cluster.line 2254 W) (hp : Nat.blt pc 2254 = true)
 
 include q h hp
 

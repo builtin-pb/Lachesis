@@ -12,7 +12,7 @@ namespace Lachesis.Dispatch.Send.Plan
 open Front Finish
 
 variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread}
-    {P : H.Prefix t (fun _ => True)} {j r n z u i k : Nat} {rc : Record}
+    {P : H.Prefix t (Router.PairSupplied (S:=S) t.1)} {j r n z u i k : Nat} {rc : Record}
 
 inductive Pause (p : Plan P j r n z u) : Nat → Nat → Nat → Prop where
   | vote {m : Nat} (hn : n ≠ 0) (hu : u < 32) (hm : m < 4) : Pause p m (p.offerAt m) 1
@@ -22,7 +22,7 @@ inductive Pause (p : Plan P j r n z u) : Nat → Nat → Nat → Prop where
   | sent (hn : n ≠ 0) : Pause p 7 p.sent 3
   | shuffle (hu : u < 32) : Pause p 8 (shuffleAt p.triggerAt n u) 1
   | pass (hu : u < 32) (yes : p.last.bid.chosen) : Pause p 9 (passAt p.triggerAt n u) 1
-  | poll (hu : u < 8) (yes : p.last.bid.chosen) : Pause p 10 (postAt p.triggerAt n u+23) 1
+  | poll (hu : u < 8) (yes : p.last.bid.chosen) : Pause p 10 (postAt p.triggerAt n u+24) 1
 
 def Blocks (rc : Record) (k : Nat) : Prop :=
   ∃ st, rc.own[k]? = some st ∧ ∃ a : Lachesis.Access Location Empty .thread, .acc a ∈ st ∧ a.op.blocks
@@ -56,18 +56,20 @@ private theorem batch_pause (bl : Blocks rc k)
   case isTrue => contradiction
   rename_i hn
   simp only [List.mem_append] at mem
-  rcases mem with ((row|gate)|bundle)|sent
+  rcases mem with ((((row|width)|pre)|gate)|fan)|sent
   case isFalse.inr =>
     obtain ⟨rfl,rfl⟩ := Prod.mk.inj (List.mem_singleton.mp sent)
     rcases bl.bar with rfl|rfl
     · exact ⟨_,.copy hn⟩
     · exact ⟨_,.sent hn⟩
-  case isFalse.inl.inr => exact (bl.not_quiet (Quiet.bundle _ _ bundle)).elim
-  case inl.inl.inr =>
+  case isFalse.inl.inr => exact (bl.not_quiet (Quiet.columns _ _ _ fan)).elim
+  case isFalse.inl.inl.inr =>
     obtain ⟨rfl,rfl⟩ := Prod.mk.inj (List.mem_singleton.mp gate)
     rcases bl.bar with rfl|rfl
     · exact ⟨_,.route hn⟩
     · exact ⟨_,.gate hn⟩
+  case isFalse.inl.inl.inl.inr => exact (bl.not_quiet (Quiet.inputs _ _ _ pre)).elim
+  case isFalse.inl.inl.inl.inl.inr => exact (bl.not_quiet (Quiet.widths _ _ width)).elim
   rw [Lane.records] at row
   split at row
   case isFalse => contradiction

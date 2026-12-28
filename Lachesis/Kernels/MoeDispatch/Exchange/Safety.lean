@@ -1,4 +1,4 @@
-import Kernels.MoeDispatch.Exchange.Stage
+import Kernels.MoeDispatch.Exchange.Phase
 import Kernels.MoeDispatch.Exchange.Flags
 
 /-! # Race freedom and initialized reads at phase and flag words -/

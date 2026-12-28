@@ -21,7 +21,7 @@ variable {ℓ : KLaunch} {E : Type} {X : Exec (ids (Thread ℓ) Nat Nat Loc) E}
 open Flow (Took State)
 theorem touched_load {env : Env Reg Loc} {σ τ : State} {d k j : Nat} {x : Access Loc Empty .thread}
     (hit : (r.own[k]?).bind (·[j]?) = some (.acc x)) (mem : l ∈ x.fp)
-    (run : Took env σ (.ld .weak (.sp .global) 4 [141] (.imm d)) r τ) :
+    (run : Took env σ (.ld .weak (.sp .global) 4 [130] (.imm d)) r τ) :
     ∃ n < 4, env.locate (.sp .global) 1 (d+n) = some l := by
   obtain ⟨_,_,step⟩ := run
   simp only [Instr.step,loadStep,TState.val,Option.bind_eq_bind,Option.bind_eq_some_iff,
@@ -50,7 +50,7 @@ theorem heap_access (at_ : X.In x (.heap k o)) (mem : X.IsMemOp x) (ni : ¬X.IsI
       swap; · cases bad
       have here : Loc.heap k o ∈ b.fp := by simpa [Exec.In,fp,ev,Ev.fp] using at_
       obtain ⟨s,z,run⟩ := D.took
-      have call : callAt t p (data s) = .ld .weak (.sp .global) 4 [141] (.imm (alpha ℓ)) := by
+      have call : callAt t p (data s) = .ld .weak (.sp .global) 4 [130] (.imm (alpha ℓ)) := by
         rw [callAt,line k o rfl];rfl
       rw [call] at run
       obtain ⟨n,hn,loc⟩ := touched_load hit here run

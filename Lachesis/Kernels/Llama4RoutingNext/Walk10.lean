@@ -10,19 +10,19 @@ attribute [local irreducible] par bits toInt tokens experts log tile start local
 variable {k : KLaunch} {d : KDecoded} {t : Thread k} {cw : Nat} {ac : Nat} [hac : Fact (ac ≤ tokens k)]
 
 /-- After the last block: a test of the flag of an early start, which the text does nothing with, and the exit. -/
-theorem walkOut (h : Setup k d) {it m v : Nat} {b : Regs} (hf : b.lookup 9 = some v) : Go k d t cw 10 2734 m b (last k it) := by
+theorem walkOut (h : Setup k d) {it m v : Nat} {b : Regs} (hf : b.lookup 9 = some v) : Go k d t cw 10 2907 m b (last k it) := by
   refine Go.alu (o := .setp .eq 16 false) (ns := [v, 0]) h rfl rfl (vals2 hf rfl) rfl rfl fun u _ => ?_
   unfold last
-  refine Go.bra (q := 2736) h rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
+  refine Go.bra (q := 2909) h rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
   · exact Go.exit h rfl rfl
   · exact Go.exit h rfl rfl
 
-theorem walkEnd (h : Setup k d) {it m : Nat} {b : Regs} (hf : b.lookup 4 = some 262144) : Go k d t cw 20 2733 m b (last k it) := by
+theorem walkEnd (h : Setup k d) {it m : Nat} {b : Regs} (hf : b.lookup 4 = some 262144) : Go k d t cw 20 2906 m b (last k it) := by
   refine Go.arg (addr := 262144 + 0) h 0 rfl rfl ?_ rfl (by decide) ?_
   · simp only [opd, hf]; rfl
   exact (walkOut h rfl).mono (by omega)
 
-theorem walkLoop (h : Setup k d) : ∀ n it : Nat, n + it = blocks ac → t.1.val + it * k.grid.1 < blocks ac → ∀ m, Go k d t cw (n * 1500 + 40) 1335 m (keepB k ac t (t.1.val + it * k.grid.1)) (loop k ac t.1.val t.2.val n it) := by
+theorem walkLoop (h : Setup k d) : ∀ n it : Nat, n + it = blocks ac → t.1.val + it * k.grid.1 < blocks ac → ∀ m, Go k d t cw (n * 1500 + 40) 1340 m (keepB k ac t (t.1.val + it * k.grid.1)) (loop k ac t.1.val t.2.val n it) := by
   have ht := h.tid t
   have hN := h.host.count_lt (ac := ac)
   have hac := hac.out
@@ -54,7 +54,7 @@ theorem walkLoop (h : Setup k d) : ∀ n it : Nat, n + it = blocks ac → t.1.va
     generalize t.1.val + it * k.grid.1 = b at hb ⊢
     intro ih hl
     obtain ⟨N, hN'⟩ : ∃ N, N = n * 1500 + 40 := ⟨_, rfl⟩
-    have back (m : Nat) (n : Nat) (x : Eight) : Go k d t cw (N + 30) 2727 m (keepX k ac t b n x) R := by
+    have back (m : Nat) (n : Nat) (x : Eight) : Go k d t cw (N + 30) 2900 m (keepX k ac t b n x) R := by
       go to b + k.grid.1 by
         rw [a_add]; omega
       go to 1024 * k.grid.1 by
@@ -65,42 +65,37 @@ theorem walkLoop (h : Setup k d) : ∀ n it : Nat, n + it = blocks ac → t.1.va
       go to 1024 * (b + k.grid.1) + 512 by
         rw [a_add]; omega
       go
-      refine Go.bra (q := 1335) h rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
+      refine Go.bra (q := 1340) h rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
       · rw [ind_ne, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at hq
         exact (ih hq m).close (by omega) (by stay)
       · rw [ind_eq, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at hq
         rw [hl hq]
         exact (walkEnd h rfl).mono (by omega)
-    have bd (m : Nat) : Go k d t cw (N + 1300) 1338 m (keepB k ac t b) (body k ac t.1.val t.2.val it b R) := by
-      have mid (m : Nat) : Go k d t cw (N + 1290) 1344 m (keepB k ac t b) (.act (base it + 2) (.bar 1344) fun _ => ticks k ac t.1.val t.2.val it b fun x => .act (base it + 19) (.bar 2124) fun _ => tally k t.1.val t.2.val it <| .act (base it + 24) (.bar 2140) fun _ => looks k ac t.1.val t.2.val it b x R) := by
+    have bd (m : Nat) : Go k d t cw (N + 1300) 1343 m (keepB k ac t b) (body k ac t.1.val t.2.val it b R) := by
+      have mid (m : Nat) : Go k d t cw (N + 1290) 1346 m (keepB k ac t b) (.act (base it + 2) (.bar 1346) fun _ => ticks k ac t.1.val t.2.val it b fun x => .act (base it + 19) (.bar 2126) fun _ => tally k t.1.val t.2.val it <| .act (base it + 24) (.bar 2140) fun _ => looks k ac t.1.val t.2.val it b x R) := by
         refine Go.bar h rfl rfl ?_
         go to blocks ac - 1 by
           rw [a_add]; omega
         go
-        refine Go.bra (q := 1419) h rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
+        refine Go.bra (q := 1421) h rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
         · rw [ind_ne, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at hq
           exact (ticks8 h (by unfold tok; omega) fun n hn8 hn x hx => walkL h hb hn8 hn hx (back _ n x)).close (by omega) (by stay)
         · exact (ticksLast h (by omega) fun n hn8 hn x hx => walkL h hb hn8 hn hx (back _ n x)).close (by omega) (by stay)
       go to ind (experts k ≤ t.2.val) by
         exact a_ges' (by omega) (by omega)
       unfold body clear
-      refine Go.bra (q := 1344) h rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
+      refine Go.bra (q := 1346) h rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
       · rw [ind_ne] at hq
         refine Go.no (by omega) ?_
         exact (mid m).close (by omega) (by stay)
       · rw [ind_eq] at hq
         refine Go.yes (by omega) ?_
-        go to 4 * t.2.val by
-          exact a_shl2 (by omega)
-        go
-        go to 1536 + 4 * t.2.val by
-          rw [a_add]; omega
         refine Go.st h rfl rfl rfl rfl (h.shAt t (v := countVar) (by simp) (i := t.2.val) (by change _ < 512; omega) (disp32 (b := 1536 + 4 * t.2.val) (by omega) (by omega))) rfl ?_
         exact (mid m).close (by omega) (by stay)
     refine Go.mono (n := N + 1300 + 10) ?_ (by omega)
     go
     unfold iter
-    refine Go.bra (q := 1338) h rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
+    refine Go.bra (q := 1343) h rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
     · rw [ind_ne] at hq
       refine Go.yes (by omega) ?_
       exact (bd m).close (by omega) (by stay)
@@ -109,7 +104,7 @@ theorem walkLoop (h : Setup k d) : ∀ n it : Nat, n + it = blocks ac → t.1.va
       refine Go.bar h rfl rfl ?_
       exact (bd _).close (by omega) (by stay)
 
-theorem walkM (h : Setup k d) {m : Nat} : Go k d t cw (blocks ac * 1500 + 90) 1309 m (keep3 k ac t) (loop k ac t.1.val t.2.val (blocks ac) 0) := by
+theorem walkM (h : Setup k d) {m : Nat} : Go k d t cw (blocks ac * 1500 + 90) 1311 m (keep3 k ac t) (loop k ac t.1.val t.2.val (blocks ac) 0) := by
   have ht := h.tid t
   have hN := h.host.count_lt (ac := ac)
   have hac := hac.out
@@ -126,7 +121,7 @@ theorem walkM (h : Setup k d) {m : Nat} : Go k d t cw (blocks ac * 1500 + 90) 13
   rw [← hN']
   go
   have hb : blocks ac ≤ blocks (tokens k) := by unfold blocks; omega
-  refine Go.bra (q := 2734) h rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
+  refine Go.bra (q := 2907) h rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
   · rw [ind_ne, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at hq
     have hl : loop k ac t.1.val t.2.val (blocks ac) 0 = last k 0 := by
       have : ∀ n, loop k ac t.1.val t.2.val n 0 = last k 0
@@ -136,6 +131,9 @@ theorem walkM (h : Setup k d) {m : Nat} : Go k d t cw (blocks ac * 1500 + 90) 13
     rw [hl]
     exact (walkOut h (v := par k 0 1) rfl).mono (by omega)
   rw [ind_eq, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at hq
+  go
+  go to 1536 + 4 * t.2.val by
+    rw [a_add]; omega
   refine Go.arg2 h 128 rfl rfl rfl rfl (by decide) ?_
   rw [h.host.stride]
   go to locals k by
@@ -157,6 +155,9 @@ theorem walkM (h : Setup k d) {m : Nat} : Go k d t cw (blocks ac * 1500 + 90) 13
   go to 4 * (experts k + t.2.val) by
     exact a_wides (by omega)
   go
+  go to places k - 1 by
+    have := h.host.places_lt; have := h.host.tokens_le
+    rw [a_mad, places_eq]; omega
   refine Go.arg h 24 rfl rfl rfl rfl (by decide) ?_
   refine Go.arg h 32 rfl rfl rfl rfl (by decide) ?_
   go

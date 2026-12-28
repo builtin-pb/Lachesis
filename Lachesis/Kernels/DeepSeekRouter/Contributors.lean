@@ -32,11 +32,11 @@ def Added (r p : Nat) (a : H.E) : Prop :=
   ∃ t : S.Thread, ∃ ht : t.1.val = 1,
     slot t < 8*rows A.ℓ ∧ (D.view t ht).d.high.bits < 256 ∧
     rank t = r ∧ (D.view t ht).d.high.bits = p ∧
-    H.X.ev a = .own t (t,76) 0 (.acc ⟨Region.hist.word r p,addOne (D.view t ht).d.prior⟩)
+    H.X.ev a = .own t (t,78) 0 (.acc ⟨Region.hist.word r p,addOne (D.view t ht).d.prior⟩)
 
 def Cleared (H : History g S A B) (r p : Nat) (a : H.E) : Prop :=
   ∃ t : S.Thread, t.1.val = 1 ∧ rank t = r ∧ tid t = p ∧
-    H.X.ev a = .own t (t,41) 0 (.acc ⟨Region.hist.word r p,.write .weak 0⟩)
+    H.X.ev a = .own t (t,42) 0 (.acc ⟨Region.hist.word r p,.write .weak 0⟩)
 
 theorem writers (wr : H.X.Writes a) (ni : ¬H.X.IsInit a)
     (hl : l ∈ Region.hist.word r p) (hit : H.X.In a l) :
@@ -77,10 +77,10 @@ theorem reset_exists (pub : D.Published) (hr : r < 8) (hp : p < 256) :
     ∃ a, Cleared H r p a := by
   obtain ⟨t,⟨ht,hc,he⟩,_⟩ := H.thread (j:=1) (c:=r) (by decide) (by exact hr) hp
   let V := D.view t ht
-  have lt : 41 < V.d.arrived t A.ℓ := by
+  have lt : 42 < V.d.arrived t A.ℓ := by
     unfold Contribution.arrived Contribution.afterAtom
     split_ifs <;> decide
-  have step : (D.path t).recd 41 = zero (S:=S) t :=
+  have step : (D.path t).recd 42 = zero (S:=S) t :=
     (V.path.path.record (by simp [headEvents,cleared])).2.2
   obtain ⟨a,ha⟩ := (pub t ht).earlier lt (j:=0) (k:=0)
     (x:=.acc ⟨Region.hist.word (rank t) (tid t),.write .weak 0⟩)

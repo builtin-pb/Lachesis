@@ -221,7 +221,7 @@ theorem Shut.mmaReads (h : Setup k d C) {ss : List (Lachesis.Side Loc)} (hs : (e
       | (simp only [Option.map_eq_some_iff] at has
          obtain ⟨sl, hsl, rfl⟩ := has
          obtain ⟨sp, hsp, hsl⟩ := Option.bind_eq_some_iff.1 hsl
-         exact hP.tms h hs hc (hP.span hsp) hsl l hl)
+         exact hP.tms h hs hc (hP.cells hsp) hsl l hl)
       | (simp only [Option.map_eq_some_iff] at has
          obtain ⟨fp, hfp, rfl⟩ := has
          exact sh hc hfp l hl)

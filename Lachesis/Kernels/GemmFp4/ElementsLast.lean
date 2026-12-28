@@ -20,11 +20,11 @@ variable {ℓ : KLaunch} {E : Type} {runs : Thread ℓ → List (StepOut Loc)} {
 
 /-- Write `w` is the half of turn `i`'s last multiply that lands in CTA `2·pair t + q`. -/
 def Last (G : Exec (ids (Thread ℓ) Nat Nat Loc) E) (runs : Thread ℓ → List (StepOut Loc)) (nm : E → Name (Thread ℓ) Loc) (t : Thread ℓ) (i q : Nat) (w : E) : Prop :=
-  q < 2 ∧ i < turns ℓ (pair t) ∧ ∃ (fp : List Loc) (n : Nat), Work G runs nm t i (steps ℓ - 1) 604 q (sumOp i 3) w ⟨fp,.write .weak n⟩
+  q < 2 ∧ i < turns ℓ (pair t) ∧ ∃ (fp : List Loc) (n : Nat), Work G runs nm t i (steps ℓ - 1) 595 q (sumOp i 3) w ⟨fp,.write .weak n⟩
 
 include adm h hr hx ad key inj total
 /-- **A load of a turn's accumulator reads the turn's last multiply.** -/
-theorem load_source (low : kind s < 4) (did : Did runs s ⟨1,i,1,k,734⟩ m r) (few : k < 8)
+theorem load_source (low : kind s < 4) (did : Did runs s ⟨1,i,1,k,738⟩ m r) (few : k < 8)
     (issue : G.ev g = .own s (s,m) 0 (.issue .tcLd)) (ev : G.ev c = .unit g ⟨[.cell s.1 a b],.read .weak (.feed .tmem) y⟩) (row : a < 128)
     (col : 208 * (i % 2) + 32 * strip i k ≤ b ∧ b < 208 * (i % 2) + 32 * strip i k + 32) (rf : G.rf w (.cell s.1 a b) c) :
     ∃ t, pair t = pair s ∧ Last G runs nm t i (rank s) w := by
@@ -34,7 +34,7 @@ theorem load_source (low : kind s < 4) (did : Did runs s ⟨1,i,1,k,734⟩ m r) 
   obtain ⟨_,_,_,d,hf,_⟩ := load_starts adm h hr hx ad key total low did issue ev (unit_data ev rfl)
   obtain ⟨t,_,_,_,_,lead,same,com,_⟩ := received adm h hr hx ad key inj total d hf low
   have pos := GemmFp4.steps_pos h
-  obtain ⟨_,_,_,d₂⟩ := com.prior adm h hr hx ad (((made_mma lead.warp lead.first (same ▸ did.inside)).2 (steps ℓ - 1) (by omega)).2 lead.won 604 (by decide)) (by earlier)
+  obtain ⟨_,_,_,d₂⟩ := com.prior adm h hr hx ad (((made_mma lead.warp lead.first (same ▸ did.inside)).2 (steps ℓ - 1) (by omega)).2 lead.won 595 (by decide)) (by earlier)
   have two : rank s < 2 := rank_lt s
   have mine : s.1.val = 2 * pair t + rank s := by rw [same]; exact (own_eq s).symm
   obtain ⟨z,_,_,nz,iss,evz,_⟩ := d₂.writeSum h key inj total (j := 3) rfl two

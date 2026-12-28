@@ -57,13 +57,13 @@ theorem free_present (path : ∀ t, (runs t).length = (tape t (wins ℓ t)).leng
     (edit : Change X u e) (small : i < 2) : ∃ f, Frees X u i f := by
   obtain ⟨t,m,c,_,_,same,_⟩ := (Window.full hx).pool_writer h a hr ad edit.real edit.writes edit.mem
   obtain ⟨s,pair',side,lane,zero⟩ := leader h t i small
-  obtain ⟨j,d,slot,op,site⟩ := at_tensor (p := farewell s 881) zero (.inr (.inr rfl))
+  obtain ⟨j,d,slot,op,site⟩ := at_tensor (p := farewell s 888) zero (.inr (.inr rfl))
   have lt : j < (runs s).length := by rw [path]; exact (List.getElem?_eq_some_iff.mp slot).1
   obtain ⟨r,x,z,row,ok,took⟩ := (Window.full hx).passed h a hr ad lt le_rfl slot op
   rw [site] at took
   obtain ⟨v,ar⟩ := (leave_stage h zero (.inr rfl) took (.inl ok)).1 lane
   obtain ⟨f,ev⟩ := hx.own_event (t := s) (i := j) (k := 2) (j := 0)
-    (x := .acc ⟨[.alloc (2 * pair s) 2],.rmw .weak (leaveOp 881 (rank s)) none v⟩)
+    (x := .acc ⟨[.alloc (2 * pair s) 2],.rmw .weak (leaveOp 888 (rank s)) none v⟩)
     (by rw [ownAt,row]; exact ar)
   rw [pair',same,side] at ev
   exact ⟨f,⟨by simp [IsInit,ev],by rw [Writes,acc?,ev]; rfl,by simp [Exec.In,fp,ev,Ev.fp]⟩,

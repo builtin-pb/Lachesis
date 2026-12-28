@@ -67,8 +67,8 @@ theorem head (H : History S C) (hk : t.1.val/8%6 = 0) (hr : t.1.val%8 = r) (hu :
       (H.elems_heap t (.inl rfl) g (k := 4) (u := 1) (o := 0) (by decide)
         (by change (b+0) % (4*1) = 0; omega) (by omega))
     let prev : VectorRead := ⟨a,c⟩
-    have p := p.alu (ns := [prev.get 0,1]) (w := (prev.get 0+1)%2^32) h rfl rfl rfl rfl rfl rfl
-    have p := p.put (xs := [(prev.get 0+1)%2^32]) h rfl rfl
+    have p := p.alu (ns := [prev.get 0,2]) (w := (prev.get 0+2)%2^32) h rfl rfl rfl rfl rfl rfl
+    have p := p.put (xs := [(prev.get 0+2)%2^32]) h rfl rfl
       (show some (ofInt 64 (↑b + 0)) = some (b+0) from congrArg some (ofInt_add (by omega) (by omega)))
       rfl (H.elems_heap t (.inl rfl) g (k := 4) (u := 1) (o := 0) (by decide)
         (by change (b+0) % (4*1) = 0; omega) (by omega))

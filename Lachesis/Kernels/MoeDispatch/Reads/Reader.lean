@@ -1,7 +1,6 @@
 import Kernels.MoeDispatch.Area.All
 import Kernels.MoeDispatch.Combine.Aligned
 import Kernels.MoeDispatch.Exchange.Readers
-import Kernels.MoeDispatch.Exchange.Traces
 import Kernels.MoeDispatch.Exchange.Receipt
 
 /-! # Readers of a byte in the global address space
@@ -16,7 +15,7 @@ variable {S : Launches} {C : Calls} {H : History S C} (D : H.Sends)
 
 inductive Load (m b : Nat) (e : H.E) : Area → Prop where
   | phase (rank : m<8) (hb : b<4)
-      (read : ∀ (U : Updates H) (cov : TickCoverage H), (U.clock cov).PhaseRead m e) :
+      (read : ∀ (U : Prepares H) (cov : TickCoverage H), (U.clock cov).PhaseRead m e) :
       Load m b e .clock
   | done (rank : m<8) (hb : b<8) (wr : H.X.Writes e) : Load m b e .done
   | add {q y} (rank : m<8) (hq : q<8) (hy : y<4) (pos : b=At.sent q+y)
@@ -35,12 +34,12 @@ inductive Load (m b : Nat) (e : H.E) : Area → Prop where
   | dispatch {s y} (rank : m<8) (hs : s<8) (hy : y<4) (pos : b=At.dispatch s+y)
       (read : Test H m (At.dispatch s) e) : Load m b e .dispatch
   | map {t : S.Thread} {i o y v} (code : t.1.val/8%6=5) (rank : t.1.val%8=m)
-      (row : t.2.1.val < C.rows (t.1.val/48) m) (lane : t.2.2.val < 8)
+      (row : t.2.1.val < C.rows (t.1.val/48) m) (lane : (t.2.2.val%32) < 8)
       (off : o=At.ranks ∨ o=At.indices C.capacity)
-      (hy : y<4) (pos : b=o+(32*t.2.1.val+4*t.2.2.val)+y)
+      (hy : y<4) (pos : b=o+(32*t.2.1.val+4*(t.2.2.val%32))+y)
       (past : H.PastGrid e)
       (ev : H.X.ev e = .own t (t,i) 0 (.acc ⟨heapBytes t.1.val m
-        (o+(32*t.2.1.val+4*t.2.2.val)) 4,.read .weak .ret v⟩)) : Load m b e .maps
+        (o+(32*t.2.1.val+4*(t.2.2.val%32))) 4,.read .weak .ret v⟩)) : Load m b e .maps
   | payload {t : S.Thread} {i k} (code : t.1.val/8%6=3) (rank : t.1.val%8=m)
       (lo : At.payload C.capacity ≤ b)
       (hi : b < At.array C.capacity (C.slots (t.1.val/48)) 4)

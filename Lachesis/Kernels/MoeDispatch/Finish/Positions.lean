@@ -67,17 +67,17 @@ theorem flag_phase_at (hu : u < 32) (yes : a.bid.chosen) :
   flag_at path hu yes (by simp [Flag.records])
 
 theorem release_at (hu : u < 32) (yes : a.bid.chosen) :
-    P.recd (postAt base n u+4) = ⟨[[.fence (.thread .release .sys)]],[]⟩ :=
+    P.recd (postAt base n u+5) = ⟨[[.fence (.thread .release .sys)]],[]⟩ :=
   flag_at path hu yes (by simp [Flag.records])
 
 theorem signal_at (hu : u < 8) (yes : a.bid.chosen) :
-    P.recd (postAt base n u+13) = writeVec (heapVec t.1.val u (At.dispatch r) 4 1)
-      (.strong .relaxed .sys) 4 [a.flag.phase.get 0] :=
+    P.recd (postAt base n u+14) = writeVec (heapVec t.1.val u (At.dispatch r) 4 1)
+      (.strong .relaxed .sys) 4 [a.flag.value] :=
   flag_at path (by omega) yes (by simp [Flag.records,hu])
 
 theorem spin_at (hu : u < 8) (yes : a.bid.chosen) :
-    P.recd (postAt base n u+23) = spin (heapBytes t.1.val r (At.dispatch u) 4)
-      (a.flag.phase.get 0) a.flag.spin :=
+    P.recd (postAt base n u+24) = spin (heapBytes t.1.val r (At.dispatch u) 4)
+      a.flag.value a.flag.spin :=
   flag_at path (by omega) yes (by simp [Flag.records,hu])
 
 theorem acquire_at (hu : u < 32) (yes : a.bid.chosen) :

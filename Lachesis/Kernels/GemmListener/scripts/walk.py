@@ -24,20 +24,21 @@ def parse(l):
     elif x.k in ('ld', 'tcLd', 'unpack'): x.dst = [int(r) for r in re.search(r'\[([\d, ]+)\]', ins).group(1).split(',')]
     elif x.k in ('shfl', 'elect'): m = re.match(r'\w+ (?:\([^)]*\) )?(\d+) (\d+)', ins); x.dst = [int(m.group(1)), int(m.group(2))]
     elif x.k in ('waitLoop', 'arrive'): x.dst = [int(re.search(r'\) (\d+) \(Src\.disp', ins).group(1))]
+    elif x.k == 'test': x.dst = [int(ins.split(') ', 1)[1].split()[0])]
     elif x.k in ('mapa', 'clcQuery'): x.dst = [int(ins.split()[1])]
     elif x.k == 'bra': x.to = int(ins.split()[1])
     return x
 CODE = [parse(l) for l in LINES]
 LIVE = [set() for _ in range(len(CODE) + 1)]
 # registers read only on ways that no launch enters
-NEVER = {240, 427, 428, 452, 607, 932, 933, 934, 958}
+NEVER = {243, 454, 455, 479, 634, 973, 974, 975, 999}
 ch = True
 while ch:
     ch = False
     for i in reversed(range(len(CODE))):
         x = CODE[i]
         su = [] if x.k == 'exit' else ([x.to] + ([i + 1] if x.g is not None else []) if x.k == 'bra' else [i + 1])
-        if i in (285, 538, 1117): su = [x.to]
+        if i in (288, 565, 1162): su = [x.to]
         o = set().union(*[LIVE[j] for j in su]) if su else set()
         n = (o if x.g is not None and x.k != 'bra' else o - set(x.dst)) | set(x.src) | ({x.g} if x.g is not None else set())
         if n != LIVE[i]: LIVE[i] = n; ch = True
@@ -63,7 +64,7 @@ class Ind:
     def __str__(s): return f'(ind ({s.p}))'
     def lit(s): return None
 class Unk:
-    """An election's predicate: 0 or not, by what the thread was told."""
+    """An election's predicate, or a query's: 0 or not, by what the thread was told."""
     def __init__(s, n, v=None): s.n = n; s.v = v
     def __str__(s): return s.n
     def lit(s): return None
@@ -140,6 +141,7 @@ class Walk:
                 t, pf = a[2].v; v = a[0] if t else a[1]; go(v, f'(selInd ({"ite_eq_left" if t else "ite_eq_right"} {pf}).symm)'); return
             if v is None and a[0].lit() == 1 and a[1].lit() == 0: go(a[2], '(a_sel_ind ..)'); return
             go(v, '(selInd (by split <;> omega))'); return
+        if o == 'selp' and isinstance(a[2], Unk): s.emit(f'Go.any (pc := {pc}) (ns := {ns}) h rfl rfl rfl rfl ⟨_, (gives_apply rfl).2 rfl⟩ fun v{dst} _ =>', [(dst, A(f'v{dst}'))], intro=' '); return
         if o == 'selp' and lits[2]: go(a[1] if a[2].c == 0 else a[0]); return
         if o == 'xor' and isinstance(a[1], Ind): go(v, '(xorInd (by decide) (by omega) (by split <;> omega))'); return
         if o == 'setp':
@@ -207,6 +209,9 @@ class Walk:
         if x.k == 'waitLoop':
             a = reg(r'disp (\d+)'); p = re.search(r'\(Phase\.parity\) \(Src\.reg (\d+)\)', x.s); u = s.r[int(p.group(1))]
             s.emit(f"Go.wait {P} (r := {a.r}) (o := {a.o}) (u := {u}) h rfl rfl rfl {HM} (dA rfl (by omega) (by omega) (by decide) rfl) rfl rfl rfl {SM} {PL} (by rw [parity_odd] <;> omega)", [(x.dst[0], L(1))]); return
+        if x.k == 'test':
+            a = reg(r'disp (\d+)'); u = s.r[int(re.search(r'\(Phase\.parity\) \(Src\.reg (\d+)\)', x.s).group(1))]
+            s.emit(f"Go.query {P} (r := {a.r}) (o := {a.o}) (u := {u}) h rfl rfl rfl {HM} (dA rfl (by omega) (by omega) (by decide) rfl) rfl rfl {SM} {PL} (by rw [parity_odd] <;> omega) fun v{x.dst[0]} =>", [(x.dst[0], Unk(f'v{x.dst[0]}'))], intro=' '); return
         if x.k == 'arrive': s.arrive(x, pc, None); return
         if x.k == 'mapa':
             a, z = [s.r[q] for q in x.src]; s.emit(f'Go.mapa {P} (r := {a.r}) (o := {a.o}) h rfl rfl rfl rfl (by omega) {SM} (by omega)', [(x.dst[0], Adr(z, a.o))]); return

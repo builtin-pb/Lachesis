@@ -16,13 +16,13 @@ def GlobalOrFail (e : Env Reg Location) (r : Record) : Prop :=
     (r = writeVec ls sem w xs ∨ r = (writeVec ls sem w xs).fail)
 
 private def inside (pc : Nat) : Bool :=
-  1070 ≤ pc && pc < 1532 || 2217 ≤ pc && pc < 2227
+  1086 ≤ pc && pc < 1554 || 2243 ≤ pc && pc < 2253
 
-private def okPC (pc : Nat) : Bool := inside pc || pc == 1532
+private def okPC (pc : Nat) : Bool := inside pc || pc == 1554
 
 private def quiet (i : Instr Reg) : Bool :=
   match i with
-  | .alu _ d _ => 830 ≤ d
+  | .alu _ d _ => 851 ≤ d
   | .bra t => okPC t
   | .st _ (.sp .global) .. => true
   | _ => false
@@ -37,12 +37,12 @@ private noncomputable def check (pc : Nat) : Bool :=
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
-private theorem closed : (List.range 2228).all check = true := by decide +kernel
+private theorem closed : (List.range 2254).all check = true := by decide +kernel
 
 variable {e : Env Reg Location} {s z : State} {r : Record} {g : Guard Reg} {op : Instr Reg}
 
 private theorem shape (h : quiet op = true) :
-    (∃ o d as, op = .alu o d as ∧ 830 ≤ d) ∨
+    (∃ o d as, op = .alu o d as ∧ 851 ≤ d) ∨
     (∃ t, op = .bra t ∧ okPC t = true) ∨
     ∃ sem w a xs, op = .st sem (.sp .global) w a xs := by
   unfold quiet at h
@@ -58,7 +58,7 @@ private theorem instruction (hq : quiet op = true)
     (r = ⟨[],[]⟩ ∨ ∃ a w n ls sem xs,
       e.elems (.sp .global) w n a = some ls ∧ r = writeVec ls sem w xs) ∧
     okPC z.pc = true ∧ z.meets = s.meets ∧ z.clu = s.clu ∧
-    ∀ x < 830, z.regs x = s.regs x := by
+    ∀ x < 851, z.regs x = s.regs x := by
   unfold Valid at hv
   rw [line] at hv
   obtain ⟨u,v,h⟩ := hv
@@ -88,7 +88,7 @@ private theorem advance (hq : quiet op = true)
     (hf : okPC (s.pc+1) = true ∨ g = none ∧ jump op = true)
     (line : e.code[s.pc]? = some (g,op)) (hv : Next e s r z) :
     GlobalOrFail e r ∧ okPC z.pc = true ∧ z.meets = s.meets ∧ z.clu = s.clu ∧
-    ∀ x < 830, z.regs x = s.regs x := by
+    ∀ x < 851, z.regs x = s.regs x := by
   rcases hv with hv | hv
   · obtain ⟨h,rest⟩ := instruction hq hf line hv
     refine ⟨?_,rest⟩
@@ -102,7 +102,7 @@ private theorem advance (hq : quiet op = true)
     unfold Valid
     rw [line]
     exact ⟨.all,.all,rfl⟩)
-  have ops : op.holds = false ∧ ∀ x < 830, x ∉ op.dsts := by
+  have ops : op.holds = false ∧ ∀ x < 851, x ∉ op.dsts := by
     rcases shape hq with ⟨_,d,_,rfl,hd⟩|⟨_,rfl,_⟩|⟨_,_,_,_,rfl⟩ <;>
       simp [Instr.holds,Instr.dsts]
     exact fun x hx => Nat.ne_of_lt (lt_of_lt_of_le hx hd)
@@ -122,16 +122,16 @@ private theorem advance (hq : quiet op = true)
 variable {good : Record → Prop} {T : Track e good}
   {i j m c W : Nat} {rs : List (Nat × Record)} {b : Regs}
 
-theorem isolated (p : T.Walk i j 1070 m b rs) (phase : (T.state j).clu = c)
-    (h : OfText e cluster.line 2228 W) (reg : ∀ x ∈ b, x.1 < 830) (cap : Nat) :
+theorem isolated (p : T.Walk i j 1086 m b rs) (phase : (T.state j).clu = c)
+    (h : OfText e cluster.line 2254 W) (reg : ∀ x ∈ b, x.1 < 851) (cap : Nat) :
     (∀ q, j ≤ q → q < cap → GlobalOrFail e (T.recd q)) ∨
-    ∃ k ys, j ≤ k ∧ k ≤ cap ∧ T.Walk j k 1532 m b ys ∧ (T.state k).clu = c ∧
+    ∃ k ys, j ≤ k ∧ k ≤ cap ∧ T.Walk j k 1554 m b ys ∧ (T.state k).clu = c ∧
       ∀ y ∈ ys, GlobalOrFail e y.2 := by
   by_cases le : j ≤ cap
   · suffices ∀ k, j ≤ k → k ≤ cap → ∃ l ys, j ≤ l ∧ l ≤ k ∧ T.Path j l ys ∧
         okPC (T.state l).pc = true ∧ (T.state l).meets = m ∧ Knows (T.state l) b ∧
         (T.state l).clu = c ∧ (∀ y ∈ ys, GlobalOrFail e y.2) ∧
-        (l = k ∨ (T.state l).pc = 1532) by
+        (l = k ∨ (T.state l).pc = 1554) by
       obtain ⟨l,ys,jl,lc,path,_,mt,kn,clu,all,last⟩ := this cap le le_rfl
       rcases last with rfl | last
       · left
@@ -148,12 +148,12 @@ theorem isolated (p : T.Walk i j 1070 m b rs) (phase : (T.state j).clu = c)
     | succ k hle ih =>
       intro kl
       obtain ⟨l,ys,jl,lk,path,pc,mt,kn,clu,all,last⟩ := ih (by omega)
-      by_cases done : (T.state l).pc = 1532
+      by_cases done : (T.state l).pc = 1554
       · exact ⟨l,ys,jl,by omega,path,pc,mt,kn,clu,all,.inr done⟩
       have eq := last.resolve_right done
       subst l
       simp [okPC,done] at pc
-      have lt : (T.state k).pc < 2228 := by simp [inside] at pc; omega
+      have lt : (T.state k).pc < 2254 := by simp [inside] at pc; omega
       have fact := List.all_eq_true.mp closed _ (List.mem_range.mpr lt)
       simp only [check,pc,Bool.not_true,Bool.false_or,Bool.and_eq_true,
         Bool.or_eq_true,Option.isNone_iff_eq_none] at fact

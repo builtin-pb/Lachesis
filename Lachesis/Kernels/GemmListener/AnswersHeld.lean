@@ -32,7 +32,7 @@ theorem ask_async {w : E} (D : W.Do t i x 0 (.issue (.tryCancel n)) i0) (hw : W.
   rw [h] at h4; cases h4
 
 /-- The wait before a load of an answer, and before what follows that. -/
-theorem waited (R : W.Right) {m : Fin 5} {a : Act} (D : W.Do u i (readE k u.1 (wp u) v m a) j y e) (hm : m ≠ 0) (hr : Reads k u.1 (wp u)) (hv : v < W.sq (World.clu u)) :
+theorem waited (R : W.Right) {m : Fin 5} {a : Act} (D : W.Do u i (readE k u.1 (wp u) v m a) j y e) (hm : m ≠ 0) (hr : Reads k u.1 (wp u) (ln u) (el u)) (hv : v < W.sq (World.clu u)) :
     ∃ (i' : Nat) (z : Val) (q : E), i' < i ∧ W.Do u i' (readE k u.1 (wp u) v 0 (.wait (ansAt (v % 2)) (odd (v / 2 + 1)) .acquire .cta)) 1 (.acc ⟨mb u.1 (ansAt (v % 2)), .read (.strong .acquire .cta) (.wait (.parity (odd (v / 2 + 1)))) z⟩) q := by
   have hrd : ∀ x ∈ _, x ∈ W.prog u := reads_mem (l := ln u) (W := el u) (a := W.ans (World.clu u)) hr hv
   obtain ⟨i', r, hi, O⟩ := R.past D (hrd _ (.head _)) nofun (.inr ⟨rfl, .inr ⟨rfl, line5_lt hm⟩⟩)
@@ -40,7 +40,7 @@ theorem waited (R : W.Right) {m : Fin 5} {a : Act} (D : W.Do u i (readE k u.1 (w
   exact ⟨i', z, q, hi, Dq⟩
 
 theorem got_lt (R : W.Right) (D : W.Do u i (readE k u.1 (wp u) v 1 (.answer (v % 2) v)) j y e) : v < W.sq (World.clu u) := by
-  obtain ⟨-, v', h, he⟩ : Reads k u.1 (wp u) ∧ ∃ v' < W.sq (World.clu u), readE k u.1 (wp u) v 1 (.answer (v % 2) v) = readE k u.1 (wp u) v' 1 (.answer (v' % 2) v') := only (R.mem D).1
+  obtain ⟨-, v', h, he⟩ : Reads k u.1 (wp u) (ln u) (el u) ∧ ∃ v' < W.sq (World.clu u), readE k u.1 (wp u) v 1 (.answer (v % 2) v) = readE k u.1 (wp u) v' 1 (.answer (v' % 2) v') := only (R.mem D).1
   obtain rfl : v = v' := by simpa [readE] using congrArg Entry.v he
   exact h
 
@@ -58,7 +58,7 @@ theorem write_seen (R : W.Right) {w : E} {q : E} {b : Cond} {z : Val} (D : W.Do 
 
 /-- A write comes before the loads of its own answer and of later ones. -/
 theorem write_read (R : W.Right) {w l : E} {t u : Thread k} {i i' j v v' n s : Nat} {i0 : E} {z : Val} (D : W.Do t i (askE v) 0 (.issue (.tryCancel n)) i0) (hc : bl k t.1 (rk k c) = c) (hi : W.name i0 = .own t i 0 (rk k c)) (hs : v % 2 = s) (he : W.H.ev w = .unit i0 ⟨by_ c (respAt s) 16, .write .weak n⟩)
-    (D' : W.Do u i' (readE k u.1 (wp u) v' 1 (.answer (v' % 2) v')) j (.acc ⟨by_ c (respAt s) 16, .read .weak .ret z⟩) l) (hc' : u.1.val = c) (hr : Reads k u.1 (wp u)) (hs' : v' % 2 = s) (hv : v ≤ v') : W.H.Cause w l := by
+    (D' : W.Do u i' (readE k u.1 (wp u) v' 1 (.answer (v' % 2) v')) j (.acc ⟨by_ c (respAt s) 16, .read .weak .ret z⟩) l) (hc' : u.1.val = c) (hr : Reads k u.1 (wp u) (ln u) (el u)) (hs' : v' % 2 = s) (hv : v ≤ v') : W.H.Cause w l := by
   subst hc' hs
   obtain ⟨iq, z', q, hq, Dq⟩ := waited R D' (by decide) hr (got_lt R D')
   rw [hs'] at Dq
@@ -66,7 +66,7 @@ theorem write_read (R : W.Right) {w l : E} {t u : Thread k} {i i' j v v' n s : N
   exact .inl (.cross (by rintro rfl; rw [D'.ev] at he; cases he) h1 h2 (.inl (proxy_own D'.ev)) (h3.trans (W.path Dq.ev D'.ev (.inl hq))))
 /-- A load comes before the later requests for its slot. -/
 theorem read_write (R : W.Right) {w l : E} {t u : Thread k} {i i' j v v' n s : Nat} {i0 : E} {z : Val} (D : W.Do t i (askE v') 0 (.issue (.tryCancel n)) i0) (hc : bl k t.1 (rk k c) = c) (hs : v' % 2 = s) (he : W.H.ev w = .unit i0 ⟨by_ c (respAt s) 16, .write .weak n⟩)
-    (D' : W.Do u i' (readE k u.1 (wp u) v 1 (.answer (v % 2) v)) j (.acc ⟨by_ c (respAt s) 16, .read .weak .ret z⟩) l) (hc' : u.1.val = c) (hr : Reads k u.1 (wp u)) (hs' : v % 2 = s) (hv : v < v') : W.H.Cause l w := by
+    (D' : W.Do u i' (readE k u.1 (wp u) v 1 (.answer (v % 2) v)) j (.acc ⟨by_ c (respAt s) 16, .read .weak .ret z⟩) l) (hc' : u.1.val = c) (hr : Reads k u.1 (wp u) (ln u) (el u)) (hs' : v % 2 = s) (hv : v < v') : W.H.Cause l w := by
   subst hc' hs
   obtain ⟨h1, h2, h3⟩ := ask_async D he
   have hu : World.clu u = World.clu t := by unfold World.clu; rw [← hc]; exact W.set.bl_bl t.1.isLt (W.set.rk_lt _) (by decide)
@@ -81,7 +81,7 @@ theorem write_write (R : W.Right) (hc : c < k.nctas) {w w' : E} {t t' : Thread k
     (D' : W.Do t' i' (askE v') 0 (.issue (.tryCancel n')) i1) (hc' : bl k t'.1 (rk k c) = c) (hs' : v' % 2 = s) (he' : W.H.ev w' = .unit i1 ⟨by_ c (respAt s) 16, .write .weak n'⟩) (hv : v < v') : W.H.Cause w w' := by
   subst hs
   let u : Thread k := (⟨c, hc⟩, ⟨0, by rw [W.set.nthreads]; decide⟩)
-  have hr : Reads k u.1 (wp u) := fun h : 0 / 32 = 1 => by cases h
+  have hr : Reads k u.1 (wp u) (ln u) (el u) := ⟨fun h : 0 / 32 = 1 => (nomatch h), fun h : 0 / 32 = 3 => (nomatch h)⟩
   obtain ⟨h1, h2, h3⟩ := ask_async D' he'
   have hu : World.clu u = World.clu t' := by unfold World.clu; rw [show u.1.val = bl k t'.1 (rk k c) from hc'.symm]; exact W.set.bl_bl t'.1.isLt (W.set.rk_lt _) (by decide)
   obtain ⟨ig, g, Dg, hg⟩ := turn R D' hu hr (v := v) (by omega) hs'.symm

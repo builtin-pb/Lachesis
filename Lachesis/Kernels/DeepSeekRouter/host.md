@@ -77,7 +77,7 @@ We extracted the sm_103a ELF files with CUDA 13.0 `cuobjdump -arch sm_103a -xelf
 | BF16 producer | 10496 | 844699d9060698506c770832d9356f9edab00c50f8f19980a2833526a7e8fc65 | identical | identical |
 | Cluster | 36224 | d89a805c841bce09d1c731e21c3be920ad917f43aacba39a3290f12dd0958f6e | identical | differs |
 
-The edited cluster is 36736 bytes. Its first difference is byte 18 counting from zero. The four global-pointer hints below turn 112 scalar and eight vector generic stores into STG.E and STG.E.128 in the disassembly, counting unrolled and untaken paths. Allocation and scheduling also change. The claim covers the edited cluster. The two producer images match this wheel even though vLLM uses the BF16 one. Comparing these sections does not establish identity of v0.7.7 binaries or an equivalence theorem between PTX and machine code.
+The edited cluster is 36096 bytes. Its first difference is byte 18 counting from zero. The five global-pointer hints below turn 120 scalar and eight vector generic stores into STG.E and STG.E.128 in the disassembly, counting unrolled and untaken paths. Allocation and scheduling also change. The claim covers the edited cluster. The two producer images match this wheel even though vLLM uses the BF16 one. Comparing these sections does not establish identity of v0.7.7 binaries or an equivalence theorem between PTX and machine code.
 
 ### Reproduction
 
@@ -86,7 +86,7 @@ Use Bash with FI the pinned checkout, CCCL its `16bd510c9b` checkout, CUTLASS th
 ```bash
 CU=/usr/local/cuda-13.0/bin
 R=csrc/fused_moe/trtllm_backend/trtllm_fused_moe_routing_deepseek.cu
-flags=(-ptx -std=c++17 -use_fast_math -DFLASHINFER_ENABLE_{F16,BF16,FP8_E4M3,FP8_E5M2,FP8_E8M0,FP4_E2M1} -DNDEBUG -O3 -DTLLM_GEN_EXPORT_INTERFACE -DTLLM_GEN_EXPORT_FLASHINFER -DTLLM_ENABLE_CUDA -DENABLE_{BF16,FP8,FP4} -DCUTLASS_ENABLE_GDC_FOR_SM100=1 -arch=sm_103a --expt-relaxed-constexpr --compiler-options=-fPIC -static-global-template-stub=false -I"$CCCL/cub" -I"$CCCL/libcudacxx/include" -I"$CCCL/thrust" -I"$GEN" -I"$FI/csrc/nv_internal" -I"$FI/csrc/nv_internal/include" -isystem "$FI/include" -isystem "$FI/csrc" -isystem "$CUTLASS" -isystem "$SPDLOG")
+flags=(-ptx -std=c++17 -use_fast_math -DFLASHINFER_ENABLE_{F16,BF16,FP8_E4M3,FP8_E5M2,FP8_E8M0,FP4_E2M1} -DNDEBUG -O3 -DTLLM_GEN_EXPORT_INTERFACE -DTLLM_GEN_EXPORT_FLASHINFER -DTLLM_ENABLE_CUDA -DENABLE_{BF16,FP8,FP4} -DCUTLASS_ENABLE_GDC_FOR_SM100=1 -arch=sm_103a --expt-relaxed-constexpr --compiler-options=-fPIC -static-global-template-stub=false -I"$CCCL/cub" -I"$CCCL/libcudacxx/include" -I"$CCCL/thrust" -I"$GEN" -I"$FI/csrc/nv_internal" -I"$FI/csrc/nv_internal/include" -I"$FI/include" -I"$FI/csrc" -I"$CUTLASS" -I"$SPDLOG")
 "$CU/nvcc" "${flags[@]}" "$FI/$R" -o plain.ptx
 patch -d "$FI" -p1 < "$D/edits.patch"
 "$CU/nvcc" "${flags[@]}" -fmad=false "$FI/$R" -o edited.ptx
@@ -105,7 +105,17 @@ We compiled the edited entry from a fresh copy of the pinned include tree. The k
 ### Two edits and cost
 
 1. **D-UNF**, S:11662–11667. `-fmad=false` marks the ten unmarked arithmetic operations in each producer. `__fmaf_rn` in C:143 preserves the fused sigmoid that would otherwise split. The PTX puts the tanh result first. Both resulting producer cubins compare **byte-identical** with the corresponding unmodified 13.0.88 builds by `cmp`.
-2. **D-NTA**, S:7474–7477. Four `__builtin_assume(__isGlobal(...))` at C:189,514,591 tell nvcc that the token map (both padding and live writes) and the two tile arrays are in global memory. They describe the **bases** supplied at L:1673–1676,1694–1701. They assume nothing about an index or a read's value. They occur only on the nonnull paths for the optional token map. The compiled stores are `st.global`, with no extra arithmetic check, predicate or synchronization. A hint on the nullable token pointer at entry alone left generic stores. [The bounds proof](ordering.md) explains why explicit spaces break circular writes into shared memory even with arbitrary loaded IDs. The full inverse pointer stays null. It affects the shared header. The claim covers only these entries.
+2. **D-NTA**, S:7474–7477. Five `__builtin_assume(__isGlobal(...))` at C:189,514,585,591 tell nvcc that the token map (both padding and live writes), the two tile arrays and the forward map are in global memory. They describe the **bases** supplied at L:1668–1676,1694–1701. They assume nothing about an index or a read's value. They occur only on the nonnull paths for the two optional maps. The model needs the first four. The fifth, at C:585, is for speed: a place in the forward map is found from the thread's number, never from a loaded word, but the compiler can now move work ahead of the last wait and needs no more registers than for the shipped text. The compiled stores are `st.global`, with no extra arithmetic check, predicate or synchronization. A hint on the nullable token pointer at entry alone left generic stores. [The bounds proof](ordering.md) explains why explicit spaces break circular writes into shared memory even with arbitrary loaded IDs. The full inverse pointer stays null. It affects the shared header. The claim covers only these entries.
 
-Both edits serve the model. PTX requires neither. In particular there is no claim of a shipped race. For this build `ptxas -arch=sm_103a -v` gives 40 → 48 registers, 2176 shared bytes and no spills. Timing is unmeasured on 13.0.88. In the [13.3 comparison](../../../hardware/b300-2026-12-26/deepseek-router/README.md) the same source edit cost about 0.3–1.2% of a cluster at T = 8, against about 2–3.5% for explicit stores. The driver rejected all mutations and passed 420 launch pairs for each comparison.
+But for the fifth annotation the edits serve the model. PTX requires none of them. In particular there is no claim of a shipped race. For this build `ptxas -arch=sm_103a -v` gives 40 registers for the shipped cluster and for this one, 2176 shared bytes and no spills.
+
+**Time.** This kernel's own time, not a served model's, on a B300 with nothing else running, against the library's build: the mean of 3 processes, with the least and the greatest.
+
+| Load | As shipped, µs | With the edits |
+|---|---:|---:|
+| 32 rows | 3.3 | −0.3 % (−0.3 to −0.3) |
+| 128 rows | 3.2 | +0.7 % (+0.7 to +0.7) |
+| 256 rows | 3.5 | +0.5 % (+0.4 to +0.5) |
+
+With the first four annotations alone the cluster took 2.3 to 4.1 % longer than shipped, and the two launches 1.8 to 2.5 %. The packed records, the weights, tiles, limits and totals were the shipped text's in every comparison, and the maps right in each text's order of tickets.
 

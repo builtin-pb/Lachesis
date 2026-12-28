@@ -9,7 +9,7 @@ same ticket as dispatch. -/
 namespace Lachesis.Dispatch.Combine
 open Front
 
-/-- The sources, in the order written by the first warp. -/
+/-- The sources, in the order written by warp one. -/
 structure Rows where
   count : Nat
   peer : Nat → Nat

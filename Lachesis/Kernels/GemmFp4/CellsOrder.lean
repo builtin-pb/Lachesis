@@ -43,18 +43,18 @@ theorem Work.same (w : Work G runs nm t i k n q o x X) (w' : Work G runs nm t i 
 
 include adm h hr hx ad key total in
 /-- Work starts from its step's after-fence. -/
-theorem Work.starts (w : Work G runs nm t i k n q o x X) (late : 467 < n) (tc : o.tcgen05 = true) (data : X.op.obj = false) :
-    ∃ m r f, Did runs t ⟨1,i,1,k,467⟩ m r ∧ G.ev f = .own t (t,m) 0 (.fence .tcAfter) ∧ G.BasePath f x := by
+theorem Work.starts (w : Work G runs nm t i k n q o x X) (late : 458 < n) (tc : o.tcgen05 = true) (data : X.op.obj = false) :
+    ∃ m r f, Did runs t ⟨1,i,1,k,458⟩ m r ∧ G.ev f = .own t (t,m) 0 (.fence .tcAfter) ∧ G.BasePath f x := by
   obtain ⟨m,r,g,did,_,hg,ev,iss⟩ := w.issued
   obtain ⟨m',r',less,d⟩ := did.prior adm h hr hx ad ((made_mma w.lead.warp w.lead.first did.inside).2 k w.step).1 (by earlier)
-  obtain ⟨f,_,hf⟩ := d.fence key total fun _ => rfl
+  obtain ⟨f,hf⟩ := d.fence hx fun _ => rfl
   exact ⟨m',r',f,d,hf,(Exec.CausalPo.base (.of (hx.upTo.order hf hg (.inl less)) (.inl (by rw [Exec.tcgen05,Exec.tcgen05,hf,hg]; exact tc.symm)) (Exec.allocator_fence hf))).trans
     (Exec.IssueEdge.base ⟨unit_data ev data,iss.1⟩)⟩
 
-theorem sums_line (h : sums[j]? = some n) : n ∈ fills ++ sums ∧ 553 < n ∧ n < 628 ∧ j < 4 := by
+theorem sums_line (h : sums[j]? = some n) : n ∈ fills ++ sums ∧ 544 < n ∧ n < 631 ∧ j < 4 := by
   have : j < 4 := (List.getElem?_eq_some_iff.mp h).1
   refine ⟨List.mem_append_right _ (List.mem_of_getElem? h),?_,?_,this⟩ <;> interval_cases j <;> cases h <;> decide
-theorem fills_line (h : fills[j]? = some n) : n ∈ fills ++ sums ∧ 467 < n ∧ n ≤ 553 ∧ j < 12 := by
+theorem fills_line (h : fills[j]? = some n) : n ∈ fills ++ sums ∧ 458 < n ∧ n ≤ 544 ∧ j < 12 := by
   have : j < 12 := (List.getElem?_eq_some_iff.mp h).1
   refine ⟨List.mem_append_left _ (List.mem_of_getElem? h),?_,?_,this⟩ <;> interval_cases j <;> cases h <;> decide
 

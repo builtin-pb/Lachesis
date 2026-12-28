@@ -70,7 +70,7 @@ def four (f : Nat → Nat) (i x0 x1 x2 x3 : Nat) (j : Nat) : Nat := if j / 4 = i
 section
 variable {k : KLaunch} {d : KDecoded} {t : Thread k} {a : Nat → Nat} {n pc m cl : Nat} {q : St} {b : Regs} {F : List Entry} {v j i mm : Nat}
 
-theorem Go.cols4 (h : Setup k d) {c i' x0 x1 x2 x3 : Nat} {y : Src Reg} (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, .ld .weak (.sp .shared) 4 [x0, x1, x2, x3] y)) (hi : i = pc) (hm : mm = m) (ha : opd (win t) b y = some (adr (rk k t.1) (scaleAt (4 * c)))) (hc' : c < 32) (hi' : c % 8 = i')
+theorem Go.cols4 (h : Setup k d) {c i' x0 x1 x2 x3 : Nat} {y : Src Reg} (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, .ld .weak (.sp .shared) 4 [x0, x1, x2, x3] y)) (hi : i = pc) (hm : mm = m) (ha : opd (win t) b y = some (adr (rk k t.1) (scaleAt (4 * c)))) (hc' : c < 32) (hi' : c % 8 = i')
     (cont : ∀ e0 e1 e2 e3, Go k d t a n (pc + 1) m cl { q with col := four q.col i' e0 e1 e2 e3 } ((x3, e3) :: (x2, e2) :: (x1, e1) :: (x0, e0) :: b) F) :
     Go k d t a (n + 1) pc m cl q b (⟨v, j, i, mm, .cols c, false⟩ :: F) := by
   refine .cols h hp hc hi hm ha hc' fun f hf => ?_

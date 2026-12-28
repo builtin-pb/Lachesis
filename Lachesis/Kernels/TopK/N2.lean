@@ -6,6 +6,7 @@ import Kernels.TopK.K1
 namespace Lachesis.TopK
 open Front
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 section
 variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k)
@@ -16,11 +17,13 @@ def O6 (k : KLaunch) (d : KDecoded) (h : Setup k d) {ρ : Nat} (hρ : ρ < rows 
 def Rd6 (k : KLaunch) (d : KDecoded) (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) (r : Nat) : Loc → Prop := RdX k d h hρ (fun r l => Shr (blk h hρ r) l ∨ Y6 k d h hρ r l) r
 include h hρ
 
+omit [Behind] in
 theorem nmK_sr {R c o i : Nat} : sr c i ∉ wv (blk h hρ R) nmK o := fun hl => by
   obtain ⟨_, _, e⟩ := wv_mem.1 hl
   simp only [sr, Loc.byte.injEq] at e
   have nn := namesK; simp only [List.nodup_cons, List.mem_cons, not_or] at nn; exact nn.1.2.2.2.2.2.2.2.2.1 e.1.symm
 
+omit [Behind] in
 theorem o6_shr {r : Nat} (hr : r < 8) {l : Loc} (hl : O6 k d h hρ r l) : ∃ R < 8, Shr (blk h hρ R) l := by
   rcases hl with ⟨o, _, rfl⟩ | ⟨R, hR, hl⟩
   · exact ⟨r, hr, _, _, _, rfl⟩
@@ -32,6 +35,7 @@ theorem o6_apart {r r' : Nat} (hr : r < 8) (hr' : r' < 8) (hne : r' ≠ r) (l : 
   · rw [e] at h1; exact nmK_sr h hρ h1
   · obtain ⟨_, _, rfl⟩ := wv_mem.1 h1; obtain ⟨_, _, e⟩ := wv_mem.1 h2
     simp only [Loc.byte.injEq] at e; have := e.2.2; omega
+omit [Behind] in
 theorem aw_shr {c : Nat} {l : Loc} (hl : Shr c l) : ¬Aw k ρ l := fun ⟨i, _, hm⟩ => by
   obtain ⟨_, _, _, rfl⟩ := hl; obtain ⟨_, _, e⟩ := mine_heap h hm; cases e
 theorem rd6_sr {r : Nat} (hr : r < 8) (o : Nat) : Rd6 k d h hρ r (sr (blk h hρ r) o) := by
@@ -39,6 +43,7 @@ theorem rd6_sr {r : Nat} (hr : r < 8) (o : Nat) : Rd6 k d h hρ r (sr (blk h hρ
   rcases hl' with ⟨v', u', o', e⟩ | ⟨R, _, h2⟩
   · simp only [sr, Loc.byte.injEq, Option.some.injEq, Prod.mk.injEq] at e; exact hne (blk_inj h hρ hr' hr e.2.1.1.symm)
   · exact nmK_sr h hρ h2
+omit [Behind] in
 theorem rd6_given {r : Nat} (l : Loc) (hl : Given k l) : Rd6 k d h hρ r l := by
   refine ⟨fun hm => hm.elim fun _ h2 => given_mine h hl h2.2, fun r' hr' hne hl' => ?_, .inl rfl⟩
   rcases hl' with ⟨v', u', o', e⟩ | ⟨R, _, h2⟩
@@ -85,8 +90,8 @@ theorem Grp.own {L : Nat} {M M' : Mem} {Ms : Nat → Mem} (hL : L ≤ 2 ^ 19) (h
     · obtain ⟨r, hr, hx⟩ := hx; exact (h1 r hr l hx).1
     · rw [h2 l (fun r hr h => hx ⟨r, hr, h⟩) hl]; exact hl
   refine ⟨fun l hl => ?_, fun R hR l hl ho => hpl (hM.plain R hR l hl ho), fun R hR p hp j hj => ?_, fun l hl => hpl (hM.mine l hl)⟩
-  · obtain ⟨_, hb⟩ := mem0_known h hl
-    rw [h2 l (fun r hr hx => (o6_own h hρ hr).given l hx hl) (by rw [hM.given l hl, hb]; trivial), hM.given l hl]
+  · have hb := mem0_plain h hl
+    rw [h2 l (fun r hr hx => (o6_own h hρ hr).given l hx hl) (by rw [hM.given l hl]; exact hb), hM.given l hl]
   · have := ln_le (L := L) (r := R) hL
     rw [(h1 R hR _ (.inl ⟨_, by omega, rfl⟩)).2]; exact hS R hR p hp j hj
 end

@@ -25,11 +25,11 @@ abbrev goneWr (r : Nat) : Wr := if r % 2 = 0 then .relaxed else .release
 omit R in
 /-- **The pair's last meeting**: a thread of warp 0 arrives at the other block's `gone`, where one of that block waits, passes the fences of Tensor Memory and leaves. -/
 theorem gone_meet (hL : W.Live t) (hw : wp t = 0) : ∃ (u : Thread k) (i' : Nat) (xa : Entry) (va : Val) (a : E) (iq : Nat) (xq : Entry) (vq : Val) (q : E), u.1.val = bl k t.1 (mate (rk k t.1)) ∧ clu u = clu t ∧ wp u = 0 ∧ W.Live u ∧
-    xa.v = W.sq (clu t) + 1 ∧ xa.j = 0 ∧ 1028 ≤ xa.i ∧ (rk k t.1 % 2 = 0 → 1036 < xa.i) ∧ W.Do t i' xa 0 (.acc ⟨mb u.1 doneAt, .rmw (.strong (.relaxed, goneWr (rk k t.1)) .cluster) (.mb 1 (0 : Nat)) (some .ret) va⟩) a ∧
-    xq.v = W.sq (clu u) + 1 ∧ xq.j = 0 ∧ xq.i = 1034 ∧ W.Do u iq xq 1 (.acc ⟨mb u.1 doneAt, .read (.strong .acquire .cluster) (.wait (.parity (odd 1))) vq⟩) q ∧ W.bars.arr (.gone u.1) 0 (ln t) a ∧ W.bars.wait (.gone u.1) 1 q := by
+    xa.v = W.sq (clu t) + 1 ∧ xa.j = 0 ∧ 1073 ≤ xa.i ∧ (rk k t.1 % 2 = 0 → 1080 < xa.i) ∧ W.Do t i' xa 0 (.acc ⟨mb u.1 doneAt, .rmw (.strong (.relaxed, goneWr (rk k t.1)) .cluster) (.mb 1 (0 : Nat)) (some .ret) va⟩) a ∧
+    xq.v = W.sq (clu u) + 1 ∧ xq.j = 0 ∧ xq.i = 1078 ∧ W.Do u iq xq 1 (.acc ⟨mb u.1 doneAt, .read (.strong .acquire .cluster) (.wait (.parity (odd 1))) vq⟩) q ∧ W.bars.arr (.gone u.1) 0 (ln t) a ∧ W.bars.wait (.gone u.1) 1 q := by
   have hr := W.set.rk_lt t.1
   have hm : mate (rk k t.1) < 4 ∧ mate (mate (rk k t.1)) = rk k t.1 := by unfold mate; split_ifs <;> omega
-  obtain ⟨xa, hxa, h0, h1, h2, h3, h4, ha⟩ : ∃ xa ∈ W.prog t, xa.lead = false ∧ xa.v = W.sq (clu t) + 1 ∧ xa.j = 0 ∧ 1028 ≤ xa.i ∧ (rk k t.1 % 2 = 0 → 1036 < xa.i) ∧ xa.act = .arrive (mate (rk k t.1)) doneAt 0 (goneWr (rk k t.1)) .cluster := by
+  obtain ⟨xa, hxa, h0, h1, h2, h3, h4, ha⟩ : ∃ xa ∈ W.prog t, xa.lead = false ∧ xa.v = W.sq (clu t) + 1 ∧ xa.j = 0 ∧ 1073 ≤ xa.i ∧ (rk k t.1 % 2 = 0 → 1080 < xa.i) ∧ xa.act = .arrive (mate (rk k t.1)) doneAt 0 (goneWr (rk k t.1)) .cluster := by
     have hc : ∀ {x}, x ∈ closing k t.1 0 (W.sq (clu t)) → x ∈ W.prog t := fun h => in_closing (by rw [hw]; exact h)
     unfold closing at hc
     by_cases h : rk k t.1 % 2 = 0
@@ -69,7 +69,7 @@ theorem ends_grant {b : Nat} {fp : Fp} {w : Val} (D : W.Do t i x j (.acc ⟨fp, 
   have hL : W.Live t := ⟨t, e, _, _, _, rfl, D.ev⟩
   obtain ⟨u, ia, xa, va, a, iq, xq, vq, q, hu, hc, hw', hLu, a1, a2, -, a4, Da, q1, q2, q3, Dq, ha, hq⟩ := gone_meet hd hL hw
   obtain ⟨-, ho, -⟩ := gone_obs R hd hc Da.ev Dq.ev ha hq
-  have fences {t : Thread k} (h : wp t = 0) : (∃ m, (⟨W.sq (clu t) + 1, 0, 1035, m, .fence .tcAfter, false⟩ : Entry) ∈ W.prog t) ∧ ∃ m, (⟨W.sq (clu t) + 1, 0, 1036, m, .fence .tcBefore, false⟩ : Entry) ∈ W.prog t := by
+  have fences {t : Thread k} (h : wp t = 0) : (∃ m, (⟨W.sq (clu t) + 1, 0, 1079, m, .fence .tcAfter, false⟩ : Entry) ∈ W.prog t) ∧ ∃ m, (⟨W.sq (clu t) + 1, 0, 1080, m, .fence .tcBefore, false⟩ : Entry) ∈ W.prog t := by
     have hc : ∀ {x}, x ∈ closing k t.1 0 (W.sq (clu t)) → x ∈ W.prog t := fun h' => in_closing (by rw [h]; exact h')
     unfold closing at hc
     simp only [↓reduceIte, OfNat.zero_ne_ofNat, Nat.zero_ne_one, false_and, List.mem_append] at hc

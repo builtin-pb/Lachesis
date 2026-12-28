@@ -22,7 +22,7 @@ private theorem edit_site (le : m ≤ stop t) (row : (runs t)[m]? = some r) (tou
       ∃ c : Slot, (tape t (wins ℓ t))[m]? = some c ∧ c.op.isSome ∧
        ((c.spot = grantAt ∧ rank t = 0 ∧ ∃ b w, x = ⟨[.alloc u 2],.rmw .weak (.alloc b 16) (some (.wait (.room 16))) w⟩ ∧
         ((Cond.room 16).eval w = some true → w.fits b 16)) ∨
-       ∃ pc, (pc = 872 ∨ pc = 881) ∧ c.spot = farewell t pc ∧
+       ∃ pc, (pc = 875 ∨ pc = 888) ∧ c.spot = farewell t pc ∧
          ∃ w, x = ⟨[.alloc u 2],.rmw .weak (leaveOp pc (rank t)) none w⟩) := by
   obtain ⟨c,slot,op,s,z,mark,pc,took⟩ := hx.touched h a hr ad le row touch
   obtain ⟨g,i,line,form⟩ := mark
@@ -38,7 +38,7 @@ private theorem edit_site (le : m ≤ stop t) (row : (runs t)[m]? = some r) (tou
     intro k j x hit wr mem
     obtain ⟨lead,even,pair,stage,col,give⟩ := granted h zero took hit mem
     exact ⟨lead,zero,pair.symm,stage,col,c,slot,op,.inl ⟨e,even,give⟩⟩
-  obtain ⟨p,line,here⟩ : ∃ p, (p = 872 ∨ p = 881) ∧ c.spot = farewell t p := by
+  obtain ⟨p,line,here⟩ : ∃ p, (p = 875 ∨ p = 888) ∧ c.spot = farewell t p := by
     rcases es with e|e
     · exact ⟨_,.inl rfl,e⟩
     exact ⟨_,.inr rfl,e⟩
@@ -55,7 +55,7 @@ theorem Window.pool_writer {e : E} (real : ¬X.IsInit e) (wr : X.Writes e) (mem 
        ((c.spot = grantAt ∧ rank t = 0 ∧ ∃ b w, X.ev e = .own t (t,m) 2 (.acc
         ⟨[.alloc u 2],.rmw .weak (.alloc b 16) (some (.wait (.room 16))) w⟩) ∧
         ((Cond.room 16).eval w = some true → w.fits b 16)) ∨
-       ∃ pc, (pc = 872 ∨ pc = 881) ∧ c.spot = farewell t pc ∧
+       ∃ pc, (pc = 875 ∨ pc = 888) ∧ c.spot = farewell t pc ∧
          ∃ w, X.ev e = .own t (t,m) 2 (.acc ⟨[.alloc u 2],.rmw .weak (leaveOp pc (rank t)) none w⟩)) := by
   obtain ⟨name,_,_,ev,_⟩ := hx.events
   cases he : X.ev e with

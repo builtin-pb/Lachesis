@@ -95,7 +95,7 @@ theorem Go.sel (hb : b'.foldr (fun z P => b.lookup z.1 = some z.2 ∧ P) True) (
 theorem Go.leave {σ R D T} (h : Go k d t cw n pc m b T) (hl : ∀ f n, R f n → D f n) : Go k d t cw (n + 1) pc m b (.free σ R D T) := fun s hs => .inr (.inl ⟨σ, R, D, T, rfl, hl, h s hs⟩)
 
 /-- A line whose step makes no record. -/
-theorem Go.silent {pc' : Nat} (h : Setup k d) (hp : Nat.blt pc 2746 = true) (hc : line pc = (g, i))
+theorem Go.silent {pc' : Nat} (h : Setup k d) (hp : Nat.blt pc 2919 = true) (hc : line pc = (g, i))
     (hg : ∀ s, At s pc m b → g.eval (env k d t) s = some true)
     (can : ∀ s, At s pc m b → Can (env k d t) s i)
     (did : ∀ s r z, At s pc m b → Took (env k d t) s i r z → r = ⟨[], []⟩ ∧ z.meets = s.meets ∧ At z pc' m b')
@@ -107,7 +107,7 @@ theorem Go.silent {pc' : Nat} (h : Setup k d) (hp : Nat.blt pc 2746 = true) (hc 
   obtain ⟨rfl, hm, hz⟩ := did s r z hs (took hl (hg s hs) hv)
   exact ⟨⟨rfl, .inl rfl⟩, hm, cont z hz⟩
 
-theorem Go.skip (h : Setup k d) (hp : Nat.blt pc 2746 = true) (hc : line pc = (g, i))
+theorem Go.skip (h : Setup k d) (hp : Nat.blt pc 2919 = true) (hc : line pc = (g, i))
     (hg : ∀ s, At s pc m b → g.eval (env k d t) s = some false) (cont : Go k d t cw n (pc + 1) m b T) : Go k d t cw (n + 1) pc m b T := by
   intro s hs
   have hl := h.code t hp
@@ -132,23 +132,23 @@ theorem alu_did (h : Setup k d) {o : AluOp} {x : Nat} {as : List (Src Reg)} {ns 
   obtain ⟨hy, rfl, rfl⟩ := hc
   exact ⟨rfl, rfl, by simp [TState.adv, TState.set, ha.pc], ha.mt, hy ▸ ha.kn.add _ _⟩
 
-theorem Go.alu (h : Setup k d) {o : AluOp} {x : Nat} {as : List (Src Reg)} {ns : List Nat} (hp : Nat.blt pc 2746 = true)
+theorem Go.alu (h : Setup k d) {o : AluOp} {x : Nat} {as : List (Src Reg)} {ns : List Nat} (hp : Nat.blt pc 2919 = true)
     (hc : line pc = (none, .alu o x as)) (hs : vals b as = some ns) (hl : as.length = o.arity) (hu : o.unspec ns = none)
     (cont : ∀ v, v = o.apply ns → Go k d t cw n (pc + 1) m ((x, v) :: b) T) : Go k d t cw (n + 1) pc m b T :=
   .silent h hp hc (fun _ _ => rfl) (alu_can h hs hl hu) (alu_did h hs hl hu) (cont _ rfl)
 
-theorem Go.aluTo (h : Setup k d) {o : AluOp} {x w : Nat} {as : List (Src Reg)} {ns : List Nat} (hp : Nat.blt pc 2746 = true)
+theorem Go.aluTo (h : Setup k d) {o : AluOp} {x w : Nat} {as : List (Src Reg)} {ns : List Nat} (hp : Nat.blt pc 2919 = true)
     (hc : line pc = (none, .alu o x as)) (hs : vals b as = some ns) (hl : as.length = o.arity) (hu : o.unspec ns = none) (hw : o.apply ns = w)
     (cont : Go k d t cw n (pc + 1) m ((x, w) :: b) T) : Go k d t cw (n + 1) pc m b T := .alu h hp hc hs hl hu fun _ hv => hv ▸ hw ▸ cont
 
-theorem Go.aluIf (h : Setup k d) {o : AluOp} {x r w : Nat} {as : List (Src Reg)} {ns : List Nat} (hp : Nat.blt pc 2746 = true)
+theorem Go.aluIf (h : Setup k d) {o : AluOp} {x r w : Nat} {as : List (Src Reg)} {ns : List Nat} (hp : Nat.blt pc 2919 = true)
     (hc : line pc = (some (r, true), .alu o x as)) (hr : b.lookup r = some w) (hs : vals b as = some ns) (hl : as.length = o.arity) (hu : o.unspec ns = none)
     (yes : w ≠ 0 → ∀ v, v = o.apply ns → Go k d t cw n (pc + 1) m ((x, v) :: b) T) (no : w = 0 → Go k d t cw n (pc + 1) m b T) : Go k d t cw (n + 1) pc m b T := by
   by_cases hw : w = 0
   · exact .skip h hp hc (fun s ha => by rw [guard_eval ha hr, hw]; rfl) (no hw)
   · exact .silent h hp hc (fun s ha => by rw [guard_eval ha hr]; simp [hw]) (alu_can h hs hl hu) (alu_did h hs hl hu) (yes hw _ rfl)
 
-theorem Go.bra (h : Setup k d) {r w q : Nat} (hp : Nat.blt pc 2746 = true) (hc : line pc = (some (r, true), .bra q)) (hr : b.lookup r = some w)
+theorem Go.bra (h : Setup k d) {r w q : Nat} (hp : Nat.blt pc 2919 = true) (hc : line pc = (some (r, true), .bra q)) (hr : b.lookup r = some w)
     (yes : w ≠ 0 → Go k d t cw n q m b T) (no : w = 0 → Go k d t cw n (pc + 1) m b T) : Go k d t cw (n + 1) pc m b T := by
   by_cases hw : w = 0
   · exact .skip h hp hc (fun s ha => by rw [guard_eval ha hr, hw]; rfl) (no hw)
@@ -157,13 +157,13 @@ theorem Go.bra (h : Setup k d) {r w q : Nat} (hp : Nat.blt pc 2746 = true) (hc :
     cases hc
     exact ⟨rfl, rfl, rfl, ha.mt, ha.kn⟩
 
-theorem Go.jump (h : Setup k d) {q : Nat} (hp : Nat.blt pc 2746 = true) (hc : line pc = (none, .bra q)) (cont : Go k d t cw n q m b T) : Go k d t cw (n + 1) pc m b T := by
+theorem Go.jump (h : Setup k d) {q : Nat} (hp : Nat.blt pc 2919 = true) (hc : line pc = (none, .bra q)) (cont : Go k d t cw n q m b T) : Go k d t cw (n + 1) pc m b T := by
   refine .silent h hp hc (fun _ _ => rfl) (fun s _ => ⟨.all, .all, _, _, rfl⟩) ?_ cont
   rintro s r z ha ⟨_, _, hc⟩
   cases hc
   exact ⟨rfl, rfl, rfl, ha.mt, ha.kn⟩
 
-theorem Go.unpack (h : Setup k d) {x y v : Nat} {a : Src Reg} (hp : Nat.blt pc 2746 = true) (hc : line pc = (none, .unpack 32 [x, y] a)) (ha : opd b a = some v)
+theorem Go.unpack (h : Setup k d) {x y v : Nat} {a : Src Reg} (hp : Nat.blt pc 2919 = true) (hc : line pc = (none, .unpack 32 [x, y] a)) (ha : opd b a = some v)
     (cont : Go k d t cw n (pc + 1) m ((y, bits v 32 32) :: (x, bits v 0 32) :: b) T) : Go k d t cw (n + 1) pc m b T := by
   refine .silent h hp hc (fun _ _ => rfl) (fun s hs => ⟨.all, .all, ⟨[], []⟩, ((s.set x (bits v 0 32)).set y (bits v 32 32)).adv, by rw [Instr.step, hs.kn.opd h ha]; rfl⟩) ?_ cont
   rintro s r z hs ⟨_, _, hc⟩
@@ -173,7 +173,7 @@ theorem Go.unpack (h : Setup k d) {x y v : Nat} {a : Src Reg} (hp : Nat.blt pc 2
 /-! ## Records -/
 
 /-- A line that makes a record. -/
-theorem Go.record (h : Setup k d) (hp : Nat.blt pc 2746 = true) (hc : line pc = (none, i))
+theorem Go.record (h : Setup k d) (hp : Nat.blt pc 2919 = true) (hc : line pc = (none, i))
     (can : ∀ s, At s pc m b → ∃ r z, Valid (env k d t) s r z)
     (did : ∀ s r z, At s pc m b → Valid (env k d t) s r z → Ok k d t cw s r →
       (Quiet k r ∧ z.meets = s.meets ∧ Sim k (env k d t) (Ok k d t cw) n z T) ∨
@@ -181,7 +181,7 @@ theorem Go.record (h : Setup k d) (hp : Nat.blt pc 2746 = true) (hc : line pc = 
       ∃ σ a k' ans, T = .act σ a k' ∧ Did (env k d t) s.meets a ans r ∧ z.meets = s.meets + a.meets ∧ Sim k (env k d t) (Ok k d t cw) n z (k' ans)) :
     Go k d t cw (n + 1) pc m b T := fun s hs => .inr (.inr ⟨can s hs, fun r z hv ho => (did s r z hs hv ho).imp_right (.imp_right .inl)⟩)
 
-theorem fetch (h : Setup k d) {s : State} (hs : At s pc m b) (hp : Nat.blt pc 2746 = true) (hc : line pc = (g, i)) : (env k d t).code[s.pc]? = some (g, i) := by
+theorem fetch (h : Setup k d) {s : State} (hs : At s pc m b) (hp : Nat.blt pc 2919 = true) (hc : line pc = (g, i)) : (env k d t).code[s.pc]? = some (g, i) := by
   have := h.code t hp
   rwa [hc, ← hs.pc] at this
 
@@ -193,7 +193,7 @@ theorem ParamOk.value {ds : List Reg} {s : State} {r : Rec} {w j v addr : Nat} {
   exact Eq.trans hv hz
 
 /-- One field of the parameter. -/
-theorem Go.arg (h : Setup k d) (off : Nat) {w x addr : Nat} {a : Src Reg} (hp : Nat.blt pc 2746 = true) (hc : line pc = (none, .ld .weak (.sp .param) w [x] a))
+theorem Go.arg (h : Setup k d) (off : Nat) {w x addr : Nat} {a : Src Reg} (hp : Nat.blt pc 2919 = true) (hc : line pc = (none, .ld .weak (.sp .param) w [x] a))
     (ha : opd b a = some addr) (haddr : addr = 262144 + off) (hs : (0 < w ∧ 8 % (w * 1) = 0 ∧ off % (w * 1) = 0 ∧ off + w * 1 ≤ 200))
     (cont : Go k d t cw n (pc + 1) m ((x, par k off w) :: b) T) : Go k d t cw (n + 1) pc m b T := by
   subst haddr
@@ -214,7 +214,7 @@ theorem Go.arg (h : Setup k d) (off : Nat) {w x addr : Nat} {a : Src Reg} (hp : 
   · rw [← e0]; exact hs'.kn.add _ _
 
 /-- The load of the count of active tokens, which may return any number, -/
-theorem Go.count (h : Setup k d) {x addr : Nat} {a : Src Reg} (hp : Nat.blt pc 2746 = true) (hc : line pc = (none, .ldNc 4 [x] a)) (ha : opd b a = some addr)
+theorem Go.count (h : Setup k d) {x addr : Nat} {a : Src Reg} (hp : Nat.blt pc 2919 = true) (hc : line pc = (none, .ldNc 4 [x] a)) (ha : opd b a = some addr)
     (h0 : Arr.live.addr k ≠ 0) (he : (env k d t).bytes (.sp .global) 4 4 addr = some (word k .live 0))
     (cont : ∀ v, Go k d t cw n (pc + 1) m ((x, v) :: b) T) : Go k d t cw (n + 1) pc m b T := by
   refine .record h hp hc (fun s hs => progress_ldNc (fetch h hs hp hc) (hs.kn.opd h ha) (by simp [Env.elems_one, he])) ?_
@@ -237,7 +237,7 @@ theorem Go.counted (h : Setup k d) {o : AluOp} {x v : Nat} {as : List (Src Reg)}
   exact ⟨⟨rfl, .inl rfl⟩, hm, cont (ho.2 ha.pc v (ha.kn rfl)) z hz⟩
 
 /-- Two neighboring fields. -/
-theorem Go.arg2 (h : Setup k d) (off : Nat) {w x y addr : Nat} {a : Src Reg} (hp : Nat.blt pc 2746 = true) (hc : line pc = (none, .ld .weak (.sp .param) w [x, y] a))
+theorem Go.arg2 (h : Setup k d) (off : Nat) {w x y addr : Nat} {a : Src Reg} (hp : Nat.blt pc 2919 = true) (hc : line pc = (none, .ld .weak (.sp .param) w [x, y] a))
     (ha : opd b a = some addr) (haddr : addr = 262144 + off) (hs : (0 < w ∧ 8 % (w * 2) = 0 ∧ off % (w * 2) = 0 ∧ off + w * 2 ≤ 200))
     (cont : Go k d t cw n (pc + 1) m ((y, par k (off + w) w) :: (x, par k off w) :: b) T) : Go k d t cw (n + 1) pc m b T := by
   subst haddr
@@ -264,7 +264,7 @@ theorem Go.arg2 (h : Setup k d) (off : Nat) {w x y addr : Nat} {a : Src Reg} (hp
   · rw [← e0, ← e1]; exact (hs'.kn.add _ _).add _ _
 
 /-- A load the tree asks for. -/
-theorem Go.ld (h : Setup k d) {σ : Nat} {K : List Nat → Tree} {sp : Win} {w x addr : Nat} {a : Src Reg} {fp : Fp} (hp : Nat.blt pc 2746 = true)
+theorem Go.ld (h : Setup k d) {σ : Nat} {K : List Nat → Tree} {sp : Win} {w x addr : Nat} {a : Src Reg} {fp : Fp} (hp : Nat.blt pc 2919 = true)
     (hc : line pc = (none, .ld .weak sp w [x] a)) (ha : opd b a = some addr) (he : (env k d t).bytes sp w w addr = some fp)
     (cont : ∀ v, Go k d t cw n (pc + 1) m ((x, v) :: b) (K [v])) : Go k d t cw (n + 1) pc m b (.act σ (.ld w [fp]) K) := by
   refine .record h hp hc (fun s hs => progress_ld (fetch h hs hp hc) (hs.kn.opd h ha) (by simp [Env.elems_one, he])) ?_
@@ -275,7 +275,7 @@ theorem Go.ld (h : Setup k d) {σ : Nat} {K : List Nat → Tree} {sp : Win} {w x
   refine .inr (.inr ⟨σ, _, K, [v], rfl, ?_, by simp [Act.meets, TState.adv, TState.set], cont v _ ⟨by simp [TState.adv, TState.set, hs.pc], hs.mt, hs.kn.add _ _⟩⟩)
   exact Did.ld (cs := [(u, v)]) rfl (by simpa using hrd)
 
-theorem Go.ld4 (h : Setup k d) {σ : Nat} {K : List Nat → Tree} {sp : Win} {w x0 x1 x2 x3 addr : Nat} {a : Src Reg} {f0 f1 f2 f3 : Fp} (hp : Nat.blt pc 2746 = true)
+theorem Go.ld4 (h : Setup k d) {σ : Nat} {K : List Nat → Tree} {sp : Win} {w x0 x1 x2 x3 addr : Nat} {a : Src Reg} {f0 f1 f2 f3 : Fp} (hp : Nat.blt pc 2919 = true)
     (hc : line pc = (none, .ld .weak sp w [x0, x1, x2, x3] a)) (ha : opd b a = some addr) (he : (env k d t).elems sp w 4 addr = some [f0, f1, f2, f3])
     (cont : ∀ v0 v1 v2 v3, Go k d t cw n (pc + 1) m ((x3, v3) :: (x2, v2) :: (x1, v1) :: (x0, v0) :: b) (K [v0, v1, v2, v3])) :
     Go k d t cw (n + 1) pc m b (.act σ (.ld w [f0, f1, f2, f3]) K) := by
@@ -289,7 +289,7 @@ theorem Go.ld4 (h : Setup k d) {σ : Nat} {K : List Nat → Tree} {sp : Win} {w 
   · exact Did.ld (cs := [(u0, v0), (u1, v1), (u2, v2), (u3, v3)]) rfl hload
   · exact (((hs.kn.add _ _).add _ _).add _ _).add _ _
 
-theorem Go.st (h : Setup k d) {σ : Nat} {K : List Nat → Tree} {sp : Win} {x' v addr : Nat} {a x : Src Reg} {fp : Fp} (hp : Nat.blt pc 2746 = true)
+theorem Go.st (h : Setup k d) {σ : Nat} {K : List Nat → Tree} {sp : Win} {x' v addr : Nat} {a x : Src Reg} {fp : Fp} (hp : Nat.blt pc 2919 = true)
     (hc : line pc = (none, .st .weak sp 4 a [x])) (ha : opd b a = some addr) (hx : opd b x = some v) (he : (env k d t).bytes sp 4 4 addr = some fp)
     (hv : v % 2 ^ 32 = x') (cont : Go k d t cw n (pc + 1) m b (K [])) : Go k d t cw (n + 1) pc m b (.act σ (.st fp x') K) := by
   refine .record h hp hc (fun s hs => progress_st (fetch h hs hp hc) (hs.kn.opd h ha) (by simp [Env.elems_one, he]) (vs := [v]) (by simp [hs.kn.opd h hx])) ?_
@@ -302,7 +302,7 @@ theorem Go.st (h : Setup k d) {σ : Nat} {K : List Nat → Tree} {sp : Win} {x' 
   subst hv; exact Did.st
 
 /-- A store of words of a region, which are then among those written. -/
-theorem Go.stFree (h : Setup k d) {σ : Nat} {R D D' : Words} {sp : Win} {addr : Nat} {a : Src Reg} {xs : List (Src Reg)} {fps : List Fp} {vs : List Nat} (hp : Nat.blt pc 2746 = true)
+theorem Go.stFree (h : Setup k d) {σ : Nat} {R D D' : Words} {sp : Win} {addr : Nat} {a : Src Reg} {xs : List (Src Reg)} {fps : List Fp} {vs : List Nat} (hp : Nat.blt pc 2919 = true)
     (hc : line pc = (none, .st .weak sp 4 a xs)) (ha : opd b a = some addr) (hx : vals b xs = some vs) (he : (env k d t).elems sp 4 xs.length addr = some fps)
     (hR : ∀ z ∈ fps.zip vs, R z.1 (z.2 % 2 ^ 32)) (hD : ∀ f u, D' f u → D f u ∨ ∃ z ∈ fps.zip vs, f = z.1 ∧ u = z.2 % 2 ^ 32) (cont : Go k d t cw n (pc + 1) m b (.free σ R D' T)) : Go k d t cw (n + 1) pc m b (.free σ R D T) := by
   refine .record h hp hc (fun s hs => progress_st (fetch h hs hp hc) (hs.kn.opd h ha) (by simp [he]) (hs.kn.opds h hx)) ?_
@@ -320,7 +320,7 @@ theorem Go.stFree (h : Setup k d) {σ : Nat} {R D D' : Words} {sp : Win} {addr :
     obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 hz
     exact ⟨j, by simp [hj, h1, h2]⟩
 
-theorem Go.atom (h : Setup k d) {σ : Nat} {K : List Nat → Tree} {sp : Win} {x v y addr : Nat} {a c : Src Reg} {fp : Fp} (hp : Nat.blt pc 2746 = true)
+theorem Go.atom (h : Setup k d) {σ : Nat} {K : List Nat → Tree} {sp : Win} {x v y addr : Nat} {a c : Src Reg} {fp : Fp} (hp : Nat.blt pc 2919 = true)
     (hc : line pc = (none, .atom (.strong (.relaxed, .relaxed) .gpu) sp 4 (.alu (.add 32)) x a [c])) (ha : opd b a = some addr) (hx : opd b c = some v)
     (he : (env k d t).bytes sp 4 4 addr = some fp) (hy : v % 2 ^ 32 = y)
     (cont : ∀ v, Go k d t cw n (pc + 1) m ((x, v) :: b) (K [v])) : Go k d t cw (n + 1) pc m b (.act σ (.atom fp y) K) := by
@@ -333,14 +333,14 @@ theorem Go.atom (h : Setup k d) {σ : Nat} {K : List Nat → Tree} {sp : Win} {x
   obtain ⟨rfl, rfl⟩ := hr
   exact .inr (.inr ⟨σ, _, K, [_], rfl, Did.atom (Val.loads ..), by simp [Act.meets, TState.adv, TState.set], cont _ _ ⟨by simp [TState.adv, TState.set, hs.pc], hs.mt, hs.kn.add _ _⟩⟩)
 
-theorem Go.fence (h : Setup k d) {o s'} (hp : Nat.blt pc 2746 = true) (hc : line pc = (none, .fence (.thread o s'))) (cont : Go k d t cw n (pc + 1) m b T) : Go k d t cw (n + 1) pc m b T := by
+theorem Go.fence (h : Setup k d) {o s'} (hp : Nat.blt pc 2919 = true) (hc : line pc = (none, .fence (.thread o s'))) (cont : Go k d t cw n (pc + 1) m b T) : Go k d t cw (n + 1) pc m b T := by
   refine .record h hp hc (fun s hs => (show Can _ _ _ from ⟨.all, .all, _, _, rfl⟩).valid (fetch h hs hp hc) rfl) ?_
   intro s r z hs hval _
   obtain ⟨_, _, hr⟩ := took (fetch h hs hp hc) rfl hval
   cases hr
   exact .inl ⟨⟨rfl, .inr ⟨_, rfl, by simp [QuietEv]⟩⟩, rfl, cont _ ⟨by simp [TState.adv, hs.pc], hs.mt, hs.kn⟩⟩
 
-theorem Go.exit (h : Setup k d) (hp : Nat.blt pc 2746 = true) (hc : line pc = (none, .exit)) : Go k d t cw (n + 2) pc m b .done := by
+theorem Go.exit (h : Setup k d) (hp : Nat.blt pc 2919 = true) (hc : line pc = (none, .exit)) : Go k d t cw (n + 2) pc m b .done := by
   refine .record h hp hc (fun s hs => (show Can _ _ _ from ⟨.all, .all, _, _, rfl⟩).valid (fetch h hs hp hc) rfl) ?_
   intro s r z hs hval _
   obtain ⟨_, _, hr⟩ := took (fetch h hs hp hc) rfl hval
@@ -360,7 +360,7 @@ theorem all_false {ins : Offers} {p : Offer → Bool} (h : ins.all p = false) : 
     | some o => have := hn q o hq; simpa using this
   rw [this] at h; cases h
 
-theorem Go.meeting (h : Setup k d) {i : Instr Reg} {σ : Nat} {a : Act} {K : List Nat → Tree} (hp : Nat.blt pc 2746 = true) (hc : line pc = (none, i))
+theorem Go.meeting (h : Setup k d) {i : Instr Reg} {σ : Nat} {a : Act} {K : List Nat → Tree} (hp : Nat.blt pc 2919 = true) (hc : line pc = (none, i))
     (can : ∀ s, At s pc m b → Can (env k d t) s i)
     (did : ∀ s r z, At s pc m b → Took (env k d t) s i r z →
       (∃ ans, Did (env k d t) m a ans r ∧ z.meets = m + a.meets ∧ Sim k (env k d t) (Ok k d t cw) n z (K ans)) ∨
@@ -371,7 +371,7 @@ theorem Go.meeting (h : Setup k d) {i : Instr Reg} {σ : Nat} {a : Act} {K : Lis
   · exact .inr (.inr (.inl ⟨σ, a, K, ans, rfl, hs.mt.symm ▸ hd, hs.mt.symm ▸ hm, hk⟩))
   · exact .inr (.inr (.inr ⟨σ, a, K, rfl, hs.mt.symm ▸ hf⟩))
 
-theorem Go.shfl (h : Setup k d) {σ : Nat} {K : List Nat → Tree} {md : ShflMode} {x p v bv cv j arg : Nat} {ok : Bool} {src : Fin 32} {a y z' mk : Src Reg} (hp : Nat.blt pc 2746 = true)
+theorem Go.shfl (h : Setup k d) {σ : Nat} {K : List Nat → Tree} {md : ShflMode} {x p v bv cv j arg : Nat} {ok : Bool} {src : Fin 32} {a y z' mk : Src Reg} (hp : Nat.blt pc 2919 = true)
     (hc : line pc = (none, .shfl md x p a y z' mk)) (hk : opd b mk = some 4294967295) (ha : opd b a = some v) (hb : opd b y = some bv) (hz : opd b z' = some cv)
     (hsrc : shflSrc md (t.2.val % 32) bv cv = (j, ok)) (hj : j % 32 = src.val) (harg : v % 2 ^ 32 = arg)
     (cont : ∀ w, Go k d t cw n (pc + 1) (m + 1) ((p, if ok then 1 else 0) :: (x, w) :: b) (K [w])) : Go k d t cw (n + 1) pc m b (.act σ (.shfl pc arg src) K) := by
@@ -408,7 +408,7 @@ theorem Go.shfl (h : Setup k d) {σ : Nat} {K : List Nat → Tree} {md : ShflMod
     have := Failed.off (e := env k d t) (m := m) (a := .shfl pc (v % 2 ^ 32) src) (arg := v % 2 ^ 32) rfl hq (.inl (by simpa [hs.pc] using ho)) ⟨by rintro _ _ _ ⟨⟩; rfl, by simp⟩
     exact .inr (by simpa [meetEv, StepOut.fail, hs.pc, hs.mt] using this)
 
-theorem Go.elect (h : Setup k d) {σ : Nat} {K : List Nat → Tree} {x p : Nat} (hp : Nat.blt pc 2746 = true) (h1 : ∃ y, opd b y = some 4294967295 ∧
+theorem Go.elect (h : Setup k d) {σ : Nat} {K : List Nat → Tree} {x p : Nat} (hp : Nat.blt pc 2919 = true) (h1 : ∃ y, opd b y = some 4294967295 ∧
     line pc = (none, .elect x p y))
     (cont : Go k d t cw n (pc + 1) (m + 1) ((p, if k.leader t.1 (t.2 / 32) full % 32 = t.2 % 32 then 1 else 0) :: (x, k.leader t.1 (t.2 / 32) full % 32) :: b) (K [])) : Go k d t cw (n + 1) pc m b (.act σ (.elect pc) K) := by
   obtain ⟨y, hy, hc⟩ := h1
@@ -433,7 +433,7 @@ theorem Go.elect (h : Setup k d) {σ : Nat} {K : List Nat → Tree} {x p : Nat} 
     have := Failed.off (e := env k d t) (m := m) (a := .elect pc) (arg := 0) rfl hq (.inl (by simpa [hs.pc] using ho)) ⟨by simp, by simp⟩
     exact .inr (by simpa [meetEv, StepOut.fail, hs.pc, hs.mt] using this)
 
-theorem Go.bar (h : Setup k d) {σ : Nat} {K : List Nat → Tree} (hp : Nat.blt pc 2746 = true)
+theorem Go.bar (h : Setup k d) {σ : Nat} {K : List Nat → Tree} (hp : Nat.blt pc 2919 = true)
     (hc : line pc = (none, .bar (.imm 0) (.imm 0) .sync)) (cont : Go k d t cw n (pc + 1) (m + 1) b (K [])) : Go k d t cw (n + 1) pc m b (.act σ (.bar pc) K) := by
   refine .meeting h hp hc (fun s hs => ?_) ?_
   · obtain ⟨r, z, hv⟩ : ∃ r z, Valid (env k d t) s r z := ⟨_, _, bar_valid (ins := fun _ => none) (fetch h hs hp hc) hs.pc hs.mt (by rfl) (by rfl) (.num 0) (.num 0) (.num 0) (.num 0)⟩

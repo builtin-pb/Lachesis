@@ -26,11 +26,11 @@ def Published (t : S.Thread) (hk : t.1.val/8%6 = 1) (d : Nat) (e : H.E) : Prop :
     (.acc ⟨sharedBytes t.1.val t.2.1.val destName (8*t.2.2.val+64*d) 8,
       .write .weak (p.cellValue d%2^64)⟩)
 
-def Loaded (t : S.Thread) (hk : t.1.val/8%6 = 1) (d k a : Nat) (e : H.E) : Prop :=
+def Loaded (t : S.Thread) (hk : t.1.val/8%6 = 1) (d a : Nat) (e : H.E) : Prop :=
   let p := D.plan t hk
-  H.X.ev e = .own t (t,p.colStep d k a) 0
+  H.X.ev e = .own t (t,p.colStep a) 0
     (.acc ⟨sharedBytes t.1.val t.2.1.val destName (8*a+64*d) 8,
-      .read .weak .ret ((p.ptr d k a).told.own 0)⟩)
+      .read .weak .ret ((p.a.ptr a).told.own 0)⟩)
 
 def Row (C : Calls) (t : S.Thread) := C.rows (t.1.val/48) (t.1.val%8) ≠ 0
 
@@ -49,15 +49,15 @@ theorem table_write (hk : κ/8%6 = 1) (ni : ¬H.X.IsInit e) (mem : H.X.Writes e)
 
 theorem table_read (hk : κ/8%6 = 1) (ni : ¬H.X.IsInit e) (mem : H.X.Reads e)
     (hit : H.X.In e (some κ,.byte name (some (c,none)) b)) :
-    ∃ t : S.Thread, ∃ ht d k a, Row (S:=S) C t ∧ d < 4 ∧ a < 8 ∧ D.Loaded t ht d k a e ∧
+    ∃ t : S.Thread, ∃ ht d a, Row (S:=S) C t ∧ d < 4 ∧ a < 8 ∧ D.Loaded t ht d a e ∧
       t.1.val=κ ∧ t.2.1.val=c ∧ name=destName ∧ ∃ s < 8, b=8*a+64*d+s := by
   obtain ⟨t,ht,i,k,op,eq,he,m,v⟩ := D.local_step hk ni (.inl mem) hit
   cases v with
   | scratchQ | scratchY | publish => simp [Reads,acc?,he,Op.reads] at mem
-  | @read d v a hn hd _ ha =>
+  | @read d a hn hd _ ha =>
     obtain ⟨s,hs,h⟩ := sharedBytes.mem.mp m
     simp only [Prod.mk.injEq,Loc.byte.injEq,Option.some.injEq] at h
-    exact ⟨t,ht,d,v,a,hn,hd,ha,he,eq,by tauto,by tauto,_,hs,by tauto⟩
+    exact ⟨t,ht,d,a,hn,hd,ha,he,eq,by tauto,by tauto,_,hs,by tauto⟩
 
 end Lachesis.Dispatch.History.Sends
 #print axioms Lachesis.Dispatch.History.Sends.table_read

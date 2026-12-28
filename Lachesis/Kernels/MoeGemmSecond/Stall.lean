@@ -4,7 +4,7 @@ import Proofs.Kit.Warp.Answer
 /-! # A run that stops for good: where each thread is -/
 
 namespace Lachesis.MoeGemmSecond
-open Front Exec Exec.Ring
+open Front Exec GemmListener.Ring
 open Flow (State)
 
 variable {k : KLaunch} {d : KDecoded}
@@ -41,7 +41,7 @@ theorem ev_iff (x : {e // D e}) {r : Thread k × Nat} : H.ev x = .own t r j v �
 include hp hH in
 /-- What is done is an execution as far as it goes, with every thread on its plan. -/
 theorem play : Play k d runs runs H P Q ts F' z := by
-  refine ⟨⟨A.set, fun t => ⟨z t, [], (A.L t).run, by simp, .inl rfl⟩, A.isRuns.later, A.isRuns.2.1, A.he.performs (A.he.before A.hh) hp, hH, ?_, .inl fun e t r k' h => A.calm e.1 t r k' e.2 ((ev_iff hp e).1 h)⟩, A.L⟩
+  refine ⟨⟨A.set, A.isRuns.later, A.isRuns.2.1, A.he.performs (A.he.before A.hh) hp, hH, ?_, .inl fun e t r k' h => A.calm e.1 t r k' e.2 ((ev_iff hp e).1 h)⟩, A.L⟩
   intro e t i k' y hev i' k'' j z hlt ho
   obtain ⟨e', he'⟩ := A.he.own_event ho
   have h1 := (ev_iff hp e).1 hev

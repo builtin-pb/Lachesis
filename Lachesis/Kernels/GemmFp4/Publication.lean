@@ -40,8 +40,8 @@ theorem Window.fenced {f : Fence} (le : i ≤ stop t) (slot : (tape t (wins ℓ 
   exact ⟨_,_,_,ji,hit,spot,ev⟩
 
 theorem Window.at_gate (le : i ≤ stop t) (slot : (tape t (wins ℓ t))[i]? = some c)
-    (late : heading 156 < c.spot) :
-    ∃ (j : Nat) (b : Slot), ∃ q x, j < i ∧ (tape t (wins ℓ t))[j]? = some b ∧ b.spot = heading 156 ∧
+    (late : heading 146 < c.spot) :
+    ∃ (j : Nat) (b : Slot), ∃ q x, j < i ∧ (tape t (wins ℓ t))[j]? = some b ∧ b.spot = heading 146 ∧
       X.ev q = .own t (t,j) 2 (.acc ⟨[(Eₜ).round 2],.read (.strong .acquire .cluster) (.wait (.reached (Eₜ).cluSize)) x⟩) := by
   obtain ⟨j,b,r,_,_,ji,hit,op,spot,row,ok,_⟩ := hx.past_site a h hr ad limit le slot (gated t _).2.2 late
   obtain ⟨s,z,cl,run⟩ := hx.at_round a h hr ad (ji.le.trans le) row hit op (by rw [spot]; exact le_rfl)
@@ -72,10 +72,10 @@ theorem Window.planted
   obtain ⟨ar,o,y,m,le,⟨ca,hit,arr⟩,ea,obs⟩ := hx.round_seen a h hr ad named inj pairs wait
   obtain ⟨j,b,g,jm,slot,spot,hg⟩ := hx.fenced a h hr ad limit le hit (gated s _).1
     (by rw [arr]; earlier) (f := .restricted .mbarInit) (fun _ => rfl)
-  have low : w.line < 124 := (by decide : ∀ x ∈ seeds0 ++ seeds5, x.1 < 124) _ (Word.seed real)
+  have low : w.line < 120 := (by decide : ∀ x ∈ seeds0 ++ seeds5, x.1 < 120) _ (Word.seed real)
   obtain ⟨k,d,r,v,z,kj,at_,op,line,row,_,took⟩ := hx.past_site a h hr ad limit (jm.le.trans le) slot made (by rw [spot]; earlier)
-  rw [Word.init_call real] at took
-  obtain ⟨count,eq,rfl⟩ := h.seeds_record (Word.seed real) took
+  rw [Word.init_call real home] at took
+  obtain ⟨count,eq,rfl⟩ := h.seeds_record (Word.seed real) ((Word.size_ok w).2.trans (by decide)) took
   obtain rfl : count = ⟨w.size,w.size_ok⟩ := Subtype.ext eq
   have record : ownAt runs s k 0 0 = some (.acc ⟨w.fp,.fresh ⟨w.size,w.size_ok⟩⟩) := by
     rw [ownAt,row,Word.fp,← home]; rfl

@@ -17,7 +17,7 @@ private theorem group {n : Nat} :
       {T : Track (S.prog.env t) good} {i m y u : Nat},
       OfText (S.prog.env t) combineText.line Site.combineEnd 0 →
       T.Walk i i 180 m (atChoice n y u) [] →
-      T.Walk i (i+5) 185 m ((159,g)::atChoice n y u) [] := by
+      T.Walk i (i+5) 185 m ((161,g)::atChoice n y u) [] := by
   let b := ind (8 < n%2^32)
   let c := ind (16 < n%2^32)
   have small : b+c ≤ 2 := by unfold b c ind; split_ifs <;> omega
@@ -76,9 +76,9 @@ private theorem prepare (h : OfText (S.prog.env t) combineText.line Site.combine
       · change u%32/4 = _; omega)
   have q := q.alu (ns:=[a-base d a,4]) (w:=16*(a-base d a)) h rfl rfl rfl rfl rfl
     (by rw [a_shl (P:=16) rfl]; omega)
-  have p := (p.silent q).keep [(11,14336),(80,y),(164,z),(168,16*base d a),
-      (171,d),(173,16*(a-base d a))] (by repeat' first | refine ⟨rfl,?_⟩ | trivial)
-  have skip : check 200 212 [11,80,164,168,171,173] := by decide +kernel
+  have p := (p.silent q).keep [(11,14336),(82,y),(166,z),(170,16*base d a),
+      (173,d),(175,16*(a-base d a))] (by repeat' first | refine ⟨rfl,?_⟩ | trivial)
+  have skip : check 200 212 [11,82,166,170,173,175] := by decide +kernel
   obtain ⟨k,_,p⟩ := p.region h (by decide : 200 ≤ 212) skip
   have le : base d a ≤ a := Nat.div_mul_le_self _ _
   have bound : d ≤ 256 := by unfold Steps at hd; omega
@@ -89,7 +89,7 @@ private theorem prepare (h : OfText (S.prog.env t) combineText.line Site.combine
     (by rw [a_wide (by omega) (by decide)]; omega)
   have q := q.alu (ns:=[d,4]) (w:=16*d) h rfl rfl rfl rfl rfl (by rw [a_shl (P:=16) rfl]; omega)
   have p := (p.silent q).keep (longRegs y d z a) (by repeat' first | refine ⟨rfl,?_⟩ | trivial)
-  have skip : check 216 222 [11,80,164,168,187,188,189] := by decide +kernel
+  have skip : check 216 222 [11,82,166,170,189,190,191] := by decide +kernel
   obtain ⟨k,_,p⟩ := p.region h (by decide : 216 ≤ 222) skip
   exact ⟨_,_,_,_,hd,ha,p⟩
 

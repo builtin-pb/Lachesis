@@ -108,7 +108,7 @@ theorem loop_free : ∀ {n it : Nat}, (loop k ac c t n it).Off (Free k)
     have hc : Arr.counts.addr k ≠ 0 := fun e => by have := h.host.given _ e; simp at this
     have hb {b : Nat} : (body k ac c t it b (loop k ac c t n (it + 1))).Off (Free k) := by
       have h2 {x} : (Tree.act (base it + 24) (.bar 2140) fun _ => looks k ac c t it b x (loop k ac c t n (it + 1))).Off (Free k) := ⟨trivial, fun _ => looks_free h h0 hac loop_free⟩
-      have h1 : (Tree.act (base it + 2) (.bar 1344) fun _ => ticks k ac c t it b fun x => .act (base it + 19) (.bar 2124) fun _ => tally k c t it <| .act (base it + 24) (.bar 2140) fun _ => looks k ac c t it b x (loop k ac c t n (it + 1))).Off (Free k) := by
+      have h1 : (Tree.act (base it + 2) (.bar 1346) fun _ => ticks k ac c t it b fun x => .act (base it + 19) (.bar 2126) fun _ => tally k c t it <| .act (base it + 24) (.bar 2140) fun _ => looks k ac c t it b x (loop k ac c t n (it + 1))).Off (Free k) := by
         refine ⟨trivial, fun _ => ticks_free h h0 hac fun x => ⟨trivial, fun _ => ?_⟩⟩
         unfold tally
         exact .ite (fun ht => ⟨trivial, fun _ => ⟨word_free h h0 (x := .counts) (i := experts k + t) ⟨hc, rfl⟩ (by simp) (show _ < 2 * experts k by omega), fun _ => ⟨trivial, fun _ => ⟨sh_free, fun _ => h2⟩⟩⟩⟩) h2

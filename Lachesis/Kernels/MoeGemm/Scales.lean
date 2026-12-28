@@ -84,7 +84,7 @@ theorem cp_write {σ : Side Loc} {c' col q : Nat} (hσ : ∀ r q, σ.tm (.cell t
   have h2 : words.mapM (σ.tm ∘ fun p => Loc.cell t.1 (32 * q + p.1) (col + p.2)) = some (words.map fun p => Loc.cell c' (32 * q + p.1) (col + p.2)) := mapM_all fun p _ => hσ _ _
   rw [h2]; rfl
 
-theorem Go.cp (h : Setup k d) {ph q mm o o' col col' st V : Nat} {dd ss : Src Reg} (hp : Nat.blt pc 1465 = true) (hc : line pc = (none, .tcCp .s32x128b dd 0 ss)) (hm : mm = m) (hd : opd (win t) b dd = some col) (hv : opd (win t) b ss = some V)
+theorem Go.cp (h : Setup k d) {ph q mm o o' col col' st V : Nat} {dd ss : Src Reg} (hp : Nat.blt pc 1753 = true) (hc : line pc = (none, .tcCp .s32x128b dd 0 ss)) (hm : mm = m) (hd : opd (win t) b dd = some col) (hv : opd (win t) b ss = some V)
     (hdc : Desc.of V = some ⟨st, 0, 128, 0, 0⟩) (hst : st = 1024 + o) (ho : o + 512 ≤ 213820 ∧ o % 4 = 0) (hcol : col + 4 ≤ 512 ∧ col % 4 = 0) (e1 : o' = o) (e2 : col' = col)
     (cont : Go k d t n (pc + 1) m cl b F) : Go k d t (n + 1) pc m cl b (⟨ph, q, mm, .cp o' col'⟩ :: F) := by
   subst e1 e2

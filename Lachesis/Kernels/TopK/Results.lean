@@ -14,7 +14,7 @@ vLLM scores every token that a request has so far and asks this kernel for the 2
 - *Which of equal scores are taken*, where not all of them fit: often those that a thread happens to count first. Two runs on the same scores may differ, on two GPUs too, and with 16-bit scores equal ones at the margin are common. vLLM's test says of them that "any index may win" (`tests/kernels/test_top_k_per_row.py`).
 - *The order of the indices in a row.* It is not the scores' order nor the tokens'. No reader needs one: each index is turned into a cache slot by itself. Some read only as many as are valid (`flashmla_sparse.py`, `topk_length`), so the -1s must come last, as `output` says.
 
-**Not said:** anything of a launch with a row of more than 2^19 scores, which the contract keeps out; what the workspace holds at the end; and anything of the text as shipped: with the edits, NaNs are above all numbers by PTX's own words, no longer by what the assembler makes of a conversion, and each store to the output is checked against its 2,048 places (`host.md`, The text). With `claim`, which gives each launch a run that comes to its end, the statement is about something that happens.
+**Not said:** anything of a launch with a row of more than 2^19 scores, which the contract keeps out; what the workspace holds at the end; and anything of the text as shipped: with the edits, NaNs are above all numbers by PTX's own words, no longer by what the assembler makes of a conversion, and each store to the output is held to its row's 2,048 places (`host.md`, The text). With `claim`, which gives each launch a run that comes to its end, the statement is about something that happens.
 -/
 
 namespace Lachesis.TopK

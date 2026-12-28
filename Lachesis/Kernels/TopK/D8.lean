@@ -129,8 +129,7 @@ theorem cap_v8 {N b0 s0 a0 m : Nat} {X : Tree} : ∀ n j, cap (eb h hρ r q) (wd
   | n + 1, j => by
     rw [v8G, v8G, cap_br, cap_act rfl]
     refine congrArg₂ (br _) (congrArg (Tree.act _) (funext fun u => ?_)) rfl
-    rw [cap_act rfl]
-    refine congrArg (Tree.act _) (funext fun x => ?_)
+    refine (cap_act rfl).trans (congrArg (Tree.act _) (funext fun _ => (cap_act rfl).trans (congrArg (Tree.act _) (funext fun _ => (cap_act rfl).trans (congrArg (Tree.act _) (funext fun _ => (cap_act rfl).trans (congrArg (Tree.act _) (funext fun _ => ?_))))))))
     change cap _ _ _ (sT id _ _ _ _ _ _) = _
     rw [cap_sT, cap_br]
     change _ = sTc k d h hρ r q N b0 _ _ _ _

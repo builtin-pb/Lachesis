@@ -41,25 +41,26 @@ theorem spanSteps {st : Nat → List Entry} (h : ∀ g, Span K (K + 64 * g) (K +
   | 0, _ => .nil
   | n + 1, g => (h g).append ((spanSteps h n (g + 1)).wide (by omega) (by omega)) (by omega) (by omega)
 theorem spanFin (m : Nat) : Span K (2 * K) (2 * K + 64) (fin w m) := by unfold fin; split <;> span
-theorem spanStart : Span K 0 52 (start w e) := by
-  have h0 : Span K 0 3 [⟨0, 0, 0, .clu (some .relaxed) 8 0⟩, ⟨0, 1, 1, .clu none 9 0⟩, ⟨0, 2, 2, .shfl 13 (fun _ => w) 0⟩] := by span
-  have h1 : Span K 3 50 (if w = 1 then ⟨0, 3, 3, .elect 51⟩ :: only e (inits.zipIdx.map (fun (p, i) => (⟨0, 4 + i, 4, .init p.1 p.2⟩ : Entry)) ++ [⟨0, 40, 4, .fence (.restricted .mbarInit)⟩]) else []) := by
+theorem spanStart : Span K 0 52 (start c w e) := by
+  have h0 : Span K 0 3 [⟨0, 0, 0, .clu (some .relaxed) 7 0⟩, ⟨0, 1, 1, .clu none 8 0⟩, ⟨0, 2, 2, .shfl 12 (fun _ => w) 0⟩] := by span
+  have h1 : Span K 3 50 (if w = 1 then ⟨0, 3, 3, .elect 50⟩ :: only e ((inits c).zipIdx.map (fun (p, i) => (⟨0, 4 + i, 4, .init p.1 p.2⟩ : Entry)) ++ [⟨0, 40, 4, .fence (.restricted .mbarInit)⟩]) else []) := by
     split
     · refine .step (by dsimp only; omega) (by dsimp only; omega) ?_
       unfold only; split
       · refine Span.append (b := 0 * K + 40) ?_ (by span) (by dsimp only; omega) (by omega)
         refine ⟨?_, fun x hx => ?_⟩
-        · have : ((inits.zipIdx.map (fun (p, i) => (⟨0, 4 + i, 4, .init p.1 p.2⟩ : Entry))).map (·.n)).Pairwise (· < ·) := by decide
+        · have : (((inits c).zipIdx.map (fun (p, i) => (⟨0, 4 + i, 4, .init p.1 p.2⟩ : Entry))).map (·.n)).Pairwise (· < ·) := by
+            unfold inits; split <;> decide
           exact (List.pairwise_map.1 this).imp_of_mem fun {x y} hx hy h => by
             obtain ⟨_, -, rfl⟩ := List.mem_map.1 hx; obtain ⟨_, -, rfl⟩ := List.mem_map.1 hy
             simp only [Entry.key] at h ⊢; omega
         · obtain ⟨⟨p, i⟩, hi, rfl⟩ := List.mem_map.1 hx
           have := List.snd_lt_of_mem_zipIdx hi
-          rw [show inits.length = 30 from rfl] at this
+          rw [show (inits c).length = 30 from rfl] at this
           simp only [Entry.key]; omega
       · exact .nil
     · exact .nil
-  have h2 : Span K 50 52 [⟨0, 50, m0 w - 2, .clu (some .release) 126 1⟩, ⟨0, 51, m0 w - 1, .clu none 127 1⟩] := by span
+  have h2 : Span K 50 52 [⟨0, 50, m0 w - 2, .clu (some .release) 127 1⟩, ⟨0, 51, m0 w - 1, .clu none 128 1⟩] := by span
   have h3 : Span K 3 50 (if w = 2 then [⟨0, 3, 3, .alloc 125⟩] else []) := by split <;> [span; exact .nil]
   unfold start
   by_cases hw : w = 1
@@ -77,29 +78,34 @@ theorem spanProg (hw : w < 8) : Span (past k c) 0 (3 * past k c) (prog k c w e) 
   have hn : 64 * (56 * its k c) + 6400 ≤ past k c := by unfold past; omega
   have fin (m : Nat) : Span (past k c) (2 * past k c) (3 * past k c) (MoeGemm.fin w m) := (spanFin w _ m).wide (Nat.le_refl _) (by omega)
   unfold prog main
-  refine (spanStart w (past k c) e).append (b := 52) ?_ (by omega) (by omega)
+  refine (spanStart c w (past k c) e).append (b := 52) ?_ (by omega) (by omega)
   split
   · refine .step (by dsimp only; omega) (by dsimp only; omega) ?_
     refine Span.append (b := 2 * past k c) ?_ (fin _) (by dsimp only; omega) (by omega)
     unfold only; split
     · refine Span.append (b := past k c + 64 * (0 + 56 * its k c)) ((spanSteps _ (span0 k c _) _ 0).wide (by dsimp only; omega) (Nat.le_refl _)) ?_ (by dsimp only; omega) (by omega)
-      split
-      · rw [show List.range 8 = [0, 1, 2, 3, 4, 5, 6, 7] from rfl]; simp only [List.map_cons, List.map_nil]; span
-      · exact .nil
+      unfold tail0
+      rw [show List.range 8 = [0, 1, 2, 3, 4, 5, 6, 7] from rfl]
+      simp only [List.map_cons, List.map_nil]
+      span
     · exact .nil
   split
   · split
     · refine Span.append (b := 2 * past k c) ?_ (fin _) (by omega) (by omega)
       refine Span.append (b := past k c + 64 * (0 + 56 * its k c)) ((spanSteps _ (span1 _ e) _ 0).wide (by omega) (Nat.le_refl _)) ?_ (by omega) (by omega)
-      split
+      unfold tail1; span
+    · refine .step (by dsimp only; omega) (by dsimp only; omega) ?_
+      refine Span.append (b := 2 * past k c) ?_ (fin _) (by dsimp only; omega) (by omega)
+      unfold only; split
+      · exact (spanSteps _ (st := stepR c) (fun g => by unfold stepR; span) _ 0).wide (by dsimp only; omega) (by omega)
       · exact .nil
-      · span
-    · exact (fin _).wide (by omega) (Nat.le_refl _)
   split
   · refine Span.append (b := 2 * past k c) ((spanSteps _ (span2 c _) _ 0).wide (by omega) (by omega)) (fin _) (by omega) (by omega)
   split
   · exact (fin _).wide (by omega) (Nat.le_refl _)
   · refine .step (by dsimp only; omega) (by dsimp only; omega) ?_
-    refine Span.append (b := 2 * past k c) ((spanSteps _ (span3 k c w _ e) _ 0).wide (by dsimp only; omega) (by omega)) (fin _) (by dsimp only; omega) (by omega)
+    refine Span.append (b := 2 * past k c) ?_ (fin _) (by dsimp only; omega) (by omega)
+    refine Span.append (b := past k c + 64 * (0 + 8 * its k c)) ((spanSteps _ (span3 k c w _ e) _ 0).wide (by dsimp only; omega) (Nat.le_refl _)) ?_ (by dsimp only; omega) (by omega)
+    split <;> [span; exact .nil]
 end
 end Lachesis.MoeGemm

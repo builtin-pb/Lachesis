@@ -43,35 +43,36 @@ namespace AllReduceSglOneFence
 open Front Flow Exec
 
 namespace Hist
-open Host (base stop isSum Takes Arrives wordOf)
+open Host (isSum)
 variable {S : Launches} {h : Hist S} {t u : S.Thread} {e e' : h.E} {a b k n m i j : Nat} {x y : Ev (Option Nat × Loc)}
 
 theorem heap_space (h : Hist S) (m b : Nat) : h.X.space (none, .heap m b) = .global := by rw [h.graph.space]; rfl
 
-/-- An operation on a word. -/
-theorem IsWord.op {v : S.Thread} (w : IsWord t v a k x) : Arrives v ∧ t.1 = v.1 ∧ ∃ y : Op Empty .thread, x = .acc ⟨wordOf v, y⟩ ∧ y.scope? = some .sys := by
-  obtain ⟨j, -, A, ⟨v, eq, -, -, rfl⟩ | ⟨eq, -, ⟨v, -, -, rfl⟩ | ⟨-, ⟨v, -, rfl⟩ | ⟨v, -, rfl⟩⟩⟩⟩ := w <;> exact ⟨A, by simp [eq], _, rfl, rfl⟩
+/-- An operation on a word, and who does one to a rank's own. -/
+theorem IsWord.op {q c : Nat} (w : IsWord t a k q c x) : c < 2 ∧ (c ≠ 0 → t.1.val % 8 = q) ∧ ∃ y : Op Empty .thread, x = .acc ⟨word t.1 q c, y⟩ ∧ y.scope? = some (reach c) := by
+  obtain ⟨_, _, _, d, -, rfl⟩ | ⟨rfl, _, d, ⟨_, -, rfl⟩ | ⟨_, -, rfl⟩⟩ := w
+  · exact ⟨d.isSum.2.2, d.own, _, rfl, rfl⟩
+  all_goals exact ⟨d.isSum.2, fun _ => rfl, _, rfl, rfl⟩
 
-theorem word_defined (he : h.At e t a k x) {v : S.Thread} (w : IsWord t v a k x) (hf : h.X.Fed) : ∀ op ∈ h.X.acc? e, op.2.defined := by
+theorem word_defined {q c : Nat} (he : h.At e t a k x) (w : IsWord t a k q c x) (hf : h.X.Fed) : ∀ op ∈ h.X.acc? e, op.2.defined := by
   have ev := he.ev
-  obtain ⟨j, -, A, ⟨v, eq, -, -, rfl⟩ | ⟨eq, -, ⟨v, -, -, rfl⟩ | ⟨-, ⟨v, -, rfl⟩ | ⟨v, -, rfl⟩⟩⟩⟩ := w
+  obtain ⟨_, _, _, d, -, rfl⟩ | ⟨rfl, _, d, ⟨_, -, rfl⟩ | ⟨_, -, rfl⟩⟩ := w
   all_goals
     obtain ⟨n, hn⟩ := hf.value h.ok (r := e) (by simp [Exec.Reads, acc?, ev, Op.reads]) (by simp only [Exec.obj, acc?, ev]; rfl)
     simp [rv, acc?, ev, Op.rv?] at hn
-    subst v
-    simp [acc?, ev, Op.defined, Upd.eval, owed, Cond.eval_cmp]
+    subst hn
+    simp [acc?, ev, Op.defined, Upd.eval, short, Cond.eval_cmp]
 
 /-- What the threads write into a memory are numbers. -/
 theorem num_write (he : h.At e t a k x) (hl : h.X.In e (none, .heap m b)) (hw : h.X.Writes e) : ∃ n, h.X.wv e = .num n := by
   have ev := he.ev
   have U := he.uses hl
-  rcases U with ⟨i, s, hi, hm, b1, b2, rfl, ⟨rfl, l⟩ | ⟨-, l⟩⟩ | @⟨v, w, hm, h1, h2⟩ | ⟨s, hn, b1, b2, rfl, ⟨rfl, hm, l⟩ | ⟨-, -, l⟩⟩
+  rcases U with ⟨i, s, hi, hm, b1, b2, rfl, ⟨rfl, l⟩ | ⟨-, l⟩⟩ | @⟨q, c, w, hq, hm, h1, h2⟩ | ⟨s, hn, b1, b2, rfl, ⟨rfl, hm, l⟩ | ⟨-, -, l⟩⟩
   · exact (no_write he l hw).elim
   · rw [Puts] at l; subst l; exact ⟨_, by simp [wv, ev, acc?]; rfl⟩
-  · obtain ⟨_, -, ⟨s, A⟩, -⟩ := id w
-    have q8 : m - 8 < 8 := by omega
-    have c : ((none, .heap m b) : Option Nat × Loc) ∈ cell (m - 8) v.2.1 := by rw [cell, mem_bytes]; omega
-    exact ⟨_, leaves q8 (h.toHost.block_lt _ s) ((word_writes q8 c hw hl).resolve_left (not_init_own ev))⟩
+  · have m : ((none, .heap m b) : Option Nat × Loc) ∈ cell q c := by rw [cell, mem_bytes]; omega
+    have := w.op.1
+    exact ⟨_, leaves hq (by omega) ((word_writes hq m hw hl).resolve_left (not_init_own ev))⟩
   · exact (no_write he l hw).elim
   · rw [Puts] at l; subst l; exact ⟨_, by simp [wv, ev, acc?]; rfl⟩
 
@@ -82,32 +83,34 @@ theorem safe_heap (m b : Nat) (done : Prop) : h.X.Protected (none, .heap m b) do
     obtain ⟨l, v, he⟩ := hi
     obtain rfl : l = (none, .heap m b) := by simpa [In, Exec.fp, he, eq_comm] using hl
     simp only [wv, he, h.graph.initial_value he]; rfl
-  have range {e : h.E} {t a k x} (he : h.At e t a k x) (hl : h.X.In e (none, .heap m b)) : (m < 8 ∨ 16 ≤ m) ∨ ∃ v, IsWord t v a k x ∧ m = 8 + v.2.2 ∧ 128 * v.2.1 + 4 ≤ b ∧ b < 128 * v.2.1 + 8 := by
-    rcases he.uses hl with ⟨_, _, _, hm, _⟩ | @⟨v, w, h1, h2, h3⟩ | ⟨-, -, -, -, -, d⟩
+  have range {e : h.E} {t a k x} (he : h.At e t a k x) (hl : h.X.In e (none, .heap m b)) : (m < 8 ∨ 16 ≤ m) ∨ ∃ q c, IsWord t a k q c x ∧ q < 8 ∧ m = 8 + q ∧ 128 * c + 4 ≤ b ∧ b < 128 * c + 8 := by
+    rcases he.uses hl with ⟨_, _, _, hm, _⟩ | @⟨q, c, w, hq, h1, h2, h3⟩ | ⟨-, -, -, -, -, d⟩
     · exact .inl (.inl hm)
-    · exact .inr ⟨v, w, h1, h2, h3⟩
+    · exact .inr ⟨q, c, w, hq, h1, h2, h3⟩
     · have := ends h.toHost t
       rcases d with ⟨-, d, -⟩ | ⟨-, d, -⟩ <;> omega
   refine ⟨?_, ?_, ?_, ?_, fun _ _ _ _ _ _ => by rw [heap_space]; decide, fun _ _ r => by have := r.2.2.1; rw [heap_space] at this; simp at this, ?_⟩
   · intro e e' ne hw _ hi hi' hl hl' _
     obtain ⟨t, a, k, x, he⟩ := at_ hi; obtain ⟨u, a', k', x', he'⟩ := at_ hi'
-    rcases range he hl with data | ⟨v, w, h1, h2, h3⟩
+    rcases range he hl with data | ⟨q, c, w, hq, h1, h2, h3⟩
     · exact .inr (((apart he he' hl hl' data hw).resolve_left ne).imp_right .inl)
-    rcases range he' hl' with data | ⟨v', w', h1', h2', h3'⟩
-    · have := w.op.1.2; omega
-    obtain ⟨A, lv, _, rfl, s1⟩ := w.op; obtain ⟨A', lw, _, rfl, s2⟩ := w'.op
-    exact .inl (word_strong (q := v.2.2) (c := v.2.1) he he' lv lw A A' ⟨rfl, rfl⟩ ⟨by omega, by omega⟩ s1 s2).atomic
+    rcases range he' hl' with data | ⟨q', c', w', hq', h1', h2', h3'⟩
+    · omega
+    obtain rfl : q' = q := by omega
+    obtain rfl : c' = c := by omega
+    obtain ⟨-, o, _, rfl, s1⟩ := w.op; obtain ⟨-, o', _, rfl, s2⟩ := w'.op
+    exact .inl (strong he he' hq o o' s1 s2).atomic
   · intro r w hr hi _ hl hw hl'
     by_cases iw : h.X.IsInit w
     · obtain ⟨t, a, k, x, he⟩ := at_ hi
-      rcases range he hl with data | ⟨v, w', h1, h2, h3⟩
+      rcases range he hl with data | ⟨q, c, w', hq, h1, h2, h3⟩
       · rcases fed he hl data hr with g | ⟨x, nx, xw, xl, ne, hc⟩
         · obtain ⟨n, hn⟩ := Option.isSome_iff_exists.1 g
           exact .inl ⟨n.val, by rw [init iw hl', hn]⟩
         · exact .inr (.inr ⟨x, xw, xl, h.ok.wf.co_init _ _ iw xw ⟨_, hl', xl⟩ (by rintro rfl; exact nx iw), ne, hc⟩)
-      · obtain ⟨⟨s, A⟩, -⟩ := w'.op
-        refine .inl ⟨0, cell_init (q := v.2.2) (c := v.2.1) (i := b - (128 * v.2.1 + 4)) A (h.toHost.block_lt _ s) ?_ iw hl'⟩
-        have : b - (128 * v.2.1 + 4) < 4 := by omega
+      · have := w'.op.1
+        refine .inl ⟨0, cell_init (c := c) (i := b - (128 * c + 4)) hq (by omega) ?_ iw hl'⟩
+        have : b - (128 * c + 4) < 4 := by omega
         simp [cell, bytes, List.getElem?_map, List.getElem?_range this, h1]; omega
     · obtain ⟨t, a, k, x, he⟩ := at_ iw
       exact .inl (num_write he hl' hw)
@@ -115,7 +118,7 @@ theorem safe_heap (m b : Nat) (done : Prop) : h.X.Protected (none, .heap m b) do
     obtain ⟨t, a, k, x, he⟩ := at_ hi
     have ev := he.ev
     have data (d : h.X.Data e) : op.2.defined := d.2.2 op hop fun hr => hf.value h.ok hr d.1
-    rcases he.uses hl with ⟨i, s, hi, hm, b1, b2, rfl, ⟨rfl, l⟩ | ⟨-, l⟩⟩ | @⟨v, w, hm, h1, h2⟩ | ⟨s, hn, b1, b2, rfl, ⟨rfl, hm, l⟩ | ⟨-, -, l⟩⟩
+    rcases he.uses hl with ⟨i, s, hi, hm, b1, b2, rfl, ⟨rfl, l⟩ | ⟨-, l⟩⟩ | @⟨q, c, w, hq, hm, h1, h2⟩ | ⟨s, hn, b1, b2, rfl, ⟨rfl, hm, l⟩ | ⟨-, -, l⟩⟩
     · rw [Loads] at l; subst l; exact data (.read ev)
     · rw [Puts] at l; subst l; exact data (.write ev)
     · exact word_defined he w hf op hop
@@ -180,11 +183,8 @@ theorem places (he : h.At e t a k x) {l} (hl : h.X.In e l) : (∃ m b, l = (none
     rw [nm] at hq ⊢
     obtain ⟨i, -, rfl⟩ := List.mem_map.1 hq
     exact .inr (.inl ⟨j, p, _, w, off, v, hp, own_ (by simp) rfl, rfl⟩)
-  | @arrive j u _ A eq =>
-    subst t; simp [arrive, add, one] at hs'; subst st; simp at hx; subst x
-    exact .inl (mem_ (i := 8 + u.2.2) (w := 4) (off := 128 * u.2.1 + 4) (by simp [Ev.fp, Host.wordOf, word, Host.sender_launch]))
-  | take | look =>
-    simp [take, add, look, one] at hs'; (try casesm* _ ∨ _) <;> subst st <;> simp at hx <;> subst x <;> exact .inl (mem_ rfl)
+  | add | look =>
+    simp [add, look, one] at hs'; (try casesm* _ ∨ _) <;> subst st <;> simp at hx <;> subst x <;> exact .inl (mem_ rfl)
   | gather =>
     rw [gather_eq] at hs'; obtain rfl := List.mem_singleton.1 hs'
     obtain ⟨_, -, rfl⟩ := List.mem_map.1 hx; exact .inl (mem_ rfl)
@@ -219,7 +219,7 @@ theorem safe_at (hx : S.prog.Executes h.runs h.X) {l} (hi : ¬h.X.IsInit e) (hl 
 /-! ## No failed meeting, and the rest -/
 
 /-- The line of a block's meeting `m`. -/
-def site (m : Nat) : Nat := if m = 0 then 52 else 72
+def site (m : Nat) : Nat := if m = 0 then 37 else 127
 
 theorem meeting (he : h.At e t a k x) {l o ins} (hx : x = .meet l o ins) : ∃ m < 2, a = gate m ∧ l = (some t.1.val, .meet t.2.1.val (t.2.2.val / 32) full m) ∧ o = ⟨site m, 0⟩ := by
   obtain ⟨r, m', st, hs, hm⟩ := he.script
@@ -236,7 +236,7 @@ theorem meeting (he : h.At e t a k x) {l o ins} (hx : x = .meet l o ins) : ∃ m
   | gather | scatter | fetch | put =>
     obtain rfl := List.mem_singleton.1 hs'
     obtain ⟨_, -, hx⟩ := List.mem_map.1 hm; cases hx
-  | _ => simp [arg, one, letGo, arrive, take, add, look] at hs'; (try casesm* _ ∨ _) <;> subst st <;> simp at hm
+  | _ => simp [arg, one, letGo, add, look] at hs'; (try casesm* _ ∨ _) <;> subst st <;> simp at hm
 
 /-- **No meeting fails**: a warp's threads all come to the same line. -/
 theorem no_failure (hx : S.prog.Executes h.runs h.X) : ¬h.X.Failed := by
@@ -270,7 +270,7 @@ theorem no_failure (hx : S.prog.Executes h.runs h.X) : ¬h.X.Failed := by
   | gather | scatter | fetch | put =>
     obtain rfl := List.mem_singleton.1 hs'
     obtain ⟨_, -, hx⟩ := List.mem_map.1 hm; cases hx
-  | _ => simp [arg, one, letGo, arrive, take, add, look] at hs'; (try casesm* _ ∨ _) <;> subst st <;> simp at hm
+  | _ => simp [arg, one, letGo, add, look] at hs'; (try casesm* _ ∨ _) <;> subst st <;> simp at hm
 
 /-- What an access is: it names a byte, and no asynchronous barrier. -/
 theorem access (he : h.At e t a k x) : (∀ y, x = .acc y → y.fp ≠ []) ∧ ¬h.X.mbUpdate e := by
@@ -295,7 +295,7 @@ theorem access (he : h.At e t a k x) : (∀ y, x = .acc y → y.fp ≠ []) ∧ �
     simp [mbUpdate, Exec.upd?, acc?, ev, nm]
   | param _ _ hk =>
     simp [arg, one] at hs; subst st; simp at hx; subst x; simp [mbUpdate, Exec.upd?, acc?, ev, np hk]
-  | _ => simp [one, letGo, arrive, take, add, look] at hs; (try casesm* _ ∨ _) <;> subst st <;> simp at hx <;> subst x <;> simp [mbUpdate, Exec.upd?, acc?, ev, nm, wordOf, word]
+  | _ => simp [one, letGo, add, look] at hs; (try casesm* _ ∨ _) <;> subst st <;> simp at hx <;> subst x <;> simp [mbUpdate, Exec.upd?, acc?, ev, nm, word]
 
 /-- **A run does nothing wrong**, and whatever it reads has been written. -/
 theorem right (hx : S.prog.Executes h.runs h.X) : h.X.Fed ∧ ¬h.X.Wrong ∧ (S.prog.Complete h.runs → ¬h.X.OutsideLifetime ∧ ¬h.X.Leak) := by

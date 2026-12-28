@@ -7,13 +7,13 @@ open Front
 
 /-- The lines at which a block's barriers are set up, each with its warp: the `n`-th is the barrier at `8 n`. Nobody uses those from 128 to 207. -/
 def setAt : List (Nat × Nat) :=
-  [(0, 70), (0, 75), (0, 79), (0, 83), (0, 87), (0, 91), (0, 95), (0, 99), (0, 73), (0, 77), (0, 81), (0, 85), (0, 89), (0, 93), (0, 97), (0, 101),
-   (1, 125), (1, 130), (1, 134), (1, 138), (1, 128), (1, 132), (1, 136), (1, 140), (3, 156), (3, 158), (4, 175), (4, 180), (4, 178), (4, 182),
-   (5, 199), (5, 204), (5, 208), (5, 212), (5, 202), (5, 206), (5, 210), (5, 214), (3, 231), (3, 235), (3, 233), (3, 237), (0, 246)]
+  [(0, 74), (0, 78), (0, 82), (0, 86), (0, 90), (0, 94), (0, 98), (0, 102), (0, 76), (0, 80), (0, 84), (0, 88), (0, 92), (0, 96), (0, 100), (0, 104),
+   (1, 128), (1, 133), (1, 137), (1, 141), (1, 131), (1, 135), (1, 139), (1, 143), (3, 159), (3, 161), (4, 178), (4, 183), (4, 181), (4, 185),
+   (5, 202), (5, 207), (5, 211), (5, 215), (5, 205), (5, 209), (5, 213), (5, 217), (3, 234), (3, 238), (3, 236), (3, 240), (0, 249)]
 
 /-- The meetings of the storing warps in one square, in order. -/
-def laps (k : KLaunch) : List Nat := (if field k 1304 1 = 1 then [1324] else []) ++ [1466, 1476, 1576, 1587, 1687, 1698, 1804, 1817]
-theorem mem_laps {k : KLaunch} {i : Nat} : i ∈ laps k ↔ field k 1304 1 = 1 ∧ i = 1324 ∨ i ∈ [1466, 1476, 1576, 1587, 1687, 1698, 1804, 1817] := by
+def laps (k : KLaunch) : List Nat := (if field k 1304 1 = 1 then [1369] else []) ++ [1513, 1523, 1623, 1634, 1734, 1745, 1851, 1864]
+theorem mem_laps {k : KLaunch} {i : Nat} : i ∈ laps k ↔ field k 1304 1 = 1 ∧ i = 1369 ∨ i ∈ [1513, 1523, 1623, 1634, 1734, 1745, 1851, 1864] := by
   unfold laps; rw [List.mem_append]; exact or_congr_left (by split <;> simp_all)
 
 /-- The number of a step among all of the thread's. -/
@@ -32,39 +32,40 @@ def Stand (x : Entry) : Prop :=
   match x.act with
   | .init o _ => x.v = 0 ∧ x.j = 0 ∧ (x.lead = true ∨ l = W) ∧ o % 8 = 0 ∧ setAt[o / 8]? = some (w, x.i)
   | .arrive r' o tx _ _ =>
-    w = 2 ∧ l = W ∧ r' = r ∧ tx = 24576 ∧ x.InStep k V ∧ o = fullAt (x.g k % 8) ∧ x.i = (if x.j ≤ 8 then 437 else 482) ∨
-    w = 2 ∧ r = 0 ∧ r' = 0 ∧ tx = 0 ∧ x.InSq V ∧ x.j = 0 ∧ x.i = 409 ∧ o = goAt ((x.v - 1) % 2) ∨
-    w = 1 ∧ r = 0 ∧ r' = 0 ∧ tx = 0 ∧ x.InSq V ∧ x.j = 0 ∧ x.i = 708 ∧ o = askedAt ((x.v - 1) % 2) ∨
-    w = 1 ∧ r = 0 ∧ l < 4 ∧ r' = l ∧ tx = 16 ∧ x.InSq V ∧ x.j = 0 ∧ x.i = 719 ∧ o = ansAt ((x.v - 1) % 2) ∨
-    r' = 0 ∧ tx = 0 ∧ x.InSq V ∧ o = backAt ((x.v - 1) % 2) ∧ (w = 2 ∧ x.j = S + 1 ∧ x.i = 536 ∨ w = 1 ∧ r = 0 ∧ x.j = 0 ∧ x.i = 760 ∨ w = 0 ∧ x.j = 0 ∧ x.i = 845 ∨ 4 ≤ w ∧ x.j = 0 ∧ x.i = 1115 ∨ w = 3 ∧ x.j = S + 1 ∧ x.i = 1943) ∨
-    4 ≤ w ∧ r' = lead r ∧ tx = 0 ∧ x.InSq V ∧ x.j = 0 ∧ x.i = 1715 ∧ o = temptyAt ((x.v - 1) % 4) ∨
-    w = 0 ∧ r' = mate r ∧ tx = 0 ∧ x.v = V + 1 ∧ x.j = 0 ∧ x.i = (if r % 2 = 0 then 1041 else 1028) ∧ o = doneAt ∨
-    w = 3 ∧ x.lead = true ∧ tx = 0 ∧ x.InStep k V ∧ (r % 2 = 1 ∧ r' = lead r ∧ x.i = 1881 ∧ o = fullAt (x.g k % 8) ∨ (r' = r % 2 ∧ x.i = 1886 + 4 * (r % 2) ∨ r' = r % 2 + 2 ∧ x.i = 1894 + 4 * (r % 2)) ∧ o = emptyAt (x.g k % 8))
+    w = 2 ∧ l = W ∧ r' = r ∧ tx = 24576 ∧ x.InStep k V ∧ o = fullAt (x.g k % 8) ∧ x.i = (if x.j ≤ 8 then 446 else 503) ∨
+    w = 2 ∧ r = 0 ∧ r' = 0 ∧ tx = 0 ∧ x.InSq V ∧ x.j = 0 ∧ x.i = 412 ∧ o = goAt ((x.v - 1) % 2) ∨
+    w = 1 ∧ r = 0 ∧ r' = 0 ∧ tx = 0 ∧ x.InSq V ∧ x.j = 0 ∧ x.i = 735 ∧ o = askedAt ((x.v - 1) % 2) ∨
+    w = 1 ∧ r = 0 ∧ l < 4 ∧ r' = l ∧ tx = 16 ∧ x.InSq V ∧ x.j = 0 ∧ x.i = 746 ∧ o = ansAt ((x.v - 1) % 2) ∨
+    r' = 0 ∧ tx = 0 ∧ x.InSq V ∧ o = backAt ((x.v - 1) % 2) ∧ (w = 2 ∧ x.j = S + 1 ∧ x.i = 563 ∨ w = 1 ∧ r = 0 ∧ x.j = 0 ∧ x.i = 787 ∨ w = 0 ∧ x.j = 0 ∧ x.i = 872 ∨ 4 ≤ w ∧ x.j = 0 ∧ x.i = 1160 ∨ w = 3 ∧ l = W ∧ r % 2 = 1 ∧ x.j = S + 1 ∧ x.i = 1949) ∨
+    4 ≤ w ∧ r' = lead r ∧ tx = 0 ∧ x.InSq V ∧ x.j = 0 ∧ x.i = 1762 ∧ o = temptyAt ((x.v - 1) % 4) ∨
+    w = 0 ∧ r' = mate r ∧ tx = 0 ∧ x.v = V + 1 ∧ x.j = 0 ∧ x.i = (if r % 2 = 0 then 1086 else 1073) ∧ o = doneAt ∨
+    w = 3 ∧ l = W ∧ r % 2 = 1 ∧ tx = 0 ∧ x.InStep k V ∧ (r' = lead r ∧ x.i = 1907 ∧ o = fullAt (x.g k % 8) ∨ (r' = 1 ∧ x.i = 1912 ∨ r' = 3 ∧ x.i = 1917) ∧ o = emptyAt (x.g k % 8))
   | .load ds o o' _ _ _ _ => 352 ≤ o ∧ w = 2 ∧ x.lead = true ∧ x.InStep k V ∧ o' = fullAt (x.g k % 8) ∧
-      (x.i = (if x.j ≤ 8 then 456 else 502) ∧ ds = [r % 2, r % 2 + 2] ∨ x.i = (if x.j ≤ 8 then 462 else 508) ∧ ds = [r])
+      (x.i = (if x.j ≤ 8 then 471 else 529) ∧ ds = [r % 2, r % 2 + 2] ∨ x.i = (if x.j ≤ 8 then 477 else 535) ∧ ds = [r])
   | .put o _ _ _ => 352 ≤ o
-  | .clu arr => x.v = 0 ∧ x.j = 0 ∧ x.i = (if arr then 249 else 359)
-  | .ask s => w = 1 ∧ r = 0 ∧ x.lead = true ∧ x.InSq V ∧ x.j = 0 ∧ x.i = 730 ∧ s = (x.v - 1) % 2
+  | .query o _ _ => 0 < x.v ∧ o % 8 = 0 ∧ o < 344
+  | .clu arr => x.v = 0 ∧ x.j = 0 ∧ x.i = (if arr then 252 else 362)
+  | .ask s => w = 1 ∧ r = 0 ∧ x.lead = true ∧ x.InSq V ∧ x.j = 0 ∧ x.i = 757 ∧ s = (x.v - 1) % 2
   | .commit o ds => w = 0 ∧ r % 2 = 0 ∧ x.lead = true ∧
-      (x.InStep k V ∧ x.i = 961 ∧ o = emptyAt (x.g k % 8) ∧ ds = [0, 1, 2, 3] ∨ x.InSq V ∧ x.j = S + 1 ∧ x.i = 976 ∧ o = tfullAt ((x.v - 1) % 4) ∧ ds = [r, r + 1])
-  | .barArr id n => id = 6 ∧ n = 160 ∧ w = 0 ∧ x.v = 0 ∧ x.j = 0 ∧ x.i = 795
-  | .barSync id n => 4 ≤ w ∧ x.j = 0 ∧ (id = 6 ∧ n = 160 ∧ x.v = 0 ∧ x.i = 1049 ∨
-      id = 1 ∧ n = 128 ∧ x.InSq V ∧ (field k 1304 1 = 1 ∧ x.i = 1324 ∨ x.i ∈ [1466, 1476, 1576, 1587, 1687, 1698, 1804, 1817]))
+      (x.InStep k V ∧ x.i = 1005 ∧ o = emptyAt (x.g k % 8) ∧ ds = [0, 1, 2, 3] ∨ x.InSq V ∧ x.j = S + 1 ∧ x.i = 1021 ∧ o = tfullAt ((x.v - 1) % 4) ∧ ds = [r, r + 1])
+  | .barArr id n => id = 6 ∧ n = 160 ∧ w = 0 ∧ x.v = 0 ∧ x.j = 0 ∧ x.i = 822
+  | .barSync id n => 4 ≤ w ∧ x.j = 0 ∧ (id = 6 ∧ n = 160 ∧ x.v = 0 ∧ x.i = 1094 ∨
+      id = 1 ∧ n = 128 ∧ x.InSq V ∧ (field k 1304 1 = 1 ∧ x.i = 1369 ∨ x.i ∈ [1513, 1523, 1623, 1634, 1734, 1745, 1851, 1864]))
   | .wait o q _ _ =>
-    w = 0 ∧ r % 2 = 0 ∧ x.InStep k V ∧ x.i = 866 ∧ o = fullAt (x.g k % 8) ∧ q = odd (x.g k / 8 + 1) ∨
-    w = 2 ∧ x.InStep k V ∧ x.i = (if x.j ≤ 8 then 433 else 478) ∧ o = emptyAt (x.g k % 8) ∧ q = odd (x.g k / 8) ∨
-    w = 2 ∧ x.v = V + 1 ∧ x.j = 0 ∧ (∃ i < 8, x.i = 622 + 9 * i ∧ o = emptyAt ((V * S + i) % 8) ∧ q = odd ((V * S + i) / 8)) ∨
-    4 ≤ w ∧ x.InSq V ∧ x.j = 0 ∧ x.i = 1376 ∧ o = tfullAt ((x.v - 1) % 4) ∧ q = odd ((x.v - 1) / 4 + 1) ∨
-    w = 0 ∧ r % 2 = 0 ∧ x.InSq V ∧ x.j = 0 ∧ x.i = 856 ∧ o = temptyAt ((x.v - 1) % 4) ∧ q = odd ((x.v - 1) / 4) ∨
-    w = 0 ∧ r % 2 = 0 ∧ x.v = V + 1 ∧ x.j = 0 ∧ (∃ i < 4, x.i = 996 + 9 * i ∧ o = temptyAt ((V + i) % 4) ∧ q = odd ((V + i) / 4)) ∨
-    x.InSq V ∧ (w = 2 ∨ w = 1 ∧ r = 0 ∨ w = 0 ∨ 4 ≤ w ∨ w = 3) ∧ o = ansAt ((x.v - 1) % 2) ∧ q = odd ((x.v - 1) / 2 + 1) ∨
-    w = 1 ∧ r = 0 ∧ x.InSq V ∧ x.j = 0 ∧ x.i = 713 ∧ o = backAt ((x.v - 1) % 2) ∧ q = odd ((x.v - 1) / 2) ∨
-    w = 1 ∧ r = 0 ∧ x.v = V + 1 ∧ x.j = 0 ∧ x.i = 775 ∧ o = backAt (V % 2) ∧ q = odd (V / 2) ∨
-    w = 1 ∧ r = 0 ∧ x.v = V + 1 ∧ x.j = 0 ∧ x.i = 784 ∧ o = backAt ((V + 1) % 2) ∧ q = odd ((V + 1) / 2) ∨
-    w = 1 ∧ r = 0 ∧ x.InSq V ∧ x.j = 0 ∧ x.i = 704 ∧ o = goAt ((x.v - 1) % 2) ∧ q = odd ((x.v - 1) / 2 + 1) ∨
-    w = 2 ∧ r = 0 ∧ x.InSq V ∧ x.j = 0 ∧ x.i = 407 ∧ o = askedAt ((x.v - 1) % 2) ∧ q = odd ((x.v - 1) / 2) ∨
-    w = 0 ∧ x.v = V + 1 ∧ x.j = 0 ∧ x.i = 1034 ∧ o = doneAt ∧ q = odd 1 ∨
-    w = 3 ∧ x.lead = true ∧ x.InStep k V ∧ x.i = 1877 ∧ o = fullAt (x.g k % 8) ∧ q = odd (x.g k / 8 + 1)
+    w = 0 ∧ r % 2 = 0 ∧ x.InStep k V ∧ (x.i = 901 ∨ x.i = 903) ∧ o = fullAt (x.g k % 8) ∧ q = odd (x.g k / 8 + 1) ∨
+    w = 2 ∧ x.InStep k V ∧ x.i = (if x.j ≤ 8 then 442 else 499) ∧ o = emptyAt (x.g k % 8) ∧ q = odd (x.g k / 8) ∨
+    w = 2 ∧ x.v = V + 1 ∧ x.j = 0 ∧ (∃ i < 8, x.i = 649 + 9 * i ∧ o = emptyAt ((V * S + i) % 8) ∧ q = odd ((V * S + i) / 8)) ∨
+    4 ≤ w ∧ x.InSq V ∧ x.j = 0 ∧ x.i = 1423 ∧ o = tfullAt ((x.v - 1) % 4) ∧ q = odd ((x.v - 1) / 4 + 1) ∨
+    w = 0 ∧ r % 2 = 0 ∧ x.InSq V ∧ x.j = 0 ∧ x.i = 890 ∧ o = temptyAt ((x.v - 1) % 4) ∧ q = odd ((x.v - 1) / 4) ∨
+    w = 0 ∧ r % 2 = 0 ∧ x.v = V + 1 ∧ x.j = 0 ∧ (∃ i < 4, x.i = 1041 + 9 * i ∧ o = temptyAt ((V + i) % 4) ∧ q = odd ((V + i) / 4)) ∨
+    x.InSq V ∧ (w = 2 ∨ w = 1 ∧ r = 0 ∨ w = 0 ∨ 4 ≤ w ∨ w = 3 ∧ l = W ∧ r % 2 = 1) ∧ o = ansAt ((x.v - 1) % 2) ∧ q = odd ((x.v - 1) / 2 + 1) ∨
+    w = 1 ∧ r = 0 ∧ x.InSq V ∧ x.j = 0 ∧ x.i = 740 ∧ o = backAt ((x.v - 1) % 2) ∧ q = odd ((x.v - 1) / 2) ∨
+    w = 1 ∧ r = 0 ∧ x.v = V + 1 ∧ x.j = 0 ∧ x.i = 802 ∧ o = backAt (V % 2) ∧ q = odd (V / 2) ∨
+    w = 1 ∧ r = 0 ∧ x.v = V + 1 ∧ x.j = 0 ∧ x.i = 811 ∧ o = backAt ((V + 1) % 2) ∧ q = odd ((V + 1) / 2) ∨
+    w = 1 ∧ r = 0 ∧ x.InSq V ∧ x.j = 0 ∧ x.i = 731 ∧ o = goAt ((x.v - 1) % 2) ∧ q = odd ((x.v - 1) / 2 + 1) ∨
+    w = 2 ∧ r = 0 ∧ x.InSq V ∧ x.j = 0 ∧ x.i = 410 ∧ o = askedAt ((x.v - 1) % 2) ∧ q = odd ((x.v - 1) / 2) ∨
+    w = 0 ∧ x.v = V + 1 ∧ x.j = 0 ∧ x.i = 1078 ∧ o = doneAt ∧ q = odd 1 ∨
+    w = 3 ∧ l = W ∧ r % 2 = 1 ∧ x.InStep k V ∧ x.i = 1904 ∧ o = fullAt (x.g k % 8) ∧ q = odd (x.g k / 8 + 1)
   | _ => True
 
 variable {k c w l W V} {a : Nat → Nat}
@@ -107,18 +108,18 @@ theorem stand_before : ∀ x ∈ before w, Stand k c w l W V x := by
     · rename_i h; simp [op, Stand, h]
     · simp
 
-theorem stand_reading {v j m : Nat} {i : Fin 5 → Nat} (hv : v < V) (h : w = 2 ∧ j = steps k + 1 ∧ i 4 = 536 ∨ w = 1 ∧ rk k c = 0 ∧ j = 0 ∧ i 4 = 760 ∨ w = 0 ∧ j = 0 ∧ i 4 = 845 ∨ 4 ≤ w ∧ j = 0 ∧ i 4 = 1115 ∨ w = 3 ∧ j = steps k + 1 ∧ i 4 = 1943) :
+theorem stand_reading {v j m : Nat} {i : Fin 5 → Nat} (hv : v < V) (h : w = 2 ∧ j = steps k + 1 ∧ i 4 = 563 ∨ w = 1 ∧ rk k c = 0 ∧ j = 0 ∧ i 4 = 787 ∨ w = 0 ∧ j = 0 ∧ i 4 = 872 ∨ 4 ≤ w ∧ j = 0 ∧ i 4 = 1160 ∨ w = 3 ∧ l = W ∧ rk k c % 2 = 1 ∧ j = steps k + 1 ∧ i 4 = 1949) :
     ∀ x ∈ reading v j m i, Stand k c w l W V x := by
   unfold reading
   simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, Stand, Entry.InSq, Nat.add_sub_cancel, true_and]
   have e2 : v + 1 ≤ V := hv
-  have e3 : w = 2 ∨ w = 1 ∧ rk k c = 0 ∨ w = 0 ∨ 4 ≤ w ∨ w = 3 := by omega
+  have e3 : w = 2 ∨ w = 1 ∧ rk k c = 0 ∨ w = 0 ∨ 4 ≤ w ∨ w = 3 ∧ l = W ∧ rk k c % 2 = 1 := by omega
   exact ⟨by simp [e2, e3], by simp only [Nat.zero_lt_succ, true_and, Nat.succ_le_of_lt hv, h, or_true, true_or, true_and]⟩
 
 theorem stand_loading {v : Nat} (hv : v < V) (hw : w = 2) : ∀ x ∈ loading k c w l W a v, Stand k c w l W V x := by
   unfold loading
   simp only [List.forall_mem_append]
-  refine ⟨⟨⟨?_, ?_⟩, by simp [Stand]⟩, stand_reading hv (.inl ⟨hw, rfl, rfl⟩)⟩
+  refine ⟨⟨⟨⟨?_, by simp [Stand, emptyAt]; omega⟩, ?_⟩, by simp [Stand]⟩, stand_reading hv (.inl ⟨hw, rfl, rfl⟩)⟩
   · split
     · rename_i h; simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, Stand, Entry.InSq, Nat.add_sub_cancel]
       constructor <;> simp [h, hw] <;> omega
@@ -131,21 +132,15 @@ theorem stand_loading {v : Nat} (hv : v < V) (hw : w = 2) : ∀ x ∈ loading k 
     have e2 : v + 1 ≤ V := hv
     have e3 : 0 < v + 1 := Nat.succ_pos _
     by_cases h8 : j < 8 <;> have h9 : (j + 1 ≤ 8) = (j < 8) := rfl <;> by_cases hl : l = W <;> and_intros <;>
-      simp [Stand, Entry.InSq, Entry.InStep, Entry.g, hw, hl, h8, h9, e0, e1, e2, rowsAt, colsAt] <;> omega
+      simp [Stand, Entry.InSq, Entry.InStep, Entry.g, hw, hl, h8, h9, e0, e1, e2, rowsAt, colsAt, fullAt, emptyAt] <;> omega
 
-theorem stand_listening {v : Nat} (hv : v < V) (hw : w = 3) : ∀ x ∈ listening k c w v, Stand k c w l W V x := by
+theorem stand_listening {v : Nat} (hv : v < V) (hw : w = 3 ∧ rk k c % 2 = 1 ∧ l = W) : ∀ x ∈ listening k c w v, Stand k c w l W V x := by
   unfold listening
   simp only [List.forall_mem_append]
-  refine ⟨⟨⟨by simp [Stand], ?_⟩, by simp [Stand]⟩, stand_reading hv (.inr (.inr (.inr (.inr ⟨hw, rfl, rfl⟩))))⟩
-  refine forall_loop fun j hj => ?_
-  unfold hear1
-  simp only [List.forall_mem_append]
+  refine ⟨forall_loop fun j hj => ?_, stand_reading hv (.inr (.inr (.inr (.inr ⟨hw.1, hw.2.2, hw.2.1, rfl, rfl⟩))))⟩
   have e1 : j + 1 ≤ steps k := hj
   have e2 : v + 1 ≤ V := hv
-  refine ⟨⟨by simp [Stand, Entry.InSq, Entry.InStep, Entry.g, hw, e1, e2], ?_⟩, by simp [Stand, Entry.InSq, Entry.InStep, Entry.g, hw, e1, e2]⟩
-  split
-  · rename_i h; simp [Stand, Entry.InSq, Entry.InStep, Entry.g, hw, h, e1, e2]
-  · simp
+  simp [hear1, Stand, Entry.InSq, Entry.InStep, Entry.g, hw, e1, e2]
 
 theorem stand_asking {v : Nat} (hv : v < V) (hw : w = 1 ∧ rk k c = 0) : ∀ x ∈ asking w l v, Stand k c w l W V x := by
   unfold asking
@@ -168,30 +163,31 @@ theorem stand_multiplying {v : Nat} (hv : v < V) (hw : w = 0) : ∀ x ∈ multip
   · rename_i h
     simp only [List.forall_mem_append]
     refine ⟨⟨⟨stand_reading hv (.inr (.inr (.inl ⟨hw, rfl, rfl⟩))), ?_⟩, ?_⟩, ?_⟩
-    · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, Stand, Entry.InSq, Nat.add_sub_cancel]
-      simp [hw, h]; omega
+    · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, true_and, Stand, Entry.InSq, Nat.add_sub_cancel]
+      refine ⟨by unfold fullAt; omega, by simp [hw, h]; omega⟩
     · refine forall_loop fun j hj => ?_
       unfold mul1
       have e1 : j + 1 ≤ steps k := hj
       have e2 : v + 1 ≤ V := hv
-      simp [Stand, Entry.InSq, Entry.InStep, Entry.g, hw, h, e1, e2]
+      simp only [List.forall_mem_append]
+      refine ⟨⟨?_, by split <;> simp [Stand, fullAt]; omega⟩, ?_⟩ <;> simp [Stand, Entry.InSq, Entry.InStep, Entry.g, hw, h, e1, e2]
     · have e2 : v + 1 ≤ V := hv
       simp [Stand, Entry.InSq, Entry.InStep, hw, h, e2]
   · exact stand_reading hv (.inr (.inr (.inl ⟨hw, rfl, rfl⟩)))
 
 theorem stand_storing {v : Nat} (hv : v < V) (hw : 4 ≤ w) : ∀ x ∈ storing k c w l a v, Stand k c w l W V x := by
-  have bar {i m : Nat} (h : field k 1304 1 = 1 ∧ i = 1324 ∨ i ∈ [1466, 1476, 1576, 1587, 1687, 1698, 1804, 1817]) : Stand k c w l W V ⟨v + 1, 0, i, m, .barSync 1 128, false⟩ :=
+  have bar {i m : Nat} (h : field k 1304 1 = 1 ∧ i = 1369 ∨ i ∈ [1513, 1523, 1623, 1634, 1734, 1745, 1851, 1864]) : Stand k c w l W V ⟨v + 1, 0, i, m, .barSync 1 128, false⟩ :=
     ⟨hw, rfl, .inr ⟨rfl, rfl, ⟨Nat.succ_pos _, hv⟩, h⟩⟩
   have sc {q m i : Nat} : ∀ x ∈ scales k v q m i, Stand k c w l W V x := by
     unfold scales; split
     · intro x hx; obtain ⟨j, -, rfl⟩ := List.mem_map.1 hx; trivial
     · simp
-  have cp {q m i i' : Nat} (h : i' ∈ [1466, 1476, 1576, 1587, 1687, 1698, 1804, 1817]) : ∀ x ∈ copied k c w a v q m i i', Stand k c w l W V x := by
+  have cp {q m i i' : Nat} (h : i' ∈ [1513, 1523, 1623, 1634, 1734, 1745, 1851, 1864]) : ∀ x ∈ copied k c w a v q m i i', Stand k c w l W V x := by
     unfold copied; simp only [List.forall_mem_append]
     refine ⟨?_, ?_⟩
     · split <;> simp [Stand]
     · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; exact bar (.inr h)
-  have sd {q m i i' i'' : Nat} (h : i'' ∈ [1466, 1476, 1576, 1587, 1687, 1698, 1804, 1817]) : ∀ x ∈ scaled k c w l a v q m i i' i'', Stand k c w l W V x := by
+  have sd {q m i i' i'' : Nat} (h : i'' ∈ [1513, 1523, 1623, 1634, 1734, 1745, 1851, 1864]) : ∀ x ∈ scaled k c w l a v q m i i' i'', Stand k c w l W V x := by
     unfold scaled; simp only [List.forall_mem_append]
     refine ⟨⟨⟨⟨?_, by simp [Stand]⟩, ?_⟩, ?_⟩, ?_⟩
     · split
@@ -204,7 +200,7 @@ theorem stand_storing {v : Nat} (hv : v < V) (hw : 4 ≤ w) : ∀ x ∈ storing 
     · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; exact ⟨trivial, bar (.inr h)⟩
   unfold storing; dsimp only
   simp only [List.forall_mem_append]
-  refine ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨stand_reading hv (.inr (.inr (.inr (.inl ⟨hw, rfl, rfl⟩)))), ?_⟩, ?_⟩, sc⟩, sd (by decide)⟩, cp (by decide)⟩, sc⟩, sd (by decide)⟩, cp (by decide)⟩, sc⟩, sd (by decide)⟩, cp (by decide)⟩, sc⟩, sd (by decide)⟩, cp (by decide)⟩
+  refine ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨stand_reading hv (.inr (.inr (.inr (.inl ⟨hw, rfl, rfl⟩)))), ?_⟩, ?_⟩, by simp [Stand, tfullAt]; omega⟩, sc⟩, sd (by decide)⟩, cp (by decide)⟩, sc⟩, sd (by decide)⟩, cp (by decide)⟩, sc⟩, sd (by decide)⟩, cp (by decide)⟩, sc⟩, sd (by decide)⟩, cp (by decide)⟩
   · unfold scaleRow; split
     · split <;> simp [Stand]
     · simp [Stand]

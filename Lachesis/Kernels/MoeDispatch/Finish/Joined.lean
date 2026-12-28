@@ -36,7 +36,7 @@ theorem peers (H : History S C) (hk : t.1.val/8%6 = 1) :
     have := List.mem_range.mp hk
     exact decide_eq_true (by omega)
 
-theorem shuffle_offer {P : H.Prefix t (fun _ => True)} {j r n x u : Nat}
+theorem shuffle_offer {P : H.Prefix t (Router.PairSupplied (S:=S) t.1)} {j r n x u : Nat}
     (p : Send.Plan P j r n x u) (hu : u < 32) :
     ((P.recd (shuffleAt p.triggerAt n u)).own[0]?).bind (·[0]?) =
       some (.meet ((S.prog.env t).meet Lachesis.full (Send.beforeDone n u))
@@ -44,7 +44,7 @@ theorem shuffle_offer {P : H.Prefix t (fun _ => True)} {j r n x u : Nat}
   rw [Send.Plan.triggerAt,shuffle_at p.post.path hu,shuffle]
   split <;> rfl
 
-theorem shuffle_wait {P : H.Prefix t (fun _ => True)} {j r n x u : Nat}
+theorem shuffle_wait {P : H.Prefix t (Router.PairSupplied (S:=S) t.1)} {j r n x u : Nat}
     (p : Send.Plan P j r n x u) (hk : t.1.val/8%6 = 1) (hu : u < 32) :
     (P.recd (shuffleAt p.triggerAt n u)).own[1]? =
       some [.acc ⟨[(S.prog.env t).meet Lachesis.full (Send.beforeDone n u)],
@@ -53,7 +53,7 @@ theorem shuffle_wait {P : H.Prefix t (fun _ => True)} {j r n x u : Nat}
   conv => rhs; rw [← peers (t:=t) H hk]
   split <;> rfl
 
-theorem shuffle_lt {P : H.Prefix t (fun _ => True)} {j r n x u : Nat}
+theorem shuffle_lt {P : H.Prefix t (Router.PairSupplied (S:=S) t.1)} {j r n x u : Nat}
     (p : Send.Plan P j r n x u) (hu : u < 32) :
     shuffleAt p.triggerAt n u < p.endStep :=
   (p.post.path.record (shuffle_mem p.last hu)).2.1

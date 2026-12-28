@@ -3,7 +3,7 @@ import Kernels.MoeGemmSecond.CellSafe
 /-! # The cells are protected -/
 
 namespace Lachesis.MoeGemmSecond
-open Front Exec Exec.Ring
+open Front Exec GemmListener.Ring
 open Flow (State)
 
 variable {k : KLaunch} {d : KDecoded}
@@ -118,10 +118,10 @@ theorem cel_order (ha : Celt c r q a) (hb : Celt c r q b) (hla : H.In a (.cell c
       cases hd with
       | @dealloc _ _ _ _ _ blk =>
         cases blk <;> rcases m with _ | _ | m <;> rcases m' with _ | _ | m' <;> simp [met, h0, (cells_ne (l := pairAlloc t.1) nofun).symm] at b1 b2 ⊢
-    | sum D' hw' hl' hct' hg' hn' he' hq' hb' hf' => exact .inr (W.cel_last (r := r) (.sum D' hw' hl' hct' hg' hn' he' hq' hb' hf') ⟨_, _, he'⟩ D hq rfl hct)
-    | scale D' hw' hl' hct' hg' hn' he' hq' hb' hf' => exact .inr (W.cel_last (r := r) (.scale D' hw' hl' hct' hg' hn' he' hq' hb' hf') ⟨_, _, he'⟩ D hq rfl hct)
-    | cp D' hw' hl' hct' hg' hβ' hn' he' hq' hb' hw4' hf' => exact .inr (W.cel_last (r := r) (.cp D' hw' hl' hct' hg' hβ' hn' he' hq' hb' hw4' hf') ⟨_, _, he'⟩ D hq rfl hct)
-    | load D' hw' hct' hg' hn' he' hq' => exact .inr (W.cel_last (r := r) (.load D' hw' hct' hg' hn' he' hq') ⟨_, _, he'⟩ D hq rfl hct)
+    | sum D' hw' hl' hct' hg' hn' he' hq' hb' hf' => exact .inr (W.cel_last (r := r) (.sum D' hw' hl' hct' hg' hn' he' hq' hb' hf') ⟨_, _, he'⟩ D hq rfl hct hlb)
+    | scale D' hw' hl' hct' hg' hn' he' hq' hb' hf' => exact .inr (W.cel_last (r := r) (.scale D' hw' hl' hct' hg' hn' he' hq' hb' hf') ⟨_, _, he'⟩ D hq rfl hct hlb)
+    | cp D' hw' hl' hct' hg' hβ' hn' he' hq' hb' hw4' hf' => exact .inr (W.cel_last (r := r) (.cp D' hw' hl' hct' hg' hβ' hn' he' hq' hb' hw4' hf') ⟨_, _, he'⟩ D hq rfl hct hlb)
+    | load D' hw' hct' hg' hn' he' hq' => exact .inr (W.cel_last (r := r) (.load D' hw' hct' hg' hn' he' hq') ⟨_, _, he'⟩ D hq rfl hct hlb)
   | @sum t x i i0 g j b1 D hw1 hl hct hg hn he hq hb1 hf =>
     obtain ⟨n, hop⟩ : ∃ n, b1.op = .write .weak n := by
       rcases hb1 with h | ⟨-, v, h⟩
@@ -129,7 +129,7 @@ theorem cel_order (ha : Celt c r q a) (hb : Celt c r q b) (hla : H.In a (.cell c
       · simp [Exec.Writes, acc?, he, h, Op.writes] at hw
     cases hb with
     | grant D' hq' hj' h0' hct' => exact .inr (W.cel_first (r := r) (.sum D hw1 hl hct hg hn he hq hb1 hf) ⟨_, _, he⟩ D' hq' hct')
-    | free D' hq' h0' hct' => exact .inl (W.cel_last (r := r) (.sum D hw1 hl hct hg hn he hq hb1 hf) ⟨_, _, he⟩ D' hq' rfl hct')
+    | free D' hq' h0' hct' => exact .inl (W.cel_last (r := r) (.sum D hw1 hl hct hg hn he hq hb1 hf) ⟨_, _, he⟩ D' hq' rfl hct' hla)
     | @sum t' x' i' i0' g' j' b1' D' hw' hl' hct' hg' hn' he' hq' hb' hf' =>
       obtain rfl := pp D D' hl hl' hct hct' hw1 hw'
       have hacc : g / 16 % 2 = g' / 16 % 2 := by omega
@@ -148,12 +148,9 @@ theorem cel_order (ha : Celt c r q a) (hb : Celt c r q b) (hla : H.In a (.cell c
       · left
         obtain ⟨⟨q1, hq1, hp1⟩, -⟩ := W.tile_open D' hct' hw' hg' ⟨hn'.1, by omega⟩
         rw [← hpar] at hq1
-        exact ((W.worked (it := g / 16) D hw1 hl rfl ⟨hn.1, by omega⟩ he ho hq1 (by omega) hct).path hp1).path (edge he' rfl)
+        exact (W.worked (it := g / 16) D hw1 hl rfl ⟨hn.1, by omega⟩ he ho hq1 (by omega) hct hla hp1).path (edge he' rfl)
       · right
-        obtain ⟨⟨q1, hq1, hp1⟩, -⟩ := W.sum_open D rfl hw1 hct hg ⟨hn.1, by omega⟩
-        obtain ⟨xa, ia, a1, y1, h2, h3, Da, hy, hp2⟩ := W.heard_tempty (u := t') (j := g' / 8 / 2) hq1 (by omega) (by rw [hct']) hw'
-        have hb9 := W.past_big (k := k) (d := d) t'.1
-        exact ((W.load_over D' hw' (by rw [hct']; exact hg') hn' he' Da hy (by unfold Entry.at_ Entry.key; rw [h2, h3]; omega)).path (hp2.trans hp1)).path (edge he ho)
+        exact (W.loaded_before D' hw' hct' hg' hn' he' D rfl hw1 hct hg ⟨hn.1, by omega⟩ (by omega) (by omega)).path (edge he ho)
   | scale D hw1 hl hct hg hn he hq hb1 hf => obtain ⟨_, h⟩ := hb1; simp [Exec.Writes, acc?, he, h, Op.writes] at hw
   | load D hw1 hct hg hn he hq => simp [Exec.Writes, acc?, he, Op.writes] at hw
   | @cp t x i i0 g β w b1 D hw1 hl hct hg hβ hn he hq hb1 hw4 hf =>
@@ -161,7 +158,7 @@ theorem cel_order (ha : Celt c r q a) (hb : Celt c r q b) (hla : H.In a (.cell c
     have hop1 : b1.op.operand? = none := by rw [hop]; rfl
     cases hb with
     | grant D' hq' hj' h0' hct' => exact .inr (W.cel_first (r := r) (.cp D hw1 hl hct hg hβ hn he hq hb1 hw4 hf) ⟨_, _, he⟩ D' hq' hct')
-    | free D' hq' h0' hct' => exact .inl (W.cel_last (r := r) (.cp D hw1 hl hct hg hβ hn he hq hb1 hw4 hf) ⟨_, _, he⟩ D' hq' rfl hct')
+    | free D' hq' h0' hct' => exact .inl (W.cel_last (r := r) (.cp D hw1 hl hct hg hβ hn he hq hb1 hw4 hf) ⟨_, _, he⟩ D' hq' rfl hct' hla)
     | sum D' hw' hl' hct' hg' hn' he' hq' hb' hf' => unfold colOfB at hq; omega
     | load D' hw' hct' hg' hn' he' hq' => unfold colOfB at hq; omega
     | @scale t' x' i' i0' g' j' b1' D' hw' hl' hct' hg' hn' he' hq' hb' hf' =>
@@ -177,7 +174,7 @@ theorem cel_order (ha : Celt c r q a) (hb : Celt c r q b) (hla : H.In a (.cell c
       obtain ⟨s1', hop'⟩ := hb'
       have hop2 : b1'.op.operand? = none := by rw [hop']; rfl
       obtain rfl : β = β' := by unfold colOfB at hq hq'; omega
-      have mid {e e' i0 i0' : E} {x x' : Entry} {i i' g g' : Nat} {b1 b1' : Access Loc E .unit} (D : Doo t x i 0 (.issue (.tcCp true)) i0) (D' : Doo t x' i' 0 (.issue (.tcCp true)) i0') (hn : x.ph = 1 ∧ x.n = 64 * g + 6 + β) (hn' : x'.ph = 1 ∧ x'.n = 64 * g' + 6 + β) (hg : g < 16 * its k c)
+      have mid {e e' i0 i0' : E} {x x' : Entry} {i i' g g' : Nat} {b1 b1' : Access Loc E .unit} (D : Doo t x i 0 (.issue (.tcCp true)) i0) (D' : Doo t x' i' 0 (.issue (.tcCp true)) i0') (hn : x.ph = 1 ∧ x.n = 64 * g + 7 + β) (hn' : x'.ph = 1 ∧ x'.n = 64 * g' + 7 + β) (hg : g < 16 * its k c)
           (h : g < g') (he : H.ev e = .unit i0 b1) (he' : H.ev e' = .unit i0' b1') (hop1 : b1.op.operand? = none) (hop2 : b1'.op.operand? = none) (hf : b1.fp = (List.range 32).flatMap fun r => (List.range 4).map fun j => .cell c (32 * w + r) (colOfB β + j)) : H.BasePath e e' := by
         obtain ⟨x1, i1, im, em, bm, v, h1, h2, Dm, hm, hopm, hin⟩ := W.scale_mid hX D' hw1 hl hct hg ⟨hn'.1, by omega⟩ hβ
         obtain ⟨r', q', h3, h4, h5, h6, h7⟩ := hin w hw4.1

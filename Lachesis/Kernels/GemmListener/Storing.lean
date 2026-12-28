@@ -9,14 +9,14 @@ variable {k : KLaunch} {d : KDecoded} {t : Thread k} {n m : Nat} {a : Nat → Na
 
 /-- A square: its answer, its scales, its four quarters. -/
 theorem sto_square (h : Setup k d) {v l p : Nat} (hl : l < 128) (hw : wp t = 4 + l / 32) (hp : q.ptr = p)
-    (cont : ∀ q1 : St, q1.ptr = p → if more (a v) then Go k d t a n 1093 (m0 (4 + l / 32) + 1 + (v + 1) * meets4 k) 2 q1 (sHead t a (v + 1) l p 0 0 0 0 0 q1.col) F else F = []) :
-    Go k d t a (n + 740) 1093 (m0 (4 + l / 32) + 1 + v * meets4 k) 2 q (sHead t a v l p 0 0 0 0 0 q.col) (storing k t.1 (4 + l / 32) (l % 32) a v ++ F) := by
+    (cont : ∀ q1 : St, q1.ptr = p → if more (a v) then Go k d t a n 1138 (m0 (4 + l / 32) + 1 + (v + 1) * meets4 k) 2 q1 (sHead t a (v + 1) l p 0 0 0 0 0 q1.col) F else F = []) :
+    Go k d t a (n + 747) 1138 (m0 (4 + l / 32) + 1 + v * meets4 k) 2 q (sHead t a v l p 0 0 0 0 0 q.col) (storing k t.1 (4 + l / 32) (l % 32) a v ++ F) := by
   have hR : Real k a v → firstCol k t.1 a v < 2 ^ 31 ∧ ownRow k t.1 a v < 2 ^ 31 := fun hr => (real_small h hr).symm
   have hsl : slice k t.1 a v < 2 ^ 31 := slice_lt
   simp only [storing, List.append_assoc]
-  refine Go.mono (n := n + 733) ?_ (by omega)
-  refine readJoin (n := n + 691) (dn := 0) (dc := 0) (sl := 0) (r := 0) (u := 0) (C := q.col) h hl hw hR hsl fun dn dc sl hn => ?_
-  refine rowJoin (n := n + 571) (r := 0) (u := 0) (C := q.col) h hl hw hR hsl fun q1 r u hp1 hr1 hu => ?_
+  refine Go.mono (n := n + 740) ?_ (by omega)
+  refine readJoin (n := n + 698) (dn := 0) (dc := 0) (sl := 0) (r := 0) (u := 0) (C := q.col) h hl hw hR hsl fun dn dc sl hn => ?_
+  refine rowJoin (n := n + 578) (r := 0) (u := 0) (C := q.col) h hl hw hR hsl fun q1 r u hp1 hr1 hu => ?_
   refine colJoin (n := n + 512) (C := q.col) h hl hw hR hsl hu fun q2 hp2 hr2 => ?_
   have hm : m0 (4 + l / 32) + 1 + (v + 1) * meets4 k = (if field k 1304 1 = 1 then m0 (4 + l / 32) + 1 + v * meets4 k + 1 else m0 (4 + l / 32) + 1 + v * meets4 k) + 13 := by
     rw [Nat.succ_mul]; unfold meets4; split <;> omega
@@ -35,7 +35,7 @@ theorem sto_square (h : Setup k d) {v l p : Nat} (hl : l < 128) (hw : wp t = 4 +
     exact (sto_e0 (C := q3.col) (r := r) h hy).mono (by omega)
 
 theorem sto_squares (h : Setup k d) {l p : Nat} (hl : l < 128) (hw : wp t = 4 + l / 32) {V : Nat} (hV : Visits a V) : ∀ {f v : Nat} {q : St}, v + (f + 1) = V → q.ptr = p →
-    Go k d t a (740 * (f + 1)) 1093 (m0 (4 + l / 32) + 1 + v * meets4 k) 2 q (sHead t a v l p 0 0 0 0 0 q.col) (loop (storing k t.1 (4 + l / 32) (l % 32) a) (f + 1) v)
+    Go k d t a (747 * (f + 1)) 1138 (m0 (4 + l / 32) + 1 + v * meets4 k) 2 q (sHead t a v l p 0 0 0 0 0 q.col) (loop (storing k t.1 (4 + l / 32) (l % 32) a) (f + 1) v)
   | 0, v, q, e, hp => by
     have hm : more (a v) = false := by have := hV.2.2; rwa [← e] at this
     rw [loop, loop]
@@ -48,7 +48,7 @@ theorem sto_squares (h : Setup k d) {l p : Nat} (hl : l < 128) (hw : wp t = 4 + 
 /-- **The warps that store.** -/
 theorem storing_walk (h : Setup k d) (hw : 4 ≤ wp t) : Role k d t := by
   intro V
-  refine ⟨740 * V + 60, fun a hV f => ?_⟩
+  refine ⟨747 * V + 60, fun a hV f => ?_⟩
   obtain ⟨f', rfl⟩ : ∃ f', V = f' + 1 := ⟨V - 1, by have := hV.1; omega⟩
   have ht := h.tid t
   have e : wp t = t.2.val / 32 := rfl

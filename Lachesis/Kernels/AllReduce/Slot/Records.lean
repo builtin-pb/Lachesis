@@ -61,7 +61,7 @@ theorem broadcast (hp : t.1.val%16 < 8) (grid : entry t.1.val+11 < i)
     (owner : row (S:=S) C t % 8 = t.1.val%8) {R : Nat → Nat}
     (narrow : PushNarrow R) (pack : PushPack R) :
     B.Only t i (Push.broadcast t.1.val
-      (C.sumSlot (t.1.val/16) (row (S:=S) C t) (lane (S:=S) C t)) (R 581)) := by
+      (C.sumSlot (t.1.val/16) (row (S:=S) C t) (lane (S:=S) C t)) (R 595)) := by
   refine ⟨rfl,?_⟩
   intro k d x h
   obtain ⟨rfl,lt⟩ := Push.index h
@@ -69,7 +69,7 @@ theorem broadcast (hp : t.1.val%16 < 8) (grid : entry t.1.val+11 < i)
   have hw : d%4 < 4 := by omega
   have eq : d = 4*(d/4)+d%4 := by omega
   have matchAt := broadcast_at (κ:=t.1.val)
-    (o:=C.sumSlot (t.1.val/16) (row (S:=S) C t) (lane (S:=S) C t)) (v:=R 581) hr hw
+    (o:=C.sumSlot (t.1.val/16) (row (S:=S) C t) (lane (S:=S) C t)) (v:=R 595) hr hw
   rw [←eq] at matchAt
   have good := pack.full narrow _ hw
   exact .store hp hr grid rfl (.sum last eq hw owner rfl rfl)

@@ -9,12 +9,24 @@ variable {k : KLaunch} {d : KDecoded} {T0 : Thread k → Tree} {runs : Thread k 
 variable {M0 : Mem} {Inp : Loc → Prop} {Gx D : Nat → Loc → Prop} {X : Loc → Prop} {S : Nat → Nat → Option (List Nat)} {b σ : Nat} {I : Thread k → Nat} {L0 : Nat → List Nat} {m0 : Nat → Nat} {Ts : Thread k → Tree} {M : Mem}
   {R : Thread k → Loc → Prop} {A : Loc → Prop} {x : Fp} {v r w : Nat}
 
-/-- **A phase that all threads have ended**: what its logs `es` are, `xs q i` the part of record `i`, and where they leave the words that atomics changed. -/
+/-- A copy of the phase brings the number `z` to `fp`. -/
+def Brings (runs : Thread k → List Rec) (G : Exec (ids (Thread k) Nat Nat Loc) E) (n : Thread k → Nat) (c b σ : Nat) (fp : Fp) (z : Nat) : Prop :=
+  ∃ (t : Thread k) (i : Nat) (j cp rd : E), t.1.val = c ∧ i < n t ∧ rnd (runs t) i = b ∧ cr (runs t) i = σ ∧ G.ev j = .own t (t, i) 0 (.issue .bulkMb) ∧ G.ev cp = .unit j ⟨fp, .copy rd⟩ ∧ G.wv cp = .num z
+
+/-- No word that an atomic changes is as long as what a copy brings, so one function tells of both. -/
+theorem brings_fin (runs : Thread k → List Rec) (G : Exec (ids (Thread k) Nat Nat Loc) E) (n : Thread k → Nat) (c b σ : Nat) (fin : Fp → Nat) :
+    ∃ fin' : Fp → Nat, (∀ fp, fp.length = 4 → fin' fp = fin fp) ∧ ∀ fp z, fp.length ≠ 4 → Brings runs G n c b σ fp z → Brings runs G n c b σ fp (fin' fp) := by
+  refine ⟨fun fp => if fp.length = 4 then fin fp else if h : ∃ z, Brings runs G n c b σ fp z then h.choose else 0, fun fp h => by simp [h], fun fp z h hz => ?_⟩
+  have h' : ∃ z, Brings runs G n c b σ fp z := ⟨z, hz⟩
+  beta_reduce; rw [if_neg h, dif_pos h']; exact h'.choose_spec
+
+/-- **A phase that all threads have ended**: what its logs `es` are, `xs q i` the part of record `i`, and where they leave the words that atomics changed and what its copies bring. -/
 structure Hyp.Whole {c : Fin k.nctas} (H : Hyp k d T0 runs G n M0 Inp Gx D X S c b σ I L0 m0 Ts M R A x v r) (es : Nat → List Eff) (xs : Nat → Nat → List Eff) (fin : Fp → Nat) : Prop where
   good : Good M Inp (D c) (σ = 0 ∧ b ≤ 1) es
   tells : ∀ q < 1024, H.Tells es q (xs q)
   logs : ∀ q < 1024, rnd (runs (th H.ru.world.set c q)) (I (th H.ru.world.set c q)) = b ∧ ∃ j, Log d runs G n M (Past runs G c b σ) (Rd k d runs G n Gx D c b σ R A x (th H.ru.world.set c q)) (th H.ru.world.set c q) (I (th H.ru.world.set c q)) (2 * σ) j (es q) ∧ PolOK runs G c b σ (th H.ru.world.set c q) j (es q)
   last : ∀ fp v0, fp.length = 4 → M.word [] fp = some v0 → ∃ Sx : Finset E, (∀ e, e ∈ Sx ↔ AtomAt runs G n c b σ fp e) ∧ (Sx.Nonempty → ∃ p ∈ Sx, (∀ b ∈ Sx, b ≠ p → G.co b p) ∧ G.wv p = .num (fin fp))
+  brings : ∀ fp z, fp.length ≠ 4 → Brings runs G n c b σ fp z → Brings runs G n c b σ fp (fin fp)
   begun : ∀ q < 1024, ∀ fp m, .mbI fp m ∈ es q → σ = 0 ∧ b = 0
   exps : ∀ q < 1024, ∀ fp tx, .exp fp tx ∈ es q → ∀ l ∈ fp, IsB l → Open k d runs G n Gx D c b σ l
   tidy : Tidy k runs G n Inp D c b σ

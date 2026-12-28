@@ -156,6 +156,7 @@ theorem Did.plain (h : Did k d c w l p m x q r m' q') : (∃ q1 q1' : St, q1.ptr
   case init n hn => exact .inl ⟨{}, _, rfl, .init n hn⟩
   case fence => exact .inl ⟨{}, _, rfl, .fence⟩
   case wait => exact .inl ⟨{}, _, rfl, .wait⟩
+  case query => exact .inl ⟨{}, _, rfl, .query⟩
   case arrive => exact .inl ⟨{}, _, rfl, .arrive⟩
   case ask => exact .inl ⟨{}, _, rfl, .ask⟩
   case answer => exact .inl ⟨{}, _, rfl, .answer⟩

@@ -4,7 +4,7 @@ import Proofs.Kit.Loops
 /-! # The allocation's waits, and a free's -/
 
 namespace Lachesis.MoeGemmSecond
-open Front Exec Exec.Ring
+open Front Exec GemmListener.Ring
 open Flow (State)
 
 variable {k : KLaunch} {d : KDecoded}

@@ -26,7 +26,7 @@ variable {E : Type} {W : World k d E} {t : Thread k} {i j : Nat} {x : Entry} {e 
 
 /-- A commit has a fence of its thread's before it. -/
 theorem Right.to_commit (R : W.Right) {a : AsyncOp} (D : W.Do t i x 0 (.issue a) i0) (ha : a.tcgen05 = true) (hr : Reaches k t.1 x.act fp up) :
-    ∃ (n m : Nat) (f : E), n < i ∧ 0 < x.v ∧ W.Do t n ⟨x.v, 1, 868, m, .fence .tcAfter, false⟩ 0 (.fence .tcAfter) f := by
+    ∃ (n m : Nat) (f : E), n < i ∧ 0 < x.v ∧ W.Do t n ⟨x.v, 1, 905, m, .fence .tcAfter, false⟩ 0 (.fence .tcAfter) f := by
   obtain ⟨o, ds, hc⟩ : ∃ o ds, x.act = .commit o ds := by
     obtain ⟨i', rc, n, h, h1, h2, h3⟩ := R.own D.ev
     obtain rfl : i = i' := congrArg Prod.snd h
@@ -39,7 +39,7 @@ theorem Right.to_commit (R : W.Right) {a : AsyncOp} (D : W.Do t i x 0 (.issue a)
   have hs := R.stand D
   unfold Stand at hs; rw [hc] at hs
   obtain ⟨h1, h2, -, hs⟩ := hs
-  have h3 : 0 < x.v ∧ x.v ≤ W.sq (clu t) ∧ (x.j = 1 → 868 < x.i) ∧ 0 < x.j := by
+  have h3 : 0 < x.v ∧ x.v ≤ W.sq (clu t) ∧ (x.j = 1 → 905 < x.i) ∧ 0 < x.j := by
     simp only [Entry.InStep, Entry.InSq] at hs; omega
   obtain ⟨n, m, f, h4, Df⟩ := R.prev_fence (v' := x.v - 1 + 1) D (on_after (by omega) h1 h2 W.set.steps_pos) (by omega)
   rw [show x.v - 1 + 1 = x.v by omega] at Df
@@ -86,7 +86,7 @@ theorem Right.word_mb (R : W.Right) (hw : w.Ok k) (hb : ∀ c i, w ≠ .bar c i)
   have pz : W.H.proxy z = .generic := Exec.proxy_own hz nofun
   -- a path from it to the first square of every thread that comes here
   have path {t : Thread k} {i j : Nat} {x : Entry} {y : Ev Loc} {e : E} (D : W.Do t i x j y e) (hx : 0 < x.v) (hc : bl k t.1 0 = bl k w.blk 0) : ∃ (ib m : Nat) (v : Val) (b : E), ib < i ∧
-      W.Do t ib ⟨0, 0, 359, m, .clu false, false⟩ 2 (.acc ⟨[.cround (clu t) 0], .read (.strong .acquire .cluster) (.wait (.reached 1024)) v⟩) b ∧ W.H.BaseCause z b := by
+      W.Do t ib ⟨0, 0, 362, m, .clu false, false⟩ 2 (.acc ⟨[.cround (clu t) 0], .read (.strong .acquire .cluster) (.wait (.reached 1024)) v⟩) b ∧ W.H.BaseCause z b := by
     obtain ⟨z', u', iz', xz', n', o', ho', hp', hu', Dz', -, h⟩ := R.set_up hw hb D hx hc
     obtain ⟨-, rfl⟩ := mb_inj (hp.symm.trans hp')
     obtain rfl := R.set_once (Fin.ext (hu.trans hu'.symm)) ho Dz Dz'

@@ -41,8 +41,8 @@ set_option maxHeartbeats 2200000
 
 theorem count (H : History S C) (hk : t.1.val/8%6 = 1) (hr : t.1.val%8 = r)
     (ha : Send.Open (S:=S) t.1 allow) (arg : Send.Table C j r (S.launches[t.1].ℓ.arg 1))
-    (hu : u < 32) (p : T.Walk i i 613 m (Send.args n r u) []) :
-    ∃ a : Count, T.Walk i (flagAt i u) 642 m (Send.args n r u)
+    (hu : u < 32) (p : T.Walk i i 751 m (Send.args n r u) []) :
+    ∃ a : Count, T.Walk i (flagAt i u) 780 m (Send.args n r u)
       (a.records (S:=S) t.1 C i r u) := by
   have h := H.kernel_text t hk
   have p := p.alu (ns := [u,8]) (w := ind (8 ≤ u)) h rfl rfl rfl rfl rfl (beyond hu)
@@ -58,7 +58,7 @@ theorem count (H : History S C) (hk : t.1.val/8%6 = 1) (hr : t.1.val%8 = r)
   let d := C.buffer r u
   have hr' : r < 8 := by omega
   obtain ⟨bound,mem,-⟩ := control H t (.inl rfl) hr hr' 0 rfl (by decide)
-  have p := Send.fetch (x := 401) (o := 10288) (k := 8) H hk ha p rfl rfl rfl (.inr rfl) rfl
+  have p := Send.fetch (x := 501) (o := 10288) (k := 8) H hk ha p rfl rfl rfl (.inr rfl) rfl
     (by decide) arg.localBase
   have p := p.alu (ns := [b]) (w := b) h rfl rfl rfl rfl rfl rfl
   obtain ⟨a,c,p⟩ := p.read1 h rfl rfl
@@ -70,7 +70,7 @@ theorem count (H : History S C) (hk : t.1.val/8%6 = 1) (hr : t.1.val%8 = r)
   let y := (z+3221225472)%2^32
   have hw : w < 2 := Nat.mod_lt _ (by decide)
   have p := p.alu (ns := [v,30]) (w := z) h rfl rfl rfl rfl rfl (a_shl (P := 1073741824) rfl)
-  have p := Send.fetch (x := 405) (o := 12344) (k := 8) H hk ha p rfl rfl rfl (.inr rfl) rfl
+  have p := Send.fetch (x := 505) (o := 12344) (k := 8) H hk ha p rfl rfl rfl (.inr rfl) rfl
     (by decide) arg.sent
   have p := p.alu (ns := [b+At.sent 0]) (w := b+At.sent 0) h rfl rfl rfl rfl rfl rfl
   have p := p.alu (ns := [z,3221225472]) (w := y) h rfl rfl rfl rfl rfl rfl
@@ -95,7 +95,7 @@ theorem count (H : History S C) (hk : t.1.val/8%6 = 1) (hr : t.1.val%8 = r)
     (show some (ofInt 64 (↑(b+At.sent u)+0)) = some (b+At.sent u) from
       congrArg some (ofInt_add (by omega) bound)) mem
   let cnt : VectorRead := ⟨a,c⟩
-  have p := Send.fetch (x := 419) (o := 12352+8*u) (k := 8) H hk ha p rfl rfl
+  have p := Send.fetch (x := 519) (o := 12352+8*u) (k := 8) H hk ha p rfl rfl
     (show some (ofInt 64 (↑base+0)) = some base from
       congrArg some (ofInt_add (by omega) (by unfold base; omega)))
     (.inr rfl) (by omega) (by omega) (arg.bank u yes)

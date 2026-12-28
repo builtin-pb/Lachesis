@@ -8,7 +8,7 @@ open Front
 variable {k : KLaunch} {c w l W : Nat} {a : Nat → Nat} {V : Nat} {x : Entry}
 
 /-- The request for the answer `v`. -/
-def askE (v : Nat) : Entry := ⟨v + 1, 0, 730, m0 1 + v + 1, .ask (v % 2), true⟩
+def askE (v : Nat) : Entry := ⟨v + 1, 0, 757, m0 1 + v + 1, .ask (v % 2), true⟩
 
 /-- An entry is of the opening, of a square, or of the end. -/
 theorem parts (h : x ∈ acts k c w l W a V) : x ∈ opening k c w l W ∨ x ∈ before w ∨ (∃ v < V, x ∈ visit k c w l W a v) ∨ x ∈ closing k c w V := by
@@ -22,7 +22,7 @@ theorem parts (h : x ∈ acts k c w l W a V) : x ∈ opening k c w l W ∨ x ∈
 
 /-- What an action touches of shared memory: a barrier below the answers, an answer, or a place behind them. -/
 def Off : Act → Prop
-  | .init o _ | .wait o _ _ _ | .arrive _ o _ _ _ | .commit o _ => o + 8 ≤ 344
+  | .init o _ | .wait o _ _ _ | .query o _ _ | .arrive _ o _ _ _ | .commit o _ => o + 8 ≤ 344
   | .load _ o o' _ _ _ _ => o' + 8 ≤ 344 ∧ 33792 ≤ o
   | .ask s | .answer s _ => s < 2
   | .put o _ _ _ => 512 ≤ o
@@ -95,29 +95,30 @@ theorem off (h : x ∈ acts k c w l W a V) : Off x.act := by
 
 /-! ## Who reads an answer, and where -/
 
-/-- The warps that read the answers: all, but warp 1 only in the first block. -/
-def Reads (k : KLaunch) (c w : Nat) : Prop := w = 1 → rk k c = 0
+/-- The threads that read the answers: all, but of warp 1 only the first block's, and of warp 3 only the elected lane in a pair's second block. -/
+def Reads (k : KLaunch) (c w l W : Nat) : Prop := (w = 1 → rk k c = 0) ∧ (w = 3 → rk k c % 2 = 1 ∧ l = W)
 /-- The five lines at which warp `w` waits for an answer, loads it, and gives the slot back behind two fences; the step and the meetings that they stand at. -/
-def line5 (w : Nat) : Fin 5 → Nat := if w = 2 then ![519, 522, 531, 532, 536] else if w = 1 then ![742, 745, 754, 756, 760] else if w = 0 then ![828, 831, 840, 841, 845] else if w = 3 then ![1925, 1928, 1937, 1939, 1943] else ![1098, 1101, 1110, 1111, 1115]
+def line5 (w : Nat) : Fin 5 → Nat := if w = 2 then ![546, 549, 558, 559, 563] else if w = 1 then ![769, 772, 781, 783, 787] else if w = 0 then ![855, 858, 867, 868, 872] else if w = 3 then ![1931, 1934, 1943, 1945, 1949] else ![1143, 1146, 1155, 1156, 1160]
 def stepR (k : KLaunch) (w : Nat) : Nat := if w = 2 ∨ w = 3 then steps k + 1 else 0
 def meetR (k : KLaunch) (c w v : Nat) : Nat :=
-  if w = 2 then m0 w + v * (steps k + 1) + steps k + 1 else if w = 1 then m0 w + v + 1 else if w = 0 then if rk k c % 2 = 0 then m0 w + 3 + v * (5 * steps k + 1) else m0 w + 3 else if w = 3 then m0 w + v * 2 + 2 else m0 w + 1 + v * meets4 k
+  if w = 2 then m0 w + v * (steps k + 1) + steps k + 1 else if w = 1 then m0 w + v + 1 else if w = 0 then if rk k c % 2 = 0 then m0 w + 3 + v * (5 * steps k + 1) else m0 w + 3 else if w = 3 then m0 w else m0 w + 1 + v * meets4 k
 def readE (k : KLaunch) (c w v : Nat) (n : Fin 5) (x : Act) : Entry := ⟨v + 1, stepR k w, line5 w n, meetR k c w v, x, false⟩
 
 theorem line5_lt {n : Fin 5} (h : n ≠ 0) : line5 w 0 < line5 w n := by
   unfold line5; split <;> [skip; split <;> [skip; split <;> [skip; split]]] <;> (revert n; decide)
 
 /-- The five entries are on the list. -/
-theorem reads_mem {v : Nat} (h : Reads k c w) (hv : v < V) : ∀ x ∈ reading v (stepR k w) (meetR k c w v) (line5 w), x ∈ acts k c w l W a V := by
+theorem reads_mem {v : Nat} (h : Reads k c w l W) (hv : v < V) : ∀ x ∈ reading v (stepR k w) (meetR k c w v) (line5 w), x ∈ acts k c w l W a V := by
   refine fun x hx => of_visit hv ?_
   unfold visit
   unfold stepR meetR line5 at hx
   by_cases h2 : w = 2
   · simp only [h2, true_or, ↓reduceIte] at hx ⊢; unfold loading; exact List.mem_append_right _ hx
   by_cases h3 : w = 3
-  · subst h3; simp at hx ⊢; unfold listening; exact List.mem_append_right _ hx
+  · obtain ⟨hr, rfl⟩ := h.2 h3
+    subst h3; simp [hr] at hx ⊢; unfold listening; exact List.mem_append_right _ hx
   by_cases h1 : w = 1
-  · simp only [h1, h h1, ↓reduceIte, true_and, OfNat.one_ne_ofNat, or_self] at hx ⊢; unfold asking; exact List.mem_append_right _ hx
+  · simp only [h1, h.1 h1, ↓reduceIte, true_and, OfNat.one_ne_ofNat, or_self] at hx ⊢; unfold asking; exact List.mem_append_right _ hx
   by_cases h0 : w = 0
   · simp only [h0, ↓reduceIte, OfNat.zero_ne_ofNat, Nat.zero_ne_one, false_and, or_self] at hx ⊢
     unfold multiplying; dsimp only
@@ -131,16 +132,16 @@ theorem reads_mem {v : Nat} (h : Reads k c w) (hv : v < V) : ∀ x ∈ reading v
     exact List.mem_append_left _ hx
 
 /-- A request, the load of an answer and the arrival behind it stand on the list nowhere else. -/
-def Only (k : KLaunch) (c w V : Nat) (x : Entry) : Prop := match x.act with
+def Only (k : KLaunch) (c w l W V : Nat) (x : Entry) : Prop := match x.act with
   | .ask _ => w = 1 ∧ rk k c = 0 ∧ ∃ v < V, x = askE v
-  | .answer _ _ => Reads k c w ∧ ∃ v < V, x = readE k c w v 1 (.answer (v % 2) v)
-  | .arrive r o _ _ _ => r = 0 → 224 ≤ o → o < 240 → Reads k c w ∧ ∃ v < V, x = readE k c w v 4 (.arrive 0 (backAt (v % 2)) 0 .relaxed .cluster)
+  | .answer _ _ => Reads k c w l W ∧ ∃ v < V, x = readE k c w v 1 (.answer (v % 2) v)
+  | .arrive r o _ _ _ => r = 0 → 224 ≤ o → o < 240 → Reads k c w l W ∧ ∃ v < V, x = readE k c w v 4 (.arrive 0 (backAt (v % 2)) 0 .relaxed .cluster)
   | _ => True
 
-theorem only_opening : ∀ x ∈ opening k c w l W, Only k c w V x := by
+theorem only_opening : ∀ x ∈ opening k c w l W, Only k c w l W V x := by
   unfold opening setUp initFence op
   each [all_ite, Only]
-theorem only_before : ∀ x ∈ before w, Only k c w V x := by
+theorem only_before : ∀ x ∈ before w, Only k c w l W V x := by
   unfold before op
   split
   · each [Only]
@@ -149,10 +150,9 @@ theorem only_before : ∀ x ∈ before w, Only k c w V x := by
   · each [Only]
 /-- What is left of a list: the two entries of `reading`. -/
 local macro "both" : tactic => `(tactic| (
-  · simp [Reads, *]
   · refine ⟨_, ‹_ < _›, ?_⟩; simp [readE, stepR, line5, meetR, *]
   · refine fun _ _ _ => ⟨by simp [Reads, *], _, ‹_ < _›, ?_⟩; simp [readE, stepR, line5, meetR, *]))
-theorem only_visit {v : Nat} (hv : v < V) : ∀ x ∈ visit k c w l W a v, Only k c w V x := by
+theorem only_visit {v : Nat} (hv : v < V) : ∀ x ∈ visit k c w l W a v, Only k c w l W V x := by
   unfold visit
   split
   · subst w
@@ -160,7 +160,7 @@ theorem only_visit {v : Nat} (hv : v < V) : ∀ x ∈ visit k c w l W a v, Only 
     each [all_ite, Only, fullAt, goAt]
     both
   split
-  · subst w
+  · rename_i h; obtain ⟨rfl, hr, rfl⟩ := h
     unfold listening hear1 reading
     each [all_ite, Only, fullAt, emptyAt]
     both
@@ -185,13 +185,12 @@ theorem only_visit {v : Nat} (hv : v < V) : ∀ x ∈ visit k c w l W a v, Only 
     unfold storing scales scaled copied reading
     dsimp only
     each [all_ite, Only, temptyAt]
-    · exact fun h => (h1 h).elim
     · exact ⟨v, hv, by simp [readE, stepR, line5, meetR, *]⟩
-    · exact fun _ _ _ => ⟨fun h => (h1 h).elim, v, hv, by simp [readE, stepR, line5, meetR, *]⟩
+    · exact fun _ _ _ => ⟨⟨fun h => (h1 h).elim, fun h => (h3 h).elim⟩, v, hv, by simp [readE, stepR, line5, meetR, *]⟩
     · unfold scaleRow; split <;> [split; skip] <;> each [Only]
     · unfold scaleCol; split <;> [split; skip] <;> each [Only]
   · each [Only]
-theorem only_closing : ∀ x ∈ closing k c w V, Only k c w V x := by
+theorem only_closing : ∀ x ∈ closing k c w V, Only k c w l W V x := by
   unfold closing
   dsimp only
   split
@@ -202,14 +201,14 @@ theorem only_closing : ∀ x ∈ closing k c w V, Only k c w V x := by
   · split <;> each [Only, doneAt]
   · each [Only]
 
-theorem only (h : x ∈ acts k c w l W a V) : Only k c w V x := by
+theorem only (h : x ∈ acts k c w l W a V) : Only k c w l W V x := by
   rcases parts h with h | h | ⟨v, hv, h⟩ | h
   exacts [only_opening _ h, only_before _ h, only_visit hv _ h, only_closing _ h]
 
 /-- The request for the answer `v`, and what the asking warp does before it in the same round. -/
 theorem asks_mem {v : Nat} (h : rk k c = 0) (hv : v < V) :
-    ∀ x ∈ [⟨v + 1, 0, 713, m0 1 + v, .wait (backAt (v % 2)) (odd (v / 2)) .relaxed .cluster, false⟩, ⟨v + 1, 0, 714, m0 1 + v, .fence (.restricted (.sharedCluster true)), false⟩,
-      ⟨v + 1, 0, 727, m0 1 + v + 1, .fence (.thread .release .cta), true⟩, askE v], x ∈ acts k c 1 l W a V := by
+    ∀ x ∈ [⟨v + 1, 0, 740, m0 1 + v, .wait (backAt (v % 2)) (odd (v / 2)) .relaxed .cluster, false⟩, ⟨v + 1, 0, 741, m0 1 + v, .fence (.restricted (.sharedCluster true)), false⟩,
+      ⟨v + 1, 0, 754, m0 1 + v + 1, .fence (.thread .release .cta), true⟩, askE v], x ∈ acts k c 1 l W a V := by
   refine fun x hx => of_visit hv ?_
   unfold visit asking
   simp only [h, List.mem_cons, List.not_mem_nil, or_false] at hx ⊢

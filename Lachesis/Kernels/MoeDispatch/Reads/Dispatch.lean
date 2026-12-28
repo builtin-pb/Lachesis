@@ -26,8 +26,7 @@ theorem last_load (g : H.Global t i k e) (act : Finish.Access H t (D.plan t hk).
   | countPhase _ _ _ _ ev | flagPhase _ _ _ _ ev =>
     obtain ⟨rfl,y,hy,rfl⟩ := H.at_buffer ev hr hit
     rw [Nat.zero_add,Area.at_clock hr hy]
-    exact .phase hr hy fun U cov =>
-      Clock.PhaseRead.other (U.clock cov) rfl (.inl hk) ev (D.past hk g)
+    exact .phase hr hy fun _ _ => ⟨t,_,_,_,ev,rfl,D.past hk g,by omega⟩
   | sent lane won pos st ev =>
     obtain ⟨rfl,y,hy,rfl⟩ := H.at_buffer ev hr hit
     rw [Area.at_sent hr lane hy]

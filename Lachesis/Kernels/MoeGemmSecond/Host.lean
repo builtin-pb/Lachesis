@@ -37,12 +37,12 @@ namespace Setup
 variable (h : Setup k d) (t : Thread k)
 include h
 
-theorem code {i : Nat} (hi : Nat.blt i 1536 = true) : (env k d t).code[i]? = some (line i) := by
+theorem code {i : Nat} (hi : Nat.blt i 1750 = true) : (env k d t).code[i]? = some (line i) := by
   change d.body[i]? = _
-  have hi : i < 1536 := Nat.le_of_ble_eq_true hi
+  have hi : i < 1750 := Nat.le_of_ble_eq_true hi
   rw [h.dec.body, List.getElem?_map, List.getElem?_range hi]; rfl
 
-theorem length : (env k d t).code.length = 1536 := by
+theorem length : (env k d t).code.length = 1750 := by
   change d.body.length = _
   rw [h.dec.body, List.length_map, List.length_range]
 

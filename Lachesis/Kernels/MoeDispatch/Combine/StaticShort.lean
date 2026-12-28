@@ -29,7 +29,7 @@ theorem jump_exit (h : OfText (S.prog.env t) combineText.line Site.combineEnd 0)
   rcases hr with ⟨_,rfl⟩|⟨_,rfl⟩ <;> simp [Local]
 
 def shortRegs (y a : Nat) : Regs :=
-  [(11,14336),(80,y),(85,16*a),(91,4096)]
+  [(11,14336),(82,y),(87,16*a),(93,4096)]
 
 set_option maxRecDepth 9000
 set_option maxHeartbeats 1300000
@@ -43,15 +43,15 @@ private theorem short_step (H : History S C)
       (shortRegs (output C c r t.2.1.val) (a+256)) := by
   let y := output C c r t.2.1.val
   obtain ⟨hy,mem⟩ := write_address H t hc hr hj hx ha
-  have h₁ : check 117 168 [11,80,85,91] := by decide +kernel
+  have h₁ : check 117 168 [11,82,87,93] := by decide +kernel
   obtain ⟨k,_,p⟩ := p.region h (by decide : 117 ≤ 168) h₁
   have q := p.walk.alu (ns:=[16*a,1]) (w:=8*a) h rfl rfl rfl rfl rfl (Short.halve ha)
   have q := q.alu (ns:=[8*a,2]) (w:=16*a) h rfl rfl rfl rfl rfl
     (by rw [mulWide32 _ (by omega) (by decide)]; omega)
   have q := q.alu (ns:=[y,16*a]) (w:=y+16*a) h rfl rfl rfl rfl rfl (Nat.mod_eq_of_lt hy)
-  have p := (p.silent q).keep ((149,y+16*a)::shortRegs y a)
+  have p := (p.silent q).keep ((151,y+16*a)::shortRegs y a)
     (by repeat' first | refine ⟨rfl,?_⟩ | trivial)
-  have h₂ : check 171 175 [149,11,80,85,91] := by decide +kernel
+  have h₂ : check 171 175 [151,11,82,87,93] := by decide +kernel
   obtain ⟨k,_,p⟩ := p.region h (by decide : 171 ≤ 175) h₂
   have p := p.store h rfl rfl
     (show some (ofInt 64 (↑(y+16*a)+0)) = some (y+16*a) from

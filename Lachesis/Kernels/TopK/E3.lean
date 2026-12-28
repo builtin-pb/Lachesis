@@ -5,15 +5,19 @@ import Kernels.TopK.E2
 namespace Lachesis.TopK
 open Front
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 /-- A word of a shared variable holds `v`. -/
 def HoldsV (M : Mem) (c : Nat) (n : String) (o v : Nat) : Prop := ∀ j < 4, M (.byte n (some (c, none)) (o + j)) = .num (v / 256 ^ j % 256)
+omit [Behind] in
 theorem HoldsV.word {M : Mem} {c o v : Nat} {n : String} (h : HoldsV M c n o v) (hv : v < 2 ^ 32) {ps : List Fp} : M.word ps (wv c n o) = some v := by
   have := word_get (M := M) (ps := ps) (f := fun j => .byte n (some (c, none)) (o + j)) (v := fun j => v / 256 ^ j % 256) fun j hj => by rw [h j hj]; rfl
   unfold wv; rw [this]; congr 1
   simp only [pow_zero, Nat.div_one, pow_one, Nat.reducePow]; omega
+omit [Behind] in
 theorem wv_nodup {c o : Nat} {n : String} : (wv c n o).Nodup := List.Nodup.map (fun a b h => by simp only [Loc.byte.injEq] at h; omega) List.nodup_range
 
+omit [Behind] in
 /-- A byte of a variable that lies behind all those before it. -/
 theorem shLoc_var {i al c o : Nat} {v : Var} (hv : shVarsD[i]? = some v) (hi : (shVarsD.take i).all (fun w => w.base + w.size ≤ v.base) = true) (ho : o < v.size) (hal : v.align % al = 0) (ha : o % al = 0) : shLoc al c (v.base + o) = some (.byte v.name (some (c, none)) o) := by
   have hs : shVarsD = shVarsD.take i ++ v :: shVarsD.drop (i + 1) := by
@@ -26,6 +30,7 @@ theorem shLoc_var {i al c o : Nat} {v : Var} (hv : shVarsD[i]? = some v) (hi : (
   simp only [decide_eq_true_eq] at this
   simp; omega
 
+omit [Behind] in
 theorem shLoc_C {al c o : Nat} (ho : o < 32) (hal : 4 % al = 0) (ha : o % al = 0) : shLoc al c (1144 + o) = some (.byte nmC (some (c, none)) o) :=
   shLoc_var (i := 9) (v := var nmC .shared 1144 32 4) (by decide +kernel) (by decide +kernel) ho hal ha
 
@@ -35,15 +40,18 @@ noncomputable def pk (k : KLaunch) (d : KDecoded) (ρ L b0 r : Nat) : Nat := (nu
 section
 variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) {r q : Nat}
 
+omit [Behind] in
 set_option maxRecDepth 100000 in
 theorem T2686_next {t : Thread k} (F s : Nat) : (T2686 (t := t) F s).next [] = .act (.ld (.sp .shared) 4 1 (win k t + 1408)) fun a => .act (.ld (.sp .shared) 4 1 (win k t + 1536)) fun a1 =>
     br (v2089 k t) (.act (.mapa (v2092 k t) (v2 k t)) fun a2 => .act (.st .cluster 4 (dis 32 (AluOp.apply (.add 32) [a2.getD 0 0, v2094 k t]) 0) [AluOp.apply (.or 32) [AluOp.apply (.shl 32) [AluOp.apply (.min 32 false) [a1.getD 0 0, 2048], 16], a.getD 0 0]]) fun _ =>
       T2699 (t := t) F s (a.getD 0 0) (a1.getD 0 0) (AluOp.apply (.min 32 false) [a1.getD 0 0, 2048])) (T2699 (t := t) F s (a.getD 0 0) (a1.getD 0 0) (AluOp.apply (.min 32 false) [a1.getD 0 0, 2048])) := by
   unfold T2686; rfl
+omit [Behind] in
 set_option maxRecDepth 100000 in
-theorem T2699_arr {t : Thread k} {F s a b c : Nat} : ∃ K K', T2699 (t := t) F s a b c = .act (.arr 9536) K ∧ K [] = .act (.await 9537) K' := ⟨_, _, rfl, rfl⟩
+theorem T2699_arr {t : Thread k} {F s a b c : Nat} : ∃ K K', T2699 (t := t) F s a b c = .act (.arr 9500) K ∧ K [] = .act (.await 9501) K' := ⟨_, _, rfl, rfl⟩
 
 include h hρ
+omit [Behind] in
 /-- A word of the counts of block `R`, from any block of the cluster. -/
 theorem elems_cv {R o : Nat} (hR : R < 8) (h2 : o + 4 ≤ 32) (h4 : o % 4 = 0) : (eb h hρ r q).elems .cluster 4 1 (R * 2 ^ 24 + (1144 + o)) = some [wv (blk h hρ R) nmC o] := by
   have loc {al o' : Nat} (h6 : o' < 32) (h7 : 4 % al = 0) (h8 : o' % al = 0) : (eb h hρ r q).locate .cluster al (R * 2 ^ 24 + (1144 + o')) = some (.byte nmC (some (blk h hρ R, none)) o') := by
@@ -141,7 +149,7 @@ theorem snd3r {F L B n b b0 : Nat} {Fin : Mem → (Nat → Tree) → Prop} {M : 
     exact ⟨fun q hq q' hq' _ x hx y hy => ag hq hq' hx hy, fun q hq => List.pairwise_of_forall_mem_list fun x hx y hy => ag hq hq hx hy⟩
   · have keep {o v : Nat} (hv : Holds4 M (blk h hρ r) o v) : Holds4 M' (blk h hρ r) o v := hv.eq_of fun l hl _ => hs l fun ⟨q, hq, x, hx, hl'⟩ => by
       rw [(hP q hq).1] at hx; obtain ⟨_, rfl⟩ := mem hx; exact hws hl hl'
-    refine .inl ⟨.inr ⟨9536, fun q hq => by rw [(hP q hq).2]; exact T2699_arr⟩, fin M' Ts' ⟨hM.toS3.next h hρ hpl hO fun p hp j hj => hs _ fun ⟨q, hq, x, hx, hl⟩ => ?_, keep hM.na, keep hM.ne, ?_, ?_⟩ (fun R hR j hj => ?_) fun q hq => (hP q hq).2⟩
+    refine .inl ⟨.inr ⟨9500, fun q hq => by rw [(hP q hq).2]; exact T2699_arr⟩, fin M' Ts' ⟨hM.toS3.next h hρ hpl hO fun p hp j hj => hs _ fun ⟨q, hq, x, hx, hl⟩ => ?_, keep hM.na, keep hM.ne, ?_, ?_⟩ (fun R hR j hj => ?_) fun q hq => (hP q hq).2⟩
     · rw [(hP q hq).1] at hx; obtain ⟨_, rfl⟩ := mem hx
       obtain ⟨_, _, e⟩ := wv_mem.1 hl
       simp only [sr, Loc.byte.injEq] at e; exact nmC_ne e.1.symm

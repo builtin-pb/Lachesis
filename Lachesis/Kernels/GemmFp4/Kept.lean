@@ -2,7 +2,7 @@ import Kernels.GemmFp4.Barrier
 
 /-! # Two facts that hold before every call
 
-Register 176 can only hold a policy the launch accepts. The cluster barrier has three
+Register 165 can only hold a policy the launch accepts. The cluster barrier has three
 rounds in the prologue. Branches never cross one of its arrivals or waits. -/
 namespace Lachesis.GemmFp4
 open Front Static Warp
@@ -15,8 +15,8 @@ variable {ℓ : KLaunch} {t : Thread ℓ} {s z : State} {r : StepOut Loc} {env :
 
 /-- Count both halves of a round. -/
 def countAt (p : Nat) : Nat :=
-  if p ≤ 97 then 0 else if p = 98 then 1 else if p ≤ 115 then 2 else if p = 116 then 3
-  else if p ≤ 125 then 4 else if p ≤ 156 then 5 else 6
+  if p ≤ 93 then 0 else if p = 94 then 1 else if p ≤ 111 then 2 else if p = 112 then 3
+  else if p ≤ 121 then 4 else if p ≤ 146 then 5 else 6
 
 private def inc : Instr Reg → Nat
   | .cluArrive .. | .cluWait => 1
@@ -32,19 +32,19 @@ private def jump (p : Nat) : Instr Reg → Bool
   | .brx .. => false
   | _ => true
 
-private def makes : Instr Reg → Bool | .createPolicy 176 _ => true | _ => false
+private def makes : Instr Reg → Bool | .createPolicy 165 _ => true | _ => false
 
 private def check (p : Nat) (g : Guard Reg) (i : Instr Reg) : Bool :=
-  (makes i || !(Instr.dsts i).contains 176) &&
-  (p > 156 || early i) && (inc i == 0 || g.isNone) && jump p i &&
+  (makes i || !(Instr.dsts i).contains 165) &&
+  (p > 146 || early i) && (inc i == 0 || g.isNone) && jump p i &&
   countAt (p+1) == countAt p + inc i
 
 private theorem checked :
     text.program.body.zipIdx.all (fun ((g,i),p) => check p g i) = true := by by_reduction
 
 private theorem hint (site : env.code[s.pc]? = some (g,i)) (valid : Valid env s r z)
-    (line : makes i || !(Instr.dsts i).contains 176)
-    (old : env.policy (data s 176 % 2^64)) : env.policy (data z 176 % 2^64) := by
+    (line : makes i || !(Instr.dsts i).contains 165)
+    (old : env.policy (data s 165 % 2^64)) : env.policy (data z 165 % 2^64) := by
   obtain ⟨g',i',eq,facts⟩ := stepFacts valid
   cases eq.symm.trans site
   simp only [Bool.or_eq_true,Bool.not_eq_true'] at line
@@ -98,10 +98,10 @@ private theorem increments (form : early i) (run : Took env s i r z) (good : r.f
     subst_vars
     rfl
 
-private theorem next_count (end' : 156 < env.code.length)
+private theorem next_count (end' : 146 < env.code.length)
     (b : jump s.pc i) (advance : countAt (s.pc+1) = countAt s.pc + inc i)
-    (n : nextPc env s g i = some z.pc) (small : z.pc ≤ 156) :
-    s.pc ≤ 156 ∧ countAt z.pc = countAt s.pc + inc i := by
+    (n : nextPc env s g i = some z.pc) (small : z.pc ≤ 146) :
+    s.pc ≤ 146 ∧ countAt z.pc = countAt s.pc + inc i := by
   have shift : z.pc = s.pc + 1 ∨ (∃ t, i = .bra t ∧ t = z.pc) := by
     unfold nextPc at n
     split at n <;> try contradiction
@@ -116,8 +116,8 @@ private theorem next_count (end' : 156 < env.code.length)
 
 private theorem retain (site : env.code = text.program.body) (valid : Valid env s r z)
     (good : r.fails = false)
-    (old : env.policy (data s 176 % 2^64) ∧ (s.pc ≤ 156 → s.clu = countAt s.pc)) :
-    env.policy (data z 176 % 2^64) ∧ (z.pc ≤ 156 → z.clu = countAt z.pc) := by
+    (old : env.policy (data s 165 % 2^64) ∧ (s.pc ≤ 146 → s.clu = countAt s.pc)) :
+    env.policy (data z 165 % 2^64) ∧ (z.pc ≤ 146 → z.clu = countAt z.pc) := by
   obtain ⟨g,i,line,facts⟩ := stepFacts valid
   have h := List.all_eq_true.mp checked ((g,i),s.pc)
     (List.mk_mem_zipIdx_iff_getElem?.mpr (site ▸ line))
@@ -140,8 +140,8 @@ theorem kept {n : Nat} {win : Bool} {rs : List (StepOut Loc)}
     {x : Flow.Tape ((ℓ.prog text.program).env t) rs}
     (le : n ≤ (tape t win).length)
     (past : ∀ m < n, ∀ a, (tape t win)[m]? = some a → a.Good x m) :
-    ((ℓ.prog text.program).env t).policy (data (x.st n) 176 % 2^64) ∧
-    ((x.st n).pc ≤ 156 → (x.st n).clu = countAt (x.st n).pc) := by
+    ((ℓ.prog text.program).env t).policy (data (x.st n) 165 % 2^64) ∧
+    ((x.st n).pc ≤ 146 → (x.st n).clu = countAt (x.st n).pc) := by
   induction n with
   | zero => rw [x.start]; exact ⟨rfl,fun _ => rfl⟩
   | succ n ih =>
@@ -151,14 +151,14 @@ theorem kept {n : Nat} {win : Bool} {rs : List (StepOut Loc)}
 private theorem phase_lines {role : Role} (ok : role.Ok) :
     (role.legs.logs.all fun l => l.log.all fun a =>
       match a.op with
-      | some (.cluArrive _) => decide (a.pc ≤ 156 ∧ countAt a.pc % 2 = 0)
-      | some .cluWait => decide (a.pc ≤ 156 ∧ countAt a.pc % 2 = 1)
+      | some (.cluArrive _) => decide (a.pc ≤ 146 ∧ countAt a.pc % 2 = 0)
+      | some .cluWait => decide (a.pc ≤ 146 ∧ countAt a.pc % 2 = 1)
       | _ => true) = true := by by_roles ok
 
 
 theorem phase {c : Slot} {win : Bool} {j : Instr Flow.Term} (mem : c ∈ tape t win)
     (op : c.op = some j) (pc : s.pc = c.spot.pc)
-    (round : s.pc ≤ 156 → s.clu = countAt s.pc) :
+    (round : s.pc ≤ 146 → s.clu = countAt s.pc) :
     match j with
     | .cluArrive _ => s.clu % 2 = 0
     | .cluWait => s.clu % 2 = 1
@@ -180,14 +180,14 @@ theorem phase {c : Slot} {win : Bool} {j : Instr Flow.Term} (mem : c ∈ tape t 
 
 private theorem hint_line {rank tid z i k p : Nat} {u : Src Reg}
     (line : call ℓ rank tid z i k (data s) p = .policy u) :
-    u = .imm 0 ∨ u = .imm (data s 176) := by
+    u = .imm 0 ∨ u = .imm (data s 165) := by
   revert line
   by_lines intro h; cases h
   all_goals first | left; rfl | right; rfl
 
 theorem policy_step {rank tid z i k p : Nat} {u : Src Reg}
     (line : call ℓ rank tid z i k (data s) p = .policy u)
-    (ok : env.policy (data s 176 % 2^64)) (zero : env.policy 0) :
+    (ok : env.policy (data s 165 % 2^64)) (zero : env.policy 0) :
     (∃ r z, Took env s (.policy u) r z) ∧
     ∀ r z, Took env s (.policy u) r z → r.fails = false ∧ z.regs = s.regs := by
   obtain ⟨a,rfl,valid⟩ : ∃ a, u = .imm a ∧ env.policy (a % 2^64) := by

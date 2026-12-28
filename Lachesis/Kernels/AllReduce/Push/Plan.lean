@@ -28,17 +28,17 @@ theorem Turn.sum_eq (H : History S C)
 structure Summing (P : H.Prefix t) (r x lane : Nat) (w : Turn) (i : Nat) (rs : Actions) : Prop where
   skip : x%8 ≠ r → rs = []
   owner : x%8 = r → ∃ k tests V, ∃ R : Nat → Nat,
-    rs = tests ++ publishSum t.1.val C (w.sum x lane) k (R 581) ∧
+    rs = tests ++ publishSum t.1.val C (w.sum x lane) k (R 595) ∧
     P.toTrack.Path i k tests ∧ Poll.Result (S.prog.env t) 8 (w.ptr C r x lane) tests V 8 32 ∧
     PushData R ∧ PushNarrow R ∧ PushPack R ∧
-    ∀ q < 8, ∀ d < 4, R (136+4*q+d) = V q d
+    ∀ q < 8, ∀ d < 4, R (150+4*q+d) = V q d
 
 variable (P : H.Prefix t)
 
 theorem reduce (hp : t.1.val % 16 < 8) (hr : t.1.val % 8 = r)
     (hx : x < 2048) (hy : y < 7) (hu : u < 128)
-    (p : P.toTrack.Walk i i 132 0 (fields C r n x y u w) []) :
-    ∃ a rs, P.toTrack.Walk i a 627 0 (fields C r n x y u w) rs ∧
+    (p : P.toTrack.Walk i i 147 0 (fields C r n x y u w) []) :
+    ∃ a rs, P.toTrack.Walk i a 642 0 (fields C r n x y u w) rs ∧
       Summing P r x (128*y+u) w i rs ∧ a ≤ i+495 := by
   by_cases owner : x%8 = r
   · obtain ⟨k,rs,V,R,q,res,data,narrow,pack,link,bound⟩ := poll hp (by omega) hx hy hu owner p

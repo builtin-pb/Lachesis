@@ -15,7 +15,7 @@ has no third stage. The barrier must have one. -/
 theorem Combine.Prelude.after_acquire (p : Combine.Prelude P r n x u)
     (hu : u < 8) (cut : i < P.cut) (at_ : H.barAt t i) :
     Combine.acquireAt x u (entry t.1.val+14) < i := by
-  have hi : Combine.barAt x u (entry t.1.val+14) ≤ i := by
+  have hi : Combine.checkAt x u (entry t.1.val+14) ≤ i := by
     by_contra! lt
     obtain ⟨pc,m,v,eq⟩ := at_
     have recd := Option.some.inj ((P.agree _ cut).symm.trans eq)
@@ -32,7 +32,7 @@ theorem Combine.Prelude.after_acquire (p : Combine.Prelude P r n x u)
     have z : ((Bar.arrival (S.prog.env t) pc m v).own[2]?).isSome = true := rfl
     rw [short] at z
     cases z
-  rw [Combine.barAt,ite_eq_left (by omega)] at hi
+  rw [Combine.checkAt,ite_eq_left (by omega)] at hi
   omega
 
 theorem Exchange.Combines.heard (A : Combines H)

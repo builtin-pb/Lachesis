@@ -1,10 +1,11 @@
 import Kernels.MoeGemm.Rounded
+import Kernels.MoeGemm.Whole
 import Proofs.Kit.Value.Observe
 
 /-! # What the kernel computes: the proof -/
 
 namespace Lachesis.MoeGemm
-open Front Exec Exec.Ring Flow
+open Front Exec GemmListener.Ring Flow
 
 variable {k : KLaunch} {d : KDecoded}
 
@@ -72,7 +73,7 @@ theorem sent {ρ h : Nat} (hc : c < 148) (hg : ρ < 8 * its k c) (hh : h < 2) : 
   have hw : wp t = 4 := by change t.2.val / 32 = 4; omega
   have hl : ln t = Elected k t.1 (wp t) := by rw [hw, h1]; change t.2.val % 32 = _; omega
   subst h1
-  obtain ⟨mm, hm⟩ : ∃ mm, (⟨1, 64 * ρ + 18 + h, mm, .store (4096 * (ρ % 8 % 2) + 2048 * h) (tileX k (t.1 + 148 * (ρ / 8)) + 64 * h) (tileY k (t.1 + 148 * (ρ / 8)) + 16 * (ρ % 8))⟩ : Entry) ∈ plan t := by
+  obtain ⟨mm, hm⟩ : ∃ mm, (⟨1, 64 * ρ + 19 + h, mm, .store (4096 * (ρ % 8 % 2) + 2048 * h) (tileX k (t.1 + 148 * (ρ / 8)) + 64 * h) (tileY k (t.1 + 148 * (ρ / 8)) + 16 * (ρ % 8))⟩ : Entry) ∈ plan t := by
     refine ⟨5 + 12 * ρ + 11, in3 k t.1 (wp t) (ln t = Elected k t.1 (wp t)) (by omega) hg ?_⟩
     obtain rfl | rfl : h = 0 ∨ h = 1 := by omega
     all_goals unfold step3 MoeGemm.only; simp only [hw] at hl ⊢; simp [hl]
@@ -146,7 +147,7 @@ theorem one_store {fp' : Fp} {src' : E} (D : Doo t x i 0 (.issue .bulkGroup) i0)
 /-- **A complete run leaves the products.** -/
 theorem result : Result k H := by
   intro G hG m hm n hn
-  obtain ⟨i, hi, e1, e2, e3⟩ := placed O.W.set hG hm hn
+  obtain ⟨i, hi, e1, e2, e3⟩ := placed O.W.set hG (m := m) (by unfold tiled; omega) hn
   have hit : i / 148 < its k (i % 148) := its_lt.2 (by rw [Nat.mod_add_div]; exact hi)
   obtain ⟨e, fp, N, ⟨t, x, i', i0, src, D, he⟩, hN, hnd, hs⟩ := O.sent (c := i % 148) (ρ := 8 * (i / 148) + m % 128 / 16) (h := n % 128 / 64) (Nat.mod_lt _ (by decide)) (by omega) (by omega)
   obtain ⟨V, hV, hb, hval⟩ := hs (m % 16) (Nat.mod_lt _ (by decide)) (n % 64) (Nat.mod_lt _ (by decide))
@@ -211,7 +212,7 @@ theorem result : Result k H := by
       · subst hl; exact ⟨⟨_, f1⟩, fun p hp => part_ f1 v1 hp⟩
     exact ⟨hr.2 v, fun h => h ▸ hr.1⟩
   · unfold elemAt
-    rw [e1, show 128 * rowOf k i + (16 * (m % 128 / 16) + m % 16) = m by omega, show tileX k i + (64 * (n % 128 / 64) + n % 64) = n by omega]
+    rw [e1, show 128 * rowOf k i + (16 * (m % 128 / 16) + m % 16) = m by omega, show tileX k i + (64 * (n % 128 / 64) + n % 64) = n by omega, if_pos hm]
     exact hv
 end Over
 
@@ -238,8 +239,8 @@ theorem results : Results := by
     have e : 2 * (X + 64 * h' + j / 2) + j % 2 = 2 * (X + 64 * h') + j := by omega
     rw [h2, Nat.add_assoc, e]
     omega
-  · obtain ⟨hF, hW, -⟩ := W.right he hr hP hL
-    exact Over.result ⟨W, he, hP, hL hC, hF, hW⟩
+  · obtain ⟨hF, -⟩ := W.right he hr hP hL
+    exact Over.result ⟨W, he, hP, hL hC, hF⟩
 
 #print axioms results
 end Lachesis.MoeGemm

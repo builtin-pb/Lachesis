@@ -1,7 +1,6 @@
 import Front.Prog
 import Batteries.Data.String.Lemmas
 import Batteries.Tactic.OpenPrivate
-import Lean
 /-!
 # The words of a text
 

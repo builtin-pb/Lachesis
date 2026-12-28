@@ -20,7 +20,7 @@ theorem seen_before {I : Ids} {Y : Exec I E} (obs : Y.Obs e f) : Y.Before e f :=
 
 theorem starts_after (a : ℓ.Admits text.program) (h : Contract ℓ text.program)
     (hr : (ℓ.prog text.program).Runs runs) (hx : (ℓ.prog text.program).Executes runs X) (ad : X.Admitted)
-    {k : Nat} {x : Ev Loc} (slot : (tape t (wins ℓ t))[m]? = some c) (late : heading 156 < c.spot)
+    {k : Nat} {x : Ev Loc} (slot : (tape t (wins ℓ t))[m]? = some c) (late : heading 146 < c.spot)
     (ev : X.ev e = .own t (t,m) k x) (who : e = f ∨ X.issueOf f = some e)
     (near : u / 2 = pair t) : ∃ o, X.IsThread o ∧ X.ctaOf o = u ∧ X.Before o f := by
   have low := h.pair_lt t

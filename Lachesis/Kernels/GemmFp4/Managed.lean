@@ -88,9 +88,9 @@ theorem hand_event (hi : ¬X.IsInit e) (hm : X.IsMemOp e) (mem : X.In e (.hand u
   obtain ⟨r,at_,hit⟩ := Option.bind_eq_some_iff.mp row
   obtain ⟨d,slot,op,x,z,mark,pc,run⟩ := (Window.full hx).touched h a hr ad
     ((List.getElem?_eq_some_iff.mp at_).1.le) at_ (Touch.own hit (l := .hand u) (by simp))
-  have line : d.spot.pc = 643 := by
+  have line : d.spot.pc = 646 := by
     obtain ⟨g',a',b',site⟩ := mark
-    have ok : Static.lines (fun p gi => match gi.2 with | .alloc .. => p == 643 | _ => true) 0 text.program.body := by by_reduction
+    have ok : Static.lines (fun p gi => match gi.2 with | .alloc .. => p == 646 | _ => true) 0 text.program.body := by by_reduction
     rw [← pc]
     simpa using Static.lines.get ok site
   have made : Made t (wins ℓ t) d.spot := ⟨_,List.mem_of_getElem? slot,op,rfl⟩

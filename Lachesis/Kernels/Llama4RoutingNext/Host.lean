@@ -23,12 +23,12 @@ namespace Setup
 variable (h : Setup k d) (t : Thread k)
 include h
 
-theorem code {i : Nat} (hi : Nat.blt i 2746 = true) : (env k d t).code[i]? = some (line i) := by
+theorem code {i : Nat} (hi : Nat.blt i 2919 = true) : (env k d t).code[i]? = some (line i) := by
   change d.body[i]? = _
-  have hi : i < 2746 := Nat.le_of_ble_eq_true hi
+  have hi : i < 2919 := Nat.le_of_ble_eq_true hi
   rw [h.dec.body, List.getElem?_map, List.getElem?_range hi]; rfl
 
-theorem length : (env k d t).code.length = 2746 := by
+theorem length : (env k d t).code.length = 2919 := by
   change d.body.length = _
   rw [h.dec.body, List.length_map, List.length_range]
 
@@ -202,6 +202,17 @@ theorem noGlobal {q n : Nat} (hb : k.Buffer q n) (c u al : Nat) {j : Nat} (hj : 
   have hf : d.V.vars.filter (·.space != .shared) = [parameter] := by rw [h.dec.vars]; decide +kernel
   rw [KDecoded.vars_none h.dec.ext]
   exact d.locate_none hf (by simp [parameter]) (by decide) (by decide) _ _ _ _
+
+/-- A generic address in an allocation is its global address. -/
+theorem generic {q n : Nat} (hb : k.Buffer q n) (al : Nat) {a : Nat} (hq : q ≤ a) (hn : a < q + n) : (env k d t).locate .generic al a = (env k d t).locate (.sp .global) al a := by
+  obtain ⟨A, hA, hlo, hhi⟩ := id hb
+  have ws := h.admits.windows A hA
+  have h1 := ws .shared _ _ rfl
+  have h2 := ws .local _ _ rfl
+  have e : (d.vars k.dyn).locateIn (k.clusters) t.1 t.2 .generic al a = (d.vars k.dyn).locateIn (k.clusters) t.1 t.2 (.sp .global) al a := by
+    rw [Vars.locateIn_generic, ite_eq_right (by change ¬(_ ∧ _ < PTX.vol k.cluster * _); omega), ite_eq_right (by omega)]; rfl
+  change k.locate d t.1 t.2 .generic al a = k.locate d t.1 t.2 (.sp .global) al a
+  simp only [KLaunch.locate, e]
 
 /-- A naturally aligned access within one allocation. -/
 theorem global {q n a w : Nat} (hb : k.Buffer q n) (hq : q ≤ a) (hn : a + w ≤ q + n) (hw : 0 < w) (ha : a % w = 0) :

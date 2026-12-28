@@ -10,7 +10,7 @@ namespace Lachesis.Dispatch.Send.Plan
 open Front
 
 variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread}
-    {P : H.Prefix t (fun _ => True)} {j r n z u : Nat}
+    {P : H.Prefix t (Router.PairSupplied (S:=S) t.1)} {j r n z u : Nat}
     (p : Plan P j r n z u)
 
 def gate := p.a.gate (rowAt t.1.val n) u (C.slots j)
@@ -21,7 +21,7 @@ theorem row_mem (hn : n ≠ 0) :
   rw [records,Batch.records,ite_eq_right hn]
   intro y hy
   simp only [List.mem_append]
-  exact .inl (.inr (.inl (.inl (.inl hy))))
+  exact .inl (.inr (.inl (.inl (.inl (.inl (.inl hy))))))
 
 theorem votes_mem (hn : n ≠ 0) (hu : u < 32) :
     ballots (S := S) t (p.a.lane.voteAt (rowAt t.1.val n) u) (p.a.lane.expert u) p.a.lane.votes ⊆
@@ -48,8 +48,16 @@ theorem sent_mem (hn : n ≠ 0) :
   simp only [List.mem_append]
   exact .inl (.inr (.inr (.head _)))
 
-theorem bundle_mem (hn : n ≠ 0) :
-    Bundle.records (S := S) t C j r z u (p.gate+1+12) p.a.bundle ⊆ p.records := by
+theorem preload_mem (hn : n ≠ 0) :
+    preload (S:=S) t.1 C (p.a.sourceAt (rowAt t.1.val n) u (C.slots j)) j r z u p.a.inputs ⊆
+      p.records := by
+  rw [records,Batch.records,ite_eq_right hn]
+  intro y hy
+  simp only [List.mem_append]
+  exact .inl (.inr (.inl (.inl (.inl (.inr hy)))))
+
+theorem fan_mem (hn : n ≠ 0) :
+    fan (S:=S) t p.gate u p.a.inputs p.a.ptr ⊆ p.records := by
   rw [records,Batch.records,ite_eq_right hn]
   intro y hy
   simp only [List.mem_append]

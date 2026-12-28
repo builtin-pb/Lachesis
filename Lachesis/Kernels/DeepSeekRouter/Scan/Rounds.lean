@@ -24,7 +24,7 @@ theorem hist_at (ht : t.1.val = 1) (ev : H.X.ev e = .own t (t,i) k x)
   unfold Sheet.hist histograms obtained
   by_cases live : 8*r < rows A.ℓ
   · rw [ite_eq_right (Nat.not_le.mpr live)]
-    let j := peerAt A.ℓ (readAt t A.ℓ Y.d) r + 22
+    let j := peerAt A.ℓ (readAt t A.ℓ Y.d) r + 22 + min r 1
     have before : j < i := by
       have h := read_before hr live (readAt t A.ℓ Y.d)
       unfold shufflesAt releaseAt at after

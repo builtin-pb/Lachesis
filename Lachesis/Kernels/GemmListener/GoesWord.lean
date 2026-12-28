@@ -103,11 +103,11 @@ theorem Least.bar_goes {id : Fin 16} {n : Nat} {v : Val} {r : Rec} {uu : Val} (h
     by_cases h0 : p < 32
     · obtain ⟨u, h1, h2, h3, h5, h6, h7⟩ := W.thread_ t (W.set.rk_lt t.1) (w := 0) (by decide) h0
       rw [own_bl W t] at h6
-      exact come (u := u) (y := op 795 (GemmListener.m0 (wp u) + 2) (.barArr 6 160)) ⟨t.1.isLt, .inr rfl⟩ hp rfl (fun _ => rfl) (Fin.ext h6) (mem_acts.2 (.inr (.inl (by unfold before; rw [ite_eq_left h3]; exact .tail _ (.tail _ (.head _))))))
+      exact come (u := u) (y := op 822 (GemmListener.m0 (wp u) + 2) (.barArr 6 160)) ⟨t.1.isLt, .inr rfl⟩ hp rfl (fun _ => rfl) (Fin.ext h6) (mem_acts.2 (.inr (.inl (by unfold before; rw [ite_eq_left h3]; exact .tail _ (.tail _ (.head _))))))
         (.inl ⟨rfl, by unfold tau phase; simp [op]⟩) ⟨h6, .inl ⟨rfl, rfl, by rw [ite_eq_left h3]; exact h5.symm, .inl rfl⟩⟩ rfl
     · obtain ⟨u, h1, h2, h3, h5, h6, h7⟩ := W.thread_ t (W.set.rk_lt t.1) (w := 3 + p / 32) (by omega) (show p % 32 < 32 by omega)
       rw [own_bl W t] at h6
-      exact come (u := u) (y := op 1049 (GemmListener.m0 (wp u)) (.barSync 6 160)) ⟨t.1.isLt, .inr rfl⟩ hp rfl (fun _ => rfl) (Fin.ext h6) (mem_acts.2 (.inr (.inl (by unfold before; rw [ite_eq_right (by omega), ite_eq_left (by omega)]; exact .head _))))
+      exact come (u := u) (y := op 1094 (GemmListener.m0 (wp u)) (.barSync 6 160)) ⟨t.1.isLt, .inr rfl⟩ hp rfl (fun _ => rfl) (Fin.ext h6) (mem_acts.2 (.inr (.inl (by unfold before; rw [ite_eq_right (by omega), ite_eq_left (by omega)]; exact .head _))))
         (.inr ⟨rfl, by unfold tau phase; simp [op]⟩) ⟨h6, .inl ⟨rfl, rfl, by rw [ite_eq_right (by omega)]; omega, .inr rfl⟩⟩ rfl
   · refine goal (w := .bar t.1 1) (m := Wd.lap k x) (p := 32 * (wp t - 4) + ln t) rfl ⟨t.1.isLt, .inl rfl⟩ (by change _ < 128; omega) rfl (fun _ => rfl) ⟨rfl, .inr ⟨rfl, hw4, rfl, ha, rfl⟩⟩ fun p hp => ?_
     change p < 128 at hp

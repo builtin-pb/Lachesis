@@ -32,26 +32,26 @@ theorem lane_zero (h : t.2.val = 0) : kind t = 0 := by unfold kind; rw [h]; rfl
 theorem mem_ctas (h : Contract ℓ text.program) (t : Thread ℓ) : t.1.val < 2 * crowd ℓ := t.1.isLt.trans_eq h.ctas
 
 
-theorem made_epilogue (low : kind t < 4) (hi : i < turns ℓ (pair t)) : Made t win ⟨1,i,0,0,724⟩ ∧ Made t win ⟨1,i,0,0,725⟩ ∧ Made t win ⟨1,i,1,1,753⟩ ∧
-    Made t win ⟨1,i,1,1,754⟩ ∧ Made t win ⟨1,i,1,1,757⟩ := by
+theorem made_epilogue (low : kind t < 4) (hi : i < turns ℓ (pair t)) : Made t win ⟨1,i,0,0,728⟩ ∧ Made t win ⟨1,i,0,0,729⟩ ∧ Made t win ⟨1,i,1,1,757⟩ ∧
+    Made t win ⟨1,i,1,1,758⟩ ∧ Made t win ⟨1,i,1,1,761⟩ := by
   have w : kind t ≠ 4 ∧ kind t ≠ 5 := by omega
-  have turn {q : Nat} (line : q = 724 ∨ q = 725) : Made t win ⟨1,i,0,0,q⟩ :=
+  have turn {q : Nat} (line : q = 728 ∨ q = 729) : Made t win ⟨1,i,0,0,q⟩ :=
     (calls_opening (by rcases line with rfl | rfl <;> decide)).mpr ⟨hi,by simpa [Role.inOpening,role,w] using line⟩
-  have strip {q : Nat} (line : q ∈ [753,754,757]) : Made t win ⟨1,i,1,1,q⟩ :=
-    (calls_strip low ((by decide : ∀ q ∈ [753,754,757], q ∈ control) _ line)).mpr ⟨hi,by decide,by simp [Role.inStep,role,w]; exact .inr (by simpa using line)⟩
+  have strip {q : Nat} (line : q ∈ [757,758,761]) : Made t win ⟨1,i,1,1,q⟩ :=
+    (calls_strip low ((by decide : ∀ q ∈ [757,758,761], q ∈ control) _ line)).mpr ⟨hi,by decide,by simp [Role.inStep,role,w]; exact .inr (by simpa using line)⟩
   exact ⟨turn (.inl rfl),turn (.inr rfl),strip (by decide),strip (by decide),strip (by decide)⟩
 
-theorem made_leave (low : kind t < 4) : Made t win (farewell t 869) ∧ Made t win (farewell t 870) := by
+theorem made_leave (low : kind t < 4) : Made t win (farewell t 872) ∧ Made t win (farewell t 873) := by
   have w : kind t ≠ 4 ∧ kind t ≠ 5 := by omega
-  exact ⟨(made_iff (by decide : 869 ∈ control)).mpr (.inr (.inr ⟨rfl,by simp [Role.inTail,role,w,farewell]⟩)),
-    (made_iff (by decide : 870 ∈ control)).mpr (.inr (.inr ⟨rfl,by simp [Role.inTail,role,w,farewell]⟩))⟩
+  exact ⟨(made_iff (by decide : 872 ∈ control)).mpr (.inr (.inr ⟨rfl,by simp [Role.inTail,role,w,farewell]⟩)),
+    (made_iff (by decide : 873 ∈ control)).mpr (.inr (.inr ⟨rfl,by simp [Role.inTail,role,w,farewell]⟩))⟩
 
 /-- What the leading MMA warp calls in every turn; its elected lane also copies and multiplies. -/
-theorem made_mma (warp : kind t = 4) (first : rank t = 0) (hi : i < turns ℓ (pair t)) : Made t win ⟨1,i,0,0,455⟩ ∧
-    ∀ k < steps ℓ, Made t win ⟨1,i,1,k,467⟩ ∧ (win = true → ∀ n ∈ fills ++ sums, Made t win ⟨1,i,1,k,n⟩) := by
+theorem made_mma (warp : kind t = 4) (first : rank t = 0) (hi : i < turns ℓ (pair t)) : Made t win ⟨1,i,0,0,448⟩ ∧
+    ∀ k < steps ℓ, Made t win ⟨1,i,1,k,458⟩ ∧ (win = true → ∀ n ∈ fills ++ sums, Made t win ⟨1,i,1,k,n⟩) := by
   refine ⟨(calls_opening (by decide)).mpr ⟨hi,by simp [Role.inOpening,role,warp,first]⟩,fun k hk => ?_⟩
   constructor
-  · rw [made_iff (by decide : 467 ∈ control)]
+  · rw [made_iff (by decide : 458 ∈ control)]
     exact .inr (.inl ⟨i,hi,.inr (.inl ⟨k,by rw [bodies_steps warp.ge];exact hk,rfl,
       by simp [Role.inStep,role,warp,first]⟩)⟩)
   intro won n hn

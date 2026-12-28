@@ -31,7 +31,7 @@ theorem last_record {z : TState Reg} (h : Issues (S.prog.env t) (S.prog.env t).s
     (he : (r.own[k]?).bind (·[j]?) = some .exit) :
     r = ⟨[[.exit]],[]⟩ ∧ (H.runs t).length = n+1 ∧ Exited (S.prog.env t) z := by
   obtain ⟨st,hs,hj⟩ := Option.bind_eq_some_iff.mp he
-  obtain ⟨a,b,_,next,rest⟩ := MegaMoeEightGpus.issues_at h hr
+  obtain ⟨a,b,_,next,rest⟩ := issues_at h hr
   have exit := next.exits (List.mem_of_getElem? hs) (List.mem_of_getElem? hj)
   have done := exit.no_more rest
   have len := congrArg List.length done

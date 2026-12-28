@@ -1,6 +1,6 @@
 import Kernels.MoeDispatch.Combine.Poll
 
-/-! # The part of every combine thread before the first barrier -/
+/-! # The part of every combine thread through the empty-rank test -/
 
 namespace Lachesis.Dispatch.Combine
 open Front Lachesis.Flow
@@ -41,7 +41,7 @@ private theorem notify (H : History S C)
     (ok : AllowsParams (S:=S) t.1 allow) (hc : t.1.val/8%6 = 5) (hr : t.1.val%8 = r)
     (hn : n ≤ 16384) (hx : x < 16384) (hu : u < 256)
     (p : T.Walk i i 17 0 (afterGrid r n x u) []) :
-    ∃ f c s, T.Walk i (barAt x u i) Site.combineBar 0 (atBar n x u)
+    ∃ f c s, T.Walk i (checkAt x u i) Site.combineCheck 0 (atCheck n x u)
       (announce (S:=S) t.1 C r x u i f c s) := by
   have eq : AluOp.apply (.setp .eq 32 true) [n,0] = ind (n = 0) := by
     rw [setp_s32 (by omega) (by decide)]
@@ -60,12 +60,12 @@ private theorem notify (H : History S C)
       (out:=⟨[[.fence (.thread .acquire .sys)]],[]⟩) h rfl rfl (fun _ _ => rfl)
     have g := g.alu (ns:=[n,0]) (w:=ind (n=0)) h rfl rfl rfl rfl rfl eq
     refine ⟨f,c,s,?_⟩
-    rw [barAt,ite_eq_left hw,announce,ite_eq_left hw]
+    rw [checkAt,ite_eq_left hw,announce,ite_eq_left hw]
     exact g.keep _ (by repeat' first | refine ⟨rfl,?_⟩ | trivial)
   · rw [ite_eq_right (ind_ne.mpr (by omega : 31 < u))] at p
     have p := p.alu (ns:=[n,0]) (w:=ind (n=0)) h rfl rfl rfl rfl rfl eq
     refine ⟨.all,.all,.all,?_⟩
-    rw [barAt,ite_eq_right hw,announce,ite_eq_right hw]
+    rw [checkAt,ite_eq_right hw,announce,ite_eq_right hw]
     exact p.keep _ (by repeat' first | refine ⟨rfl,?_⟩ | trivial)
 
 theorem prelude {H : History S C} (P : H.Prefix t allow)

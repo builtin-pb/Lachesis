@@ -147,7 +147,7 @@ theorem staged_from (R : W.Right) (hf : field k 1304 1 = 1) (h : Scale W c p v 1
 
 /-- **A column's scale loaded is the one that its thread had at its staging.** -/
 theorem staged (R : W.Right) (hf : field k 1304 1 = 1) {q m : Nat} {z : Val} (D : W.Do u i x 0 (.acc ⟨by_ u.1 (scaleAt s) 4, .read .weak .ret z⟩) e) (hs : s < 128) (hw : 4 ≤ wp u) (hv : v < W.sq (World.clu u)) (hq : q < 4) (hm : m < 8) (hp : On v (scL q + m) x)
-    (hin : InCol k u.1 (W.ans (World.clu u)) v s) : ∃ (t : Thread k) (i' : Nat) (x' : Entry) (y : Ev Loc) (e' : E), t.1 = u.1 ∧ seat t = s ∧ 4 ≤ wp t ∧ W.Do t i' x' 0 y e' ∧ On v 1321 x' ∧ z = .num ((W.told t i').scale % 2 ^ 32) := by
+    (hin : InCol k u.1 (W.ans (World.clu u)) v s) : ∃ (t : Thread k) (i' : Nat) (x' : Entry) (y : Ev Loc) (e' : E), t.1 = u.1 ∧ seat t = s ∧ 4 ≤ wp t ∧ W.Do t i' x' 0 y e' ∧ On v 1366 x' ∧ z = .num ((W.told t i').scale % 2 ^ 32) := by
   have by_at {o b : Nat} {l : Loc} (h : (by_ u.1 o 4)[b]? = some l) : b < 4 ∧ l = sm u.1 (o + b) := by
     unfold by_ at h
     rw [List.getElem?_map, Option.map_eq_some_iff] at h

@@ -62,12 +62,11 @@ theorem sanitize (K : Exchange.Clock H) (hr : r < 8) (idx : t.1.val = launch j 2
 
 theorem stage (K : Exchange.Clock H) (hr : r < 8) (idx : t.1.val = launch j 4 r)
     (pa : P.Aligned) (p : Stage.Plan P r (C.slots j) x u false) (live : x < 8*C.slots j)
-    (later : H.X.ev e = .own t (t,i) k y) (lt : Stage.after (entry t.1.val) x u+10 < i) :
+    (later : H.X.ev e = .own t (t,i) k y) (lt : entry t.1.val+33 < i) :
     Stage.used x (C.slots j) p.count ↔ x%C.slots j < n (x/C.slots j) := by
   have hj : j < C.count := by have := H.contract.bound t.1; unfold launch at idx; omega
   apply counts.used hj (.inr idx) pa live later lt
-  have early : entry t.1.val+15 < i := by unfold Stage.after at lt; split at lt <;> omega
-  rw [← Exchange.staged_bank K hr idx pa p later early]
+  rw [← Exchange.staged_bank K hr idx pa p later (by omega)]
   exact p.count_read rfl
 
 end CountReads

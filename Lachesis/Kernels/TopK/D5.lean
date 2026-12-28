@@ -5,6 +5,7 @@ import Kernels.TopK.D4
 namespace Lachesis.TopK
 open Front
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 /-- How many of the row's scores lie below bin `n`. -/
 noncomputable def cs3 (k : KLaunch) (d : KDecoded) (ρ L n : Nat) : Nat := ((List.range n).map (tot k d ρ L)).sum
@@ -37,7 +38,7 @@ theorem cs3_all {ρ L : Nat} (hL : 16384 < L) : cs3 k d ρ L 1024 = L := by
 theorem cs3_le {ρ L n : Nat} (hL : 16384 < L) (hn : n ≤ 1024) : cs3 k d ρ L n ≤ L := (cs3_mono hn).trans_eq (cs3_all hL)
 
 /-- The bin at the margin: the first 2,048 end in it. -/
-def IsBin3 (k : KLaunch) (d : KDecoded) (ρ L b : Nat) : Prop := L - cs3 k d ρ L (b + 1) ≤ 2047 ∧ 2048 ≤ L - cs3 k d ρ L b
+noncomputable def IsBin3 (k : KLaunch) (d : KDecoded) (ρ L b : Nat) : Prop := L - cs3 k d ρ L (b + 1) ≤ 2047 ∧ 2048 ≤ L - cs3 k d ρ L b
 theorem bin3_exists {ρ L : Nat} (hL : 16384 < L) : ∃ b < 1024, IsBin3 k d ρ L b := by
   by_contra hn
   push Not at hn
@@ -67,9 +68,10 @@ theorem ps3_step {ρ L δ w q : Nat} (hL : 16384 < L ∧ L ≤ 2 ^ 19) (hq : q <
     have h3 := cs3_mono (k := k) (d := d) (ρ := ρ) (L := L) (show max (32 * w + q + 1 - 2 * δ) (32 * w) ≤ 32 * w + q + 1 - δ by omega)
     omega
 
+omit [Behind] in
 set_option maxRecDepth 100000 in
 theorem T2123_next {t : Thread k} (F L s n g : Nat) : ((T2123 (t := t) F L s n g).next []).next [] = .act (.ld (.sp .shared) 4 1 (dis 32 (v1291 k t) 528)) fun a =>
-    sc 3780 1 (t.2.val % 32) (v393 k t) (a.getD 0 0) fun x1 => sc 3784 2 (t.2.val % 32) (v398 k t) x1 fun x2 => sc 3788 4 (t.2.val % 32) (v403 k t) x2 fun x3 => sc 3792 8 (t.2.val % 32) (v408 k t) x3 fun x4 => sc 3796 16 (t.2.val % 32) (v413 k t) x4 fun x5 =>
+    sc 3785 1 (t.2.val % 32) (v393 k t) (a.getD 0 0) fun x1 => sc 3789 2 (t.2.val % 32) (v398 k t) x1 fun x2 => sc 3793 4 (t.2.val % 32) (v403 k t) x2 fun x3 => sc 3797 8 (t.2.val % 32) (v408 k t) x3 fun x4 => sc 3801 16 (t.2.val % 32) (v413 k t) x4 fun x5 =>
     br (v416 k t) (.act (.st (.sp .shared) 4 (dis 32 (v418 k t) 400) [x5]) fun _ => T2153 (t := t) F L s n g (a.getD 0 0) x5) (T2153 (t := t) F L s n g (a.getD 0 0) x5) := by
   unfold T2123 T2083; rfl
 end Lachesis.TopK

@@ -30,12 +30,12 @@ def Unicast (j row lane q d : ℕ) : Prop :=
 
 /-- One summing thread, including publication of the four words. -/
 structure Broadcast (j row lane : ℕ) (R : ℕ → ℕ) : Prop where
-  words : ∀ q < 8, ∀ d < 4, B.LastRead j (row%8) (C.shardSlot j row q lane + 4*d) (R (136+4*q+d))
+  words : ∀ q < 8, ∀ d < 4, B.LastRead j (row%8) (C.shardSlot j row q lane + 4*d) (R (150+4*q+d))
   data : PushData R
   narrow : PushNarrow R
   pack : PushPack R
   send : ∀ r < 8, ∀ d < 4, ∃ e, B.send j r (C.sumSlot j row lane + 4*d) e ∧
-    H.X.wv e = .num (bits (R 581) (32*d) 32)
+    H.X.wv e = .num (bits (R 595) (32*d) 32)
 
 /-- One norm thread receives the sum and consumes the three shared rows. -/
 structure Receive (j row r lane : ℕ) (t : S.Thread) (R : ℕ → ℕ) : Prop where

@@ -6,39 +6,43 @@ namespace Lachesis.TopK
 open Front
 noncomputable section
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
-abbrev cvS : AluOp := .fcvt (CvtSrc.flt Float.f32) Float.f16 1 1 Float.Mode.rn false false false
-/-- The bin as the text computes it, of the half `y`. -/
-def scB (y : Nat) : Nat := (AluOp.cvt 32 16 false).apply [(AluOp.shr 16 false).apply [AluOp.selp.apply [(AluOp.not 16).apply [nan1 y], (AluOp.or 16).apply [nan1 y, 32768], (AluOp.setp Cmp.lt 16 true).apply [nan1 y, 0]], 6]]
 /-- The exact key of the score `u`. -/
 def k16 (u : Nat) : Nat := kx ((AluOp.shl 32).apply [u, 16])
 
+omit [Behind] in
 theorem disI {x y : Nat} {i : Int} (h : (x : Int) + i = y) (hy : y < 2 ^ 32) : dis 32 x i = y := by
   unfold dis; rw [h]; exact ofInt_nat hy
 
 section
 variable {t : Thread k}
+omit [Behind] in
 /-- A round of such a loop, one visit put before the others. -/
 theorem vstep {E : Nat → Nat → Tree → Tree} {A : Nat → Nat} {q m n j tst adr : Nat} {Er : List Nat → Tree → Tree} {X Y : Tree} (h1 : tst = ind (m ≤ q + 1024 * j)) (h2 : adr = A j) (h3 : ∀ a K, Er a K = E j (a.getD 0 0) K) (hX : X = vT E A q m Y n (j + 1)) :
     br tst (.act (.ld (.sp .shared) 2 1 adr) fun a => Er a X) Y = vT E A q m Y (n + 1) j := by
   rw [vT, h1, h2, ← hX]; exact congrArg₂ (br _) (congrArg (Tree.act _) (funext fun a => h3 a X)) rfl
+omit [Behind] in
 theorem tst0 {q n1 v : Nat} (h2 : v = q) (hn : n1 < 2 ^ 32) (hq : q < 1024) : (AluOp.setp Cmp.le 32 false).apply [n1, v] = ind (min n1 16384 ≤ q + 1024 * 0) := by
   subst h2; rw [a_leu]; exact ind_iff (by omega)
+omit [Behind] in
 theorem minU {x y : Nat} (hx : x < 2 ^ 32) (hy : y < 2 ^ 32) : (AluOp.min 32 false).apply [x, y] = min x y := by
   simp only [AluOp.apply, Cmp.on, Cmp.test, Bool.false_eq_true, ↓reduceIte, Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt hy, decide_eq_true_eq]
   split <;> omega
+omit [Behind] in
 theorem tstj {q n1 v v0 i j : Nat} (h2 : v0 = q) (hn : n1 < 2 ^ 32) (hq : q < 1024) (hv : v = (AluOp.or 32).apply [v0, i]) (hi : i = 1024 * j) (hj : j < 16) (_ : 0 < j) : (AluOp.setp Cmp.ge 32 false).apply [v, (AluOp.min 32 false).apply [n1, 16384]] = ind (min n1 16384 ≤ q + 1024 * j) := by
   subst h2 hi
   have e : v = v0 + 1024 * j := by
     rw [hv, a_or, Nat.or_comm, Nat.mul_comm 1024 j, show 1024 = 2 ^ 10 from rfl, or_add (by omega)]; omega
   rw [e, minU hn (by decide), show (AluOp.setp Cmp.ge 32 false).apply [v0 + 1024 * j, min n1 16384] = ind (min n1 16384 % 2 ^ 32 ≤ (v0 + 1024 * j) % 2 ^ 32) from a_geu ..]; exact ind_iff (by omega)
 /-- PROBE1's turn: a score of the bin is counted in its sub-bin. -/
-def pbE (z b1 bz : Nat) (_ u : Nat) (K : Tree) : Tree := .act (.pick cvS [(AluOp.shl 32).apply [u, 16]]) fun y => br ((AluOp.setp Cmp.ne 32 false).apply [b1, scB (y.getD 0 0)]) (.act (.atom (.alu (.add 32)) (dis 32 ((AluOp.add 32).apply [z, (AluOp.and 32).apply [(AluOp.shr 32 false).apply [(AluOp.sub 32).apply [k16 u, bz], 9], 8388604]]) 148096) 1) fun _ => K) K
+def pbE (z b1 bz : Nat) (_ u : Nat) (K : Tree) : Tree := kS ((AluOp.shl 32).apply [u, 16]) fun B => br ((AluOp.setp Cmp.ne 32 false).apply [B, b1]) (.act (.atom (.alu (.add 32)) (dis 32 ((AluOp.add 32).apply [z, (AluOp.and 32).apply [(AluOp.shr 32 false).apply [(AluOp.sub 32).apply [k16 u, bz], 9], 8388604]]) 148096) 1) fun _ => K) K
+omit [Behind] in
 set_option maxRecDepth 100000 in
 theorem T10934_eq {F m L s n b0 rm bz g i n1 q p0 : Nat} (h2 : v2 k t = q) (hq : q < 1024) (hn1 : n1 = ((AluOp.sub 32).apply [n, (AluOp.shl 32).apply [i, 14]])) (hn : n1 < 2 ^ 32) (hp : p0 = ((AluOp.add 32).apply [(AluOp.add 32).apply [win k t + 1280, (AluOp.shl 32).apply [i, 15]], v1342 k t]) + 17024) (hp0 : p0 + 65536 < 2 ^ 32) :
     T10934 (t := t) F (m + 1) L s n b0 rm bz g i = .tau (vT (pbE (win k t + 1280) b0 bz) (fun j => p0 + 2048 * j) q (min n1 16384) (T11367 (t := t) F (T10934 (t := t) F m) L s n b0 rm bz g i) 16 0) := by
   subst hn1 hp
-  let Er (a : List Nat) (K : Tree) : Tree := .act (.pick cvS [(AluOp.shl 32).apply [a.getD 0 0, 16]]) fun a1 => br ((AluOp.setp Cmp.ne 32 false).apply [b0, scB (a1.getD 0 0)]) (.act (.atom (.alu (.add 32)) (dis 32 ((AluOp.add 32).apply [win k t + 1280, (AluOp.and 32).apply [(AluOp.shr 32 false).apply [(AluOp.sub 32).apply [k16 (a.getD 0 0), bz], 9], 8388604]]) 148096) 1) fun _ => K) K
+  let Er (a : List Nat) (K : Tree) : Tree := kS ((AluOp.shl 32).apply [a.getD 0 0, 16]) fun B => br ((AluOp.setp Cmp.ne 32 false).apply [B, b0]) (.act (.atom (.alu (.add 32)) (dis 32 ((AluOp.add 32).apply [win k t + 1280, (AluOp.and 32).apply [(AluOp.shr 32 false).apply [(AluOp.sub 32).apply [k16 (a.getD 0 0), bz], 9], 8388604]]) 148096) 1) fun _ => K) K
   let Y := T11367 (t := t) F (T10934 (t := t) F m) L s n b0 rm bz g i
   refine congrArg Tree.tau ?_
   refine vstep (n := 15) (j := 0) (tst := (AluOp.setp Cmp.le 32 false).apply [((AluOp.sub 32).apply [n, (AluOp.shl 32).apply [i, 14]]), v2 k t]) (adr := dis 32 ((AluOp.add 32).apply [(AluOp.add 32).apply [win k t + 1280, (AluOp.shl 32).apply [i, 15]], v1342 k t]) 17024) (Er := Er) (X := T10962 (t := t) F (T10934 (t := t) F m) L s n b0 rm bz ((AluOp.min 32 false).apply [((AluOp.sub 32).apply [n, (AluOp.shl 32).apply [i, 14]]), 16384]) g i) (Y := Y) (tst0 h2 hn hq) (disI (by push_cast; omega) (by omega)) (fun _ _ => rfl) ?_
@@ -90,6 +94,7 @@ theorem Lw.vloop {lp : Nat → Nat → Tree} {Z : Tree} {E : Nat → Nat → Nat
   · rw [ite_eq_right (by omega)]
     exact (rt (n1 := n0 + (16 * c0 + 17) * (m' + 1)) fun es' hP' hs' => ih (i + 1) _ es' F (by omega) (by omega) hP' hs' rfl).mono (by ring_nf; omega)
 
+omit [Behind] in
 /-- And whatever its thread is told: each turn takes `c1` at most of what it may add to the counted word. -/
 theorem Free.vloop {M1 : Mem} {I1 R A : Loc → Prop} {x : Fp} {B c1 r0 : Nat} {L : Nat} {lp : Nat → Nat → Tree} {Z : Tree} {E : Nat → Nat → Nat → Tree → Tree}
     (hlp : ∀ m, ∀ i < sg L r, lp (m + 1) i = .tau (TopK.vT (E i) (fun j => win k (tb h hρ r q) + (1280 + (17024 + 2 * (16384 * i + q))) + 2048 * j) q (min (ln L r - 16384 * i) 16384) (if i + 1 = sg L r then Z else lp m (i + 1)) 16 0)) (h0 : ∀ i, lp 0 i = .more)
@@ -116,9 +121,9 @@ theorem Free.vloop {M1 : Mem} {I1 R A : Loc → Prop} {x : Fp} {B c1 r0 : Nat} {
 
 /-- The visits from stage `i` on. -/
 def vzR (s n q i : Nat) : List Nat := (List.range (s - i)).flatMap fun e => sg1 n (i + e) q 0
-omit h hρ in
+omit h hρ [Behind] in
 theorem vzR_zero {s n q : Nat} : vzR s n q 0 = vz s n q := by unfold vzR vz; simp
-omit h hρ in
+omit h hρ [Behind] in
 theorem vzR_step {s n q i : Nat} (hi : i < s) : vzR s n q i = sg1 n i q 0 ++ vzR s n q (i + 1) := by
   unfold vzR
   rw [show s - i = (s - (i + 1)) + 1 by omega, List.range_succ_eq_map, List.flatMap_cons, List.flatMap_map]
@@ -147,8 +152,7 @@ theorem Free.vloopK {I1 R A : Loc → Prop} {x : Fp} {B r0 : Nat} {L : Nat} {w :
         rw [h.elems_sr _ (o := 17024 + 2 * (16384 * i + 1024 * j + q)) (by omega) (by omega) rfl (by omega) (by omega)]; simp only [hw, Nat.mul_zero, Nat.add_zero, List.range_one, List.map_cons, List.map_nil]; try simp
         try exact fun _ _ => rfl
       have e := ha.2 _ he fun fp hf l hl => by rw [List.mem_singleton.1 hf] at hl; exact hI l (g2 l hl)
-      rw [List.mapM_cons, List.mapM_nil, g1] at e
-      obtain rfl : [val k d ρ L (TopK.st L r + (16384 * i + 1024 * j + q))] = as := by simpa using e
+      obtain rfl := e [val k d ρ L (TopK.st L r + (16384 * i + 1024 * j + q))] (by rw [List.mapM_cons, List.mapM_nil, g1]; rfl)
       rw [sg1_step (show j < 16 by omega) hp1, List.map_cons, List.sum_cons]
       exact (hE i (by omega) j (by omega) _ _ hp1 (ih (j + 1) (by omega))).up (by omega)
   intro m

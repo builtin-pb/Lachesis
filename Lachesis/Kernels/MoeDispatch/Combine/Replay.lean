@@ -124,13 +124,12 @@ theorem passed (t : S.Thread) (hc : t.1.val/8%6 = 5)
     split at h <;> omega
   refine ⟨hn,?_⟩
   by_contra! le
-  obtain ⟨lt,bar⟩ := p.second hn
+  obtain ⟨lt,bar⟩ := p.rows hn
   have high := bound _ le lt.le
   have slot : Meet.Slot sites (R.view t) (rowMeet t.2.2.val)
       (rowsStep (S:=S) t (forThread (S:=S) route t)) := by
     refine Meet.barrier_slot bar ?_
-    unfold rowMeet sites
-    split <;> simp; omega
+    by_cases hw : t.2.2.val/32 = 1 <;> simp [sites,rowMeet,hw]
   rw [slot.number (path.path.at_step (Nat.zero_le _) lt).1] at high
   exact h.not_ge high
 
@@ -140,7 +139,7 @@ theorem through_all (present : ∀ t, H.Present t) : R.Through := by
   · exact .inr (R.passed t hc past)
   let cap := fun m => m ≤ rowMeet t.2.2.val
   have done : (R.view t).cut = (H.runs t).length := by
-    apply Meet.local_full (sites:=sites) (cap:=cap) R.view present (fun _ => checks)
+    apply Meet.local_full (sites:=sites) (cap:=cap) R.view present (fun _ => checks.guard)
       t.1.val (t.2.2.val/32) (fun _ _ le h => le.trans h) _ _ _ t rfl rfl rfl (Nat.le_of_not_lt past)
     · intro u hu _
       exact fun i live le _ => (R.path u (by rw [hu,hc])).scheduled (by rw [hu,hc]) i live le trivial
@@ -158,7 +157,7 @@ theorem through_accept (accept : ∀ t : S.Thread, (R.view t).Accepts) : R.Throu
   intro t hc i k x e he
   by_cases past : rowMeet t.2.2.val < ((R.view t).state (R.view t).cut).meets
   · exact .inr (R.passed t hc past)
-  have al := (R.view t).aligned checks (accept t) (R.agrees_until t hc (Nat.le_of_not_lt past))
+  have al := (R.view t).aligned checks.guard (accept t) (R.agrees_until t hc (Nat.le_of_not_lt past))
   exact .inl (al.seen he)
 
 end Replay

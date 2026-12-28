@@ -4,7 +4,8 @@ import Kernels.AllReduce.Ring.Layout
 # The clear loops' domains
 
 Each active part is an interval of slots, possibly empty. A slot index
-decomposes uniquely into a row, a lane in that row and a loop iteration.
+decomposes uniquely into a row, a lane in that row and a loop iteration,
+and a word of the part into a slot and one of the four minima issued there.
 The division uses the current launch's row count. The interval length
 is from the preceding call.
 -/
@@ -41,11 +42,62 @@ theorem stride_unique {n row lane k row' lane' k' : Nat}
 theorem stride_next {size due n x : Nat} (sz : size < 2^32) (d : due ≤ size)
     (hn : n ≤ 2048) (lt : x < (due+15)/16) : x + 896*n < 2^32 := by omega
 
+/-! The threads of a warp stand at consecutive slots, and share the words of those below the loop's end, each taking four, one share apart. -/
+
+/-- The first slot of the warp that stands at slot `x`. -/
+def lead (x : Nat) : Nat := 32*(x/32)
+
+/-- How many of the warp's slots lie below `stop`. -/
+def share (stop x : Nat) : Nat := min 32 (stop - lead x)
+
+/-- The word that the thread at slot `x` clears by its minimum `d`, counted from the start of the part. -/
+def word (stop x d : Nat) : Nat := 4*lead x + (x%32 + d*share stop x)
+
+variable {stop x y d d' : Nat}
+
+theorem share_pos (lt : x < stop) : x%32 < share stop x ∧ share stop x ≤ 32 ∧ lead x + share stop x ≤ stop := by
+  unfold share lead; omega
+
+theorem word_lt (lt : x < stop) (hd : d < 4) : word stop x d < 4*stop := by
+  have := share_pos lt
+  unfold word
+  interval_cases d <;> omega
+
+theorem word_cover (lt : y < 4*stop) : ∃ x < stop, ∃ d < 4, word stop x d = y := by
+  let c := min 32 (stop - 32*(y/128))
+  let u := y - 128*(y/128)
+  have hc : 0 < c := by unfold c; omega
+  have hu : u < 4*c := by unfold u c; omega
+  have small := Nat.mod_lt u hc
+  have split := Nat.mod_add_div u c
+  have le : c ≤ 32 := Nat.min_le_left _ _
+  have top : 32*(y/128) + c ≤ stop := by unfold c; omega
+  have same : lead (32*(y/128) + u%c) = 32*(y/128) := by unfold lead; omega
+  refine ⟨32*(y/128) + u%c,by omega,u/c,Nat.div_lt_of_lt_mul (by omega),?_⟩
+  rw [word,share,same,Nat.mul_comm (u/c)]
+  change 4*(32*(y/128)) + ((32*(y/128)+u%c)%32 + c*(u/c)) = y
+  omega
+
+theorem word_unique (hx : x < stop) (hy : y < stop) (hd : d < 4) (hd' : d' < 4)
+    (eq : word stop x d = word stop y d') : x = y ∧ d = d' := by
+  have a := share_pos hx
+  have b := share_pos hy
+  have same : lead x = lead y := by
+    unfold word lead at *
+    interval_cases d <;> interval_cases d' <;> omega
+  unfold word at eq
+  rw [show share stop y = share stop x by rw [share,share,same],same] at eq
+  rw [show share stop y = share stop x by rw [share,share,same]] at b
+  have : x%32 = y%32 ∧ d = d' := by
+    interval_cases d <;> interval_cases d' <;> omega
+  unfold lead at same
+  omega
+
 end Calls
 
 namespace Contract
 variable {C : Calls} {S : Launches} {ds : List KDecoded} (hc : Contract C S ds)
-    {j b p p' x x' w w' : Nat}
+    {j b p p' y y' : Nat}
 include hc
 
 private theorem clear_width (hp : p < (C.prior j).parts) :
@@ -69,9 +121,8 @@ theorem clear_range (hj : j ≤ C.rows.length) (hp : p < (C.prior j).parts) :
   rw [Nat.add_mul, Nat.mul_assoc, width, Nat.succ_mul]
   omega
 
-theorem clear_in (hj : j ≤ C.rows.length) (hp : p < (C.prior j).parts)
-    (hx : x < ((C.prior j).due p + 15)/16) :
-    (C.prior j).clearBase p + 16*x + 16 ≤ 3*C.size := by
+theorem clear_in (hj : j ≤ C.rows.length) (hp : p < (C.prior j).parts) :
+    (C.prior j).clearBase p + 16*(((C.prior j).due p + 15)/16) ≤ 3*C.size := by
   have := (hc.prior_due_le hj hp).1
   have := (hc.clear_range hj hp).2.2
   have := Nat.mul_le_mul_right C.size (show ((C.prior j).turn+2)%3 + 1 ≤ 3 by omega)
@@ -88,28 +139,27 @@ theorem due_phase (hj : j ≤ C.rows.length) (d : Due (C.prior j) b) :
   omega
 
 theorem clear_due (hj : j ≤ C.rows.length) (hp : p < (C.prior j).parts)
-    (hx : x < ((C.prior j).due p + 15)/16) (hw : w < 4) :
-    Due (C.prior j) ((C.prior j).clearBase p + 16*x + 4*w) := by
+    (hy : y < 4*(((C.prior j).due p + 15)/16)) :
+    Due (C.prior j) ((C.prior j).clearBase p + 4*y) := by
   have := (hc.prior_due_le hj hp).1
   refine ⟨p,hp,?_⟩
   unfold Calls.clearBase
   omega
 
 theorem clear_cover (hj : j ≤ C.rows.length) (align : b%4 = 0) (d : Due (C.prior j) b) :
-    ∃ p < (C.prior j).parts, ∃ x < ((C.prior j).due p+15)/16,
-      ∃ w < 4, (C.prior j).clearBase p + 16*x + 4*w = b := by
+    ∃ p < (C.prior j).parts, ∃ y < 4*(((C.prior j).due p+15)/16),
+      (C.prior j).clearBase p + 4*y = b := by
   obtain ⟨p,hp,hl,hu⟩ := d
   change (C.prior j).clearBase p ≤ b at hl
   change b < (C.prior j).clearBase p + _ at hu
   have := (hc.clear_range hj hp).1
-  let a := b - (C.prior j).clearBase p
-  exact ⟨p,hp,a/16,by omega,a%16/4,by omega,by omega⟩
+  exact ⟨p,hp,(b-(C.prior j).clearBase p)/4,by omega,by omega⟩
 
 theorem clear_unique (hj : j ≤ C.rows.length)
-    (hp : p < (C.prior j).parts) (hx : x < ((C.prior j).due p + 15)/16) (hw : w < 4)
-    (hp' : p' < (C.prior j).parts) (hx' : x' < ((C.prior j).due p' + 15)/16) (hw' : w' < 4)
-    (eq : (C.prior j).clearBase p + 16*x + 4*w = (C.prior j).clearBase p' + 16*x' + 4*w') :
-    p = p' ∧ x = x' ∧ w = w' := by
+    (hp : p < (C.prior j).parts) (hy : y < 4*(((C.prior j).due p + 15)/16))
+    (hp' : p' < (C.prior j).parts) (hy' : y' < 4*(((C.prior j).due p' + 15)/16))
+    (eq : (C.prior j).clearBase p + 4*y = (C.prior j).clearBase p' + 4*y') :
+    p = p' ∧ y = y' := by
   have before (a a' : Nat) (lt : a < a') :
       (C.prior j).clearBase a + C.size / (C.prior j).parts ≤ (C.prior j).clearBase a' := by
     unfold Calls.clearBase

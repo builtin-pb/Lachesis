@@ -1,5 +1,7 @@
 import Model.Approx
-import FloatLib.Floats.Formats.BinaryInterchange.Model.Fields.Proof
+import FloatLib.Floats.Formats.BinaryInterchange.Model.Fields.Optimized
+import FloatLib.Floats.Formats.BinaryInterchange.Model.Lean
+import FloatLib.Numerics.Bitwise
 
 /-!
 # Decoding a rounded significand
@@ -13,6 +15,13 @@ the fields and the sign, including for the two encodings of zero.
 namespace Lachesis.Float
 
 open FloatLib.Floats.Formats.BinaryInterchange
+
+/-- FloatLib's `Model.signBit_eq_true_iff_signMaskNat_le`; the module that has it there imports all of Lean. -/
+theorem signBit_iff {f : FloatFormat} (x : Model f) : x.signBit = true ↔ f.signMaskNat ≤ x.toNatBits := by
+  have h := x.toNatBits_lt_two_pow
+  rw [show f.bitWidth = f.expWidth + f.fracWidth + 1 by unfold FloatFormat.bitWidth; omega] at h
+  rw [Model.signBit_eq_internal_apply, Model.Internal.signBit, FloatFormat.signMaskNat_eq_two_pow,
+    Nat.testBit_eq_true_iff_two_pow_le_of_lt h]
 
 variable {f : Fmt}
 
@@ -28,7 +37,7 @@ private theorem fields {x : Nat} {s : Bool} {e r : Nat}
     Model.Internal.expField,Model.Internal.fracField,hv,
     Nat.shiftRight_eq_div_pow,show f.expAllOnesNat = 2^f.expWidth-1 from rfl,
     show f.fracMaskNat = 2^f.fracWidth-1 from rfl,Nat.and_two_pow_sub_one_eq_mod,Nat.and_two_pow_sub_one_eq_mod]
-  have hs := Model.signBit_eq_true_iff_signMaskNat_le (f.model x)
+  have hs := signBit_iff (f.model x)
   rw [hv] at hs
   rcases hf with rfl | rfl | rfl
   · change e < 2^5 at he

@@ -41,7 +41,7 @@ theorem First.reached (first : C.First t c k) (a : ℓ.Admits text.program) (h :
   apply Nat.le_of_not_lt
   intro lt
   have less := (sorted_index (tape_sorted u _) w.here slot).1.mpr lt
-  exact first.least _ _ _ w ((time_later (.inl rfl) (List.mem_of_getElem? w.here)
+  exact first.least _ _ _ w ((time_later (.inl ⟨rfl,rfl⟩) (List.mem_of_getElem? w.here)
     (List.mem_of_getElem? slot) rfl less i j).trans early)
 
 /-- All instructions strictly earlier in a lane's path than its suspension
@@ -50,7 +50,7 @@ theorem returned (C : Stall ℓ) (a : ℓ.Admits text.program) (h : Contract ℓ
     (lt : m < C.stop t) (slot : (tape t (wins ℓ t))[m]? = some c) :
     ∃ s z r, (C.runs t)[m]? = some r ∧ Valid ((ℓ.prog text.program).env t) s r z ∧
       c.At ((ℓ.prog text.program).env t) s ∧ r.fails = false ∧ s.meets = (beats ((tape t (wins ℓ t)).take m)).length ∧
-      (s.pc ≤ 156 → s.clu = countAt s.pc) := by
+      (s.pc ≤ 146 → s.clu = countAt s.pc) := by
   obtain ⟨s,run⟩ := C.run.1 t
   obtain ⟨p,_⟩ := Flow.of_run (run.take (C.stop t)).choose_spec
   have len := List.length_take_of_le (C.limit t)

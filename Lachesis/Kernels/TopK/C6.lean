@@ -5,19 +5,23 @@ import Kernels.TopK.C5
 namespace Lachesis.TopK
 open Front
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 /-- The word at place `a` of a block's part, two scores; the coarse bin of the score at place `p`. -/
 noncomputable def pw (k : KLaunch) (d : KDecoded) (ρ L r a : Nat) : Nat := val k d ρ L (st L r + 2 * a) + 65536 * val k d ρ L (st L r + 2 * a + 1)
-noncomputable def kb (k : KLaunch) (d : KDecoded) (ρ L r p : Nat) : Nat := cb (p % 2) (key (pw k d ρ L r (p / 2)))
+noncomputable def kb (k : KLaunch) (d : KDecoded) (ρ L r p : Nat) : Nat := cb (p % 2) (kyz (pw k d ρ L r (p / 2)))
+omit [Behind] in
 theorem cb_lt {e K : Nat} (hK : K < 2 ^ 32) : cb e K < 1024 := by unfold cb cl ch; split <;> omega
-theorem kb_lt {ρ L r p : Nat} : kb k d ρ L r p < 1024 := cb_lt (key_lt _)
+theorem kb_lt {ρ L r p : Nat} : kb k d ρ L r p < 1024 := cb_lt (kyz_lt _)
 
+omit [Behind] in
 theorem st3_step {n i q j : Nat} (hj : j < 8) : st3 n i q j = pos3 n i q j ++ st3 n i q (j + 1) := by
   unfold st3
   obtain ⟨m, hm⟩ : ∃ m, 8 - j = m + 1 := ⟨7 - j, by omega⟩
   rw [hm, show 8 - (j + 1) = m by omega, List.range_succ_eq_map, List.flatMap_cons, List.flatMap_map]
   congr 1
   exact List.flatMap_congr fun e _ => by rw [show j + e.succ = j + 1 + e by omega]
+omit [Behind] in
 theorem st3_end {n i q j : Nat} (h : ¬16384 * i + 2048 * j + 2 * q < n) : st3 n i q j = [] := by
   unfold st3
   refine List.flatMap_eq_nil_iff.2 fun e _ => ?_
@@ -31,9 +35,9 @@ include h hρ
 theorem Lw.v8 {E : Nat → Nat → Nat → Nat → Tree → Tree} {g : Nat → Nat → List Eff} {Pd : List Eff → Prop} {L n i m a0 c0 n0 : Nat} {X : Tree} (hq : q < 1024) (hi : i < 4) (ha : a0 = win k (tb h hρ r q) + (1280 + (17024 + 32768 * i + 4 * q))) (hm : m = min (n - 16384 * i) 16384)
     (hPd : ∀ es p x, p < n → Pd es → Pd (es ++ g p x))
     (hld : ∀ es, Pd es → ∀ j < 8, 2 * q + 2048 * j < m → M.word (polled es) (wd (blk h hρ r) (17024 + 32768 * i + 4096 * j + 4 * q)) = some (pw k d ρ L r (8192 * i + 1024 * j + q)) ∧ ∀ l ∈ wd (blk h hρ r) (17024 + 32768 * i + 4096 * j + 4 * q), rd q l ∧ ∀ x ∈ es, l ∉ x.locs)
-    (hE : ∀ e < 2, ∀ j < 8, 16384 * i + 2048 * j + 2 * q + e < n → ∀ n' es X, Pd es → (∀ x < 2 ^ 32, Lw (eb h hρ r) M rd q Q n' (es ++ g (16384 * i + 2048 * j + 2 * q + e) x) X) → Lw (eb h hρ r) M rd q Q (n' + c0) es (E e j (pw k d ρ L r (8192 * i + 1024 * j + q)) (key (pw k d ρ L r (8192 * i + 1024 * j + q))) X)) :
+    (hE : ∀ e < 2, ∀ j < 8, 16384 * i + 2048 * j + 2 * q + e < n → ∀ n' es X, Pd es → (∀ x < 2 ^ 32, Lw (eb h hρ r) M rd q Q n' (es ++ g (16384 * i + 2048 * j + 2 * q + e) x) X) → Lw (eb h hρ r) M rd q Q (n' + c0) es (E e j (pw k d ρ L r (8192 * i + 1024 * j + q)) (kyz (pw k d ρ L r (8192 * i + 1024 * j + q))) X)) :
     ∀ (n' j : Nat) (l : List Nat) (es : List Eff), n' + j = 8 → Pd es → Vs g l es → (∀ p ∈ l, p ∉ st3 n i q j) → (∀ es, Pd es → Vs g (l ++ st3 n i q j) es → Lw (eb h hρ r) M rd q Q n0 es X) →
-      Lw (eb h hρ r) M rd q Q (n0 + (2 * c0 + 2) * n') es (v8G E a0 q m X n' j)
+      Lw (eb h hρ r) M rd q Q (n0 + (2 * c0 + 5) * n') es (v8G E a0 q m X n' j)
   | 0, j, l, es, hj, hP, hs, hl, hX => by
     rw [show j = 8 by omega, show st3 n i q 8 = [] from rfl, List.append_nil] at hX
     exact (hX es hP hs).mono (by omega)
@@ -42,16 +46,14 @@ theorem Lw.v8 {E : Nat → Nat → Nat → Nat → Tree → Tree} {g : Nat → N
     refine Lw.br' (fun hc => ?_) fun hc => ?_
     · have hc := ind_eq.1 hc
       obtain ⟨g1, g2⟩ := hld es hP j (by omega) (by omega)
-      rw [show n0 + (2 * c0 + 2) * (n' + 1) = n0 + (2 * c0 + 2) * n' + c0 + c0 + 1 + 1 by ring]
+      rw [show n0 + (2 * c0 + 5) * (n' + 1) = n0 + (2 * c0 + 5) * n' + c0 + c0 + 4 + 1 by ring]
       refine .ld (elems_r h hρ (m := 1) (o := 17024 + 32768 * i + 4096 * j + 4 * q) ?_ (by omega) (by omega) (by omega)) (vs := [pw k d ρ L r (8192 * i + 1024 * j + q)]) ?_ (fun fp hf l' hl' => ?_) ?_
       · omega
       · simp [show List.range 1 = [0] from rfl, g1]
       · have : fp = wd (blk h hρ r) (17024 + 32768 * i + 4096 * j + 4 * q) := by simpa [show List.range 1 = [0] from rfl] using hf
         subst this; exact g2 l' hl'
-      refine .pick (cv_some _) fun x hx => ?_
-      have hk := key_eq hx
-      rw [List.getD_cons_zero] at hk ⊢
-      rw [List.getD_cons_zero, hk]
+      rw [List.getD_cons_zero]
+      refine .kT ?_
       have hp1 : 16384 * i + 2048 * j + 2 * q < n := by omega
       rw [st3_step (by omega)] at hl hX
       have h0 : 16384 * i + 2048 * j + 2 * q ∈ pos3 n i q j := pos3_mem.2 ⟨hp1, 0, by omega, rfl⟩
@@ -90,8 +92,8 @@ theorem Lw.v8 {E : Nat → Nat → Nat → Nat → Tree → Tree} {g : Nat → N
 /-- The loop over the stages, at stage `i`. -/
 noncomputable def lp3 (k : KLaunch) (d : KDecoded) (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) (r q F m L i : Nat) : Tree := T1816 (t := tb h hρ r q) F m L (st L r) (ln L r) (sg L r) i
 
+omit M rd Q [Behind] in
 set_option maxRecDepth 100000 in
-omit M rd Q in
 theorem lp3_eq {F m L i : Nat} (hr : r < 8) (hq : q < 1024) (hL2 : 16384 < L ∧ L ≤ 2 ^ 19) (hi : i < sg L r) :
     lp3 k d h hρ r q F (m + 1) L i = .tau (.act (.ld (.sp .local) 4 1 (524304 + 4 * i)) fun a => .act (.poll (win k (tb h hρ r q) + (1280 + 8 * i)) (AluOp.apply (.and 32) [a.getD 0 0, 1])) fun _ => .act (.st (.sp .local) 4 (524304 + 4 * i) [AluOp.apply (.add 32) [a.getD 0 0, 1]]) fun _ =>
       v8T (win k (tb h hρ r q) + 1280) (win k (tb h hρ r q) + (1280 + (17024 + 32768 * i + 4 * q))) q (lm L r i) (if i + 1 = sg L r then T2083 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r) else lp3 k d h hρ r q F m L (i + 1)) 8 0) := by
@@ -128,15 +130,15 @@ theorem lp3_eq {F m L i : Nat} (hr : r < 8) (hq : q < 1024) (hL2 : 16384 < L ∧
 
 /-- The turn of a visit: at a stage's mark the wait and the phase's number, at a score the count of its bin. -/
 noncomputable def gh (k : KLaunch) (d : KDecoded) (ρ c L r q p x : Nat) : List Eff := if 65536 ≤ p then [.pol (mbp c (p - 65536)), .put (lw c q (p - 65536)) 1] else [.tick (wd c (528 + 4 * kb k d ρ L r p)) (.alu (.add 32)) 1 x]
-omit h hρ in
+omit h hρ [Behind] in
 theorem polled_append (a b : List Eff) : polled (a ++ b) = polled a ++ polled b := by unfold polled; exact List.filterMap_append
-omit h hρ in
+omit h hρ [Behind] in
 theorem polled_mem {fp : Fp} {es : List Eff} (h : .pol fp ∈ es) : fp ∈ polled es := List.mem_filterMap.2 ⟨_, h, rfl⟩
 
 /-- What a thread's log may touch while the stages before `i` are done. -/
 def Pd3 (c q i : Nat) (es : List Eff) : Prop := ∀ x ∈ es, ∀ l ∈ x.locs, (∃ b < 1024, l ∈ wd c (528 + 4 * b)) ∨ ∃ i' < i, l ∈ lw c q i'
 
-omit h hρ in
+omit h hρ [Behind] in
 theorem word_get {M : Mem} {ps : List Fp} {f : Nat → Loc} {v : Nat → Nat} (hv : ∀ j < 4, (M (f j)).get ps = some (v j)) : M.word ps ((List.range 4).map f) = some (v 0 + 256 * (v 1 + 256 * (v 2 + 256 * v 3))) := by
   unfold Mem.word
   simp only [show List.range 4 = [0, 1, 2, 3] from rfl, List.map_cons, List.map_nil, List.mapM_cons, List.mapM_nil, hv 0 (by omega), hv 1 (by omega), hv 2 (by omega), hv 3 (by omega), Option.pure_def, Option.bind_eq_bind, Option.bind_some, Option.map_some, List.foldr_cons, List.foldr_nil, Nat.mul_zero, Nat.add_zero]
@@ -144,9 +146,7 @@ theorem word_get {M : Mem} {ps : List Fp} {f : Nat → Loc} {v : Nat → Nat} (h
 /-- The staged word at place `a`, once the stage's wait is over. -/
 theorem staged_word {L i a : Nat} {ps : List Fp} (hM : Stg k d ρ (blk h hρ r) L r M) (ha : 2 * a < 8 * ((ln L r + 7) / 8)) (hi : a / 8192 = i) (hp : mbp (blk h hρ r) i ∈ ps) : M.word ps (wd (blk h hρ r) (17024 + 4 * a)) = some (pw k d ρ L r a) := by
   have h1 (p : Nat) (hp1 : p < 8 * ((ln L r + 7) / 8)) (hp2 : p / 16384 = i) (j : Nat) (hj : j < 2) : (M (sr (blk h hρ r) (17024 + 2 * p + j))).get ps = some (val k d ρ L (st L r + p) / 256 ^ j % 256) := by
-    rcases hM.score p hp1 j hj with e | e
-    · rw [e]; rfl
-    · rw [e, hp2]; simp only [Cell.get]; rw [ite_eq_left hp]
+    rw [hM.score p hp1 j hj, hp2]; simp only [Cell.get]; rw [ite_eq_left hp]
   unfold wd
   have := word_get (M := M) (ps := ps) (f := fun j => sr (blk h hρ r) (17024 + 4 * a + j)) (v := fun j => val k d ρ L (st L r + (2 * a + j / 2)) / 256 ^ (j % 2) % 256) fun j hj => by
     have := h1 (2 * a + j / 2) (by omega) (by omega) (j % 2) (by omega)
@@ -162,7 +162,7 @@ theorem Lw.long3 {L F : Nat} (hr : r < 8) (hq : q < 1024) (hL2 : 16384 < L ∧ L
     (hrd : ∀ l, Shr (blk h hρ r) l → (¬∃ b < 1024, l ∈ wd (blk h hρ r) (528 + 4 * b)) → (∀ q' < 1024, q' ≠ q → ∀ j < 4, l ∉ lw (blk h hρ r) q' j) → rd q l) {n0 : Nat} :
     ∀ (m i : Nat) (l : List Nat) (es : List Eff) (F' : Nat), i + (m + 1) = sg L r → m + 1 ≤ F' → Pd3 (blk h hρ r) q i es → Vs (gh k d ρ (blk h hρ r) L r q) l es → l = vh i (ln L r) q →
       (∀ es, Vs (gh k d ρ (blk h hρ r) L r q) (vh (sg L r) (ln L r) q) es → Lw (eb h hρ r) M rd q Q n0 es (T2083 (t := tb h hρ r q) F L (TopK.st L r) (ln L r) (sg L r))) →
-        Lw (eb h hρ r) M rd q Q (n0 + 40 * (m + 1)) es (lp3 k d h hρ r q F F' L i) := by
+        Lw (eb h hρ r) M rd q Q (n0 + 64 * (m + 1)) es (lp3 k d h hρ r q F F' L i) := by
   intro m
   induction m with
   | zero => ?_
@@ -197,7 +197,7 @@ theorem Lw.long3 {L F : Nat} (hr : r < 8) (hq : q < 1024) (hL2 : 16384 < L ∧ L
         · cases hl'
         · exact .inr ⟨i, by omega, hl'⟩
     obtain ⟨MM, hMM⟩ : ∃ MM, sg L r = i + MM + 1 := ⟨sg L r - i - 1, by omega⟩
-    refine Lw.mono (n := n0 + 40 * MM + 36 + 1 + 1 + 1 + 1) ?_ (by omega)
+    refine Lw.mono (n := n0 + 64 * MM + 60 + 1 + 1 + 1 + 1) ?_ (by omega)
     refine .tau (.ld (elems_lo h (tb h hρ r q) (j := i) (m := 1) rfl (by omega) (.inl rfl)) (vs := [0]) ?_ (fun fp hf l' hl' => ?_) (.poll (mbar_at h hρ rfl (by omega)) (fun l' hl' => hM.mb i (by omega) l' hl') (fun l' hl' => ?_) (.st (vs := [1]) (elems_lo h (tb h hρ r q) (j := i) (m := 1) rfl (by omega) (.inl rfl)) (List.pairwise_singleton _ _) ?_)))
     · have := word_get (M := M) (ps := polled es) (f := fun j => .byte depot.name (some (blk h hρ r, some q)) (16 + 4 * i + j)) (v := fun _ => 0) fun j hj => by rw [hM.loc q hq i (by omega) j hj]; rfl
       simp only [show List.range 1 = [0] from rfl, List.map_cons, List.map_nil, List.mapM_cons, List.mapM_nil, hu, hb1, Nat.add_zero]
@@ -234,11 +234,11 @@ theorem Lw.long3 {L F : Nat} (hr : r < 8) (hq : q < 1024) (hL2 : 16384 < L ∧ L
         rcases hP.1 x hx _ h2 with ⟨b, hb, h2⟩ | ⟨i', hi', h2⟩
         · exact hsrW h2 hb (by omega)
         · exact hsrL h2
-    have a3 : ∀ e < 2, ∀ j < 8, 16384 * i + 2048 * j + 2 * q + e < ln L r → ∀ n' es X, (Pd3 (blk h hρ r) q (i + 1) es ∧ mbp (blk h hρ r) i ∈ polled es) → (∀ x < 2 ^ 32, Lw (eb h hρ r) M rd q Q n' (es ++ gh k d ρ (blk h hρ r) L r q (16384 * i + 2048 * j + 2 * q + e) x) X) → Lw (eb h hρ r) M rd q Q (n' + 1) es (hT (win k (tb h hρ r q) + 1280) e j (pw k d ρ L r (8192 * i + 1024 * j + q)) (key (pw k d ρ L r (8192 * i + 1024 * j + q))) X) := fun e he j hj hp n' es X hP hX => by
-      have hk : kb k d ρ L r (16384 * i + 2048 * j + 2 * q + e) = cb e (key (pw k d ρ L r (8192 * i + 1024 * j + q))) := by
+    have a3 : ∀ e < 2, ∀ j < 8, 16384 * i + 2048 * j + 2 * q + e < ln L r → ∀ n' es X, (Pd3 (blk h hρ r) q (i + 1) es ∧ mbp (blk h hρ r) i ∈ polled es) → (∀ x < 2 ^ 32, Lw (eb h hρ r) M rd q Q n' (es ++ gh k d ρ (blk h hρ r) L r q (16384 * i + 2048 * j + 2 * q + e) x) X) → Lw (eb h hρ r) M rd q Q (n' + 1) es (hT (win k (tb h hρ r q) + 1280) e j (pw k d ρ L r (8192 * i + 1024 * j + q)) (kyz (pw k d ρ L r (8192 * i + 1024 * j + q))) X) := fun e he j hj hp n' es X hP hX => by
+      have hk : kb k d ρ L r (16384 * i + 2048 * j + 2 * q + e) = cb e (kyz (pw k d ρ L r (8192 * i + 1024 * j + q))) := by
         unfold kb; rw [show (16384 * i + 2048 * j + 2 * q + e) % 2 = e by omega, show (16384 * i + 2048 * j + 2 * q + e) / 2 = 8192 * i + 1024 * j + q by omega]
-      have hlt := cb_lt (e := e) (key_lt (pw k d ρ L r (8192 * i + 1024 * j + q)))
-      refine Lw.atomR h hρ (o := 528 + 4 * cb e (key (pw k d ρ L r (8192 * i + 1024 * j + q)))) (by omega) (by omega) (by omega) ⟨0, by decide, hM.hist _ hlt⟩ fun x hx => ?_
+      have hlt := cb_lt (e := e) (kyz_lt (pw k d ρ L r (8192 * i + 1024 * j + q)))
+      refine Lw.atomR h hρ (o := 528 + 4 * cb e (kyz (pw k d ρ L r (8192 * i + 1024 * j + q)))) (by omega) (by omega) (by omega) ⟨0, by decide, hM.hist _ hlt⟩ fun x hx => ?_
       have := hX x hx
       unfold gh at this
       rwa [ite_eq_right (by omega), hk] at this
@@ -254,7 +254,7 @@ theorem Lw.long3 {L F : Nat} (hr : r < 8) (hq : q < 1024) (hL2 : 16384 < L ∧ L
          rw [ite_eq_left (by omega)]
          rw [← hvh, show i + 1 = sg L r by omega] at hs'
          exact hX es' hs')
-      | (refine (hv (n0' := n0 + 40 * (m + 1)) 8 0 _ _ rfl hP' s1 hnot fun es' hP'' hs' => ?_).mono (by omega)
+      | (refine (hv (n0' := n0 + 64 * (m + 1)) 8 0 _ _ rfl hP' s1 hnot fun es' hP'' hs' => ?_).mono (by omega)
          rw [ite_eq_right (by omega)]
          rw [← hvh] at hs'
          exact ih (i + 1) _ es' F' (by omega) (by omega) hP''.1 hs' rfl hX)

@@ -12,7 +12,7 @@ variable {k : KLaunch} {d : KDecoded}
 
 /-- The lines of these steps' bars, and what follows up to the cluster's: `f`, whether the last round leads to the listed way. No warp meets after the last bar before an arrival. -/
 noncomputable def G5 (f : Bool) (s : Nat) : Option (List Nat) :=
-  if s = 7827 then some [7828] else if s = 5896 then some [5910] else if s = 8921 then some [8935] else if s = 8097 then some [8111] else if s = 7914 then (if f then some [7946] else some []) else Gb s
+  if s = 7784 then some [7785] else if s = 5802 then some [5816] else if s = 8878 then some [8892] else if s = 8054 then some [8068] else if s = 7871 then (if f then some [7903] else some []) else Gb s
 
 /-- The tree stays in the thread's block, but for what lies within `Y`. -/
 def Meek (d : KDecoded) (t : Thread k) (Y : Loc → Prop) (f : Bool) (T : Tree) : Prop := ∀ (M0 : Mem) (Inp : Loc → Prop), Stay (env k d t) M0 Inp (fun l => Shr t.1 l ∨ Y l) (G5 f) [] T
@@ -133,17 +133,17 @@ theorem Stay.put {M0 : Mem} {Inp Y : Loc → Prop} {G : Nat → Option (List Nat
 theorem leaf5 {Y : Loc → Prop} {f : Bool} (hr : r < 8) (hq : q < 1024) (hY : ∀ l, Y6 k d h hρ r l → Y l) : Leaf5 d (tb h hρ r q) Y f where
   set := h
   m12648 := fun F _ _ => fun M0 Inp => by
-    refine ⟨rfl, [5910], rfl, Stay.mild h rfl fun a _ => Stay.mild h rfl fun a1 _ => Stay.br' (fun hc => ?_) fun _ => ⟨rfl, rfl, _, rfl⟩⟩
+    refine ⟨rfl, [5816], rfl, Stay.mild h rfl fun a _ => Stay.mild h rfl fun a1 _ => Stay.br' (fun hc => ?_) fun _ => ⟨rfl, rfl, _, rfl⟩⟩
     have e2 : v2 k (tb h hρ r q) = q := th_val h hq
     rw [v2089, e2, a_gtu, ind_eq] at hc; rw [e2]
     exact Stay.put h hρ hr (by omega) (fun h1 h2 h3 => shLoc_K h1 h2 h3) (by omega) rfl rfl (fun l hl => (hY l ⟨q, by omega, hl⟩)) ⟨rfl, rfl, _, rfl⟩
   m15746 := fun F _ _ => fun M0 Inp => by
-    refine ⟨rfl, [8935], rfl, Stay.mild h rfl fun a _ => Stay.mild h rfl fun a1 _ => Stay.br' (fun hc => ?_) fun _ => ⟨rfl, rfl, _, rfl⟩⟩
+    refine ⟨rfl, [8892], rfl, Stay.mild h rfl fun a _ => Stay.mild h rfl fun a1 _ => Stay.br' (fun hc => ?_) fun _ => ⟨rfl, rfl, _, rfl⟩⟩
     have e2 : v2 k (tb h hρ r q) = q := th_val h hq
     rw [v2089, e2, a_gtu, ind_eq] at hc; rw [e2]
     exact Stay.put h hρ hr (by omega) (fun h1 h2 h3 => shLoc_K h1 h2 h3) (by omega) rfl rfl (fun l hl => (hY l ⟨q, by omega, hl⟩)) ⟨rfl, rfl, _, rfl⟩
   m14921 := fun F _ _ _ _ _ => fun M0 Inp => by
-    refine ⟨rfl, [8111], rfl, Stay.br' (fun hc => Stay.mild h rfl fun a _ => Stay.mild h rfl fun a1 _ => ?_) fun _ => ⟨rfl, rfl, _, rfl⟩⟩
+    refine ⟨rfl, [8068], rfl, Stay.br' (fun hc => Stay.mild h rfl fun a _ => Stay.mild h rfl fun a1 _ => ?_) fun _ => ⟨rfl, rfl, _, rfl⟩⟩
     have e2 : v2 k (tb h hρ r q) = q := th_val h hq
     rw [v2089, e2, a_gtu, ind_eq] at hc; rw [e2]
     exact Stay.put h hρ hr (by omega) (fun h1 h2 h3 => shLoc_K h1 h2 h3) (by omega) rfl rfl (fun l hl => (hY l ⟨q, by omega, hl⟩)) ⟨rfl, rfl, _, rfl⟩

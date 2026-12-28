@@ -11,7 +11,7 @@ local notation "Eₜ" => Prog.env (ℓ.prog text.program) t
 
 theorem decoded_writes (ℓ : KLaunch) (rank tid z i k : Nat) (x : Nat → Nat) :
     Static.lines (fun p gi => (mute gi.2 || !(mute (call ℓ rank tid z i k x p))) &&
-      match gi.2 with | .alloc .. => p == 643 | _ => true) 0 text.program.body = true := by by_reduction
+      match gi.2 with | .alloc .. => p == 646 | _ => true) 0 text.program.body = true := by by_reduction
 
 private theorem clear_of {o len : Nat} (end_ : o + len ≤ 228352) (gap : o + len ≤ 104 ∨ 108 ≤ o) (al : o % 8 = 0) : clear o len := by
   rw [clear,Bool.and_eq_true,Bool.and_eq_true,Bool.or_eq_true]
@@ -28,7 +28,7 @@ private theorem slab {i n : Nat} {xs : List Nat} {x : Nat → Nat}
 private theorem only_alloc (h : Contract ℓ text.program) {i k p : Nat} {x : Nat → Nat}
     (hj : j < 4) (run : Took Eₜ s (call ℓ (rank t) t.2.val (pair t) i k x p) r z)
     (writes : mute (call ℓ (rank t) t.2.val (pair t) i k x p) = false) (hit : Touch r (word' u j) true) :
-    p = 643 := by
+    p = 646 := by
   have maps := h.maps'
   have five (m : Nat) : m % 5 < 5 := Nat.mod_lt _ (by decide)
   have four : k % 4 < 4 := Nat.mod_lt _ (by decide)
@@ -42,8 +42,8 @@ private theorem only_alloc (h : Contract ℓ text.program) {i k p : Nat} {x : Na
   all_goals try first
     | exact aimed run rfl .own (by decide)
     | exact aimed run rfl .own (by apply clear_of <;> unfold full' <;> omega)
-    | exact aimed run rfl (.pair _ rk) (by apply clear_of <;> simp only [empty',accFull] <;> omega)
     | exact aimed run rfl (.pair _ (by omega)) (by decide)
+    | exact aimed run rfl (.pair _ (by omega)) (by apply clear_of <;> (first | unfold empty' | unfold accFull | unfold full') <;> omega)
     | exact slab h four (by decide) rfl hj run hit
   · exact h.inbound (t := t) (five _) (by unfold bufA; omega) maps.1 (numbers_lays (by unfold place bufA; omega)) hj run hit
   · exact h.inbound (t := t) (five _) (by unfold bufB; omega) maps.2.1 (numbers_lays (by unfold place bufB; omega)) hj run hit
@@ -51,7 +51,7 @@ private theorem only_alloc (h : Contract ℓ text.program) {i k p : Nat} {x : Na
   · exact h.inbound (t := t) (five _) (by unfold bufSB; omega) maps.2.2.2.1 (factors_lays (by unfold place bufSB; omega)) hj run hit
   · exact h.inbound (t := t) (five _) (by unfold bufSB; omega) maps.2.2.2.1 (factors_lays (by unfold place bufSB; omega)) hj run hit
 
-theorem hand_line (step : Valid Eₜ s r z) (hit : Touch r (.hand u) true) : s.pc = 643 := by
+theorem hand_line (step : Valid Eₜ s r z) (hit : Touch r (.hand u) true) : s.pc = 646 := by
   obtain ⟨g,a,n,site⟩ := hit.source step
   have ok := Static.lines.get (decoded_writes ℓ 0 0 0 0 0 id) site
   rw [Nat.zero_add] at ok
@@ -67,7 +67,7 @@ theorem allocation (h : Contract ℓ text.program) (a : ℓ.Admits text.program)
   have alloc {s z : State} {c : Slot} (v : Valid Eₜ s r z) (at_ : c.At Eₜ s)
       (run : Took Eₜ s (callAt t c.spot (data s)) r z) :
       ∃ s z, Took Eₜ s (.alloc (.imm (place (rank t) hand)) (.imm 512)) r z := by
-    have pc : c.spot.pc = 643 := by
+    have pc : c.spot.pc = 646 := by
       rcases hit with hand|⟨j,hj,word⟩
       · exact at_.1.symm.trans (hand_line v hand)
       obtain ⟨g,b,site,open'⟩ := word.source v rfl

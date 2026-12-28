@@ -16,12 +16,13 @@ variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread}
     {sites : Sites} {cap : Nat → Prop}
 
 theorem first_refusal {allow : Record → Prop} {P : H.Prefix t allow}
-    (present : H.Present t) (check : Checks allow) (good : P.Agrees)
+    (present : H.Present t) (check : Checks (fun r => Router.PairSupplied (S:=S) t.1 r → allow r)) (good : P.Agrees)
     (lt : P.cut < (H.runs t).length) :
     ∃ l o ins, (H.runs t)[P.cut]? = some (refused l o ins) := by
   have hr := List.getElem?_eq_getElem lt
   have bad := P.short _ hr
-  rcases History.Prefix.refused_or_read check bad with ⟨l,o,ins,eq⟩|⟨l,v,eq⟩
+  have both := P.pairs hr fun _ _ _ h => present h
+  rcases History.Prefix.classify check bad both with ⟨l,o,ins,eq⟩|⟨l,v,eq⟩
   · exact ⟨l,o,ins,hr.trans (congrArg some eq)⟩
   have hx := hr.trans (congrArg some eq)
   obtain ⟨a,he⟩ := present (i := P.cut) (k := 0) (j := 0)
@@ -36,7 +37,7 @@ theorem first_refusal {allow : Record → Prop} {P : H.Prefix t allow}
 
 variable (P : ∀ t, H.Prefix t (allow t))
     (present : ∀ t, H.Present t)
-    (checked : ∀ t, Checks (allow t))
+    (checked : ∀ t : S.Thread, Checks (fun r => Router.PairSupplied (S:=S) t.1 r → allow t r))
     (agrees : ∀ t, (P t).Agrees)
 
 private theorem num_eq {u : S.Thread} {mask mask' a b : Nat}

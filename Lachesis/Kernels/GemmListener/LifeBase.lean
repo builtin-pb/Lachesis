@@ -39,7 +39,7 @@ theorem ends_wait (hd : W.Done) {e q : E} {t : Thread k} {i j : Nat} {fp : Fp} {
   exact ⟨ex, h1, h2, .inr (h.elim (· ▸ this) (·.trans this))⟩
 
 /-- The meeting of the cluster, the last of the opening. -/
-abbrev met0 (t : Thread k) : Entry := op 359 (u6 (wp t) + 1) (.clu false)
+abbrev met0 (t : Thread k) : Entry := op 362 (u6 (wp t) + 1) (.clu false)
 
 /-- **What a thread does behind the opening has an event of every thread of the cluster before it.** -/
 theorem begun (R : W.Right) {t u : Thread k} {i j : Nat} {x : Entry} {y : Ev Loc} {e : E} (D : W.Do t i x j y e) (hx : (met0 t).lt x) (hc : clu u = clu t) : ∃ o, W.H.IsThread o ∧ W.H.ctaOf o = u.1.val ∧ W.H.Before o e := by

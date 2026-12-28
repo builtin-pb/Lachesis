@@ -5,6 +5,7 @@ import Kernels.TopK.D9
 namespace Lachesis.TopK
 open Front
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 section
 variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) {r q : Nat}
@@ -110,7 +111,7 @@ theorem Lw.turn3 {M : Mem} {rd : Nat → Loc → Prop} {Q : List Eff → Tree �
 theorem Lw.lps {M : Mem} {rd : Nat → Loc → Prop} {Q : List Eff → Tree → Prop} {L F b0 N n0 : Nat} (hr : r < 8) (hq : q < 1024) (hL2 : 16384 < L ∧ L ≤ 2 ^ 19) (hb : b0 < 1024) (hN : N ≤ 2080) (hM : S3 k d h hρ L r M) (h1 : Holds4 M (blk h hρ r) 128 0) (h2 : Holds4 M (blk h hρ r) 256 0)
     (hrd : ∀ l, Ixs k d h hρ L r l → rd q l) (hX : ∀ es, Vs (gs k d ρ (blk h hρ r) L r b0 N) (vh (sg L r) (ln L r) q) es → Lw (eb h hρ r) M rd q Q n0 es (cap (eb h hρ r q) (wd (blk h hρ r) 128) N (T2686 (t := tb h hρ r q) F (TopK.st L r)))) :
     ∀ (m i : Nat) (l : List Nat) (es : List Eff) (F' : Nat), i + (m + 1) = sg L r → m + 1 ≤ F' → Vs (gs k d ρ (blk h hρ r) L r b0 N) l es → l = vh i (ln L r) q →
-      Lw (eb h hρ r) M rd q Q (n0 + 49 * (m + 1)) es (cap (eb h hρ r q) (wd (blk h hρ r) 128) N (TopK.lps k d h hρ r q F F' L b0 i)) := by
+      Lw (eb h hρ r) M rd q Q (n0 + 73 * (m + 1)) es (cap (eb h hρ r q) (wd (blk h hρ r) 128) N (TopK.lps k d h hρ r q F F' L b0 i)) := by
   have h4 := sg_le (r := r) hL2.2
   have hn := ln_le (r := r) hL2.2
   have hsg : sg L r = (ln L r + 16383) / 16384 := rfl
@@ -158,7 +159,7 @@ theorem Lw.lps {M : Mem} {rd : Nat → Loc → Prop} {Q : List Eff → Tree → 
         obtain ⟨_, _, h7 | ⟨_, _, _, _, _, h7⟩⟩ := vh_mem.1 hp <;> omega
       · have := List.mem_singleton.1 hp; omega
     obtain ⟨MM, hMM⟩ : ∃ MM, sg L r = i + MM + 1 := ⟨sg L r - i - 1, by omega⟩
-    refine Lw.mono (n := n0 + 49 * MM + 48 + 1) ?_ (by omega)
+    refine Lw.mono (n := n0 + 73 * MM + 72 + 1) ?_ (by omega)
     refine .tau ?_
     change Lw _ _ _ _ _ _ _ (cap _ _ _ (v8G _ _ _ _ _ 8 0))
     rw [cap_v8]
@@ -168,7 +169,7 @@ theorem Lw.lps {M : Mem} {rd : Nat → Loc → Prop} {Q : List Eff → Tree → 
       rw [show 17024 + 4 * (8192 * i + 1024 * j + q) = 17024 + 32768 * i + 4096 * j + 4 * q by omega] at g1 g2
       exact ⟨g1, fun l hl => ⟨hrd l (g2 l hl), fun x hx h' => hP x hx l h' (g2 l hl)⟩⟩
     have a3 : ∀ e < 2, ∀ j < 8, 16384 * i + 2048 * j + 2 * q + e < ln L r → ∀ n' es X, (∀ x ∈ es, ∀ l' ∈ x.locs, ¬Ixs k d h hρ L r l') → (∀ x < 2 ^ 32, Lw (eb h hρ r) M rd q Q n' (es ++ gs k d ρ (blk h hρ r) L r b0 N (16384 * i + 2048 * j + 2 * q + e) x) X) →
-        Lw (eb h hρ r) M rd q Q (n' + 2) es (sEc k d h hρ r q N b0 (16384 * i) e j (pw k d ρ L r (8192 * i + 1024 * j + q)) (key (pw k d ρ L r (8192 * i + 1024 * j + q))) X) := fun e he j hj hp n' es X _ hX => by
+        Lw (eb h hρ r) M rd q Q (n' + 2) es (sEc k d h hρ r q N b0 (16384 * i) e j (pw k d ρ L r (8192 * i + 1024 * j + q)) (kyz (pw k d ρ L r (8192 * i + 1024 * j + q))) X) := fun e he j hj hp n' es X _ hX => by
       have := Lw.turn3 h hρ (p := 16384 * i + 2048 * j + 2 * q + e) hr hN (by omega) h1 h2 hX
       have e1 : (16384 * i + 2048 * j + 2 * q + e) % 2 = e := by omega
       have e2 : (16384 * i + 2048 * j + 2 * q + e) / 2 = 8192 * i + 1024 * j + q := by omega
@@ -187,7 +188,7 @@ theorem Lw.lps {M : Mem} {rd : Nat → Loc → Prop} {Q : List Eff → Tree → 
          rw [ite_eq_left (by omega)]
          rw [← hvh, show i + 1 = sg L r by omega] at hs'
          exact hX es' hs')
-      | (refine (hv (n0' := n0 + 49 * (m + 1)) 8 0 _ _ rfl a4 s1 hnot fun es' hP' hs' => ?_).mono (by omega)
+      | (refine (hv (n0' := n0 + 73 * (m + 1)) 8 0 _ _ rfl a4 s1 hnot fun es' hP' hs' => ?_).mono (by omega)
          rw [ite_eq_right (by omega)]
          rw [← hvh] at hs'
          exact ih (i + 1) _ es' F' (by omega) (by omega) hs' rfl)

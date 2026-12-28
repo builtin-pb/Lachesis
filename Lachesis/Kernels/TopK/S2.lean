@@ -6,6 +6,7 @@ import Kernels.TopK.F2
 namespace Lachesis.TopK
 open Front
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 section
 variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k)
@@ -15,6 +16,7 @@ def X03 (k : KLaunch) (d : KDecoded) (h : Setup k d) {ρ : Nat} (hρ : ρ < rows
 def RdX (k : KLaunch) (d : KDecoded) (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) (X : Nat → Loc → Prop) (r : Nat) (l : Loc) : Prop := ¬Aw k ρ l ∧ (∀ r' < 8, r' ≠ r → ¬X r' l) ∧ (true = true ∨ Home (blk h hρ r) l)
 include h hρ
 
+omit [Behind] in
 theorem own_x03 {r : Nat} (hr : r < 8) : OwnR (blk h hρ r) (RdX k d h hρ (X03 k d h hρ) r) := fun o ho => by
   have sg {R o' : Nat} (hR : 148352 ≤ o' ∧ o' + 4 ≤ 148416) (h2 : sr (blk h hρ r) o ∈ wd (blk h hρ R) o') : False := by
     obtain ⟨j, hj, e⟩ := wd_mem.1 h2; simp only [sr, Loc.byte.injEq] at e; have := e.2.2; omega
@@ -69,8 +71,8 @@ theorem grp3 {L : Nat} {M M' : Mem} {Ms : Nat → Mem} {O : Nat → Loc → Prop
       rw [h1 r hr l hx this]; exact this
     · rw [h2 l (fun r hr h => hx ⟨r, hr, h⟩) hl]; exact hl
   refine ⟨fun l hl => ?_, fun R hR l hl ho => hpl (hM.plain R hR l hl ho), fun R hR p hp j hj => ?_, fun l hl => hpl (hM.mine l hl)⟩
-  · obtain ⟨_, hb⟩ := mem0_known h hl
-    rw [h2 l (fun r hr hx => (hO r hr).given l hx hl) (by rw [hM.given l hl, hb]; trivial), hM.given l hl]
+  · have hb := mem0_plain h hl
+    rw [h2 l (fun r hr hx => (hO r hr).given l hx hl) (by rw [hM.given l hl]; exact hb), hM.given l hl]
   · have e := hS R hR p hp j hj
     have := ln_le (L := L) (r := R) hL
     rw [h1 R hR _ ((hO R hR).own _ (by omega) (by omega)) (by rw [e]; trivial)]; exact e
@@ -79,8 +81,8 @@ theorem grp3 {L : Nat} {M M' : Mem} {Ms : Nat → Mem} {O : Nat → Loc → Prop
 theorem step3a {F L N B n b0 : Nat} {M : Mem} {Ts : Nat → Nat → Tree} (hF : 4 ≤ F) (hL2 : 16384 < L ∧ L ≤ 2 ^ 19) (hb0 : b0 < 1024) (hbin : IsBin3 k d ρ L b0) (htot : tot k d ρ L b0 ≤ 2048) (hM : Grp k d h hρ L M) (hh : ∀ R < 8, ∀ b < 1024, Holds4 M (blk h hρ R) (528 + 4 * b) (tot k d ρ L b))
     (hT : ∀ r < 8, ∀ q < 1024, Ts r q = ((T2123 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r)).next []).next [])
     (next : ∀ M Ts, Grp k d h hρ L M → (∀ r < 8, Sc3 k d h hρ L r b0 M) → (∀ r < 8, ∀ j < 8, HoldsV M (blk h hρ r) nmC (4 * j) (pk k d ρ L b0 j)) →
-      (∀ r < 8, ∀ q < 1024, Ts r q = ((T2699 (t := tb h hρ r q) F (st L r) (na4 k d ρ L b0 r) (ne4 k d ρ L b0 r) (te4 k d ρ L b0 r)).next []).next []) → Row h hρ (N + 4) (B + 200) false n M Ts) :
-    Row h hρ (N + 4) (B + 200) false (n + 1) M Ts := by
+      (∀ r < 8, ∀ q < 1024, Ts r q = ((T2699 (t := tb h hρ r q) F (st L r) (na4 k d ρ L b0 r) (ne4 k d ρ L b0 r) (te4 k d ρ L b0 r)).next []).next []) → Row h hρ (N + 4) (B + 328) false n M Ts) :
+    Row h hρ (N + 4) (B + 328) false (n + 1) M Ts := by
   have hap : ∀ r < 8, ∀ r' < 8, r' ≠ r → ∀ l, X3 k d h hρ r l → ¬X3 k d h hρ r' l := fun r hr r' hr' hne l h1 h2 => x3_apart h hρ hr hr' hne l h1 h2
   have hOp (r : Nat) (hr : r < 8) (l : Loc) (hl : X3 k d h hρ r l) : (M l).plain := by
     rcases hl with ⟨o, ho, rfl⟩ | ⟨v, u, o, rfl⟩ | ⟨R, hR, hl⟩
@@ -88,10 +90,10 @@ theorem step3a {F L N B n b0 : Nat} {M : Mem} {Ts : Nat → Nat → Tree} (hF : 
     · exact hM.plain r hr _ ⟨_, _, _, rfl⟩ fun o' h' e => by simp [sr] at e
     · obtain ⟨_, _, rfl⟩ := wv_mem.1 hl
       exact hM.plain R hR _ ⟨_, _, _, rfl⟩ fun o' h' e => by simp only [sr, Loc.byte.injEq] at e; exact nmC_ne e.1
-  refine step3 h hρ (N := N + 2) (B := B + 191) (O := X3 k d h hρ) (X := X03 k d h hρ) hL2 hb0 hbin hM hh hT (fun r _ => x3_own h hρ) hOp hap (fun r hr => own_x03 h hρ hr) (.inl fun _ _ _ h => h)
+  refine step3 h hρ (N := N + 2) (B := B + 319) (O := X3 k d h hρ) (X := X03 k d h hρ) hL2 hb0 hbin hM hh hT (fun r _ => x3_own h hρ) hOp hap (fun r hr => own_x03 h hρ hr) (.inl fun _ _ _ h => h)
     (fun r M' T' => Sc3 k d h hρ L r b0 M' ∧ (∀ R < 8, HoldsV M' (blk h hρ R) nmC (4 * r) (pk k d ρ L b0 r)) ∧ ∀ q < 1024, T' q = T2699 (t := tb h hρ r q) F (st L r) (na4 k d ρ L b0 r) (ne4 k d ρ L b0 r) (te4 k d ρ L b0 r))
-    (fun r hr M1 T1 _ hM1 hT1 => ?_) fun Ms Ts' hFn => ⟨fun r hr => ⟨9536, fun q hq => by rw [(hFn r hr).2.2 q hq]; exact T2699_arr⟩, fun M' h1 h2 Ts'' hT'' => ?_⟩
-  · exact .inr (scat3p h hρ (own_x03 h hρ hr) (B := B) hF hr hL2 hb0 hbin hM1 htot hT1 fun M2 T2 hM2 hT2 => snd3r h hρ (B := B + 194) (n := N) (own_x03 h hρ hr) hr hL2 hb0 hbin hM2 hT2 fun M3 T3 hM3 hC3 hT3 => ⟨hM3, hC3, hT3⟩)
+    (fun r hr M1 T1 _ hM1 hT1 => ?_) fun Ms Ts' hFn => ⟨fun r hr => ⟨9500, fun q hq => by rw [(hFn r hr).2.2 q hq]; exact T2699_arr⟩, fun M' h1 h2 Ts'' hT'' => ?_⟩
+  · exact .inr (scat3p h hρ (own_x03 h hρ hr) (B := B) hF hr hL2 hb0 hbin hM1 htot hT1 fun M2 T2 hM2 hT2 => snd3r h hρ (B := B + 322) (n := N) (own_x03 h hρ hr) hr hL2 hb0 hbin hM2 hT2 fun M3 T3 hM3 hC3 hT3 => ⟨hM3, hC3, hT3⟩)
   · have hG := grp3 h hρ hL2.2 hM (fun r _ => x3_own h hρ) (fun r hr => (hFn r hr).1.score) (fun r hr => (hFn r hr).1.plain) h1 h2
     have own {r o v : Nat} (hr : r < 8) (ho : 32 ≤ o) (hv : Holds4 (Ms r) (blk h hρ r) o v) : Holds4 M' (blk h hρ r) o v := hv.eq_of fun l hl hp => h1 r hr l (wd_x3 h hρ ho hl) hp
     refine next M' Ts'' hG (fun r hr => ?_) (fun r hr j hj i hi => ?_) fun r hr q hq => by rw [hT'' r hr q hq, (hFn r hr).2.2 q hq]
@@ -105,10 +107,10 @@ theorem step3a {F L N B n b0 : Nat} {M : Mem} {Ts : Nat → Nat → Tree} (hF : 
 
 /-- **A long row from its third step to its end**, where the bin at the margin holds no more than 2,048 of its scores. -/
 theorem row_scat {F L N B n b0 : Nat} {M : Mem} {Ts : Nat → Nat → Tree} (hF : 6 ≤ F) (hL2 : 16384 < L ∧ L ≤ 2 ^ 19) (hL3 : L = len k ρ) (hb0 : b0 < 1024) (hbin : IsBin3 k d ρ L b0) (htot : tot k d ρ L b0 ≤ 2048) (hM : Grp k d h hρ L M) (hh : ∀ R < 8, ∀ b < 1024, Holds4 M (blk h hρ R) (528 + 4 * b) (tot k d ρ L b))
-    (hT : ∀ r < 8, ∀ q < 1024, Ts r q = ((T2123 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r)).next []).next []) : Row h hρ (N + 36) (B + 200) false (n + 3) M Ts :=
+    (hT : ∀ r < 8, ∀ q < 1024, Ts r q = ((T2123 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r)).next []).next []) : Row h hρ (N + 36) (B + 328) false (n + 3) M Ts :=
   step3a h hρ (N := N + 32) (n := n + 2) (by omega) hL2 hb0 hbin htot hM hh hT fun M1 T1 hM1 hS hC hT1 =>
-    step4 h hρ (N := N + 34) (B := B + 158) (n := n + 1) (by omega) hL2 hL3 hb0 hbin htot hM1 hS hC hT1 fun M2 T2 hM2 hT2 =>
-      step5 h hρ (N := N + 4) (B := B + 154) (n := n) hF hL2 hL3 hb0 hbin htot hM2 hT2
+    step4 h hρ (N := N + 34) (B := B + 286) (n := n + 1) (by omega) hL2 hL3 hb0 hbin htot hM1 hS hC hT1 fun M2 T2 hM2 hT2 =>
+      step5 h hρ (N := N + 4) (B := B + 282) (n := n) hF hL2 hL3 hb0 hbin htot hM2 hT2
 end
 end Lachesis.TopK
 #print axioms Lachesis.TopK.row_scat

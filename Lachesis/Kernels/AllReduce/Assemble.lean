@@ -18,7 +18,7 @@ variable {j n row lane r : ℕ} {t : S.Thread} {R V : ℕ → ℕ}
 theorem Receive.multicast (recv : Receive B D j row r lane t R) (hr : r < 8)
     (ht : row < 2048) (hi : lane < 896) (bs : Broadcast B j row lane V)
     (k : ℕ) (hk : k < 8) :
-    bits (R (96+k/2)) (16*(k%2)) 16 = bits (V 581) (16*k) 16 := by
+    bits (R (96+k/2)) (16*(k%2)) 16 = bits (V 595) (16*k) 16 := by
   have hd : k/2 < 4 := by omega
   obtain ⟨a,send,ha⟩ := bs.send r hr _ hd
   obtain ⟨v,w,last,s,hw⟩ := recv.sum _ hd
@@ -57,7 +57,7 @@ theorem assemble (hn : C.rows[j]? = some n) (ht : row < n)
     ⟨rowResult,fun _ hr => close_of_row rowResult hr (D.tensors.unique j)⟩
   choose! V bs using broadcast
   obtain ⟨x,nums,sums⟩ := summed (T:=D.tensors) hn ht unicast bs
-  let sum (h : ℕ) := bits (V (h/8) 581) (16*(h%8)) 16
+  let sum (h : ℕ) := bits (V (h/8) 595) (16*(h%8)) 16
   refine ⟨sum,?_⟩
   intro r hr
   obtain ⟨U,h⟩ := normalize r hr

@@ -50,7 +50,7 @@ end
 
 /-- **Every clear element ends finite and within the allowed error of the exact one**: of each expert's tiles, so of all its tokens. -/
 def Accurate (k : KLaunch) {E : Type} (G : Exec (ids (Fin k.nctas × Fin k.nthreads) Nat Nat Loc) E) : Prop :=
-  ∀ g < 32, ∀ m < tiled k g, ∀ n < 7168, Clear k g m n → ∃ ls w, bytesAt k (Mat.out.addr k (g * M k + m) n 0) 2 = some ls ∧ (∀ v, Ends G ls v ↔ v = w) ∧
+  ∀ g < 32, ∀ m < count k g, ∀ n < 7168, Clear k g m n → ∃ ls w, bytesAt k (Mat.out.addr k (g * M k + m) n 0) 2 = some ls ∧ (∀ v, Ends G ls v ↔ v = w) ∧
     (bf16.ex false w).fin = true ∧ |val bf16 w - exact k g m n| ≤ allowed k g m n
 
 end Lachesis.MoeGemmSecond

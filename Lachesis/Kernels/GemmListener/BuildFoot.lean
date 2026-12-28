@@ -134,10 +134,10 @@ theorem mmaReads_low {P : Loc → Prop} (hc0 : ∀ c r q, P (.cell c r q)) (hl0 
     · obtain rfl := List.mem_singleton.1 hp; exact mmaCells_low hc0 h hs hc hds l hl
   split at hm <;> obtain ⟨as, has, hm⟩ := Option.bind_eq_some_iff.1 hm <;> obtain ⟨bs, hbs, hm⟩ := Option.bind_eq_some_iff.1 hm <;> split at hm <;> obtain ⟨cs, hcs, hm⟩ := Option.bind_eq_some_iff.1 hm
   · obtain ⟨sl, hsl, rfl⟩ := Option.map_eq_some_iff.1 has
-    unfold Env.span at hsl; exact last (tm hsl) (fun p hp => let ⟨_, _, e⟩ := mapM_mem hbs p hp; src e) (acc hcs) hm
+    exact last (tm hsl) (fun p hp => let ⟨_, _, e⟩ := mapM_mem hbs p hp; src e) (acc hcs) hm
   · obtain ⟨sl, hsl, rfl⟩ := Option.map_eq_some_iff.1 has
     cases hcs
-    unfold Env.span at hsl; exact last (tm hsl) (fun p hp => let ⟨_, _, e⟩ := mapM_mem hbs p hp; src e) (by simp) hm
+    exact last (tm hsl) (fun p hp => let ⟨_, _, e⟩ := mapM_mem hbs p hp; src e) (by simp) hm
   · exact last (src has) (fun p hp => let ⟨_, _, e⟩ := mapM_mem hbs p hp; src e) (acc hcs) hm
   · cases hcs
     exact last (src has) (fun p hp => let ⟨_, _, e⟩ := mapM_mem hbs p hp; src e) (by simp) hm
@@ -244,7 +244,7 @@ theorem foot_step (h : Setup k d) {told : Told} {pick : Pick} (hk : easy i = tru
     exact .other nofun nofun
 
 theorem foot (h : Setup k d) (hv : Valid (env k d t) s r z) : ∃ μ, Warp.Fp Lies (env k d t) s μ r := by
-  have kinds : ((List.range 1952).map text.line).all (fun gi => easy gi.2 || reaches gi.2) = true := by decide +kernel
+  have kinds : ((List.range 1958).map text.line).all (fun gi => easy gi.2 || reaches gi.2) = true := by decide +kernel
   unfold Valid at hv
   split at hv
   next g i hc =>
@@ -397,7 +397,7 @@ theorem unit_step (h : Setup k d) {told : Told} {pick : Pick} (hk : lone i = tru
       rw [tc_unit hs]; exact nofun
 
 theorem unit_plain (h : Setup k d) (hv : Valid (env k d t) s r z) : ∀ us ∈ r.unit, ∀ b ∈ us, ∀ l ∈ b.fp, Datum l := by
-  have kinds : ((List.range 1952).map text.line).all (fun gi => lone gi.2 || (words gi.2 || reaches gi.2)) = true := by decide +kernel
+  have kinds : ((List.range 1958).map text.line).all (fun gi => lone gi.2 || (words gi.2 || reaches gi.2)) = true := by decide +kernel
   unfold Valid at hv
   split at hv
   next g i hc =>

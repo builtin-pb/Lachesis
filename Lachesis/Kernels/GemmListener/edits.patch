@@ -417,7 +417,7 @@ index 890e3dc..a5916bd 100644
    op(params, smem);
    cutlass::arch::synclog_print();
 diff --git a/include/cutlass/gemm/collective/sm100_mma_warpspecialized.hpp b/include/cutlass/gemm/collective/sm100_mma_warpspecialized.hpp
-index 3390f5c..e61900a 100644
+index 3390f5c..bcde038 100644
 --- a/include/cutlass/gemm/collective/sm100_mma_warpspecialized.hpp
 +++ b/include/cutlass/gemm/collective/sm100_mma_warpspecialized.hpp
 @@ -234,10 +234,10 @@ struct CollectiveMma<
@@ -434,32 +434,26 @@ index 3390f5c..e61900a 100644
  
    template <class AccTensor>
    struct TmemStorage {
-@@ -628,6 +628,23 @@ struct CollectiveMma<
+@@ -628,6 +628,17 @@ struct CollectiveMma<
      return cute::make_tuple(mainloop_pipe_producer_state, k_tile_iter);
    }
  
-+  /// The listener of a CTA: once a stage's copies have landed here, tell the loaders that fill it, and a pair's follower
-+  /// CTA also its leader's MMA warp
++  /// The elected lane on a follower hands on this CTA's landings.
 +  CUTLASS_DEVICE auto
-+  listen(MainloopPipeline mainloop_pipeline, MainloopPipelineState mainloop_pipe_listener_state, int k_tile_count) {
-+    // One lane alone waits and tells
-+    if (cute::elect_one_sync()) {
-+      auto state = mainloop_pipe_listener_state;
-+      CUTLASS_PRAGMA_NO_UNROLL
-+      for (int k_tile = 0; k_tile < k_tile_count; ++k_tile, ++state) {
-+        mainloop_pipeline.listener_wait(state);
-+        mainloop_pipeline.listener_release(state, block_rank_in_cluster_);
-+      }
++  listen(MainloopPipeline pipeline, MainloopPipelineState state, int k_tile_count) {
++    CUTLASS_PRAGMA_NO_UNROLL
++    for (int tile = 0; tile < k_tile_count; ++tile, ++state) {
++      pipeline.listener_wait(state);
++      pipeline.listener_release(state, block_rank_in_cluster_);
 +    }
-+    mainloop_pipe_listener_state += k_tile_count;
-+    return mainloop_pipe_listener_state;
++    return state;
 +  }
 +
    /// Perform a Producer Epilogue to prevent early exit of ctas in a Cluster
    CUTLASS_DEVICE void
    load_tail(MainloopPipeline mainloop_pipeline, MainloopPipelineState mainloop_pipe_producer_state) {
 diff --git a/include/cutlass/gemm/kernel/sm100_gemm_tma_warpspecialized.hpp b/include/cutlass/gemm/kernel/sm100_gemm_tma_warpspecialized.hpp
-index 589cbc3..b3c84eb 100644
+index 589cbc3..8834573 100644
 --- a/include/cutlass/gemm/kernel/sm100_gemm_tma_warpspecialized.hpp
 +++ b/include/cutlass/gemm/kernel/sm100_gemm_tma_warpspecialized.hpp
 @@ -462,7 +462,7 @@ public:
@@ -478,8 +472,8 @@ index 589cbc3..b3c84eb 100644
 -    if (is_epi_load_needed) {
 -      clc_pipeline_params.consumer_arv_count += cluster_size * NumEpilogueLoadThreads;
 -    }
-+    // The epilogue's loading warp, or in its place the mainloop's listener
-+    clc_pipeline_params.consumer_arv_count += cluster_size * NumEpilogueLoadThreads;
++    // One additional reader in each follower.
++    clc_pipeline_params.consumer_arv_count += cluster_size / 2;
      clc_pipeline_params.transaction_bytes = CLCResponseSize;
      clc_pipeline_params.initializing_warp = 4;
      CLCPipeline clc_pipeline(shared_storage.pipelines.clc, clc_pipeline_params, cluster_shape);
@@ -508,17 +502,16 @@ index 589cbc3..b3c84eb 100644
            tmem_deallocation_result_barrier.arrive(mma_peer_cta_rank, is_mma_leader_cta);
          }
        }
-@@ -954,7 +960,22 @@ public:
+@@ -954,7 +960,21 @@ public:
        }
      }
  
 -    else {
-+    else if (warp_category == WarpCategory::EpilogueLoad) {
-+      // The epilogue loads nothing, so this warp is the mainloop's listener.
++    else if (warp_category == WarpCategory::EpilogueLoad && !is_mma_leader_cta && lane_predicate) {
++      // Only the elected lane on a follower listens and reads the next answer.
 +      do {
 +        auto k_tile_count = TileScheduler::get_work_k_tile_count(work_tile_info, problem_shape_MNKL, CtaShape_MNK{});
 +        mainloop_pipe_consumer_state = collective_mainloop.listen(mainloop_pipeline, mainloop_pipe_consumer_state, k_tile_count);
-+        __syncwarp();
 +        auto [next_work_tile_info, increment_pipe] = scheduler.fetch_next_work(
 +          work_tile_info,
 +          clc_pipeline,
@@ -556,7 +549,7 @@ index 637fd4b..2f2e077 100755
      }
  
 diff --git a/include/cutlass/pipeline/sm100_pipeline.hpp b/include/cutlass/pipeline/sm100_pipeline.hpp
-index 3892e42..86d6ef3 100644
+index 3892e42..fc07f76 100644
 --- a/include/cutlass/pipeline/sm100_pipeline.hpp
 +++ b/include/cutlass/pipeline/sm100_pipeline.hpp
 @@ -205,7 +205,10 @@ public:
@@ -583,10 +576,12 @@ index 3892e42..86d6ef3 100644
    }
  
    CUTLASS_DEVICE
-@@ -236,11 +242,13 @@ public:
+@@ -235,12 +241,14 @@ public:
+ 
    CUTLASS_DEVICE
    void consumer_wait(PipelineState state, ConsumerToken barrier_token = {BarrierStatus::WaitAgain}) {
-     impl_.consumer_wait(state, barrier_token);
+-    impl_.consumer_wait(state, barrier_token);
++    impl_.consumer_wait(state);
 +    cutlass::arch::fence_tcgen05_after_thread_sync();
    }
  
@@ -612,8 +607,8 @@ index 3892e42..86d6ef3 100644
        cutlass::arch::detail::initialize_barrier_array_pair_aligned<decltype(storage.full_barrier_), decltype(storage.empty_barrier_), Stages>(
 -          storage.full_barrier_, storage.empty_barrier_, producer_arv_cnt, multicast_consumer_arrival_count);
 +          storage.full_barrier_, storage.empty_barrier_, producer_arv_cnt,
-+          // the MMAs of each pair this CTA loads for, and the listener of each CTA it loads into
-+          multicast_consumer_arrival_count * 2);
++          // Two commits suffice on leaders. Followers also need both local landing reports.
++          multicast_consumer_arrival_count * (1 + (cute::block_rank_in_cluster() & 1)));
      }
      cutlass::arch::fence_barrier_init();
    }
@@ -633,8 +628,8 @@ index 3892e42..86d6ef3 100644
        cutlass::arch::detail::initialize_barrier_array_pair_aligned<decltype(storage.full_barrier_), decltype(storage.empty_barrier_), Stages>(
 -          storage.full_barrier_, storage.empty_barrier_, producer_arv_cnt, multicast_consumer_arrival_count);
 +          storage.full_barrier_, storage.empty_barrier_, producer_arv_cnt,
-+          // the MMAs of each pair this CTA loads for, and the listener of each CTA it loads into
-+          multicast_consumer_arrival_count * 2);
++          // Two commits suffice on leaders. Followers also need both local landing reports.
++          multicast_consumer_arrival_count * (1 + (cute::block_rank_in_cluster() & 1)));
      }
      cutlass::arch::fence_barrier_init();
    }
@@ -671,31 +666,29 @@ index 3892e42..86d6ef3 100644
    }
  
    CUTLASS_DEVICE
-@@ -718,7 +738,32 @@ public:
+@@ -718,7 +738,30 @@ public:
  
    CUTLASS_DEVICE
    void consumer_wait(PipelineState state, ConsumerToken barrier_token = {BarrierStatus::WaitAgain}) {
 -    impl_.consumer_wait(state, barrier_token);
++    // Publish the leader's own shared writes through the multicast commit.
 +    full_barrier_ptr_[state.index()].wait_relaxed_cluster(state.phase());
 +    cutlass::arch::fence_acquire_cluster_smem();
++    full_barrier_ptr_[state.index()].wait(state.phase());
++    cutlass::arch::fence_release_cta_smem();
 +    cutlass::arch::fence_tcgen05_after_thread_sync();
 +  }
 +
-+  // Wait for the copies into this CTA, and at a pair's leader for the word from its follower. The acquire is a full one, for
-+  // listener_release hands on what this wait hears
++  // A follower reports its own landings to the leader and both loaders.
 +  CUTLASS_DEVICE
 +  void listener_wait(PipelineState state) {
-+    full_barrier_ptr_[state.index()].wait_acquire_cluster(state.phase());
++    full_barrier_ptr_[state.index()].wait(state.phase());
 +  }
 +
-+  // Hand the landing on: from a pair's follower to its leader, and to every loader that fills this CTA's stage, which are
-+  // the like CTAs of the pairs this one shares operands with
 +  CUTLASS_DEVICE
 +  void listener_release(PipelineState state, uint32_t cta_rank) {
 +    cutlass::arch::fence_release_cta_smem();
-+    if (is_2sm_mma && cta_rank % 2 == 1) {
-+      full_barrier_ptr_[state.index()].arrive(cta_rank - 1);
-+    }
++    full_barrier_ptr_[state.index()].arrive(cta_rank - 1);
 +    CUTLASS_PRAGMA_UNROLL
 +    for (uint32_t cta = 0; cta < uint32_t(size(ClusterShape{})); ++cta) {
 +      if ((block_id_mask_ >> cta & 1) && (!is_2sm_mma || cta % 2 == cta_rank % 2)) {
@@ -705,7 +698,7 @@ index 3892e42..86d6ef3 100644
    }
  
    CUTLASS_DEVICE
-@@ -1041,10 +1086,7 @@ public:
+@@ -1041,10 +1084,7 @@ public:
    void producer_tail(PipelineState state) {
      detail::pipeline_check_is_producer(params_.role);
      for (int count = 0; count < Stages; ++count) {
@@ -717,7 +710,7 @@ index 3892e42..86d6ef3 100644
        ++state;
      }
    }
-@@ -1097,8 +1139,9 @@ private:
+@@ -1097,8 +1137,9 @@ private:
      // 1. Wait for empty barrier to be ready
      // 2. Set the transaction bytes set to occur on the Full barrier for all blocks
      if (barrier_token == BarrierStatus::WaitAgain) {
@@ -728,7 +721,7 @@ index 3892e42..86d6ef3 100644
  
      full_barrier_ptr_[stage].arrive_and_expect_tx(params_.transaction_bytes, lane_idx_, uint32_t(lane_idx_ < cluster_size_));
    }
-@@ -1131,6 +1174,7 @@ private:
+@@ -1131,6 +1172,7 @@ private:
    CUTLASS_DEVICE
    void consumer_release(uint32_t stage) {
      detail::pipeline_check_is_consumer(params_.role);
@@ -736,47 +729,3 @@ index 3892e42..86d6ef3 100644
      empty_barrier_ptr_[stage].arrive(params_.producer_blockid);
    }
  };
-diff --git a/include/cutlass/pipeline/sm90_pipeline.hpp b/include/cutlass/pipeline/sm90_pipeline.hpp
-index bcf6c74..5bd4380 100644
---- a/include/cutlass/pipeline/sm90_pipeline.hpp
-+++ b/include/cutlass/pipeline/sm90_pipeline.hpp
-@@ -504,8 +504,7 @@ private:
-     if (skip_wait) {
-       return {BarrierStatus::WaitDone};
-     }
--    bool barrier_status = empty_barrier_ptr_[stage].try_wait(phase);
--    return {static_cast<BarrierStatus>(barrier_status)};
-+    return {BarrierStatus::WaitAgain};
-   }
- 
-   CUTLASS_DEVICE
-@@ -592,8 +591,7 @@ private:
-     if (skip_wait) {
-       return {BarrierStatus::WaitDone};
-     }
--    bool barrier_status = full_barrier_ptr_[stage].try_wait(phase);
--    return {static_cast<BarrierStatus>(barrier_status)};
-+    return {BarrierStatus::WaitAgain};
-   }
- 
-   CUTLASS_DEVICE
-@@ -1177,8 +1175,7 @@ private:
-     if (skip_wait) {
-       return {BarrierStatus::WaitDone};
-     }
--    bool barrier_status = empty_barrier_ptr_[stage].try_wait(phase);
--    return {static_cast<BarrierStatus>(barrier_status)};
-+    return {BarrierStatus::WaitAgain};
-   }
- 
-   CUTLASS_DEVICE
-@@ -1201,8 +1198,7 @@ private:
-     if (skip_wait) {
-       return {BarrierStatus::WaitDone};
-     }
--    bool barrier_status = full_barrier_ptr_[stage].try_wait(phase);
--    return {static_cast<BarrierStatus>(barrier_status)};
-+    return {BarrierStatus::WaitAgain};
-   }
- 
-   CUTLASS_DEVICE

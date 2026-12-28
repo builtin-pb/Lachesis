@@ -1,4 +1,4 @@
-import Kernels.GemmFp4.Landed
+import Kernels.GemmFp4.Committed
 import Kernels.GemmFp4.PhaseLife
 
 /-! # Both kinds of matrix work stay in the issuing pair -/
@@ -80,7 +80,7 @@ theorem feed_life {b : Access Loc E .unit} (ev : X.ev e = .unit g b) (mem : X.In
   obtain ⟨lead,N,lt,site⟩ := d.step line
   obtain ⟨⟨near,_⟩,op,com,he⟩ := d.feed h line hit (l := l) (by simpa [Exec.In,fp,ev,eq] using mem)
   have issue := Prog.ev_own named ng (x := .issue op) (by rw [ownAt,d.row]; exact he)
-  have early := (by decide : ∀ n ∈ feeds, n < 611) _ line
+  have early := (by decide : ∀ n ∈ feeds, n < 602) _ line
   rw [site] at d
   rw [location_home hx]
   exact committed a h hr hx ad done lead lt near d early issue com (by rw [issueOf,ev]) data one

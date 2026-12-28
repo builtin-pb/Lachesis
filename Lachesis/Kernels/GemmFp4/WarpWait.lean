@@ -66,7 +66,7 @@ theorem First.assembled (first : C.First t c k) (meets : c.meets)
   have le : m ≤ C.stop u := by
     apply first.reached a h hit (j := 0)
     rw [eq]
-    apply time_same (.inl (role_eq ct warp).2.1)
+    apply time_same (.inl ⟨(role_eq ct warp).2.1,(role_eq ct warp).1⟩)
     unfold tick; split_ifs <;> omega
   have ar := arrived a h le hit md
   rwa [cta,warp,count] at ar

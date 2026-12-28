@@ -63,7 +63,7 @@ variable {E : Type} {W : World k d E} {t : Thread k} {i j c o p : Nat} {x : Entr
 /-- What an access at the barrier at `o` of block `c` is. -/
 inductive Kind (W : World k d E) (c o : Nat) (e : E) : Prop
   | set_ {t i x j n} (hc : (t.1 : Nat) = c) (D : W.Do t i x j (.acc ⟨mb c o, .fresh n⟩) e)
-  | test {t i x j s q v} (hc : (t.1 : Nat) = c) (D : W.Do t i x j (.acc ⟨mb c o, .read s (.test (.parity q)) v⟩) e) (hx : 359 < x.i) (ho : o < 344)
+  | test {t i x j s q v} (hc : (t.1 : Nat) = c) (D : W.Do t i x j (.acc ⟨mb c o, .read s (.test (.parity q)) v⟩) e) (hx : 362 < x.i) (ho : o < 344)
   | wait {w m} (hw : w.place = mb c o) (h : W.bars.wait w m e)
   | arr {w m p} (hw : w.place = mb c o) (hf : W.H.fp e = mb c o) (h : W.bars.arr w m p e)
 
@@ -100,6 +100,7 @@ theorem Right.kind (R : W.Right) (hm : W.H.IsMemOp e) (hi : ¬W.H.IsInit e) (hl 
           rw [h1] at D
           exact .set_ h1 D
         case test => obtain ⟨h1, rfl⟩ := at_ hl' hs.2.1.1; rw [h1] at D; exact .test h1 D hs.1 hs.2.1.2
+        case query => obtain ⟨h1, rfl⟩ := at_ hl' hs.2.1; rw [h1] at D; exact .test h1 D hs.1 hs.2.2
         case wait =>
           obtain ⟨w, m, h2, h3⟩ := hs.2.2 D
           obtain ⟨h1, rfl⟩ := at_ hl' hs.2.1.1
@@ -217,7 +218,7 @@ theorem held_words {E : Type} {W : World k d E} {c p : Nat} (R : W.Right) (hc : 
       | arr h _ h' => obtain rfl := same h ⟨e, .inl ⟨_, _, h'⟩⟩; exact .inr (.inr (.inr ⟨_, _, h'⟩))
   -- nobody does
   by_cases hex : ∃ e, W.H.IsMemOp e ∧ ¬W.H.IsInit e ∧ W.H.In e (sm c p)
-  · have setUp {t : Thread k} {i j : Nat} {x : Entry} {s : Strength Rd} {q : Bool} {v : Val} {e : E} (ht : (t.1 : Nat) = c) (D : W.Do t i x j (.acc ⟨mb c o, .read s (.test (.parity q)) v⟩) e) (hx : 359 < x.i) (h : o < 344) :
+  · have setUp {t : Thread k} {i j : Nat} {x : Entry} {s : Strength Rd} {q : Bool} {v : Val} {e : E} (ht : (t.1 : Nat) = c) (D : W.Do t i x j (.acc ⟨mb c o, .read s (.test (.parity q)) v⟩) e) (hx : 362 < x.i) (h : o < 344) :
         ∃ (u : Thread k) (iz : Nat) (xz : Entry) (n : MbCount) (z : E), (u.1 : Nat) = c ∧ W.Do u iz xz 0 (.acc ⟨mb u.1 o, .fresh n⟩) z ∧ W.H.Cause z e := by
       have := R.opened D hx (c := c) (q := p / 8) (by omega) hc (by rw [← ht]; rfl) nofun (by simp [tcgen05, D.ev])
       rwa [← ho] at this

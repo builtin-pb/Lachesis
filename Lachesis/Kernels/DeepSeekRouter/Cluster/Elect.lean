@@ -28,16 +28,16 @@ abbrev chosen (t : S.Thread) := (leader t).val = tid t%32
 
 theorem Segment.elect (q : Segment T i j pc m c b rs)
     (H : History g S A B) (ht : t.1.val = 1)
-    (hp : Nat.blt pc 2228 = true)
-    (hc : cluster.line pc = (none,.elect 1132 1133 (.reg 1129)))
-    (hm : b.lookup 1129 = some full)
+    (hp : Nat.blt pc 2254 = true)
+    (hc : cluster.line pc = (none,.elect 1155 1156 (.reg 1152)))
+    (hm : b.lookup 1152 = some full)
     (ha : allow (Dispatch.ballot (S := S) t m pc 0 (offers pc 0))) :
-    ∃ u, Segment T i (j+1) (pc+1) (m+1) c ((1133,ind (chosen t))::(1132,(leader t).val)::b)
+    ∃ u, Segment T i (j+1) (pc+1) (m+1) c ((1156,ind (chosen t))::(1155,(leader t).val)::b)
       (rs ++ [(j,Dispatch.ballot (S := S) t m pc 0 u)]) := by
   have h := text H ht
-  let op : Instr Reg := .elect 1132 1133 (.reg 1129)
-  let post := ((T.state j).set 1132 (leader t).val).set 1133 (ind (chosen t))
-  have hr : (T.state j).val (S.prog.env t) (.reg 1129) = some full := q.here.kn hm
+  let op : Instr Reg := .elect 1155 1156 (.reg 1152)
+  let post := ((T.state j).set 1155 (leader t).val).set 1156 (ind (chosen t))
+  have hr : (T.state j).val (S.prog.env t) (.reg 1152) = some full := q.here.kn hm
   have mask : op.mask.bind ((T.state j).val (S.prog.env t)) = some full := hr
   have mask' : op.maskAt (S.prog.env t) (T.state j) = full := by rw [Instr.maskAt,mask]; rfl
   have lane : (S.prog.env t).lane.val = tid t%32 := congrArg (·%32) (Dispatch.History.env_tid t)

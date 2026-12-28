@@ -51,7 +51,7 @@ theorem Gives.payer (h : Contract ℓ text.program) (g : Gives t p inst) (run : 
         first | (obtain ⟨w,n,x,re,d,_,_,p,_⟩ := all 0 (by decide); exact ⟨_,_,_,re,d,p⟩)
               | (obtain ⟨w,n,x,re,d,_,_,p,_⟩ := all 1 (by decide); exact ⟨_,_,_,re,d,p⟩)
   | load hi big pay brings into placed box =>
-    rename_i i _ dst total _ _ _ _
+    rename_i i _ dst _ total _ _ _ _
     obtain ⟨ls,ld,lf,_,_,rfl,_,away,_⟩ := h.box_record hi into placed box run
     have far : octet u o ∉ ld ++ lf := by
       intro mem
@@ -68,16 +68,16 @@ theorem Gives.payer (h : Contract ℓ text.program) (g : Gives t p inst) (run : 
       cases e : lf.isEmpty <;> rcases k with _|k <;> rcases j with _|_|_|_|j <;> simp [e] at at_
       all_goals subst b; simp only [Op.writes,Bool.false_eq_true,far.1,far.2] at wr mem
       all_goals
-        have d := (brings_due (z := pair t) (g := i) (rank_lt t) brings).1
-        exact ⟨.full (pair t) i,_,_,⟨big,hi⟩,d,pay⟩
+        have d := (brings_due (u := t.1.val) (g := i) brings).1
+        exact ⟨.full t.1.val i,_,_,⟨big,hi⟩,d,pay⟩
 
 theorem initial_write (h : Contract ℓ text.program) (made : Made t (wins ℓ t) p)
     (run : Took Eₜ s (callAt t p (data s)) r z) (writes : mute (callAt t p (data s)) = false)
     (lo : o < 104) (hit : f.writes (octet u o) r) (line : p.pc ∉ payLines) :
-    ∃ i n, (p.pc,i,n) ∈ seeds0 ++ seeds5 ∧ p = heading p.pc ∧ f = .own 0 0 ∧
+    ∃ i, (p.pc,i) ∈ seeds0 ++ seeds5 ∧ p = heading p.pc ∧ f = .own 0 0 ∧
       u = t.1.val ∧ i ≤ o ∧ o < i+8 ∧ ∃ b, r.own[0]? = some [.acc ⟨bytes t.1 i 8,.fresh b⟩] := by
   have other := leaves (t := t) (x := data s) line
-  have al : callAt t p (data s) = .alloc (.imm (place (rank t) hand)) (.imm 512) → p.pc = 643 := by
+  have al : callAt t p (data s) = .alloc (.imm (place (rank t) hand)) (.imm 512) → p.pc = 646 := by
     unfold callAt
     by_lines first | exact fun _ => by assumption | exact nofun
   generalize callAt t p (data s) = i at run other writes al
@@ -105,15 +105,15 @@ theorem initial_write (h : Contract ℓ text.program) (made : Made t (wins ℓ t
     | unit =>
       have unit := (take_record h zero run).1
       simp [Ref.writes,unit] at hit
-  | init seed =>
-    obtain ⟨_,_,rfl⟩ := h.seeds_record seed run
+  | init seed small =>
+    obtain ⟨_,_,rfl⟩ := h.seeds_record seed small run
     cases f with
     | own k j =>
       obtain ⟨b,ev,_,mem⟩ := hit
       rcases k with _|k <;> rcases j with _|j <;> simp at ev
       subst b
       obtain ⟨home,lo,hi⟩ := octet_mem.mp mem
-      exact ⟨_,_,seed,((seed_made seed).mp made).1,rfl,home,lo,hi,_,rfl⟩
+      exact ⟨_,seed,((seed_made seed).mp made).1,rfl,home,lo,hi,_,rfl⟩
     | unit => simp [Ref.writes] at hit
 
 end Lachesis.GemmFp4

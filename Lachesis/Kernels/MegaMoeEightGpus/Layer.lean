@@ -1,5 +1,4 @@
 import Kernels.MegaMoeEightGpus.Contract
-import Mathlib
 
 /-!
 # What the eight ranks compute, and how far it is from the exact layer: a second claim

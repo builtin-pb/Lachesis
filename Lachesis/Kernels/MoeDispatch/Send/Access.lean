@@ -29,21 +29,21 @@ inductive Access (t : S.Thread) (hk : t.1.val/8%6 = 1) (i k : Nat) (e : H.E) : P
       (stage : k=0) (ev : H.X.ev e = .own t (t,i) k (.acc ⟨heapBytes t.1.val (t.1.val%8)
         (o+(32*t.2.1.val+4*t.2.2.val)) 4,.write .weak (v%2^32)⟩))
   | source {d v b} (live : C.rows (t.1.val/48) (t.1.val%8) ≠ 0) (hd : d < 4)
-      (hv : v < iters d t.2.2.val) (hb : b < 4) (pos : i=(D.plan t hk).vecStep d v+2)
+      (hv : Owns d t.2.2.val v) (hb : b < 4) (pos : i=(D.plan t hk).vecStep v)
       (stage : k=0) (ev : H.X.ev e = .own t (t,i) k (.acc ⟨heapBytes t.1.val (8+d)
         (t.2.1.val*width d+byteAt t.2.2.val v+4*b) 4,
-        .read .weak .ret (((D.plan t hk).input d v).told.own b)⟩))
+        .read .weak .ret (((D.plan t hk).a.inputs.atVec v).told.own b)⟩))
   | send {w : S.Thread} {hw d v b q y} (live : C.rows (t.1.val/48) (t.1.val%8) ≠ 0)
       (idx : w.1=t.1) (cta : w.2.1.val=t.2.1.val) (lane : w.2.2.val < 8)
-      (hd : d < 4) (hv : v < iters d t.2.2.val) (hb : b < 4)
-      (pos : i=(D.plan t hk).colStep d v w.2.2.val+4)
-      (go : ¬skip ((D.plan t hk).ptr d v w.2.2.val))
+      (hd : d < 4) (hv : Owns d t.2.2.val v) (hb : b < 4)
+      (pos : i=(D.plan t hk).storeStep v w.2.2.val)
+      (go : ¬skip ((D.plan t hk).a.ptr w.2.2.val))
       (peer : q=(D.plan w hw).a.lane.peer w.2.2.val) (hq : q < 8)
       (ticket : y=(D.plan w hw).a.lane.ticket w.2.2.val%2^32)
       (hy : y < C.slots (t.1.val/48)) (stage : k=0)
       (ev : H.X.ev e = .own t (t,i) k (.acc ⟨heapBytes t.1.val q
         (Send.offset C (t.1.val/48) (t.1.val%8) d y+byteAt t.2.2.val v+4*b) 4,
-        .write .weak (((D.plan t hk).input d v).get b%2^32)⟩))
+        .write .weak (((D.plan t hk).a.inputs.atVec v).get b%2^32)⟩))
   | finish (epilogue : Finish.Access H t (D.plan t hk).triggerAt
       (C.rows (t.1.val/48) (t.1.val%8)) (D.plan t hk).last i k e)
 

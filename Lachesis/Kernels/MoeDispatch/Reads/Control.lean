@@ -21,7 +21,7 @@ theorem traffic : Traffic D where
     cases D.load_by_area R A (Area.at_count hr hs hb) rd ni hit with
     | count _ _ _ _ act => exact ⟨_,_,_,act⟩
 
-theorem phase_read (U : Updates H) (cov : TickCoverage H)
+theorem phase_read (U : Prepares H) (cov : TickCoverage H)
     (hr : r < 8) (hl : l ∈ globalBytes r 0 4) :
     ∀ {e}, H.X.Reads e → ¬H.X.IsInit e → H.X.In e l → (U.clock cov).PhaseRead r e := by
   intro e rd ni hit

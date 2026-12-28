@@ -101,53 +101,36 @@ theorem origin (ha : ℓ.Admits text.program) {a : Nat} {m : Tmap} (look : ℓ.m
   by_contra no
   rw [KLaunch.allocLoc,ite_eq_right no] at at_; cases at_
 
-/-- The completion word a paired copy signals: in the CTA of the destination's pair whose parity is the operand's. -/
-theorem signalled {L : Type} {e : Env Nat L} {d : Win × (Nat → Option Nat)} {m b c p q : Nat} (there : d.1 = .cluster) (go : d.2 m = some b)
-    (hb : e.rank b = some p) (hm : e.rank m = some q) (back : e.mapa b (Lachesis.route true p q) = some c) (ok : (e.mbar .cluster c).isSome) :
-    ((do let b ← d.2 m
-         if true then e.mapa b (Lachesis.route true (← e.rank b) (← e.rank m)) else pure b).bind (e.mbar d.1)).isSome := by
-  simpa [there,go,hb,hm,back] using ok
-
-theorem homed {L : Type} {e : Env Nat L} {x m p q : Nat} (hx : e.rank x = some p) (hm : e.rank m = some q) (same : Lachesis.route true p q = q) :
-    (do pure (Lachesis.route true (← e.rank x) (← e.rank m)) : Option Nat) = e.rank m := by simp [hx,hm,same]
-
 /-- A load of a box has a step where the box fits a buffer and the tensor's bytes are there. -/
-theorem Contract.loading (h : Contract ℓ text.program) (ha : ℓ.Admits text.program) {i dst a total : Nat} {m : Tmap} {tile : List Nat} {f : Nat → Option Nat} (hi : i < 5) (look : ℓ.maps.lookup a = some m) (plain : m.im2col = none) (flat : m.pad = 0)
+theorem Contract.loading (h : Contract ℓ text.program) (ha : ℓ.Admits text.program) {cast : Bool} {i dst a total : Nat} {m : Tmap} {tile : List Nat} {f : Nat → Option Nat} (hi : i < 5) (look : ℓ.maps.lookup a = some m) (plain : m.im2col = none) (flat : m.pad = 0)
     (al : dst % 128 = 0) (hi' : dst + total ≤ 228352) (some' : ∃ ps, m.bytes (tile.map (toInt 32)) (place (rank t) dst) = some ps)
     (box : Lays m (tile.map (toInt 32)) (place (rank t) dst) total f) (pos : 0 < total)
     (held : ∀ sh ps, m.bytes (tile.map (toInt 32)) sh = some ps → ∀ n q, (some n,q) ∈ ps →
       (((ℓ.prog text.program).env t).locate (.sp .global) 1 n).isSome) :
-    Can ((ℓ.prog text.program).env t) s (load (rank t) i dst a tile) := by
+    Can ((ℓ.prog text.program).env t) s (load cast (rank t) i dst a tile) := by
   obtain ⟨ps,hps⟩ := some'
   have r := rank_lt t
   have f : full' i < 228352 := by unfold full'; omega
-  have lands (d) (hd : d ∈ ((ℓ.prog text.program).env t).dests .cluster (some (2 - rank t))) {r' o : Nat} (hr : r' < 2) (ho : o < 228352) :
-      d.1 = .cluster ∧ d.2 (place r' o) = some (place (1 - rank t) o) := by
-    have := List.mem_map_of_mem (f := fun d : Win × (Nat → Option Nat) => (d.1,d.2 (place r' o))) hd
-    rw [h.across hr ho] at this
-    simpa using this
-  have some' : ((ℓ.prog text.program).env t).dests .cluster (some (2 - rank t)) ≠ [] := by
-    have r := rank_lt t
-    rw [Env.dests, Ne, List.map_eq_nil_iff]; interval_cases rank t <;> decide
-  refine loads (some' := some') (x := place (rank t) dst) (y := a) (m := place 0 (full' i)) (mask := some (2 - rank t)) (cv := tile) (ps := ps)
-    rfl rfl rfl rfl (imms tile) (homed (h.ranked r (by omega)) (h.ranked (by decide) f) (by simp only [Lachesis.route,ite_true]; omega))
-    look (origin ha look).2.2 plain flat ?_ hps (fun p hp n e => ?_) fun d hd => ?_
-  · rw [h.located (.pair _ r) (by omega) (by decide) al]; rfl
+  obtain ⟨sp,ad,win,only,n,lands⟩ := h.lands t cast
+  have mask : (if cast then some (Src.imm (rank t + 1)) else none).mapM (s.val ((ℓ.prog text.program).env t)) =
+      some (if cast then some (rank t + 1) else none) := by cases cast <;> rfl
+  rw [load,← win]
+  refine loads (x := place (rank t) dst) (y := a) (m := place (rank t) (full' i)) (cv := tile) (ps := ps)
+    rfl rfl rfl mask (imms tile) (by simp [Lachesis.route,h.ranked r (show dst < 228352 by omega),h.ranked r f])
+    look (origin ha look).2.2 plain flat ?_ hps (fun p hp n e => ?_) (by simp [only]) fun d hd => ?_
+  · rw [h.located n (by omega) (by decide) al]; rfl
   · obtain ⟨g,q⟩ := p; cases e; exact held _ _ hps _ _ hp
+  obtain rfl := List.mem_singleton.mp (only ▸ hd)
   refine ⟨fun p hp => ?_,?_⟩
   · obtain ⟨j,hj,rfl⟩ := (box.mem hps).mp hp
     dsimp only
-    rw [place_add,(lands d hd r (by omega)).1,(lands d hd r (by omega)).2,Option.bind_some,
-      h.located (.pair _ (by omega)) (by omega) (Nat.mod_one _) (Nat.mod_one _)]; rfl
-  obtain ⟨w,g⟩ := lands d hd (r' := 0) (by decide) f
-  refine signalled w g (h.ranked (by omega) f) (h.ranked (by decide) f) (c := place 0 (full' i))
-    (by rw [show Lachesis.route true (1 - rank t) 0 = 0 by simp only [Lachesis.route,ite_true]; omega]; exact h.mapa (by omega) (by decide) f) ?_
-  rw [h.mbar (.pair _ (by decide)) (by unfold full'; omega) (by unfold full'; omega)]; rfl
+    rw [place_add,lands _ (by omega),Option.bind_some,h.located n (by omega) (Nat.mod_one _) (Nat.mod_one _)]; rfl
+  simp [lands _ f,h.mbar n (show full' i + 8 ≤ 228352 by unfold full'; omega) (show full' i % 8 = 0 by unfold full'; omega)]
 
 /-- The loads of the numbers and of the factors, whatever the tile. -/
-theorem Contract.numbers_load (h : Contract ℓ text.program) (ha : ℓ.Admits text.program) {i dst a rows x y b : Nat} (hi : i < 5)
+theorem Contract.numbers_load (h : Contract ℓ text.program) (ha : ℓ.Admits text.program) {cast : Bool} {i dst a rows x y b : Nat} (hi : i < 5)
     (look : ℓ.maps.lookup a = some (numbers b rows (GemmFp4.K ℓ))) (held : ∀ j < rows * (GemmFp4.K ℓ / 2), (ℓ.allocLoc 1 (b+j)).isSome) (al : dst % 1024 = 0)
-    (hx : x % 32 = 0) (hi' : dst + 16384 ≤ 228352) : Can ((ℓ.prog text.program).env t) s (load (rank t) i dst a [x,y]) := by
+    (hx : x % 32 = 0) (hi' : dst + 16384 ≤ 228352) : Can ((ℓ.prog text.program).env t) s (load cast (rank t) i dst a [x,y]) := by
   obtain ⟨ok,b16,_⟩ := origin (t := t) ha look
   refine h.loading ha (total := 16384) hi look rfl rfl (by omega) hi' (bytes_some (a := ⟨GemmFp4.K ℓ / 2,1,128,1⟩) rfl ok rfl ?_ rfl ?_) (numbers_lays (by unfold place; omega))
     (by decide) fun sh ps e n q hn => ?_
@@ -161,9 +144,9 @@ theorem Contract.numbers_load (h : Contract ℓ text.program) (ha : ℓ.Admits t
   obtain ⟨j,hj,rfl⟩ := numbers_byte e hn
   exact global (held j hj)
 
-theorem Contract.factors_load (h : Contract ℓ text.program) (ha : ℓ.Admits text.program) {i dst a rows y z b : Nat} (hi : i < 5)
+theorem Contract.factors_load (h : Contract ℓ text.program) (ha : ℓ.Admits text.program) {cast : Bool} {i dst a rows y z b : Nat} (hi : i < 5)
     (look : ℓ.maps.lookup a = some (factors b rows (GemmFp4.K ℓ))) (held : ∀ j < 512 * (tiles rows 128 * tiles (GemmFp4.K ℓ) 64), (ℓ.allocLoc 1 (b+j)).isSome)
-    (al : dst % 128 = 0) (hi' : dst + 2048 ≤ 228352) : Can ((ℓ.prog text.program).env t) s (load (rank t) i dst a [0,y,z]) := by
+    (al : dst % 128 = 0) (hi' : dst + 2048 ≤ 228352) : Can ((ℓ.prog text.program).env t) s (load cast (rank t) i dst a [0,y,z]) := by
   obtain ⟨ok,b16,_⟩ := origin (t := t) ha look
   refine h.loading ha (total := 2048) hi look rfl rfl al hi' (bytes_some (a := ⟨256,2,256,1⟩) rfl ok rfl (Int.emod_one _) rfl ?_) (factors_lays (by unfold place; omega))
     (by decide) fun sh ps e n q hn => ?_

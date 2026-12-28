@@ -5,6 +5,7 @@ import Kernels.TopK.F1
 namespace Lachesis.TopK
 open Front
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 namespace Far
 
@@ -194,7 +195,7 @@ theorem many0 {F B b ab hb : Nat} {Ts : Nat → Tree} {I V : Nat → Nat} (hhb :
         obtain ⟨e, he⟩ := this; exact ⟨e, fun _ => he⟩
       · exact ⟨0, fun h => absurd h hq⟩
     choose e he using this
-    refine ⟨⟨9724, fun q hq => ?_⟩, fun Ts'' hT'' => next htot M' Ts'' e hM' (fun j hj => hput 0 (by omega) (wd (blk h hρ 0) 148096) 0 (by rw [(hP 0 (by omega)).1]; simp only [lg]; rw [ite_eq_left htot]; exact .head _) j _ (by simp [wd, hj])) (fun q hq => (he q hq).1) fun q hq => ?_⟩
+    refine ⟨⟨9705, fun q hq => ?_⟩, fun Ts'' hT'' => next htot M' Ts'' e hM' (fun j hj => hput 0 (by omega) (wd (blk h hρ 0) 148096) 0 (by rw [(hP 0 (by omega)).1]; simp only [lg]; rw [ite_eq_left htot]; exact .head _) j _ (by simp [wd, hj])) (fun q hq => (he q hq).1) fun q hq => ?_⟩
     · rw [(he q hq).2]; exact ⟨_, rfl⟩
     · rw [hT'' q hq, (he q hq).2]
 

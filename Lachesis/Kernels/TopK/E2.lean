@@ -5,6 +5,7 @@ import Kernels.TopK.H3
 namespace Lachesis.TopK
 open Front
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 /-- A block holds no more scores above the bin at the margin than the row, so fewer than 2,048. -/
 theorem above_lt {ρ L r b0 : Nat} (hr : r < 8) (hL : 16384 < L) (hb : b0 < 1024) (hbin : IsBin3 k d ρ L b0) : (num (ln L r) fun p => b0 < kb k d ρ L r p) ≤ 2047 := by
@@ -67,10 +68,12 @@ theorem ticks_gs {ρ c L r b0 N : Nat} {y : Nat → Nat} : ∀ {l : List Nat}, t
 
 /-- The turns that thread by thread fall to a property of the place. -/
 def cS (s n : Nat) (P : Nat → Prop) [DecidablePred P] : Finset (Nat × Nat) := (Finset.range 1024 ×ˢ Finset.range 65536).filter fun a => a.2 ∈ (vh s n a.1).filter fun p => p < 65536 ∧ P p
+omit [Behind] in
 theorem cS_mem {s n : Nat} {P : Nat → Prop} [DecidablePred P] {q p : Nat} : (q, p) ∈ cS s n P ↔ q < 1024 ∧ p ∈ (vh s n q).filter fun p => p < 65536 ∧ P p := by
   unfold cS
   simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range, List.mem_filter, decide_eq_true_eq]
   tauto
+omit [Behind] in
 theorem cS_card {s n : Nat} (hs : s ≤ 4) (hn : n ≤ 16384 * s) (P : Nat → Prop) [DecidablePred P] : (cS s n P).card = num n P := by
   rw [← num_vh hs hn P]
   let ℓ := (List.range 1024).flatMap fun q => ((vh s n q).filter fun p => p < 65536 ∧ P p).map fun p => (q, p)
@@ -185,6 +188,7 @@ theorem scat3_agree {L b0 N : Nat} {M : Mem} {es : Nat → List Eff} {fin : Fp �
   exact ⟨fun q hq q' hq' _ x hx y hy => ag hq hq' hx hy, fun q hq => List.pairwise_of_forall_mem_list fun x hx y hy => ag hq hq hx hy⟩
 
 omit h hρ in
+omit [Behind] in
 /-- Where each number up to `m` was one thread's ticket, for a place that it visits, the places are distinct: a thread visits no other's. -/
 theorem once {s n m : Nat} {R : Nat → Nat → Prop} {Y : Nat → Nat → Nat} (hy : ∀ y < m, ∃ q < 1024, ∃ p ∈ vh s n q, p < 65536 ∧ Y q p = y ∧ p < n ∧ R y p) :
     ∃ f : Nat → Nat, (∀ y < m, f y < n ∧ R y (f y)) ∧ ∀ y < m, ∀ y' < m, f y = f y' → y = y' := by
@@ -206,7 +210,7 @@ set_option maxHeartbeats 800000 in
 theorem scat3p {F L B b b0 : Nat} {Fin After : Mem → (Nat → Tree) → Prop} {rd : Loc → Prop} (hrd : OwnR (blk h hρ r) rd) {M : Mem} {Ts : Nat → Tree} (hF : 4 ≤ F) (hr : r < 8) (hL2 : 16384 < L ∧ L ≤ 2 ^ 19) (hb0 : b0 < 1024) (hbin : IsBin3 k d ρ L b0) (hM : Fd3 k d h hρ L r b0 M) (htot : tot k d ρ L b0 ≤ 2048)
     (hT : ∀ q < 1024, Ts q = (T2172 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r)).next [])
     (next : ∀ M Ts, Sc3 k d h hρ L r b0 M → (∀ q < 1024, Ts q = (T2686 (t := tb h hρ r q) F (st L r)).next []) → After M Ts) :
-    Pw3 h hρ r rd (X3 k d h hρ r) (B + 200) b Fin After M Ts := by
+    Pw3 h hρ r rd (X3 k d h hρ r) (B + 328) b Fin After M Ts := by
   have h4 := sg_le (r := r) hL2.2
   have hn := ln_le (r := r) hL2.2
   have hsg : sg L r = (ln L r + 16383) / 16384 := rfl
@@ -230,7 +234,7 @@ theorem scat3p {F L B b b0 : Nat} {Fin After : Mem → (Nat → Tree) → Prop} 
     exact ⟨fun ⟨o', ho', e⟩ => by have := sr_inj e; omega, .inl ⟨o, by omega, rfl⟩, fun o' ho => (show Hd (blk h hρ r) (sr (blk h hρ r) o) from ⟨o, h1, h2, rfl⟩).off (.inl ho)⟩
   have htz : (AluOp.setp Cmp.gt 32 false).apply [tot k d ρ L b0, 2048] = 0 := by rw [a_gtu, ind_eq]; omega
   have hsz : (AluOp.setp Cmp.eq 32 false).apply [sg L r, 0] = 0 := by rw [a_eq, ind_eq]; omega
-  refine Ph.phaseX (B := B + 200) (R := fun _ l => Rs (blk h hρ r) l) (A := fun l => l ∈ wd (blk h hρ r) 256) (x := wd (blk h hρ r) 128) (v0 := 0) (r0 := 64) (bd := fun fp y => fp = wd (blk h hρ r) 128 → y < N) (cp := fun q => cap (eb h hρ r q) (wd (blk h hρ r) 128) N) P
+  refine Ph.phaseX (B := B + 328) (R := fun _ l => Rs (blk h hρ r) l) (A := fun l => l ∈ wd (blk h hρ r) 256) (x := wd (blk h hρ r) 128) (v0 := 0) (r0 := 64) (bd := fun fp y => fp = wd (blk h hρ r) 128 → y < N) (cp := fun q => cap (eb h hρ r q) (wd (blk h hρ r) 128) N) P
     hM.plain (fun _ _ h => by cases h) (.inr ⟨hM.above.word (by decide), by decide⟩) (fun l hl => ?_) (shown3 h hρ hrd (by omega) hr hL2 hb0 hM hT) (fun q hq => ?_) (fun q _ => cap_bend) (.inr ⟨N, fun l => Ixs k d h hρ L r l ∨ Hd (blk h hρ r) l, fun q => rem3 k d ρ L r b0 q 0, hM.above.word (by decide), by omega, fun fp y h1 h2 => by have := h1 h2; omega, fun l hl => ?_, fun q hq => ?_, by rw [rem3_sum hL2, hNe]⟩)
     (fun w hw => ?_) (fun q hq es T hP => ?_) (fun es fin Ts' hP hf => ?_) fun es fin Ts' M' hP hf hpl hs hO hput htick => ?_
   · rcases hl with hl | hl
@@ -256,12 +260,12 @@ theorem scat3p {F L B b b0 : Nat} {Fin After : Mem → (Nat → Tree) → Prop} 
     simp only [List.getD_cons_zero, List.getD_cons_succ]
     rw [htz, hsz, br_zero rfl, br_zero rfl]
     exact Free.known (fun _ => .inl) (Free.lps' h hρ hr hq hL2 hb0 hM.toS3 (by omega) F 0 hp)
-  · refine Ww.lanes (P := P) (n := B + 199) (fun q hq => ?_) fun q es T hT => by rw [hT.2]; exact rfl
+  · refine Ww.lanes (P := P) (n := B + 327) (fun q hq => ?_) fun q es T hT => by rw [hT.2]; exact rfl
     have hq1 : 32 * w + q < 1024 := by omega
     generalize 32 * w + q = q' at *
     rw [hT q' hq1, T2172_next', cap_act rfl]
     obtain ⟨m, hm⟩ : ∃ m, sg L r = m + 1 := ⟨sg L r - 1, by omega⟩
-    refine Lw.ldR h hρ (n := B + 198) (o := 384) (m := 4) (by omega) (by omega) (by omega) (by omega) (fun i hi => hd3 h hρ hL2 hb0 hM i hi) (fun i hi l hl => ?_) ?_
+    refine Lw.ldR h hρ (n := B + 326) (o := 384) (m := 4) (by omega) (by omega) (by omega) (by omega) (fun i hi => hd3 h hρ hL2 hb0 hM i hi) (fun i hi l hl => ?_) ?_
     · obtain ⟨g1, g2, g3⟩ := hHR (Hd.wd (by omega) hl)
       exact ⟨⟨hrd.wd (by omega) hl, (fun h => by cases h), g3 256 (by omega), g3 128 (by omega), fun _ _ _ => g1⟩, by simp⟩
     rw [show (List.range 4).map (fun i => if i = 0 then b0 else if i = 1 then L - cs3 k d ρ L (b0 + 1) else if i = 2 then tot k d ρ L b0 else 0) = [b0, L - cs3 k d ρ L (b0 + 1), tot k d ρ L b0, 0] from rfl]
@@ -306,7 +310,7 @@ theorem scat3p {F L B b b0 : Nat} {Fin After : Mem → (Nat → Tree) → Prop} 
         · exact .inl ⟨_, _, _, rfl⟩
       · exact .inr (hne (by omega))
       · exact .inr (hne (by omega))
-    refine .inr ⟨⟨9522, fun q hq => by rw [(hP q hq).2]; exact ⟨_, rfl⟩⟩, fun Ts'' hT'' => next M' Ts'' ⟨hM.toS3.next h hρ hpl hO fun p hp1 j hj => hs _ fun ⟨q, hq, x, hx, hl⟩ => ?_, ?_, ?_, ?_, ?_⟩ fun q hq => by rw [hT'' q hq, (hP q hq).2]⟩
+    refine .inr ⟨⟨9486, fun q hq => by rw [(hP q hq).2]; exact ⟨_, rfl⟩⟩, fun Ts'' hT'' => next M' Ts'' ⟨hM.toS3.next h hρ hpl hO fun p hp1 j hj => hs _ fun ⟨q, hq, x, hx, hl⟩ => ?_, ?_, ?_, ?_, ?_⟩ fun q hq => by rw [hT'' q hq, (hP q hq).2]⟩
     · obtain ⟨o, e, ho⟩ := hbd q hq hx
       rw [e] at hl
       obtain ⟨_, _, e⟩ := wd_mem.1 hl; have := sr_inj e; omega

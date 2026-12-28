@@ -1,7 +1,8 @@
 import Kernels.MoeGemm.Round
 import Kernels.MoeGemm.Steps
-import Kernels.MoeGemm.Ring.Window
-import Kernels.MoeGemm.Ring.Last
+import Kernels.GemmListener.Ring.Window
+import Kernels.GemmListener.Ring.Last
+import Kernels.GemmListener.Ring.Sync
 import Proofs.Kit.Cut
 
 /-! # What reaches a barrier -/
@@ -14,19 +15,19 @@ variable {k : KLaunch} {d : KDecoded} {pre runs : Thread k → List Rec} {E : Ty
 
 /-- Event `e` is entry `x`'s update `u` of the barrier at `o` of block `c'`: an arrival, or the signal of a load or of a commit. `i0` is the thread's event that it comes from. -/
 inductive Hit (k : KLaunch) (d : KDecoded) (runs P : Thread k → List Rec) (ts : Thread k → List (Option Entry)) (H : Exec (ids (Thread k) Nat Nat Loc) E) (t : Thread k) (x : Entry) (c' o : Nat) : Upd → E → E → Prop
-  | own {i r e tx s v} (hs : Seen k d runs P ts t i x r) (ha : x.act = .arrive c' o tx s) (he : H.ev e = .own t (t, i) 0 (.acc ⟨mb c' o, .rmw (.strong (.relaxed, .release) s) (.mb 1 (tx : Nat)) (some .ret) v⟩)) : Hit k d runs P ts H t x c' o (.mb 1 (tx : Nat)) e e
+  | own {i r e tx wr s v} (hs : Seen k d runs P ts t i x r) (ha : x.act = .arrive c' o tx wr s) (he : H.ev e = .own t (t, i) 0 (.acc ⟨mb c' o, .rmw (.strong (.relaxed, wr) s) (.mb 1 (tx : Nat)) (some .ret) v⟩)) : Hit k d runs P ts H t x c' o (.mb 1 (tx : Nat)) e e
   | sig {i r e i0 n o0 f0 v} (hs : Seen k d runs P ts t i x r) (ha : x.act = .load n o0 c' o f0) (hi : H.ev i0 = .own t (t, i) 0 (.issue .bulkMb)) (he : H.ev e = .unit i0 (.signal (mb c' o) (.mb 0 (-(n : Nat))) v)) : Hit k d runs P ts H t x c' o (.mb 0 (-(n : Nat))) e i0
   | com {i r e i0 v} (hs : Seen k d runs P ts t i x r) (ha : x.act = .commit o) (hc : ld t.1 = ld c') (hi : H.ev i0 = .own t (t, i) 0 (.issue .commit)) (he : H.ev e = .unit i0 (.signal (mb c' o) (.mb 1 0) v)) : Hit k d runs P ts H t x c' o (.mb 1 0) e i0
 
 /-- Event `q` is the wait of entry `x`. -/
-def Stay (k : KLaunch) (d : KDecoded) (runs P : Thread k → List Rec) (ts : Thread k → List (Option Entry)) (H : Exec (ids (Thread k) Nat Nat Loc) E) (t : Thread k) (x : Entry) (o : Nat) (p : Bool) (s : Scope) (q : E) : Prop :=
-  ∃ i r v, Seen k d runs P ts t i x r ∧ x.act = .wait o p s ∧ H.ev q = .own t (t, i) 1 (.acc ⟨mb t.1 o, .read (.strong .acquire s) (.wait (.parity p)) v⟩)
+def Stay (k : KLaunch) (d : KDecoded) (runs P : Thread k → List Rec) (ts : Thread k → List (Option Entry)) (H : Exec (ids (Thread k) Nat Nat Loc) E) (t : Thread k) (x : Entry) (o : Nat) (p : Bool) (rd : Rd) (s : Scope) (q : E) : Prop :=
+  ∃ i r v, Seen k d runs P ts t i x r ∧ x.act = .wait o p rd s ∧ H.ev q = .own t (t, i) 1 (.acc ⟨mb t.1 o, .read (.strong rd s) (.wait (.parity p)) v⟩)
 
 /-- What an access of a barrier's bytes is. -/
 inductive AtBar (k : KLaunch) (d : KDecoded) (runs P : Thread k → List Rec) (ts : Thread k → List (Option Entry)) (H : Exec (ids (Thread k) Nat Nat Loc) E) (c p : Nat) (e : E) : Prop
   | init {t i x r o n} (hs : Seen k d runs P ts t i x r) (ha : x.act = .init o n.1) (hc : t.1.val = c) (hp : o ≤ p ∧ p < o + 8) (he : H.ev e = .own t (t, i) 0 (.acc ⟨mb c o, .fresh n⟩))
-  | test {t i x r o q s v} (hs : Seen k d runs P ts t i x r) (ha : x.act = .wait o q s) (hc : t.1.val = c) (hp : o ≤ p ∧ p < o + 8) (he : H.ev e = .own t (t, i) 0 (.acc ⟨mb c o, .read (.strong .relaxed s) (.test (.parity q)) v⟩))
-  | stay {t x o q s} (hc : t.1.val = c) (hp : o ≤ p ∧ p < o + 8) (h : Stay k d runs P ts H t x o q s e)
+  | test {t i x r o q rd s v} (hs : Seen k d runs P ts t i x r) (ha : x.act = .wait o q rd s) (hc : t.1.val = c) (hp : o ≤ p ∧ p < o + 8) (he : H.ev e = .own t (t, i) 0 (.acc ⟨mb c o, .read (.strong .relaxed s) (.test (.parity q)) v⟩))
+  | stay {t x o q rd s} (hc : t.1.val = c) (hp : o ≤ p ∧ p < o + 8) (h : Stay k d runs P ts H t x o q rd s e)
   | hit {t x o u i0} (hp : o ≤ p ∧ p < o + 8) (h : Hit k d runs P ts H t x c o u e i0)
 
 variable (W : Play k d pre runs H P Q ts F' z) {t u : Thread k} {i i' j k' c' o : Nat} {x x' : Entry} {r r' : Rec} {e e' i0 i1 : E} {up up' : Upd}
@@ -206,11 +207,11 @@ theorem at_bar {c p : Nat} (hp : 212992 ≤ p ∧ p < 213232) (hi : ¬H.IsInit e
 
 omit W in
 /-- What an update is as an event. -/
-theorem Hit.acc (h : Hit k d runs P ts H t x c' o up e i0) : ∃ (p : Perf) (s : Scope) (b : Option (Use p)) (v : Val), H.acc? e = some ⟨p, .rmw (.strong (.relaxed, .release) s) up b v⟩ ∧ (match b with | some (.wait _) => False | _ => True) ∧ H.fp e = mb c' o ∧ ¬H.IsInit e := by
+theorem Hit.acc (h : Hit k d runs P ts H t x c' o up e i0) : ∃ (p : Perf) (wr : Wr) (s : Scope) (b : Option (Use p)) (v : Val), H.acc? e = some ⟨p, .rmw (.strong (.relaxed, wr) s) up b v⟩ ∧ (match b with | some (.wait _) => False | _ => True) ∧ H.fp e = mb c' o ∧ ¬H.IsInit e := by
   cases h with
-  | @own i r e tx s v hs ha he => exact ⟨.thread, s, some .ret, v, by simp [Exec.acc?, he], trivial, by simp [Exec.fp, he, Ev.fp], by rintro ⟨_, _, h⟩; rw [he] at h; cases h⟩
-  | @sig i r e i0 n o0 f0 v hs ha hi he => exact ⟨.unit, .cluster, none, v, by simp [Exec.acc?, he, Access.signal], trivial, by simp [Exec.fp, he, Access.signal], by rintro ⟨_, _, h⟩; rw [he] at h; cases h⟩
-  | @com i r e i0 v hs ha hc hi he => exact ⟨.unit, .cluster, none, v, by simp [Exec.acc?, he, Access.signal], trivial, by simp [Exec.fp, he, Access.signal], by rintro ⟨_, _, h⟩; rw [he] at h; cases h⟩
+  | @own i r e tx wr s v hs ha he => exact ⟨.thread, wr, s, some .ret, v, by simp [Exec.acc?, he], trivial, by simp [Exec.fp, he, Ev.fp], by rintro ⟨_, _, h⟩; rw [he] at h; cases h⟩
+  | @sig i r e i0 n o0 f0 v hs ha hi he => exact ⟨.unit, .release, .cluster, none, v, by simp [Exec.acc?, he, Access.signal], trivial, by simp [Exec.fp, he, Access.signal], by rintro ⟨_, _, h⟩; rw [he] at h; cases h⟩
+  | @com i r e i0 v hs ha hc hi he => exact ⟨.unit, .release, .cluster, none, v, by simp [Exec.acc?, he, Access.signal], trivial, by simp [Exec.fp, he, Access.signal], by rintro ⟨_, _, h⟩; rw [he] at h; cases h⟩
 
 /-- An event updates for one entry. -/
 theorem Hit.one {c1 o1 : Nat} (h : Hit k d runs P ts H t x c' o up e i0) (h' : Hit k d runs P ts H u x' c1 o1 up' e i1) : t = u ∧ x = x' := by

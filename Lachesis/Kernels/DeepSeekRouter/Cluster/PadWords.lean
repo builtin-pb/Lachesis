@@ -43,7 +43,7 @@ theorem pad_four (H : History g S A B) (t : S.Thread) {p : Nat}
 
 theorem Segment.padOne {addr val : Nat}
     (q : Segment T i j pc m c b rs) (H : History g S A B) (ht : t.1.val = 1)
-    (p o : Nat) (hp : Nat.blt pc 2228 = true)
+    (p o : Nat) (hp : Nat.blt pc 2254 = true)
     (hc : cluster.line pc = (none,.st .weak (.sp .global) 4 (.disp addr 64 (↑(4*o))) [.reg val]))
     (ha : b.lookup addr = some (cursor A.ℓ p)) (hv : b.lookup val = some 0xffffffff)
     (bound : p+o < capacity A.ℓ * tile A.ℓ) :
@@ -57,7 +57,7 @@ theorem Segment.padOne {addr val : Nat}
 
 theorem Segment.padFour {addr val : Nat}
     (q : Segment T i j pc m c b rs) (H : History g S A B) (ht : t.1.val = 1)
-    (p : Nat) (hp : Nat.blt pc 2228 = true)
+    (p : Nat) (hp : Nat.blt pc 2254 = true)
     (hc : cluster.line pc = (none,.st .weak (.sp .global) 4 (.disp addr 64 0)
       [.reg val,.reg val,.reg val,.reg val]))
     (ha : b.lookup addr = some (cursor A.ℓ p)) (hv : b.lookup val = some 0xffffffff)

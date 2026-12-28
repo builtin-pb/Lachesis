@@ -1,0 +1,11 @@
+name Backward warp four, two lanes initialize the same barrier
+records PTX S:28749-28750, S:7116-7119
+status PTX
+note Original kernel.ptx 113–119, lanes 0 and 1 of warp 4 renumbered. The word is shared+344, count 1. As in mbarrier/same-count-init-two-threads-races, the D-SAME exception is for numbers.
+expect bad [race, invalid]
+block 32
+local .shared .align 8 .b64 bar;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [bar], 1;
+thread 0 1
+  mbarrier.init.shared::cta.b64 [bar], 1;

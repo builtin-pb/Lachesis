@@ -7,7 +7,7 @@ In a round the four warps that store load 16 tokens' sums for the tile's 128 row
 -/
 
 namespace Lachesis.MoeGemm
-open Front Exec Exec.Ring Flow
+open Front Exec GemmListener.Ring Flow
 
 variable {k : KLaunch} {d : KDecoded}
 
@@ -69,9 +69,14 @@ theorem spot_out {q1 q0 b : Nat} (h0 : q0 < 64) (hb : b < 2) : Mat.out.spot q1 q
   rw [e1, show (q1 * 128 + (q0 * 2 + b)) / 128 % 8 = q1 % 8 by omega, show q1 * 128 + (q0 * 2 + b) = 128 * q1 + (q0 * 2 + b) by omega, e2, e3]; omega
 
 /-- The element for the row of weight `R` and the token `m` of tile `i`. -/
-noncomputable def elemAt (k : KLaunch) (i R m : Nat) : Option Nat := product k (expertOf k i) (128 * rowOf k i + m) (tileX k i + R)
+noncomputable def elemAt (k : KLaunch) (i R m : Nat) : Option Nat :=
+  if 128 * rowOf k i + m < count k (expertOf k i) then product k (expertOf k i) (128 * rowOf k i + m) (tileX k i + R) else none
 
-theorem elem_sum {i R m V : Nat} (h : elemAt k i R m = some V) : ∃ s, sumAt k i R m 224 = some s ∧ Float.bf16.round .rn false false (Float.f32.ex false s) = some V := Option.bind_eq_some_iff.1 h
+theorem elem_sum {i R m V : Nat} (h : elemAt k i R m = some V) : 128 * rowOf k i + m < count k (expertOf k i) ∧ ∃ s, sumAt k i R m 224 = some s ∧ Float.bf16.round .rn false false (Float.f32.ex false s) = some V := by
+  unfold elemAt at h
+  split at h
+  · exact ⟨by assumption, Option.bind_eq_some_iff.1 h⟩
+  · cases h
 
 namespace Over
 variable {runs : Thread k → List Rec} {E : Type} {H : Exec (ids (Thread k) Nat Nat Loc) E} {P Q : Thread k → List Rec} {ts : Thread k → List (Option Entry)} {F' : Thread k → List Entry} {z : Thread k → State}
@@ -82,8 +87,8 @@ set_option quotPrecheck false in
 local notation "Doo" => Do k d runs P ts H
 
 /-- What a warp that stores loads from a cell is the whole sum, where there is one. -/
-theorem loaded {R h : Nat} (D : Doo t x i 0 (.issue .tcLd) i0) (hw : 3 < wp t) (hg : g < 8 * its k t.1) (hn : x.ph = 1 ∧ x.n = 64 * g + 5 + o + 4 * h ∧ o < 2 ∧ h < 2) (he : H.ev r = .unit i0 ⟨[.cell t.1 R (128 * (g / 8 % 2) + m)], .read .weak (.feed .tmem) v⟩)
-    (hR : R < 128) (hm : m < 128) {M s : Nat} (hv : Loaded 4 v M) (hs : sumAt k (t.1 + 148 * (g / 8)) R m 224 = some s) : M = s := by
+theorem loaded {R h : Nat} (D : Doo t x i 0 (.issue .tcLd) i0) (hw : 3 < wp t) (hg : g < 8 * its k t.1) (hn : x.ph = 1 ∧ x.n = 64 * g + 6 + o + 4 * h ∧ o < 2 ∧ h < 2) (he : H.ev r = .unit i0 ⟨[.cell t.1 R (128 * (g / 8 % 2) + m)], .read .weak (.feed .tmem) v⟩)
+    (hR : R < 128) (hm : m < 128) {M s : Nat} (hv : Loaded 4 v M) (hrow : 128 * rowOf k (t.1 + 148 * (g / 8)) + m < count k (expertOf k (t.1 + 148 * (g / 8)))) (hs : sumAt k (t.1 + 148 * (g / 8)) R m 224 = some s) : M = s := by
   have hc := O.W.set.cta t
   have hrd : H.Reads r := by simp [Exec.Reads, acc?, he, Op.reads]
   have hob : H.obj r = false := by simp [Exec.obj, acc?, he, Op.obj]
@@ -92,7 +97,7 @@ theorem loaded {R h : Nat} (D : Doo t x i 0 (.issue .tcLd) i0) (hw : 3 < wp t) (
   obtain ⟨w', hrf⟩ := O.ha.wf.rf_total r _ hrd (List.mem_of_getElem? hfr)
   have h1 := O.load_from D hw rfl hg hn he hR (by omega) hrf
   have e : (56 * (g / 8) + 55) / 56 = g / 8 := by omega
-  have h2 := O.sums hc 223 (56 * (g / 8) + 55) 3 (by omega) (by decide) w' h1 R hR m hm s (by rw [e]; exact hs)
+  have h2 := O.sums hc 223 (56 * (g / 8) + 55) 3 (by omega) (by decide) w' h1 R hR m hm (by rw [e]; exact hrow) s (by rw [e]; exact hs)
   rw [e] at h2
   have := O.gets hrf h2 hfr hob
   rw [O.bits_cell, hrv] at this
@@ -176,8 +181,8 @@ theorem rounded (hc : c < 148) (hg : g < 8 * its k c) {q1 q0 h2 : Nat} (h1 : q1 
     obtain ⟨rfl, hbb⟩ := hbb
     have : op' = .read .weak (.feed .tmem) v := by cases op' <;> simp [Op.mapR] at hbb ⊢; exact hbb
     subst this
-    obtain ⟨s, hs', hV⟩ := elem_sum hV
-    have hM := O.loaded (o := j / 4) (h := h) ⟨⟨_, hs1⟩, hi0⟩ hw hg ⟨a1, a2, by omega, hb.1⟩ he (by omega) (by omega) a5 hs'
+    obtain ⟨hrow, s, hs', hV⟩ := elem_sum hV
+    have hM := O.loaded (o := j / 4) (h := h) ⟨⟨_, hs1⟩, hi0⟩ hw hg ⟨a1, a2, by omega, hb.1⟩ he (by omega) (by omega) a5 hrow hs'
     subst hM
     rw [a7]
     by_cases hj2 : j % 2 = 0

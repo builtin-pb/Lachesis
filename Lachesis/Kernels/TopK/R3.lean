@@ -6,6 +6,7 @@ namespace Lachesis.TopK
 open Front
 noncomputable section
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 section
 variable {t : Thread k} {c : RsP}
@@ -116,7 +117,7 @@ section
 variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) {M : Mem} {rd : Nat → Loc → Prop} {Q : List Eff → Tree → Prop} {r q : Nat}
 include h hρ
 
-theorem val_sco {L i : Nat} (hr : r < 8) (hL : 16384 < L) (hi : i < ln L r) : val k d ρ L (st L r + i) = sco k d ρ (st L r + i) ∧ st L r + i < L := by
+theorem val_st {L i : Nat} (hr : r < 8) (hL : 16384 < L) (hi : i < ln L r) : val k d ρ L (st L r + i) = sco k d ρ (st L r + i) ∧ st L r + i < L := by
   have := ln_end (r := r) hr hL
   unfold val; rw [ite_eq_left (by omega)]; exact ⟨rfl, by omega⟩
 
@@ -126,7 +127,7 @@ theorem Lw.qd {E : Nat → Nat → Tree → Tree} {g : Nat → Nat → List Eff}
     (hX : ∀ x0 < 2 ^ 32, ∀ x1 < 2 ^ 32, ∀ x2 < 2 ^ 32, ∀ x3 < 2 ^ 32, Lw (eb h hρ r) M rd q Q n0 (es ++ g i x0 ++ g (i + 1) x1 ++ g (i + 2) x2 ++ g (i + 3) x3) X) :
     Lw (eb h hρ r) M rd q Q (n0 + (4 * c + 1)) es (qdT E a j0 X) := by
   have hs8 : TopK.st L r % 8 = 0 := by unfold TopK.st; omega
-  have v (e : Nat) (he : e < 4) := val_sco h hρ (d := d) (r := r) (i := i + e) hr hL2.1 (by omega)
+  have v (e : Nat) (he : e < 4) := val_st h hρ (d := d) (r := r) (i := i + e) hr hL2.1 (by omega)
   have w (e : Nat) (he : e < 4) : ek (sco k d ρ (TopK.st L r + i + e)) = kp k d ρ L r (i + e) := by unfold kp; rw [(v e he).1, Nat.add_assoc]
   have s0 := sco_lt k d ρ (TopK.st L r + i); have s1 := sco_lt k d ρ (TopK.st L r + i + 1); have s2 := sco_lt k d ρ (TopK.st L r + i + 2); have s3 := sco_lt k d ρ (TopK.st L r + i + 3)
   have hw3 := (v 3 (by omega)).2
@@ -325,11 +326,11 @@ theorem gl_dig {i w x : Nat} (hi : i = 1 ∨ i = 2) (hw : w + 1280 + 2 ^ 24 ≤ 
     simp only [dgS, dgW]; norm_num; omega
 
 /-- The scores that a round counts: those with the pivot's digits so far; and where. -/
-def cd3 (k : KLaunch) (d : KDecoded) (ρ L r i pv p : Nat) : Prop := kp k d ρ L r p / 2 ^ (dgS i + dgW i) * 2 ^ (dgS i + dgW i) = pv
+noncomputable def cd3 (k : KLaunch) (d : KDecoded) (ρ L r i pv p : Nat) : Prop := kp k d ρ L r p / 2 ^ (dgS i + dgW i) * 2 ^ (dgS i + dgW i) = pv
 instance (ρ L r i pv p : Nat) : Decidable (cd3 k d ρ L r i pv p) := by unfold cd3; infer_instance
-def fd3 (k : KLaunch) (d : KDecoded) (ρ L r i p : Nat) : Nat := kp k d ρ L r p / 2 ^ dgS i % 2 ^ dgW i
+noncomputable def fd3 (k : KLaunch) (d : KDecoded) (ρ L r i p : Nat) : Nat := kp k d ρ L r p / 2 ^ dgS i % 2 ^ dgW i
 /-- The table of a round for a bin that is not probed. -/
-def H3t (k : KLaunch) (d : KDecoded) (ρ L r i pv t : Nat) : Nat := num (ln L r) fun p => cd3 k d ρ L r i pv p ∧ fd3 k d ρ L r i p = t
+noncomputable def H3t (k : KLaunch) (d : KDecoded) (ρ L r i pv t : Nat) : Nat := num (ln L r) fun p => cd3 k d ρ L r i pv p ∧ fd3 k d ρ L r i p = t
 theorem fd3_lt {ρ L r i p : Nat} : fd3 k d ρ L r i p < 2048 := by
   unfold fd3 dgW; split <;> omega
 
@@ -372,7 +373,7 @@ theorem Lw.rsT1 {E : Nat → Nat → Tree → Tree} {g : Nat → Nat → List Ef
   unfold rsT
   split
   · rename_i hi
-    obtain ⟨v1, v2⟩ := val_sco h hρ (d := d) hr hL2.1 hi
+    obtain ⟨v1, v2⟩ := val_st h hρ (d := d) hr hL2.1 hi
     refine Lw.sco1 h hρ (c := blk h hρ r) (i := TopK.st L r + i) hM (fun l hl => ⟨hrd l hl, fun e he hc => hes e he l hc hl⟩) (by omega) ha ?_
     beta_reduce
     rw [List.getD_cons_zero, k16_eq (sco_lt _ _ _ _), ← v1]
@@ -400,7 +401,7 @@ theorem cnt3 {F m L i pv rm c1 c2 B n b : Nat} {cf : Nat → RsP} {rd O D : Loc 
     Cta (eb h hρ r) (mem0 k d) (Given k) rd O D false (B + 91) Fin (n + 1) b M Ts := by
   have hln := ln_le (r := r) hL2.2
   let Te (q : Nat) : Tree := gZ (tb h hρ r q) F m (cf q) i pv rm c1 c2
-  have hTe {q : Nat} : ∃ K, Te q = .act (.bar 7827) K := rs_arr0
+  have hTe {q : Nat} : ∃ K, Te q = .act (.bar 7784) K := rs_arr0
   have hcl : cl1 0 i = 0 := by rcases hi with rfl | rfl <;> decide +kernel
   have hT' (q : Nat) (hq : q < 1024) : Ts q = glT (tb h hρ r q) F m (cf q) i pv rm c1 c2 := by
     obtain ⟨X, e⟩ := T12969_gl (t := tb h hρ r q) (c := cf q) F m i pv rm c1 c2 (cl1 0 i)
@@ -436,7 +437,7 @@ theorem cnt3 {F m L i pv rm c1 c2 B n b : Nat} {cf : Nat → RsP} {rd O D : Loc 
     · unfold gvs; rw [ite_eq_left hi']
       exact hes.step (fun hc => by obtain ⟨e, _, h1, r', _, h2⟩ := gvv_mem.1 hc; omega) hx
     · unfold gvs; rw [ite_eq_right hi', List.append_nil]; exact hes
-  · exact .inr ⟨⟨7827, fun q hq => by rw [hP q hq]; exact hTe⟩, fun Ts'' hT'' => next M' Ts'' hpl' hs hh fun q hq => by rw [hT'' q hq, hP q hq]; rfl⟩
+  · exact .inr ⟨⟨7784, fun q hq => by rw [hP q hq]; exact hTe⟩, fun Ts'' hT'' => next M' Ts'' hpl' hs hh fun q hq => by rw [hT'' q hq, hP q hq]; rfl⟩
 
 set_option maxRecDepth 100000 in
 /-- **From a round's end to the next one's cleared table.** -/
@@ -447,10 +448,10 @@ theorem clr3 {F m i p rm c1 c2 x B n b : Nat} {cf : Nat → RsP} {H : Nat → Na
       (∀ q < 1024, Ts q = rsA (tb h hρ r q) (cf q) (i + 1) (AluOp.apply (.or 32) [AluOp.apply (.shl 32) [x, shT 0 i], p]) (rm - (cuH H 2048 - cuH H (x + 1))) c1 c2 (T12969 (t := tb h hρ r q) F (T12956 (t := tb h hρ r q) F m)) (nz1 (i + 1)) (cl1 0 (i + 1)) (cf q).nl) → Cta (eb h hρ r) (mem0 k d) (Given k) rd O D false (B + 7) Fin n (b + 1) M' Ts) :
     Cta (eb h hρ r) (mem0 k d) (Given k) rd O D false (B + 7) Fin (n + 1) b M Ts := by
   have hcl : cl1 0 (i + 1) = 0 := by interval_cases i <;> decide +kernel
-  let Te (q : Nat) : Tree := .act (.bar 6182) fun _ => rsA (tb h hρ r q) (cf q) (i + 1) (AluOp.apply (.or 32) [AluOp.apply (.shl 32) [x, shT 0 i], p]) (rm - (cuH H 2048 - cuH H (x + 1))) c1 c2 (T12969 (t := tb h hρ r q) F (T12956 (t := tb h hρ r q) F m)) (nz1 (i + 1)) (cl1 0 (i + 1)) (cf q).nl
+  let Te (q : Nat) : Tree := .act (.bar 6088) fun _ => rsA (tb h hρ r q) (cf q) (i + 1) (AluOp.apply (.or 32) [AluOp.apply (.shl 32) [x, shT 0 i], p]) (rm - (cuH H 2048 - cuH H (x + 1))) c1 c2 (T12969 (t := tb h hρ r q) F (T12956 (t := tb h hρ r q) F m)) (nz1 (i + 1)) (cl1 0 (i + 1)) (cf q).nl
   have hN {q p' rm' : Nat} (hq : q < 1024) : rsN (tb h hρ r q) F (m + 1) (cf q) i p' rm' c1 c2 = rsA (tb h hρ r q) (cf q) (i + 1) p' rm' c1 c2 (T12956 (t := tb h hρ r q) F (m + 1)) (cf q).nl := by
     unfold rsN; rw [hc q hq, ite_eq_right (by simp; omega)]
-  refine Cta.clr h hρ (site := 6182) (B := B + 6) (PT := fun q T => T = Te q) hpl hOt (fun q hq => ?_) (fun q hq rd' hrd' => ?_) (fun q T e => ⟨_, e⟩) fun M' Ts' Ts'' hp' hs' h0 hP => next M' Ts'' hp' hs' h0 fun q hq => by rw [(hP q hq).2, (hP q hq).1]; rfl
+  refine Cta.clr h hρ (site := 6088) (B := B + 6) (PT := fun q T => T = Te q) hpl hOt (fun q hq => ?_) (fun q hq rd' hrd' => ?_) (fun q T e => ⟨_, e⟩) fun M' Ts' Ts'' hp' hs' h0 hP => next M' Ts'' hp' hs' h0 fun q hq => by rw [(hP q hq).2, (hP q hq).1]; rfl
   · rw [hT q hq]
     refine Free.rsE (by rw [hc q hq]; decide) (by omega) fun p' rm' => ?_
     rw [hN hq]

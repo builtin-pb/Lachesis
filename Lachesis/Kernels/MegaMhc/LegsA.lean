@@ -1,0 +1,52 @@
+import Kernels.MegaMhc.Heads
+
+/-! # The legs of warps 4 to 7, that mix, but for the hidden blocks. `E`: elected, `N`: not; `h`: a lane that is not its four's first; `L`: the last split -/
+
+namespace Lachesis.MegaMhc
+open Front Flow
+
+record legAGo := path 5 true [] [(1637, false)] 462 (carry 2) [1649]
+record legANo := path 5 true [] [(1637, true)] 462 (carry 2) [2592]
+record legAOut := path 5 true [] [] 2592 (carry 9) [3886]
+record legAPE0 := path 5 true [] [] 1649 (headP 0 0) [1776]
+record legAPN0 := path 5 false [] [] 1649 (headP 0 0) [1776]
+record legAPE1 := path 5 true [] [] 1649 (headP 0 1) [1776]
+record legAPN1 := path 5 false [] [] 1649 (headP 0 1) [1776]
+record legAPE2 := path 5 true [] [] 1649 (headP 0 2) [1776]
+record legAPN2 := path 5 false [] [] 1649 (headP 0 2) [1776]
+record legAPE3 := path 5 true [] [] 1649 (headP 0 3) [1776]
+record legAPN3 := path 5 false [] [] 1649 (headP 0 3) [1776]
+record legAEE0 := path 5 true [] [(2558, false), (2591, true)] 2531 (headPe 0 0) [1649]
+record legAEE0L := path 5 true [] [(2558, false), (2591, false)] 2531 (headPe 0 0) [2592]
+record legAEE0h := path 5 true [] [(2558, true), (2591, true)] 2531 (headPe 0 0) [1649]
+record legAEE0hL := path 5 true [] [(2558, true), (2591, false)] 2531 (headPe 0 0) [2592]
+record legAEN0 := path 5 false [] [(2558, false), (2591, true)] 2531 (headPe 0 0) [1649]
+record legAEN0L := path 5 false [] [(2558, false), (2591, false)] 2531 (headPe 0 0) [2592]
+record legAEN0h := path 5 false [] [(2558, true), (2591, true)] 2531 (headPe 0 0) [1649]
+record legAEN0hL := path 5 false [] [(2558, true), (2591, false)] 2531 (headPe 0 0) [2592]
+record legAEE1 := path 5 true [] [(2558, false), (2591, true)] 2531 (headPe 0 1) [1649]
+record legAEE1L := path 5 true [] [(2558, false), (2591, false)] 2531 (headPe 0 1) [2592]
+record legAEE1h := path 5 true [] [(2558, true), (2591, true)] 2531 (headPe 0 1) [1649]
+record legAEE1hL := path 5 true [] [(2558, true), (2591, false)] 2531 (headPe 0 1) [2592]
+record legAEN1 := path 5 false [] [(2558, false), (2591, true)] 2531 (headPe 0 1) [1649]
+record legAEN1L := path 5 false [] [(2558, false), (2591, false)] 2531 (headPe 0 1) [2592]
+record legAEN1h := path 5 false [] [(2558, true), (2591, true)] 2531 (headPe 0 1) [1649]
+record legAEN1hL := path 5 false [] [(2558, true), (2591, false)] 2531 (headPe 0 1) [2592]
+record legAEE2 := path 5 true [] [(2558, false), (2591, true)] 2531 (headPe 0 2) [1649]
+record legAEE2L := path 5 true [] [(2558, false), (2591, false)] 2531 (headPe 0 2) [2592]
+record legAEE2h := path 5 true [] [(2558, true), (2591, true)] 2531 (headPe 0 2) [1649]
+record legAEE2hL := path 5 true [] [(2558, true), (2591, false)] 2531 (headPe 0 2) [2592]
+record legAEN2 := path 5 false [] [(2558, false), (2591, true)] 2531 (headPe 0 2) [1649]
+record legAEN2L := path 5 false [] [(2558, false), (2591, false)] 2531 (headPe 0 2) [2592]
+record legAEN2h := path 5 false [] [(2558, true), (2591, true)] 2531 (headPe 0 2) [1649]
+record legAEN2hL := path 5 false [] [(2558, true), (2591, false)] 2531 (headPe 0 2) [2592]
+record legAEE3 := path 5 true [] [(2558, false), (2591, true)] 2531 (headPe 0 3) [1649]
+record legAEE3L := path 5 true [] [(2558, false), (2591, false)] 2531 (headPe 0 3) [2592]
+record legAEE3h := path 5 true [] [(2558, true), (2591, true)] 2531 (headPe 0 3) [1649]
+record legAEE3hL := path 5 true [] [(2558, true), (2591, false)] 2531 (headPe 0 3) [2592]
+record legAEN3 := path 5 false [] [(2558, false), (2591, true)] 2531 (headPe 0 3) [1649]
+record legAEN3L := path 5 false [] [(2558, false), (2591, false)] 2531 (headPe 0 3) [2592]
+record legAEN3h := path 5 false [] [(2558, true), (2591, true)] 2531 (headPe 0 3) [1649]
+record legAEN3hL := path 5 false [] [(2558, true), (2591, false)] 2531 (headPe 0 3) [2592]
+
+end Lachesis.MegaMhc

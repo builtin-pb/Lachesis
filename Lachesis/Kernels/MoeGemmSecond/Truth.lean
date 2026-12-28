@@ -29,7 +29,7 @@ theorem Did.meets (h : Did k d c w l m a r) (hs : st ∈ r.own) (hm : Ev.meet l'
     · obtain ⟨rfl, rfl, -⟩ := mem_mets hs hm; exact ⟨rfl, ha, hv⟩
     · exact (hr st hs hm).elim
   cases h
-  case arr | come | bar8 | tcwait | allocLane => exact key (by simp [allocLast]) hs rfl (by simp [Act.off])
+  case arr | come | bar | tcwait | allocLane => exact key (by simp [allocLast]) hs rfl (by simp [Act.off])
   case shfl => exact key (rest := []) (by simp) (by simpa using hs) rfl (by simp [Act.off])
   case wbar => exact key (rest := []) (by simp) (by simpa using hs) rfl (by simp [Act.off])
   case elect site told => exact key (rest := []) (by simp) (by simpa using hs) rfl (by simp [Act.off])
@@ -85,10 +85,9 @@ theorem meet_unfixed {c w μ m : Nat} : ¬Fixed k (.meet c w μ m) := fun h => b
 
 /-! ## An execution, whole or as far as it is done -/
 
-/-- The threads' runs `pre`, what they may issue past a failure (`runs`), and an admitted execution of it that has with each event what comes before it in its thread. -/
-structure View (k : KLaunch) (d : KDecoded) (pre runs : Thread k → List Rec) (H : Exec (ids (Thread k) Nat Nat Loc) E) : Prop where
+/-- The threads’ records and an admitted execution that has with each event what comes before it in its thread. -/
+structure View (k : KLaunch) (d : KDecoded) (runs : Thread k → List Rec) (H : Exec (ids (Thread k) Nat Nat Loc) E) : Prop where
   set : Setup k d
-  tails : ∀ t, ∃ s tl, Run (env k d t) (env k d t).start (pre t) s ∧ runs t = pre t ++ tl ∧ (tl = [] ∨ Prog.Past (env k d t) (pre t) s tl)
   later : ∀ t, Prog.Later (env k d t) (env k d t).start (runs t)
   met : (k.prog d).Met runs
   he : (k.prog d).ExecutesUpTo runs H
@@ -97,7 +96,7 @@ structure View (k : KLaunch) (d : KDecoded) (pre runs : Thread k → List Rec) (
   all : (∀ e t r k', H.ev e ≠ .own t r k' .fail) ∨ ∀ {t : Thread k} {i k' j : Nat} {z : Ev Loc}, ownAt runs t i k' j = some z → ∃ e', H.ev e' = .own t (t, i) k' z
 
 namespace View
-variable (V : View k d pre runs H) {t u : Thread k} {i j k' m c w : Nat} {o o' : Offer} {ins ins' : Offers} {r : Rec} {e : E}
+variable (V : View k d runs H) {t u : Thread k} {i j k' m c w : Nat} {o o' : Offer} {ins ins' : Offers} {r : Rec} {e : E}
 include V
 
 theorem step (hi : (runs t)[i]? = some r) : (∃ (q : Rec) (s0 : State) (μ : Nat), Warp.Fp (Low k) (env k d t) s0 μ q ∧ r.unit = q.unit ∧ ∀ {k' j : Nat} {e : Ev Loc}, e ≠ .fail → ((r.own[k']?).bind (·[j]?) = some e ↔ (q.own[k']?).bind (·[j]?) = some e)) ∨ r = .fail ⟨[], []⟩ := by
@@ -200,12 +199,6 @@ theorem Lane.clean {pre runs : Thread k → List Rec} {t : Thread k} {p post tl 
     tl = [] ∨ Prog.NoStep (env k d t) z ∧ Prog.Later (env k d t) z tl :=
   ht.imp_right fun g => g.resolve_right fun ⟨r, hm, hf⟩ => by cases (L.path.passes r (h ▸ hm)).symm.trans hf
 
-theorem View.lanes (V : View k d pre runs H) (t : Thread k) : ∃ p post ts F' z, Lane k d pre runs t p post ts F' z := by
-  obtain ⟨z, tl, hz, ht⟩ := V.tails t
-  obtain ⟨n, hs⟩ := follows V.set t
-  obtain ⟨p, post, ts, F', h1, -, h2, h3⟩ := follow hs hz
-  exact ⟨p, post, ts, F', z, h1, h2, h3, hz, tl, ht⟩
-
 /-- A record that hears something wrong is at a meeting, which failed or whose wait is in it. -/
 theorem Shape.parts {c w l m : Nat} {a : Act} {r : Rec} (h : Shape k d c w l m a r) (ho : ¬Right c w m a r) :
     (∃ (i j : Nat) (o : Offer) (ins : Offers), (r.own[i]?).bind (·[j]?) = some (Ev.meet (Loc.meet c w full m) o ins)) ∧ a.site.isSome ∧ (Bad a r ∨ ∃ (i j : Nat) (sem : Strength Rd) (v : Val), (r.own[i]?).bind (·[j]?) = some (Ev.acc ⟨[Loc.meet c w full m], .read sem (.wait (.reached 32)) v⟩)) := by
@@ -227,7 +220,7 @@ def Counts (runs : Thread k → List Rec) (H : Exec (ids (Thread k) Nat Nat Loc)
     ∃ (e : E) (j : Nat) (sem : Strength Rd) (v : Val), H.ev e = .own u (u, i) j (.acc ⟨[.meet u.1 (wp u) full x.m], .read sem (.wait (.reached 32)) v⟩)
 
 section
-variable (V : View k d pre runs H) {P Q : Thread k → List Rec} {ts : Thread k → List (Option Entry)} {F' : Thread k → List Entry} {z : Thread k → State} (L : ∀ t, Lane k d pre runs t (P t) (Q t) (ts t) (F' t) (z t))
+variable (V : View k d runs H) {P Q : Thread k → List Rec} {ts : Thread k → List (Option Entry)} {F' : Thread k → List Entry} {z : Thread k → State} (L : ∀ t, Lane k d pre runs t (P t) (Q t) (ts t) (F' t) (z t))
   {t u : Thread k} {i j k' m c w : Nat} {o o' : Offer} {ins ins' : Offers} {r : Rec} {x : Entry}
 include V L
 

@@ -2,7 +2,7 @@ import Kernels.TopK.Inside
 
 /-! # The text's tree
 
-`T0 F` is what a thread does, over the 872 points of the text where ways join or a loop begins and with `F` rounds for each loop (`Gen.lean`).
+`T0 F` is what a thread does, over the 853 points of the text where ways join or a loop begins and with `F` rounds for each loop (`Gen.lean`).
 -/
 
 namespace Lachesis.TopK

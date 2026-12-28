@@ -49,7 +49,7 @@ def counterMeet (t : S.Thread) := if lastWarp t then 12 else 11
 
 def counters (t : S.Thread) (k : KLaunch) (i n : Nat) (u : Told) : Events :=
   if lastWarp t then
-    [(i+8,Dispatch.ballot (S := S) t 11 1548 0 u)] ++
+    [(i+8,Dispatch.ballot (S := S) t 11 1571 0 u)] ++
       (if chosen t then [(i+16,writeAt t k .padded 0 (n * tile k % 2^32)),
         (i+17,writeAt t k .tiles 0 n)] else [])
   else []
@@ -63,8 +63,8 @@ structure Suffix where
   endGate : Told
   first : Bool
 
-def readyAt (t : S.Thread) (i : Nat) := afterCounters t (i+8)
-def routingAt (t : S.Thread) (i : Nat) := readyAt t i + 5
+def readyAt (t : S.Thread) (i : Nat) := afterCounters t (i+9)
+def routingAt (t : S.Thread) (i : Nat) := readyAt t i + 8
 def finishAt (t : S.Thread) (k : KLaunch) (d : Contribution) (i : Nat) :=
   atExit t k d (routingAt t i)
 def endAt (t : S.Thread) (k : KLaunch) (d : Contribution) (i : Nat) := finishAt t k d i + 7
@@ -85,8 +85,8 @@ def Suffix.Good (z : Suffix) (t : S.Thread) (k : KLaunch) (d : Contribution)
 
 noncomputable def Suffix.events (z : Suffix) (t : S.Thread) (k : KLaunch)
     (d : Contribution) (s : Sheet) (i : Nat) : Events :=
-  [(i+7,saveOffset t (s.offset t k))] ++
-  counters t k (i+8) s.total z.election ++
+  [(i+8,saveOffset t (s.offset t k))] ++
+  counters t k (i+9) s.total z.election ++
   readyOffsets t (readyAt t i) (counterMeet t) z.block z.wait ++
   routed t k d (routingAt t i) z.offset z.token ++
   done t (finishAt t k d i) (counterMeet t + 2) z.endGate z.first

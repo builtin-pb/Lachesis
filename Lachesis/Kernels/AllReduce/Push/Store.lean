@@ -24,12 +24,12 @@ set_option maxHeartbeats 1200000
 
 theorem issue (H : History S C) (h : OfText (S.prog.env t) text.line Site.pushEnd 0)
     (hr : t.1.val % 8 = r) (ho : o+16 ≤ 3*C.size)
-    (p : T.Walk i j 626 0 ((581,x)::(573,(C.group r+o)%2^64)::s) rs) :
-    T.Walk i (j+1) 627 0 ((581,x)::(573,(C.group r+o)%2^64)::s) (rs ++ [(j,groupStore t.1.val o x)]) := by
+    (p : T.Walk i j 641 0 ((595,x)::(587,(C.group r+o)%2^64)::s) rs) :
+    T.Walk i (j+1) 642 0 ((595,x)::(587,(C.group r+o)%2^64)::s) (rs ++ [(j,groupStore t.1.val o x)]) := by
   subst r
   have hb := H.group_bound t.1
   let b := C.group (t.1.val%8)
-  have ha : opd 0 ((581,x)::(573,(b+o)%2^64)::s) (.disp 573 64 0) = some (b+o) :=
+  have ha : opd 0 ((595,x)::(587,(b+o)%2^64)::s) (.disp 587 64 0) = some (b+o) :=
     congrArg some (ofInt_add (a := (b+o)%2^64) (j := 0) (by unfold b; omega) (by unfold b; omega))
   unfold groupStore
   split
@@ -44,14 +44,14 @@ theorem issue (H : History S C) (h : OfText (S.prog.env t) text.line Site.pushEn
     intro u c
     rw [Instr.step,p.here.kn.opd h ha]
     simp only [Option.bind_eq_bind,Option.bind_some,
-      p.here.kn.opd h (show opd 0 ((581,x)::(573,(b+o)%2^64)::s) (.reg 581) = some x from rfl)]
+      p.here.kn.opd h (show opd 0 ((595,x)::(587,(b+o)%2^64)::s) (.reg 595) = some x from rfl)]
     rw [mem]
     simp only [guard,ite_eq_left ne,Option.pure_def,Option.bind_some]
     rfl
   next al =>
     have mem := H.no_view t al
     dsimp only at mem
-    obtain ⟨c,hr,hz⟩ := Poll.broken p h (pc := 626) rfl rfl (by
+    obtain ⟨c,hr,hz⟩ := Poll.broken p h (pc := 641) rfl rfl (by
       intro s kn u c
       rw [Instr.step,kn.opd h ha]
       simp only [Option.bind_eq_bind,Option.bind_some]

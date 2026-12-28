@@ -32,11 +32,12 @@ theorem wipe (hr : r < 8) (hj : j < C.rows.length) (al : b%4 = 0) (d : Due (C.pr
   have n := List.getElem?_eq_getElem hj
   have pos : 0 < C.rows[j] := lt_of_lt_of_le (by decide)
     (H.contract.rows _ (List.getElem_mem hj)).1
-  obtain ⟨p,hp,z,hz,w,hw,eq⟩ := H.contract.clear_cover hj.le al d
+  obtain ⟨p,hp,y,hy,rfl⟩ := H.contract.clear_cover hj.le al d
+  obtain ⟨z,hz,w,hw,rfl⟩ := Calls.word_cover hy
   obtain ⟨row,hrow,lane,hlane,i,offset⟩ := Calls.stride_cover pos z
   obtain ⟨t,⟨idx,tx,ty⟩,-⟩ := H.contract.push_thread n hr hrow hlane
   obtain ⟨q,k,e,he⟩ := done t idx
-  rw [←eq,←offset]
+  rw [←offset]
   exact B.cleared n hr hrow hlane hp hw (by rwa [offset]) idx tx ty he
 
 private theorem used (hr : r < 8) (hx : B.send i r b x) (hy : B.clear j r b y) (ij : i < j) :

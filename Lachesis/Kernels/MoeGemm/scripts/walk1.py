@@ -5,28 +5,27 @@ OUT = os.path.dirname(D)
 P, a, it, LN = Par('P'), A('a'), A('it'), A('(ln t)')
 LA, LB = A('(if ln t < 8 then 576 + 512 * ln t else 0)'), A('(if ln t < 8 then 4672 + 1024 * ln t else 0)')
 AA = A('(it % 2)')
-B0 = {0: L(0), 5: A('(k.arg 1)'), 11: A('(k.arg 0)'), 12: L(0), 15: L(1), 17: LN, 18: L(4294967293), 377: LA, 380: LB, 383: A('t.1')}
+B0 = {5: A('(k.arg 1)'), 'cnts': None, 11: L(0), 14: L(1), 16: LN, 17: L(4294967293), 418: LA, 421: LB, 423: A('t.1')}
 def some(regs, pc):
     r = {q: v for q, v in regs.items() if q in LIVE[pc]}; assert set(r) == LIVE[pc], (pc, LIVE[pc] ^ set(r)); return r
-AT = dict(head=487, loop=490, ld=492, cmp=497, eqs=[500], found=516, out=504, val=dict(found=1, next=0, end=0), reg=dict(I=381, G=386, pre=382, it=387, i=389, pre2=382))
-rest = search('w1', AT, {**B0, 384: L(0), 385: P, 381: A('I')}, ' {P : Nat}', [], None)
-CMN = {**B0, 382: A('(pre k G)'), 386: A('G'), 387: it, 420: AA.mul(128), 421: Adr(AA.mul(8) + L(213184))}
-START = [531, 615, 685, 755, 837]
+AT = dict(mad=527, loop=528, ld=568, cmp=573, eqs=[576], found=600, out=580, val=dict(found=1, next=0, end=0), reg=dict(G=424, pre=422, it=425, i=429, pre2=422))
+rest = search('w1', AT, {**B0, 427: L(0), 426: P}, ' {P : Nat}', [], None)
+CMN = {**B0, 422: A('(pre k G)'), 424: A('G'), 425: it, 507: AA.mul(128), 508: Adr(AA.mul(8) + L(213184))}
+START = [615, 699, 769, 839, 921]
 def quarter(s, e, case):
     """`case`: 0, a tile's first step; 1, its last; 2, any other."""
     u = s % 4; g = f'56 * it + 8 * a + {s}'
     j = L(s) if case == 0 else a.mul(8) + L(s)
-    sreg, preg = {0: (384, 385), 1: (384, 385), 2: (493, 496), 3: (550, 553)}[u]
-    regs = {**CMN, 422: (L(0) if case == 0 else a.mul(8) + L(s - u))}
-    if u == 0: regs.update({384: L(s), 385: P})
+    sreg, preg = {0: (427, 426), 1: (427, 426), 2: (580, 583), 3: (637, 640)}[u]
+    regs = {**CMN, 509: (L(0) if case == 0 else a.mul(8) + L(s - u))}
+    if u == 0: regs.update({427: L(s), 426: P})
     else: regs.update({sreg: L(s - 1), preg: P})
-    if u: regs.update({423: L(0)}) if False else None
     r = some(regs, START[u])
     over = {}; acc = {}
     if u == 0:
-        if case != 0: over[576] = (L(1), '((a_ne ..).trans (ind_one (by omega)))'); over[577] = L(1); over[581] = L(1)
-        acc[582] = '(decide_eq_false (by omega))' if case == 0 else '(decide_eq_true (by omega))'
-    if u == 3: over[824] = 0 if case == 1 else 1
+        if case != 0: over[660] = (L(1), '((a_ne ..).trans (ind_one (by omega)))'); over[661] = L(1); over[665] = L(1)
+        acc[666] = '(decide_eq_false (by omega))' if case == 0 else '(decide_eq_true (by omega))'
+    if u == 3: over[908] = 0 if case == 1 else 1
     w = Walk(START[u], r, m='m', cl='4', over=over, opts={'e': e, 'acc': acc}); w.run(START[u + 1])
     facts = [f'({g}) % 8 = {s} := by omega', f'({g}) / 8 = 7 * it + a := by omega', f'({g}) / 56 = it := by omega', f'({g}) % 4 = {u} := by omega', f"((8 * a + {s} = 55) = {'True' if case == 1 else 'False'}) := {'eq_true' if case == 1 else 'eq_false'} (by omega)", f'({g}) % 56 = 8 * a + {s} := by omega']
     if u: facts.append(f'(({u} : Nat) = 0) = False := eq_false (by decide)')
@@ -42,26 +41,28 @@ for e in (1, 0):
         for c in ([0, 2] if s == 0 else [1, 2] if s == 7 else [2]): qs.append(quarter(s, e, c))
 def other():
     out = []
-    w = Walk(516, some({**CMN, 384: L(0), 385: P}, 516), m='m', cl='4', over={516: (A('(it / 2)'), '((a_shr_div (P := 2) (by decide)).trans (by omega))'), 517: (A('(4294967295 - it / 2)'), '((a_not ..).trans (by omega))'), 518: (A('(1 - it / 2 % 2)'), '((a_low (k := 1) rfl (by decide)).trans (by omega))'),
-        520: (AA.mul(8), '((a_bit (k := 3) rfl (by decide)).trans (by omega))'), 528: (AA.mul(128), '((a_bit (k := 7) rfl (by decide)).trans (by omega))')})
-    w.run(531)
-    out.append(w.theorem('w1_open', '{m q : Nat} {G it P : Nat} (hb : it < 2 ^ 24)', '⟨1, q, m, .wait (temptyAt (it % 2)) (odd (it / 2)) .cluster⟩ :: ⟨1, q + 1, m, .fence .tcAfter⟩ :: F'))
-    for last in (0, 1):
-        w = Walk(837, some({**CMN, 607: L(7) if last else A('s'), 610: P, 422: A('v')}, 837) if last else some({**CMN, 607: A('s'), 610: P, 422: A('v')}, 837), m='m', cl='4', over={}) if False else None
+    w = Walk(600, some({**CMN, 427: L(0), 426: P}, 600), m='m', cl='4', over={600: (A('(it / 2)'), '((a_shr_div (P := 2) (by decide)).trans (by omega))'), 601: (A('(4294967295 - it / 2)'), '((a_not ..).trans (by omega))'), 602: (A('(1 - it / 2 % 2)'), '((a_low (k := 1) rfl (by decide)).trans (by omega))'),
+        604: (AA.mul(8), '((a_bit (k := 3) rfl (by decide)).trans (by omega))'), 612: (AA.mul(128), '((a_bit (k := 7) rfl (by decide)).trans (by omega))')})
+    w.run(615)
+    out.append(w.theorem('w1_open', '{m q : Nat} {G it P : Nat} (hb : it < 2 ^ 24)', '⟨1, q, m, .wait (temptyAt (it % 2)) (odd (it / 2)) .relaxed .cluster⟩ :: ⟨1, q + 2, m, .fence .tcAfter⟩ :: F'))
     for s in (3, 7):
         for last in ((0, 1) if s == 7 else (0,)):
-            w = Walk(837, some({**CMN, 607: L(s), 610: P, 422: A('v')}, 837), m='m', cl='4', over={844: last}); w.run(487 if last else 531)
-            out.append(w.theorem(f"w1_{'leave' if last else 'again%d' % s}", '{m : Nat} {G it P v : Nat} (hP : P < 2) ' + ('(hv : v = 52)' if last else '(hv : v < 52)'), 'F'))
-    for z in (0, 1):
-        I_ = A('I') if z else L(4294967295)
-        w = Walk(504, some({**B0, 381: I_}, 504), m='m', cl='4', over={504: (L(0), '(ltS (by omega))'), 506: (A('(I / 2)'), '((a_shr_div (P := 2) (by decide)).trans (by omega))'), 507: (A('(I / 2 % 2)'), '((a_low (k := 1) rfl (by decide)).trans (by omega))'), 509: (A('(I % 2)').mul(8), '((a_bit (k := 3) rfl (by decide)).trans (by omega))')} if z else {})
-        w.run(1451)
-        out.append(w.theorem(f'w1_drain{z}', '{m q : Nat} {I : Nat} (hb : I < 2 ^ 24)' if z else '{m : Nat}', '⟨1, q, m, .wait (temptyAt (I % 2)) (odd (I / 2 + 1)) .cluster⟩ :: F' if z else 'F'))
-    w = Walk(465, some({q: v for q, v in B0.items() if q not in (377, 380, 383)} | {3: A('t.1'), 10: L(2621440)}, 465), m='m', cl='4', over={474: (A('(if ln t < 8 then 1 else 0)'), '(ltIf (by omega) (by decide))'), 477: (LA, '(selIf (Nat.add_comm _ _))'), 480: (LB, '(selIf (Nat.add_comm _ _))')})
-    w.run(487)
-    out.append(w.theorem('w1_enter', '{m : Nat}', 'F', pre=['have hl : ln t < 32 := Nat.mod_lt _ (by decide)']).replace('Go k d t (n +', 'Go k d t (n +').replace('(h : Setup k d)', '(h : Setup k d) (hr : t.1.val % 2 = 0)'))
-    w = Walk(465, some({0: L(1), 5: A('(k.arg 1)'), 11: A('(k.arg 0)'), 12: L(1), 15: L(1), 17: LN, 18: L(4294967293), 3: A('t.1'), 10: L(2621440)}, 465), m='m', cl='4'); w.run(1451)
-    out.append(w.theorem('w1_skip', '{m : Nat}', 'F'))
+            w = Walk(921, some({**CMN, 694: L(s), 697: P, 509: A('v')}, 921), m='m', cl='4', over={928: last, 524: (it + L(1), '((a_add ..).trans (by omega))'), 525: 0}); w.run(527 if last else 615)
+            out.append(w.theorem(f"w1_{'leave' if last else 'again%d' % s}", '{m : Nat} {G it P v : Nat} (hP : P < 2) ' + ('(hv : v = 52) (hb : it < 2 ^ 24) (hG : G < 32)' if last else '(hv : v < 52)'), 'F'))
+    w = Walk(501, some({q: v for q, v in B0.items() if q not in (418, 421, 423)} | {3: A('t.1'), 10: L(2621440)}, 501), m='m', cl='4', over={510: (A('(if ln t < 8 then 1 else 0)'), '(ltIf (by omega) (by decide))'), 513: (LA, '(selIf (Nat.add_comm _ _))'), 516: (LB, '(selIf (Nat.add_comm _ _))')})
+    w.run(527)
+    out.append(w.theorem('w1_enter', '{m : Nat}', 'F', pre=['have hl : ln t < 32 := Nat.mod_lt _ (by decide)']).replace('(h : Setup k d)', '(h : Setup k d) (hr : t.1.val % 2 = 0)'))
+    w = Walk(580, {14: L(1), 425: it}, m='6 + 449 * it', cl='4', over={
+        580: (A('(it / 2)'), '((a_shr_div (P := 2) (by decide)).trans (by omega))'),
+        581: (A('(4294967295 - it / 2)'), '((a_not ..).trans (by omega))'),
+        582: (A('(1 - it / 2 % 2)'), '((a_low (k := 1) rfl (by decide)).trans (by omega))'),
+        584: (AA.mul(8), '((a_bit (k := 3) rfl (by decide)).trans (by omega))'),
+        591: (A('((it + 1) / 2)'), '((a_shr_div (P := 2) (by decide)).trans (by omega))'),
+        592: (A('(4294967295 - (it + 1) / 2)'), '((a_not ..).trans (by omega))'),
+        593: (A('(1 - (it + 1) / 2 % 2)'), '((a_low (k := 1) rfl (by decide)).trans (by omega))'),
+        595: (A('((it + 1) % 2)').mul(8), '((a_bit (k := 3) rfl (by decide)).trans (by omega))')})
+    w.run(1733)
+    out.append(w.theorem('w1_drain', '{it : Nat} (hb : it < 2 ^ 24)', 'tail1 it ++ F', pre=['simp only [tail1, List.cons_append, List.nil_append]']))
     return out
 T = lambda t: HEAD % ('Walk', t, 'walk1.py')
 for i, (x, y) in enumerate([(0, 5), (5, 10), (10, 15), (15, 20)]): open(OUT + f'/Walk1{"abcd"[i]}.lean', 'w').write(T('A step of the warp that multiplies') + '\n'.join(qs[x:y]) + TAIL)

@@ -7,11 +7,13 @@ namespace Lachesis.TopK
 open Front
 noncomputable section
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 section
 variable {t : Thread k} {c : RsP}
 /-- The send of a block's flag, whether its list is whole. -/
 def flT (w q ro v : Nat) (X : Tree) : Tree := br ((AluOp.setp Cmp.gt 32 false).apply [q, 7]) (.act (.mapa (w + 1064) q) fun a => .act (.st .cluster 4 (dis 32 ((AluOp.add 32).apply [a.getD 0 0, (AluOp.shl 32).apply [ro, 2]]) 0) [v]) fun _ => X) X
+omit [Behind] in
 /-- **The way that has listed already**, after the last round. -/
 theorem rsX_ls {F p rm c1 c2 ob sb : Nat} (hnl : c.nl = 0) : rsX t F c p rm c1 c2 =
     flT (win k t) (v2 k t) (v0 k t) (AluOp.selp.apply [1, 0, (AluOp.setp Cmp.lt 32 false).apply [(AluOp.add 32).apply [c1, c2], 2049]]) (ls0 t F c.n c.g ⟨c.s, ob, sb, rm, c1, c2, (AluOp.add 32).apply [p, AluOp.selp.apply [c.bz, 0, c.pb]]⟩) := by
@@ -20,6 +22,7 @@ theorem rsX_ls {F p rm c1 c2 ob sb : Nat} (hnl : c.nl = 0) : rsX t F c p rm c1 c
 end
 
 /-! ## The frame -/
+omit [Behind] in
 theorem nmO_sr : nmO ≠ srVar.name := by have nn := namesK; simp only [List.nodup_cons, List.mem_cons, not_or] at nn; exact nn.2.2.2.2.1.2.2.2.2.1
 section
 variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) (nm : String)
@@ -30,10 +33,11 @@ def Rdn (r : Nat) : Loc → Prop := RdX k d h hρ (fun r l => Shr (blk h hρ r) 
 variable {nm} (hS : nm ≠ srVar.name) (hN : nm ≠ nmO)
 include hS
 
+omit [Behind] in
 theorem yn_sr {R c o i : Nat} : sr c i ∉ wv (blk h hρ R) nm o := fun hl => by
   obtain ⟨_, _, e⟩ := wv_mem.1 hl
   simp only [sr, Loc.byte.injEq] at e; exact hS e.1.symm
-omit hS in
+omit hS [Behind] in
 theorem on_shr {r : Nat} (hr : r < 8) {l : Loc} (hl : On h hρ nm r l) : ∃ R < 8, Shr (blk h hρ R) l := by
   rcases hl with ⟨o, _, rfl⟩ | hl | ⟨R, hR, hl⟩
   · exact ⟨r, hr, _, _, _, rfl⟩
@@ -57,13 +61,14 @@ theorem on_apart {r r' : Nat} (hr : r < 8) (hr' : r' < 8) (hne : r' ≠ r) (l : 
   · obtain ⟨_, _, rfl⟩ := wv_mem.1 h1; obtain ⟨_, _, e⟩ := wv_mem.1 h2
     simp only [Loc.byte.injEq] at e; have := e.2.2; omega
 omit hS in
+omit [Behind] in
 /-- What a block may load: the input, and of its own variables all but `nm`. -/
 theorem rdn_own {r : Nat} (hr : r < 8) {v : String} (hv : v ≠ nm) (o : Nat) : Rdn (d := d) h hρ nm r (.byte v (some ((blk h hρ r : Nat), none)) o) := by
   refine ⟨aw_shr h hρ ⟨_, _, _, rfl⟩, fun r' hr' hne hl' => ?_, .inl rfl⟩
   rcases hl' with ⟨v', u', o', e⟩ | ⟨R, _, h2⟩
   · simp only [Loc.byte.injEq, Option.some.injEq, Prod.mk.injEq] at e; exact hne (blk_inj h hρ hr' hr e.2.1.1.symm)
   · obtain ⟨_, _, e⟩ := wv_mem.1 h2; simp only [Loc.byte.injEq] at e; exact hv e.1
-omit hS in
+omit hS [Behind] in
 theorem rdn_given {r : Nat} (l : Loc) (hl : Given k l) : Rdn (d := d) h hρ nm r l := by
   refine ⟨fun hm => hm.elim fun _ h2 => given_mine h hl h2.2, fun r' hr' hne hl' => ?_, .inl rfl⟩
   rcases hl' with ⟨v', u', o', e⟩ | ⟨R, _, h2⟩
@@ -102,8 +107,8 @@ theorem Grp.on_own {L : Nat} {M M' : Mem} {Ms : Nat → Mem} (hL : L ≤ 2 ^ 19)
     · obtain ⟨r, hr, hx⟩ := hx; exact (h1 r hr l hx).1
     · rw [h2 l (fun r hr h => hx ⟨r, hr, h⟩) hl]; exact hl
   refine ⟨fun l hl => ?_, fun R hR l hl ho => hpl (hM.plain R hR l hl ho), fun R hR p hp j hj => ?_, fun l hl => hpl (hM.mine l hl)⟩
-  · obtain ⟨_, hb⟩ := mem0_known h hl
-    rw [h2 l (fun r hr hx => by obtain ⟨_, _, _, _, _, rfl⟩ := on_shr h hρ hr hx; exact not_given h (ρ := ρ) (.inl ⟨_, _, _, rfl⟩) hl) (by rw [hM.given l hl, hb]; trivial), hM.given l hl]
+  · have hb := mem0_plain h hl
+    rw [h2 l (fun r hr hx => by obtain ⟨_, _, _, _, _, rfl⟩ := on_shr h hρ hr hx; exact not_given h (ρ := ρ) (.inl ⟨_, _, _, rfl⟩) hl) (by rw [hM.given l hl]; exact hb), hM.given l hl]
   · have := ln_le (L := L) (r := R) hL
     rw [(h1 R hR _ (.inl ⟨_, by omega, rfl⟩)).2]; exact hSc R hR p hp j hj
 end
@@ -115,7 +120,7 @@ include h hρ
 /-- A block's flag. -/
 def fl1 (c1 c2 : Nat) : Nat := if c1 + c2 < 2049 then 1 else 0
 
-omit h hρ in
+omit h hρ [Behind] in
 theorem fl1_eq {c1 c2 : Nat} (h : c1 + c2 < 2 ^ 32) : AluOp.selp.apply [1, 0, (AluOp.setp Cmp.lt 32 false).apply [(AluOp.add 32).apply [c1, c2], 2049]] = fl1 c1 c2 := by
   rw [a_ltu, a_sel_ind, a_add]; unfold fl1; exact if_congr (by omega) rfl rfl
 
@@ -133,7 +138,7 @@ theorem Cta.flags {F m i p rm c1 c2 x B N b : Nat} {H ob sb : Nat → Nat} {cf :
     obtain ⟨g1, g2⟩ := hcf q hq
     unfold rsN; rw [ite_eq_left (by rw [ite_eq_left g1]; omega), rsX_ls (ob := ob q) (sb := sb q) g2, show v2 k (tb h hρ r q) = q from th_val h hq, hv0, fl1_eq hc12, g1]
   let Z (q : Nat) : Tree := ls0 (tb h hρ r q) F (cf q).n (cf q).g ⟨(cf q).s, ob q, sb q, rm - (cuH H 2048 - cuH H (x + 1)), c1, c2, (AluOp.add 32).apply [AluOp.apply (.or 32) [AluOp.apply (.shl 32) [x, shT 1 i], p], AluOp.selp.apply [(cf q).bz, 0, 1]]⟩
-  have hZ {q n g : Nat} {c : LsP} : ∃ K K', ls0 (tb h hρ r q) F n g c = .act (.arr 7946) K ∧ K [] = .act (.await (7946 + 1)) K' := ls0_arr _ _ _ _
+  have hZ {q n g : Nat} {c : LsP} : ∃ K K', ls0 (tb h hρ r q) F n g c = .act (.arr 7903) K ∧ K [] = .act (.await (7903 + 1)) K' := ls0_arr _ _ _ _
   have hZr {q n g : Nat} {c : LsP} : (ls0 (tb h hρ r q) F n g c).rests ∧ (ls0 (tb h hρ r q) F n g c).halts := by obtain ⟨K, _, e, _⟩ := hZ (q := q) (n := n) (g := g) (c := c); rw [e]; exact ⟨rfl, rfl⟩
   let lg (q : Nat) : List Eff := if q < 8 then [.put (wv (blk h hρ q) nmR (4 * r)) (fl1 c1 c2)] else []
   have mem {q : Nat} {e : Eff} (he : e ∈ lg q) : q < 8 ∧ e = .put (wv (blk h hρ q) nmR (4 * r)) (fl1 c1 c2) := by
@@ -153,7 +158,7 @@ theorem Cta.flags {F m i p rm c1 c2 x B N b : Nat} {H ob sb : Nat → Nat} {cf :
     obtain ⟨_, _, rfl⟩ := wd_mem.1 hl; obtain ⟨_, _, e⟩ := wv_mem.1 hl'
     simp only [sr, Loc.byte.injEq] at e
     have nn := namesK; simp only [List.nodup_cons, List.mem_cons, not_or] at nn; exact nn.2.2.2.1.2.2.2.2.2.1 e.1.symm
-  refine Cta.fixed (Z := Z) (lg := lg) (B := B + 5) (fun q l => q < 8 ∧ l ∈ wv (blk h hρ q) nmR (4 * r)) hO (fun _ h => by cases h) (fun q hq x hx => ?_) (fun q hq q' hq' x hx y hy => ?_) (fun q _ => hZr.2) (fun q hq => ?_) (fun q hq => ?_) fun M' hpl hs' hput Ts' hT' => .inl ⟨.inr ⟨7946, fun q hq => by rw [hT' q hq]; exact hZ⟩, fin M' Ts' hpl (fun l hl => hs' l fun q hq x hx hl' => ?_) (fun R hR j hj => ?_) hT'⟩
+  refine Cta.fixed (Z := Z) (lg := lg) (B := B + 5) (fun q l => q < 8 ∧ l ∈ wv (blk h hρ q) nmR (4 * r)) hO (fun _ h => by cases h) (fun q hq x hx => ?_) (fun q hq q' hq' x hx y hy => ?_) (fun q _ => hZr.2) (fun q hq => ?_) (fun q hq => ?_) fun M' hpl hs' hput Ts' hT' => .inl ⟨.inr ⟨7903, fun q hq => by rw [hT' q hq]; exact hZ⟩, fin M' Ts' hpl (fun l hl => hs' l fun q hq x hx hl' => ?_) (fun R hR j hj => ?_) hT'⟩
   · obtain ⟨h8, rfl⟩ := mem hx; exact ⟨_, _, rfl, wv_nodup, fun l hl => hOw q h8 l hl⟩
   · obtain ⟨g1, rfl⟩ := mem hx; obtain ⟨g2, rfl⟩ := mem hy
     by_cases he : q = q'

@@ -18,14 +18,14 @@ set_option maxRecDepth 12000 in
 set_option maxHeartbeats 1600000 in
 theorem loose (H : History g S A B) (ht : t.1.val = 1)
     (ad : Meetings (S := S) t allow) (d : Contribution) (cap : Nat)
-    (p : Segment T (d.arrived t A.ℓ) (d.arrived t A.ℓ) 778 2 0 (d.retained t A.ℓ) []) :
+    (p : Segment T (d.arrived t A.ℓ) (d.arrived t A.ℓ) 782 2 0 (d.retained t A.ℓ) []) :
     ∃ s : Sheet, s.Good t A.ℓ allow ∧
-      Segment T (d.arrived t A.ℓ) (tileAt t A.ℓ d) 1070 11 3
-        ((830,rank t)::s.regs t A.ℓ d) (s.events t A.ℓ d) ∧
+      Segment T (d.arrived t A.ℓ) (tileAt t A.ℓ d) 1086 11 3
+        ((851,rank t)::s.regs t A.ℓ d) (s.events t A.ℓ d) ∧
       LooseLoop t T A.ℓ d s cap := by
   obtain ⟨s,good,q⟩ := sheet H ht ad.toGates ad.scans d p
   refine ⟨s,good,q,?_⟩
-  have keep : Keeps ((830,rank t)::s.regs t A.ℓ d) (s.regs t A.ℓ d) := by
+  have keep : Keeps ((851,rank t)::s.regs t A.ℓ d) (s.regs t A.ℓ d) := by
     by_cases act : slot t < 8*rows A.ℓ <;>
       simp only [Sheet.regs,tileRegs,scanIn,totals,Contribution.retained,act,↓reduceIte] <;>
       repeat' first | refine ⟨rfl,?_⟩ | trivial

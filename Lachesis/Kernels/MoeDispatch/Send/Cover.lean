@@ -15,14 +15,14 @@ variable {S : Launches} {C : Calls} {H : History S C} (D : H.Sends)
 private theorem quad_get (x : VectorRead) {b : Nat} (hb : b < 4) :
     (quad x)[b]? = some (x.get b) := by interval_cases b <;> rfl
 
-theorem scatter_access (hn : Row (S:=S) C t) (hd : d < 4) (hv : v < iters d t.2.2.val)
-    (ha : a < 8) (go : ¬skip ((D.plan t ht).ptr d v a))
-    (obs : H.Seen t ((D.plan t ht).colStep d v a+4) k e
-      (vectorStore (S.prog.env t) ((pointer ((D.plan t ht).ptr d v a)+byteAt t.2.2.val v)%2^64)
-        (quad ((D.plan t ht).input d v)))) :
-    D.Access t ht ((D.plan t ht).colStep d v a+4) k e := by
+theorem scatter_access (hn : Row (S:=S) C t) (hd : d < 4) (hv : Owns d t.2.2.val v)
+    (ha : a < 8) (go : ¬skip ((D.plan t ht).a.ptr a))
+    (obs : H.Seen t ((D.plan t ht).storeStep v a) k e
+      (vectorStore (S.prog.env t) ((pointer ((D.plan t ht).a.ptr a)+byteAt t.2.2.val v)%2^64)
+        (quad ((D.plan t ht).a.inputs.atVec v)))) :
+    D.Access t ht ((D.plan t ht).storeStep v a) k e := by
   obtain ⟨x,hx,_⟩ := obs.event
-  obtain ⟨f,read⟩ := D.loaded (ht:=ht) hn hd hv ha hx (by omega)
+  obtain ⟨f,read⟩ := D.loaded (ht:=ht) hn hv ha hx (by unfold Plan.storeStep; omega)
   obtain ⟨w,idx,blk,rfl⟩ := H.send_lane ht (u:=a) (by omega)
   have hw : w.1.val/8%6=1 := by rw [idx]; exact ht
   obtain ⟨hq,hy,eq⟩ := D.place hn hd hv ha read idx blk rfl hw go
@@ -43,6 +43,20 @@ theorem access (hk : t.1.val/8%6 = 1) (h : H.Global t i k e) : D.Access t hk i k
   | start | grid => exact (hit.empty rfl).elim
   | arg small => exact (arg_off hk hit small).elim
   | param => exact (hit.param (List.mem_of_getElem? (i:=1) (by rw [H.contract.call,hk]; rfl))).elim
+  | @pair _ o v w =>
+    have hp : pointers ∈ S.launches[t.1].d.params :=
+      List.mem_of_getElem? (i:=1) (by rw [H.contract.call,hk]; rfl)
+    obtain ⟨st,y,hs,hy,ev,mem⟩ := hit
+    cases k with
+    | succ => cases hs
+    | zero =>
+      obtain rfl := Option.some.inj hs.symm
+      rcases List.mem_cons.mp hy with rfl|hy
+      · exact (Combine.Hit.param (o:=o) (n:=4) (v:=.num v) (t:=t) (H:=H) (k:=0)
+          ⟨_,_,rfl,.head _,ev,mem⟩ hp).elim
+      obtain rfl := List.mem_singleton.mp hy
+      exact (Combine.Hit.param (o:=o+4) (n:=4) (v:=.num w) (t:=t) (H:=H) (k:=0)
+        ⟨_,_,rfl,.head _,ev,mem⟩ hp).elim
   | id hn hu => exact .id hn hu obs.read1.1 obs.read1.2
   | vote => exact hit.ballot.elim
   | add hn hu won => exact .add hn hu won rfl hit.singleton.1 hit.singleton.2

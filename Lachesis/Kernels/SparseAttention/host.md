@@ -1,6 +1,6 @@
 # Which launch
 
-The claim concerns the **edited** [kernel.ptx](kernel.ptx) on B300, with a BF16 cache, a 64-head buffer per rank and top-k fixed at **2048**. It starts after request-to-slot conversion. No second FlashMLA launch is needed to merge this answer. A cross-rank merge, the indexer, remapping, host cache, HiSparse, FP8, DCP and downstream projection are outside it.
+The claim concerns the **edited** [kernel.ptx](kernel.ptx) on B300, with a BF16 cache, a 64-head buffer per rank and top-k fixed at **2048**. [edits.patch](edits.patch) has the edits, [model.md](model.md) the reason for each, [compare.md](compare.md) what they cost. The launch starts after request-to-slot conversion. No second FlashMLA launch is needed to merge this answer. A cross-rank merge, the indexer, remapping, host cache, HiSparse, FP8, DCP and downstream projection are outside it.
 
 DeepSeek-V3.2 on four ranks supplies 32 real heads and may leave the other half of Q unwritten. With two ranks it can supply 64. A 64-head GLM-5 call with this width is covered too. The claims for the two halves are independent. F:1691–1702 takes the output and log-sum-exp, discards the maximum and slices away padding. The maximum buffer is still a permitted destination of writes.
 

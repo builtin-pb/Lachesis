@@ -13,7 +13,7 @@ open Front Exec Exchange
 variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread}
     {j r : Nat} {e : H.E}
 
-theorem Send.Plan.past {P : H.Prefix t (fun _ => True)} {n z u i k x}
+theorem Send.Plan.past {P : H.Prefix t (Router.PairSupplied (S:=S) t.1)} {n z u i k x}
     (p : Send.Plan P j r n z u) (pa : P.Aligned)
     (ev : H.X.ev e = .own t (t,i) k x)
     (lt : Send.rowAt t.1.val n ≤ i) : H.PastGrid e := by

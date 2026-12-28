@@ -29,7 +29,7 @@ private theorem only (h : Access H t i k e) (hit : H.X.In e (byte (localMem j r 
   cases h with
   | output _ _ _ stage ev => subst k; exact ⟨rfl,_,_,ev⟩
   | signal lane _ _ _ ev => exact (different lane ev hit).elim
-  | pull peer _ _ _ _ _ _ _ ev => exact (different peer ev hit).elim
+  | pull peer _ _ _ _ _ _ ev => exact (different peer ev hit).elim
   | _ => rename_i ev; exact (different hr ev hit).elim
 
 private theorem component {x a off v w : Nat} {out : Nat → Nat}

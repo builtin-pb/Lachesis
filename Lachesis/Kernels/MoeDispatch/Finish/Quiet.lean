@@ -3,7 +3,7 @@ import Kernels.MoeDispatch.Observed
 
 /-! # The route and transfer records that cannot block
 
-The loops are logs of one body. Check quietness once per body,
+Check quietness once for each preload and each column,
 even for a malformed pointer leading to an explicit failure. -/
 
 namespace Lachesis.Dispatch.Finish
@@ -51,27 +51,26 @@ private theorem branches {p : Prop} [Decidable p] {a b : Actions} :
     (∀ e ∈ (if p then a else b), Quiet e.2) ↔
       (p → ∀ e ∈ a, Quiet e.2) ∧ (¬p → ∀ e ∈ b, Quiet e.2) := by split <;> simp_all
 
-private theorem logs {A : Type} {step : Nat → Nat → A → Nat} {body : Nat → Nat → A → Actions}
-    {i : Nat} {d : Nat → A} {n : Nat}
-    (quiet : ∀ a b c, ∀ e ∈ body a b c, Quiet e.2) :
-    ∀ e ∈ Loop.log step body i d n, Quiet e.2 := by
+theorem widths (κ : Fin S.launches.length) :
+    ∀ e ∈ widthReads (S:=S) κ i, Quiet e.2 := by
+  simp [widthReads,Quiet,Router.pairRead,Op.blocks]
+
+theorem inputs (κ : Fin S.launches.length) (x : Inputs) :
+    ∀ e ∈ preload (S:=S) κ C i j r z u x, Quiet e.2 := by
+  unfold preload
+  split_ifs <;> simp [sourceRead,field,parameter,load]
+
+theorem columns (x : Inputs) (ds : Nat → VectorRead) :
+    ∀ e ∈ fan (S:=S) t i u x ds, Quiet e.2 := by
+  unfold fan
+  split
+  · simp
   rintro ⟨idx,rc⟩ mem
   obtain ⟨a,_,h⟩ := (Loop.mem _ _ _ _).mp mem
-  exact quiet _ _ _ _ h
-
-theorem bundle (b : Bundle) :
-    ∀ e ∈ Bundle.records (S:=S) t C j r z u i b, Quiet e.2 := by
-  apply logs
-  intro p a w
-  rw [payload,List.forall_mem_append]
-  refine ⟨by simp [columns,field,parameter],?_⟩
-  apply logs
-  intro k f c
-  rw [Copy.records,List.forall_mem_append]
-  refine ⟨by simp [sourceRead,load],?_⟩
-  apply logs
-  intro q l d
-  simp [forward,destRead,load,vector]
+  suffices ∀ a i d, ∀ e ∈ forward (S:=S) t u x a i d, Quiet e.2 from this _ _ _ _ h
+  intro a i d
+  unfold forward
+  split_ifs <;> simp [destRead,load,vector]
 
 theorem publish (a : Lane) :
     ∀ e ∈ a.publishAt (S:=S) t C i j r z u, Quiet e.2 := by
@@ -93,4 +92,4 @@ theorem counts (a : Count) :
 
 end Quiet
 end Lachesis.Dispatch.Finish
-#print axioms Lachesis.Dispatch.Finish.Quiet.bundle
+#print axioms Lachesis.Dispatch.Finish.Quiet.columns

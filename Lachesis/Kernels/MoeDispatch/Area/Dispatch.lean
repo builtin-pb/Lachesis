@@ -65,7 +65,7 @@ theorem dispatch_store (g : H.Global t i k e) : D.Store m b e (Area.atByte C.cap
   | @send w hw d v s q y live same blk lane hd hv hs pos go peer hq ticket hy stage ev =>
     obtain ⟨rfl,z,hz,rfl⟩ := H.at_buffer ev hq hit
     have lim := Send.within (C:=C) hr hd hy
-    obtain ⟨le,_⟩ := vecOffset hd (iteration.mp hv)
+    obtain ⟨le,_⟩ := hv.offset
     have start := At.payload_le C.capacity (C.slots (t.1.val/48)) d
     have last : At.array C.capacity (C.slots (t.1.val/48)) (d+1) ≤
         At.array C.capacity (C.slots (t.1.val/48)) 4 := At.array_le hd le_rfl

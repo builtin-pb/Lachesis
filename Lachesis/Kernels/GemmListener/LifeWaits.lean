@@ -20,11 +20,11 @@ theorem waited {o : Nat} {odd : Bool} {rd : Rd} {s : Scope} {x : Entry} (hx : x 
   exact ⟨i, V.wait ha⟩
 
 theorem wait_ans (hw : wp u = 0) (hv : v < W.sq (clu u)) : ∃ q, W.bars.wait (.ans u.1 (v % 2)) (v / 2 + 1) q := by
-  have hm : ∃ m j, (⟨v + 1, j, 828, m, .wait (ansAt (v % 2)) (odd (v / 2 + 1)) .acquire .cta, false⟩ : Entry) ∈ W.prog u := by
-    have : ∃ m j, (⟨v + 1, j, 828, m, .wait (ansAt (v % 2)) (odd (v / 2 + 1)) .acquire .cta, false⟩ : Entry) ∈ multiplying k u.1 0 v := by
+  have hm : ∃ m j, (⟨v + 1, j, 855, m, .wait (ansAt (v % 2)) (odd (v / 2 + 1)) .acquire .cta, false⟩ : Entry) ∈ W.prog u := by
+    have : ∃ m j, (⟨v + 1, j, 855, m, .wait (ansAt (v % 2)) (odd (v / 2 + 1)) .acquire .cta, false⟩ : Entry) ∈ multiplying k u.1 0 v := by
       unfold multiplying; dsimp only; split
-      · exact ⟨_, _, List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (read0_mem (i := ![828, 831, 840, 841, 845]))))⟩
-      · exact ⟨_, _, read0_mem (i := ![828, 831, 840, 841, 845])⟩
+      · exact ⟨_, _, List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (read0_mem (i := ![855, 858, 867, 868, 872]))))⟩
+      · exact ⟨_, _, read0_mem (i := ![855, 858, 867, 868, 872])⟩
     obtain ⟨m, j, h⟩ := this
     exact ⟨m, j, of_visit hv (by unfold visit; rw [hw]; exact h)⟩
   obtain ⟨m, j, hm⟩ := hm
@@ -32,7 +32,7 @@ theorem wait_ans (hw : wp u = 0) (hv : v < W.sq (clu u)) : ∃ q, W.bars.wait (.
   exact ⟨q, ⟨u.1.isLt, Nat.mod_lt _ (by decide)⟩, u, i, _, _, _, _, _, D, rfl, Nat.succ_ne_zero _, by simp only; omega⟩
 
 theorem wait_tfull (hw : 4 ≤ wp u) (hv : v < W.sq (clu u)) : ∃ q, W.bars.wait (.tfull u.1 (v % 4)) (v / 4 + 1) q := by
-  have hm : ∃ m, (⟨v + 1, 0, 1376, m, .wait (tfullAt (v % 4)) (odd (v / 4 + 1)) .acquire .cta, false⟩ : Entry) ∈ W.prog u := by
+  have hm : ∃ m, (⟨v + 1, 0, 1423, m, .wait (tfullAt (v % 4)) (odd (v / 4 + 1)) .acquire .cta, false⟩ : Entry) ∈ W.prog u := by
     refine Exists.imp (fun _ => of_visit hv) ?_
     unfold visit
     rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left hw]
@@ -43,25 +43,21 @@ theorem wait_tfull (hw : 4 ≤ wp u) (hv : v < W.sq (clu u)) : ∃ q, W.bars.wai
   obtain ⟨i, w, q, D⟩ := waited hd hl hm rfl nofun
   exact ⟨q, ⟨u.1.isLt, Nat.mod_lt _ (by decide)⟩, u, i, _, _, _, _, _, D, rfl, hw, Nat.succ_ne_zero _, by simp only; omega⟩
 
-/-- The elected lane of the warp that listens waits for each filling of its own block's stages. -/
-theorem wait_full (hw : wp u = 3) (he : ln u = el u) (hv : v < W.sq (clu u)) {j : Nat} (hj : j < steps k) : ∃ q, W.bars.wait (.full u.1 ((v * steps k + j) % 8)) ((v * steps k + j) / 8 + 1) q := by
-  have hm : ∃ m, (⟨v + 1, j + 1, 1877, m, .wait (fullAt ((v * steps k + j) % 8)) (odd ((v * steps k + j) / 8 + 1)) .acquire .cluster, true⟩ : Entry) ∈ W.prog u := by
-    refine Exists.imp (fun _ => of_visit hv) ?_
-    unfold visit
-    rw [ite_eq_right (by omega), ite_eq_left hw]
-    unfold listening
-    simp only [List.mem_append]
-    exact ⟨_, .inl (.inl (.inr (mem_loop.2 ⟨j, Nat.zero_le _, by omega, List.mem_append_left _ (List.mem_append_left _ (.head _))⟩)))⟩
-  obtain ⟨m, hm⟩ := hm
-  obtain ⟨i, w, q, D⟩ := waited hd hl hm rfl fun _ => he
-  exact ⟨q, ⟨u.1.isLt, Nat.mod_lt _ (by decide)⟩, u, i, _, _, _, _, _, D, rfl, Nat.succ_ne_zero _, by simp only [Nat.add_sub_cancel]; omega, .inr hw⟩
+/-- Each filling of a block's stages is waited for there: by the multiplying warp in a pair's first block, by the listener in its second. -/
+theorem wait_full (hw : wp u = 0 ∧ rk k u.1 % 2 = 0 ∨ wp u = 3 ∧ rk k u.1 % 2 = 1 ∧ ln u = el u) (hv : v < W.sq (clu u)) {j : Nat} (hj : j < steps k) : ∃ q, W.bars.wait (.full u.1 ((v * steps k + j) % 8)) ((v * steps k + j) / 8 + 1) q := by
+  obtain ⟨n, m, hm⟩ : ∃ n m, (⟨v + 1, j + 1, n, m, .wait (fullAt ((v * steps k + j) % 8)) (odd ((v * steps k + j) / 8 + 1)) .acquire .cta, false⟩ : Entry) ∈ W.prog u := by
+    rcases hw with ⟨hw, hr⟩ | hw
+    · exact ⟨_, on_full hv hw hr hj⟩
+    · exact ⟨_, on_heard hv hw hj⟩
+  obtain ⟨i, w, q, D⟩ := waited hd hl hm rfl nofun
+  exact ⟨q, ⟨u.1.isLt, Nat.mod_lt _ (by decide)⟩, u, i, _, _, _, _, _, D, rfl, Nat.succ_ne_zero _, by simp only [Nat.add_sub_cancel]; omega, hw.imp_right And.left⟩
 
 /-! The last waits stand behind all squares, one for each stage, accumulator and slot. -/
 
 theorem wait_empty (hw : wp u = 2) (hg : g < W.sq (clu u) * steps k) : ∃ m q, W.bars.wait (.empty u.1 (g % 8)) m q ∧ g / 8 < m := by
   generalize hV : W.sq (clu u) = V at *
   obtain ⟨i, hi, hs, hm⟩ : ∃ i < 8, (V * steps k + i) % 8 = g % 8 ∧ g / 8 < (V * steps k + i) / 8 := ⟨(g % 8 + 8 - V * steps k % 8) % 8, by omega, by omega, by omega⟩
-  obtain ⟨i1, w, q, D⟩ := waited hd hl (x := ⟨V + 1, 0, 622 + 9 * i, m0 2 + V * (steps k + 1), .wait (emptyAt ((V * steps k + i) % 8)) (odd ((V * steps k + i) / 8)) .relaxed .cluster, false⟩) (in_closing (by
+  obtain ⟨i1, w, q, D⟩ := waited hd hl (x := ⟨V + 1, 0, 649 + 9 * i, m0 2 + V * (steps k + 1), .wait (emptyAt ((V * steps k + i) % 8)) (odd ((V * steps k + i) / 8)) .relaxed .cluster, false⟩) (in_closing (by
     unfold closing; rw [hV, hw]; exact List.mem_map.2 ⟨i, List.mem_range.2 hi, rfl⟩)) rfl nofun
   rw [hs] at D
   refine ⟨_, q, ⟨⟨u.1.isLt, Nat.mod_lt _ (by decide)⟩, u, i1, _, _, _, _, _, D, rfl, hw, Nat.succ_ne_zero _, ?_⟩, hm⟩
@@ -71,7 +67,7 @@ theorem wait_empty (hw : wp u = 2) (hg : g < W.sq (clu u) * steps k) : ∃ m q, 
 theorem wait_tempty (hw : wp u = 0) (hr : rk k u.1 % 2 = 0) (hv : v < W.sq (clu u)) : ∃ m q, W.bars.wait (.tempty u.1 (v % 4)) m q ∧ v / 4 < m := by
   generalize hV : W.sq (clu u) = V at *
   obtain ⟨i, hi, hs, hm⟩ : ∃ i < 4, (V + i) % 4 = v % 4 ∧ v / 4 < (V + i) / 4 := ⟨(v % 4 + 4 - V % 4) % 4, by omega, by omega, by omega⟩
-  have hx : ∃ m, (⟨V + 1, 0, 996 + 9 * i, m, .wait (temptyAt ((V + i) % 4)) (odd ((V + i) / 4)) .relaxed .cluster, false⟩ : Entry) ∈ W.prog u := by
+  have hx : ∃ m, (⟨V + 1, 0, 1041 + 9 * i, m, .wait (temptyAt ((V + i) % 4)) (odd ((V + i) / 4)) .relaxed .cluster, false⟩ : Entry) ∈ W.prog u := by
     refine Exists.imp (fun _ => in_closing) ?_
     unfold closing
     rw [hV, hw]
@@ -98,8 +94,8 @@ theorem wait_back (hw : wp u = 1) (hr : rk k u.1 = 0) (hv : v < W.sq (clu u)) : 
     exact ⟨(V + 1) / 2, q, ⟨⟨u.1.isLt, hr, Nat.mod_lt _ (by decide)⟩, u, i1, _, _, _, _, _, D, rfl, hw, Nat.succ_ne_zero _, by simp only [↓reduceIte]; omega⟩, by omega⟩
 
 /-- The other block of the pair is done; behind this wait stand the fences of Tensor Memory. -/
-theorem wait_gone (hw : wp u = 0) : ∃ i x w q, x.v = W.sq (clu u) + 1 ∧ x.j = 0 ∧ x.i = 1034 ∧ W.Do u i x 1 (.acc ⟨mb u.1 doneAt, .read (.strong .acquire .cluster) (.wait (.parity (odd 1))) w⟩) q ∧ W.bars.wait (.gone u.1) 1 q := by
-  have hx : ∃ m, (⟨W.sq (clu u) + 1, 0, 1034, m, .wait doneAt (odd 1) .acquire .cluster, false⟩ : Entry) ∈ W.prog u := by
+theorem wait_gone (hw : wp u = 0) : ∃ i x w q, x.v = W.sq (clu u) + 1 ∧ x.j = 0 ∧ x.i = 1078 ∧ W.Do u i x 1 (.acc ⟨mb u.1 doneAt, .read (.strong .acquire .cluster) (.wait (.parity (odd 1))) w⟩) q ∧ W.bars.wait (.gone u.1) 1 q := by
+  have hx : ∃ m, (⟨W.sq (clu u) + 1, 0, 1078, m, .wait doneAt (odd 1) .acquire .cluster, false⟩ : Entry) ∈ W.prog u := by
     refine Exists.imp (fun _ => in_closing) ?_
     unfold closing
     rw [hw]

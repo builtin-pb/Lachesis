@@ -36,8 +36,8 @@ theorem words_all {e x off z : Nat} {D D' : Words} (h : Padded k (Named k e x of
   · exact h.2 p h1 h2
 
 /-- Tiles of a power of two. -/
-theorem tiles3 (h : Setup k d) (hf : par k 1 1 ≠ 0) {x off m K : Nat} {T : Tree} (hx : Arr.tokenAt.addr k ≠ 0) (next : Go k d t K 439 m (keep3 k t) T) : ∀ r i z : Nat, Tile k t.1.val x off i z → tilesMost k - z ≤ r → ∀ D, Before k t x off i D →
-    Go k d t (K + r * (300 + 40 * tile k) + 2) 187 m ((124, z) :: (167, t.1.val + i * k.grid.1) :: (166, (off * tile k % 2 ^ 32 + x) % 2 ^ 32) :: (133, log k) :: keepT k t x off) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
+theorem tiles3 (h : Setup k d) (hf : par k 1 1 ≠ 0) {x off m K : Nat} {T : Tree} (hx : Arr.tokenAt.addr k ≠ 0) (next : Go k d t K 443 m (keep3 k t) T) : ∀ r i z : Nat, Tile k t.1.val x off i z → tilesMost k - z ≤ r → ∀ D, Before k t x off i D →
+    Go k d t (K + r * (300 + 40 * tile k) + 2) 191 m ((124, z) :: (167, t.1.val + i * k.grid.1) :: (166, (off * tile k % 2 ^ 32 + x) % 2 ^ 32) :: (133, log k) :: keepT k t x off) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
   have hg : k.grid.1 ≤ 1024 := by rw [h.host.grid1]; omega
   have hc := h.cta t
   have hM := h.host.tilesMost_le.trans_lt h.host.places_lt
@@ -54,10 +54,11 @@ theorem tiles3 (h : Setup k d) (hf : par k 1 1 ≠ 0) {x off m K : Nat} {T : Tre
   | succ r ih =>
     intro i z hz hr D hD
     have hm := hz.most
+    have hu := up_lt k x
     obtain ⟨e1, e2, e3⟩ := hz.next hg hc hM
     obtain ⟨N, hN⟩ : ∃ N, N = K + r * (300 + 40 * tile k) + 2 := ⟨_, rfl⟩
     have hP := pads_first h hz hx
-    have fin : ∀ D', Padded k (Named k t.2.val x off z D) (padFrom k x off z) ((z + 1) * tile k) D' → Go k d t (N + 8) 433 m (keepP k t x off (t.1.val + i * k.grid.1) ((off * tile k % 2 ^ 32 + x) % 2 ^ 32)) (.free 14 (TileRegion k t.1.val t.2.val x off) D' T) := by
+    have fin : ∀ D', Padded k (Named k t.2.val x off z D) (padFrom k x off z) ((z + 1) * tile k) D' → Go k d t (N + 8) 437 m (keepP k t x off (t.1.val + i * k.grid.1) ((off * tile k % 2 ^ 32 + x) % 2 ^ 32)) (.free 14 (TileRegion k t.1.val t.2.val x off) D' T) := by
       intro D' hD'
       have hN' := hD.next hz (words_all hD').1 (words_all hD').2
       go to t.1.val + (i + 1) * k.grid.1 by
@@ -67,16 +68,16 @@ theorem tiles3 (h : Setup k d) (hf : par k 1 1 ≠ 0) {x off m K : Nat} {T : Tre
         rw [a_add, e2]
       go 2
       refine Go.bra (h.text t) rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
-      · rw [ind_ne, Nat.mod_eq_of_lt (a := z + k.grid.1) (by omega), Nat.mod_eq_of_lt (a := tilesMost k) (by omega)] at hq
+      · rw [ind_ne, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt hu, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at hq
         exact (ih (i + 1) _ (e3 hq.1 hq.2) (less hr hm (Nat.zero_lt_of_lt hc)) _ hN').close (by omega) (by stay)
-      · rw [ind_eq, Nat.mod_eq_of_lt (a := z + k.grid.1) (by omega), Nat.mod_eq_of_lt (a := tilesMost k) (by omega)] at hq
+      · rw [ind_eq, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt hu, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at hq
         exact (next.leave (hN'.all hz hq)).close (by omega) (by stay)
     have hT := h.host.tile_pos
     have hzT : (z + 1) * tile k = z * tile k + tile k := Nat.succ_mul _ _
     have hle : (z + 1) * tile k ≤ places k := h.host.most_mul ▸ Nat.mul_le_mul_right _ hm
     refine Go.mono (n := N + 8 + (170 + 40 * tile k) + 30) ?_ (by rw [hN, Nat.succ_mul r]; omega)
     go to 4 * z by
-      exact a_wides (by omega)
+      exact a_wide4 (by omega)
     go to Arr.batch.addr k + 4 * z by
       exact a_add4 (by omega)
     refine Go.stWord h .batch z rfl rfl rfl rfl hb (by omega) (fun _ => ofInt_add (by omega) (by omega)) (Nat.mod_eq_of_lt batchOf_lt) ⟨i, z, hz, .inl ⟨⟨hb, rfl⟩, rfl⟩⟩ ?_
@@ -104,10 +105,10 @@ theorem tiles3 (h : Setup k d) (hf : par k 1 1 ≠ 0) {x off m K : Nat} {T : Tre
       exact a_ges' (by omega) (by omega)
     refine Go.bra (h.text t) rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
     · rw [ind_ne] at hq
-      exact (pad353 h fin hP (.inr (by omega)) hD).close (by omega) (by stay)
+      exact (pad357 h fin hP (.inr (by omega)) hD).close (by omega) (by stay)
     · rw [ind_eq] at hq
       go
-      exact (pad200 h fin ((z + 1) * tile k - p) hP (by omega) le_rfl hD).close (by omega) (by stay)
+      exact (pad204 h fin ((z + 1) * tile k - p) hP (by omega) le_rfl hD).close (by omega) (by stay)
 
 /-- The registers of the loop without the flag, at its `i`-th turn: it begins with tile `a`, whose end `s` is. -/
 def keepO (k : KLaunch) (t : Thread k) (x off i : Nat) : Regs :=
@@ -136,12 +137,12 @@ theorem mad16 {i g a z T : Nat} (h : z = a + i * g) : AluOp.apply (.madLo 16) [i
 
 section
 variable (h : Setup k d) {x off m N i z a0 : Nat} {T : Tree} {D0 : Words}
-  (fin : ∀ D, Padded k D0 a0 ((z + 1) * tile k) D → Go k d t N 344 m (keepO k t x off i) (.free 14 (TileRegion k t.1.val t.2.val x off) D T))
+  (fin : ∀ D, Padded k D0 a0 ((z + 1) * tile k) D → Go k d t N 348 m (keepO k t x off i) (.free 14 (TileRegion k t.1.val t.2.val x off) D T))
 include h fin
 
 /-- The last one, two or three. The code that would store sixteen or eight at a time is never come to. -/
-theorem tail259 {p : Nat} (hP : Pads k t.1.val x off i z ((z + 1) * tile k) p) (h4 : (z + 1) * tile k - p < 4) {D : Words} (hD : Padded k D0 a0 p D) :
-    Go k d t (N + 50) 259 m ((201, p) :: (197, (z + 1) * tile k) :: keepO k t x off i) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
+theorem tail263 {p : Nat} (hP : Pads k t.1.val x off i z ((z + 1) * tile k) p) (h4 : (z + 1) * tile k - p < 4) {D : Words} (hD : Padded k D0 a0 p D) :
+    Go k d t (N + 50) 263 m ((201, p) :: (197, (z + 1) * tile k) :: keepO k t x off i) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
   have hle := hP.le h
   have hhi := hP.hi
   have e32 := mad32 (T := tile k) hP.one.far (by omega)
@@ -218,8 +219,8 @@ theorem tail259 {p : Nat} (hP : Pads k t.1.val x off i z ((z + 1) * tile k) p) (
   exact (fin _ (hD.to (by omega))).close (by omega) (by stay)
 
 /-- Four at a time, once the address is a multiple of sixteen bytes. -/
-theorem pad251 : ∀ (r : Nat) {p : Nat}, Pads k t.1.val x off i z ((z + 1) * tile k) p → (Arr.tokenAt.addr k + 4 * p) % 16 = 0 → p + 4 ≤ (z + 1) * tile k → (z + 1) * tile k - p ≤ r → ∀ {D : Words}, Padded k D0 a0 p D →
-    Go k d t (N + 60 + 20 * r) 251 m ((201, p) :: (212, (z + 1) * tile k - p) :: (197, (z + 1) * tile k) :: keepO k t x off i) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
+theorem pad255 : ∀ (r : Nat) {p : Nat}, Pads k t.1.val x off i z ((z + 1) * tile k) p → (Arr.tokenAt.addr k + 4 * p) % 16 = 0 → p + 4 ≤ (z + 1) * tile k → (z + 1) * tile k - p ≤ r → ∀ {D : Words}, Padded k D0 a0 p D →
+    Go k d t (N + 60 + 20 * r) 255 m ((201, p) :: (212, (z + 1) * tile k - p) :: (197, (z + 1) * tile k) :: keepO k t x off i) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
   intro r
   induction r with
   | zero => intro p _ _ h4 h0; omega
@@ -249,7 +250,7 @@ theorem pad251 : ∀ (r : Nat) {p : Nat}, Pads k t.1.val x off i z ((z + 1) * ti
     have hD : Padded k D0 a0 (p + 4) (fun f n => D f n ∨ ∃ r, p ≤ r ∧ r < p + 4 ∧ f = word k .tokenAt r ∧ n = 2 ^ 32 - 1) :=
       ⟨fun f n h => .inl (hD.1 f n h), fun r h1 h2 => (Nat.lt_or_ge r p).elim (fun h => .inl (hD.2 r h1 h)) fun h => .inr ⟨r, h, h2, rfl, rfl⟩⟩
     have hP' := hP.up (q := p + 4) (by omega) (by omega)
-    have tl {D} (hD : Padded k D0 a0 (p + 4) D) (h4 : (z + 1) * tile k - (p + 4) < 4) := tail259 h fin hP' h4 hD
+    have tl {D} (hD : Padded k D0 a0 (p + 4) D) (h4 : (z + 1) * tile k - (p + 4) < 4) := tail263 h fin hP' h4 hD
     generalize (z + 1) * tile k = e at *
     go to p + 4 by
       rw [a_add]; omega
@@ -262,8 +263,8 @@ theorem pad251 : ∀ (r : Nat) {p : Nat}, Pads k t.1.val x off i z ((z + 1) * ti
     · rw [ind_eq, toInt_lt (by omega), toInt_lt (by omega)] at hq
       exact (tl hD (by omega)).close (by omega) (by stay)
 
-theorem pad248 {p : Nat} (hP : Pads k t.1.val x off i z ((z + 1) * tile k) p) (ha : (Arr.tokenAt.addr k + 4 * p) % 16 = 0 ∨ p = (z + 1) * tile k) {D : Words} (hD : Padded k D0 a0 p D) :
-    Go k d t (N + 70 + 20 * ((z + 1) * tile k - p)) 248 m ((201, p) :: (197, (z + 1) * tile k) :: keepO k t x off i) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
+theorem pad252 {p : Nat} (hP : Pads k t.1.val x off i z ((z + 1) * tile k) p) (ha : (Arr.tokenAt.addr k + 4 * p) % 16 = 0 ∨ p = (z + 1) * tile k) {D : Words} (hD : Padded k D0 a0 p D) :
+    Go k d t (N + 70 + 20 * ((z + 1) * tile k - p)) 252 m ((201, p) :: (197, (z + 1) * tile k) :: keepO k t x off i) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
   have := hP.le h
   have hi := hP.hi
   obtain ⟨N', hN⟩ : ∃ N', N' = N + 60 + 20 * ((z + 1) * tile k - p) := ⟨_, rfl⟩
@@ -273,13 +274,13 @@ theorem pad248 {p : Nat} (hP : Pads k t.1.val x off i z ((z + 1) * tile k) p) (h
   go
   refine Go.bra (h.text t) rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
   · rw [ind_ne, toInt_lt (by omega), toInt_lt (by omega)] at hq
-    exact (tail259 h fin hP (by omega) hD).close (by omega) (by stay)
+    exact (tail263 h fin hP (by omega) hD).close (by omega) (by stay)
   rw [ind_eq, toInt_lt (by omega), toInt_lt (by omega)] at hq
-  exact (pad251 h fin ((z + 1) * tile k - p) hP (by omega) (by omega) le_rfl hD).close (by omega) (by stay)
+  exact (pad255 h fin ((z + 1) * tile k - p) hP (by omega) (by omega) le_rfl hD).close (by omega) (by stay)
 
 /-- One at a time, until the address is a multiple of sixteen bytes. -/
-theorem pad235 : ∀ (r : Nat) {p : Nat}, Pads k t.1.val x off i z ((z + 1) * tile k) p → p < (z + 1) * tile k → (z + 1) * tile k - p ≤ r → ∀ {D : Words}, Padded k D0 a0 p D →
-    Go k d t (N + 80 + 40 * r) 235 m ((201, p) :: (197, (z + 1) * tile k) :: keepO k t x off i) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
+theorem pad239 : ∀ (r : Nat) {p : Nat}, Pads k t.1.val x off i z ((z + 1) * tile k) p → p < (z + 1) * tile k → (z + 1) * tile k - p ≤ r → ∀ {D : Words}, Padded k D0 a0 p D →
+    Go k d t (N + 80 + 40 * r) 239 m ((201, p) :: (197, (z + 1) * tile k) :: keepO k t x off i) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
   intro r
   induction r with
   | zero => intro p _ _ h0; omega
@@ -299,7 +300,7 @@ theorem pad235 : ∀ (r : Nat) {p : Nat}, Pads k t.1.val x off i z ((z + 1) * ti
     go
     refine Go.bra (h.text t) rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
     · rw [ind_ne] at hq
-      exact (pad248 h fin hP (.inl (by omega)) hD).close (by omega) (by stay)
+      exact (pad252 h fin hP (.inl (by omega)) hD).close (by omega) (by stay)
     go to 4 * p by
       exact a_shl64 (by omega)
     go to Arr.tokenAt.addr k + 4 * p by
@@ -314,12 +315,12 @@ theorem pad235 : ∀ (r : Nat) {p : Nat}, Pads k t.1.val x off i z ((z + 1) * ti
     · rw [ind_ne, toInt_lt (by omega), toInt_lt (by omega)] at hq
       exact (ih hP' (by omega) (by omega) hD).close (by omega) (by stay)
     · rw [ind_eq, toInt_lt (by omega), toInt_lt (by omega)] at hq
-      exact (pad248 h fin hP' (.inr (by omega)) hD).close (by omega) (by stay)
+      exact (pad252 h fin hP' (.inr (by omega)) hD).close (by omega) (by stay)
 end
 
 /-- Tiles without the flag. -/
-theorem tiles4 (h : Setup k d) {x off m K : Nat} {T : Tree} (hx : Arr.tokenAt.addr k ≠ 0) (next : Go k d t K 439 m (keep3 k t) T) : ∀ r i z : Nat, Tile k t.1.val x off i z → tilesMost k - z ≤ r → ∀ D, Before k t x off i D →
-    Go k d t (K + r * (300 + 40 * tile k) + 2) 224 m ((124, z) :: keepO k t x off i) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
+theorem tiles4 (h : Setup k d) {x off m K : Nat} {T : Tree} (hx : Arr.tokenAt.addr k ≠ 0) (next : Go k d t K 443 m (keep3 k t) T) : ∀ r i z : Nat, Tile k t.1.val x off i z → tilesMost k - z ≤ r → ∀ D, Before k t x off i D →
+    Go k d t (K + r * (300 + 40 * tile k) + 2) 228 m ((124, z) :: keepO k t x off i) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
   have hg : k.grid.1 ≤ 1024 := by rw [h.host.grid1]; omega
   have hc := h.cta t
   have hM := h.host.tilesMost_le.trans_lt h.host.places_lt
@@ -336,12 +337,13 @@ theorem tiles4 (h : Setup k d) {x off m K : Nat} {T : Tree} (hx : Arr.tokenAt.ad
   | succ r ih =>
     intro i z hz hr D hD
     have hm := hz.most
+    have hu := up_lt k x
     obtain ⟨e1, e2, e3⟩ := hz.next hg hc hM
     obtain ⟨N, hN⟩ : ∃ N, N = K + r * (300 + 40 * tile k) + 2 := ⟨_, rfl⟩
     have hP := pads_first h hz hx
     have hfar := hz.far
     have hi : i ≤ z := by rw [hfar]; exact (Nat.le_mul_of_pos_right i (Nat.zero_lt_of_lt hc)).trans (Nat.le_add_left _ _)
-    have fin : ∀ D', Padded k (Named k t.2.val x off z D) (padFrom k x off z) ((z + 1) * tile k) D' → Go k d t (N + 10) 344 m (keepO k t x off i) (.free 14 (TileRegion k t.1.val t.2.val x off) D' T) := by
+    have fin : ∀ D', Padded k (Named k t.2.val x off z D) (padFrom k x off z) ((z + 1) * tile k) D' → Go k d t (N + 10) 348 m (keepO k t x off i) (.free 14 (TileRegion k t.1.val t.2.val x off) D' T) := by
       intro D' hD'
       have hN' := hD.next hz (words_all hD').1 (words_all hD').2
       go to t.1.val + (i + 1) * k.grid.1 by
@@ -355,9 +357,9 @@ theorem tiles4 (h : Setup k d) {x off m K : Nat} {T : Tree} (hx : Arr.tokenAt.ad
       go to (i + 1) % 2 ^ 16 by
         change (i % 2 ^ 16 + 1) % 2 ^ 16 = _; omega
       refine Go.bra (h.text t) rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
-      · rw [ind_ne, Nat.mod_eq_of_lt (a := z + k.grid.1) (by omega), Nat.mod_eq_of_lt (a := tilesMost k) (by omega)] at hq
+      · rw [ind_ne, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt hu, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at hq
         exact (ih (i + 1) _ (e3 hq.1 hq.2) (less hr hm (Nat.zero_lt_of_lt hc)) _ hN').close (by omega) (by stay)
-      · rw [ind_eq, Nat.mod_eq_of_lt (a := z + k.grid.1) (by omega), Nat.mod_eq_of_lt (a := tilesMost k) (by omega)] at hq
+      · rw [ind_eq, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt hu, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at hq
         refine Go.jump (h.text t) rfl rfl ?_
         exact (next.leave (hN'.all hz hq)).close (by omega) (by stay)
     have hT := h.host.tile_pos
@@ -365,7 +367,7 @@ theorem tiles4 (h : Setup k d) {x off m K : Nat} {T : Tree} (hx : Arr.tokenAt.ad
     have hle : (z + 1) * tile k ≤ places k := h.host.most_mul ▸ Nat.mul_le_mul_right _ hm
     refine Go.mono (n := N + 10 + (100 + 40 * tile k) + 30) ?_ (by rw [hN, Nat.succ_mul r]; omega)
     go to 4 * z by
-      exact a_wides (by omega)
+      exact a_wide4 (by omega)
     go to Arr.batch.addr k + 4 * z by
       exact a_add4 (by omega)
     refine Go.stWord h .batch z rfl rfl rfl rfl hb (by omega) (fun _ => ofInt_add (by omega) (by omega)) (Nat.mod_eq_of_lt batchOf_lt) ⟨i, z, hz, .inl ⟨⟨hb, rfl⟩, rfl⟩⟩ ?_
@@ -391,36 +393,26 @@ theorem tiles4 (h : Setup k d) {x off m K : Nat} {T : Tree} (hx : Arr.tokenAt.ad
       exact a_ges' (by omega) (by omega)
     refine Go.bra (h.text t) rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
     · rw [ind_ne] at hq
-      exact (pad248 h fin hP (.inr (by omega)) hD).close (by omega) (by stay)
+      exact (pad252 h fin hP (.inr (by omega)) hD).close (by omega) (by stay)
     · rw [ind_eq] at hq
-      exact (pad235 h fin ((z + 1) * tile k - p) hP (by omega) le_rfl hD).close (by omega) (by stay)
+      exact (pad239 h fin ((z + 1) * tile k - p) hP (by omega) le_rfl hD).close (by omega) (by stay)
 
 /-- No tile is the thread's if the first is not. -/
-theorem none_left {c u x off : Nat} (hq : toInt 32 (up k x) ≤ toInt 32 c ∨ tilesMost k ≤ (c + off) % 2 ^ 32) : ∀ f n, TileRegion k c u x off f n → noWords f n := by
+theorem none_left {c u x off : Nat} (hq : up k x ≤ c ∨ tilesMost k ≤ (c + off) % 2 ^ 32) : ∀ f n, TileRegion k c u x off f n → noWords f n := by
   rintro f n ⟨i, z, hz, -⟩
-  rcases hq with hq | hq
-  · have := hz.mine 0 (Nat.zero_le _)
-    rw [Nat.zero_mul, Nat.add_zero] at this
-    exact absurd this (not_lt.2 hq)
-  · exact absurd hz.most (not_lt.2 (hq.trans (hz.far ▸ Nat.le_add_right _ _)))
+  have h1 := hz.mine; have h2 := hz.most; have h3 := hz.far
+  omega
 
 /-- **An expert's tiles**, whatever it counted. -/
-theorem walkT (h : Setup k d) {w x off m K : Nat} {T : Tree} (next : Go k d t K 439 m (keep3 k t) T) :
-    Go k d t (K + tilesMost k * (400 + 40 * tile k) + 100) 126 m (keep2 k t w x off) (if t.2.val < experts k then .free 14 (TileRegion k t.1.val t.2.val x off) noWords T else T) := by
+theorem walkT (h : Setup k d) {w x off m K : Nat} {T : Tree} (next : Go k d t K 443 m (keep3 k t) T) :
+    Go k d t (K + tilesMost k * (400 + 40 * tile k) + 100) 130 m (keep2 k t w x off) (if t.2.val < experts k then .free 14 (TileRegion k t.1.val t.2.val x off) noWords T else T) := by
   have ht := h.tid t
   have hE := h.host.experts_
   have hc := h.cta t
   have hg : k.grid.1 ≤ 1024 := by rw [h.host.grid1]; omega
   have hM := h.host.tilesMost_le.trans_lt h.host.places_lt
   have hp := h.host.pw
-  have hb : Arr.batch.addr k ≠ 0 := fun e => by have := h.host.given _ e; simp at this
-  have hl : Arr.limit.addr k ≠ 0 := fun e => by have := h.host.given _ e; simp at this
-  have fa (x : Arr) (hx : x.addr k ≠ 0 ∨ x.addr k = 0) : x.addr k < 2 ^ 64 := by
-    rcases hx with hx | hx
-    · have h1 := h.addr_le hx
-      have : 0 < x.len k := by cases x <;> simp only [Arr.len] <;> first | exact h.host.tilesMost_pos | exact h.host.tilesMost_pos.trans_le h.host.tilesMost_le | (have := h.host.tokens_; have := h.host.experts_pos; omega)
-      omega
-    · omega
+  have hu := up_lt k x
   obtain ⟨N, hN⟩ : ∃ N, N = K + tilesMost k * (300 + 40 * tile k) := ⟨_, rfl⟩
   have hsum : tilesMost k * (400 + 40 * tile k) = tilesMost k * (300 + 40 * tile k) + tilesMost k * 100 := by ring
   refine Go.mono (n := N + 98) ?_ (by omega)
@@ -434,11 +426,11 @@ theorem walkT (h : Setup k d) {w x off m K : Nat} {T : Tree} (next : Go k d t K 
   rw [ite_eq_left (show t.2.val < experts k by omega)]
   go 4
   refine Go.bra (h.text t) rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
-  · rw [ind_ne, Nat.mod_mod, Nat.mod_eq_of_lt (a := tilesMost k) (by omega)] at hq
+  · rw [ind_ne, Nat.mod_mod, Nat.mod_eq_of_lt hu, Nat.mod_eq_of_lt (a := t.1.val) (by omega), Nat.mod_eq_of_lt (a := tilesMost k) (by omega)] at hq
     exact (next.leave (none_left hq)).close (by omega) (by stay)
-  rw [ind_eq, not_or, Int.not_le, Nat.not_le, Nat.mod_mod, Nat.mod_eq_of_lt (a := tilesMost k) (by omega)] at hq
+  rw [ind_eq, not_or, Nat.not_le, Nat.not_le, Nat.mod_mod, Nat.mod_eq_of_lt hu, Nat.mod_eq_of_lt (a := t.1.val) (by omega), Nat.mod_eq_of_lt (a := tilesMost k) (by omega)] at hq
   have hq0 := hq
-  have h0 : Tile k t.1.val x off 0 ((t.1.val + off) % 2 ^ 32) := ⟨by omega, by rw [Nat.zero_mul, Nat.add_zero], hq.2, fun j hj => (by rw [Nat.le_zero.1 hj, Nat.zero_mul, Nat.add_zero]; exact hq.1), by rw [Nat.zero_mul, Nat.add_zero]⟩
+  have h0 : Tile k t.1.val x off 0 ((t.1.val + off) % 2 ^ 32) := ⟨by rw [Nat.zero_mul, Nat.add_zero], hq.2, by rw [Nat.zero_mul, Nat.add_zero]; exact hq.1, by rw [Nat.zero_mul, Nat.add_zero]⟩
   refine Go.arg2 h 112 rfl rfl rfl rfl (by decide) ?_
   go to batchOf k t.2.val by
     rw [batchOf, show start k = par k 112 4 by unfold start; rfl]; exact a_sub _ _
@@ -461,7 +453,7 @@ theorem walkT (h : Setup k d) {w x off m K : Nat} {T : Tree} (next : Go k d t K 
   have hK' : tilesMost k * 20 ≤ tilesMost k * (300 + 40 * tile k) := Nat.mul_le_mul_left _ (by omega)
   refine Go.bra (h.text t) rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
   · have hx : Arr.tokenAt.addr k ≠ 0 := by
-      intro e; rw [ind_ne] at hq; exact hq (congrArg (· % 2 ^ 64) e)
+      rw [ind_ne] at hq; exact mt (h.null _).2 hq
     go
     refine Go.bra (h.text t) rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
     · have hm := hq0.2
@@ -483,9 +475,7 @@ theorem walkT (h : Setup k d) {w x off m K : Nat} {T : Tree} (next : Go k d t K 
         rw [h.host.shl hf, a_add]
       go
       exact (tiles3 h hf (x := x) (off := off) hx next (tilesMost k) 0 _ h0 (Nat.sub_le _ _) _ none).close (by omega) (by rw [e1]; stay)
-  · have hx0 : Arr.tokenAt.addr k = 0 := by
-      have := fa .tokenAt (em _).symm
-      rw [ind_eq] at hq; by_contra hn; exact hq fun h => hn (by have h' : Arr.tokenAt.addr k % 2 ^ 64 = 0 := h; omega)
+  · have hx0 : Arr.tokenAt.addr k = 0 := (h.null _).1 (not_not.1 (ind_eq.1 hq))
     go
     refine Go.bra (h.text t) rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
     · go 2

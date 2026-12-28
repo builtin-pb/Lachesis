@@ -67,8 +67,8 @@ theorem Intake.prepare (H : History g S A B) (ht : t.1.val = 1) :
       rw [eq] at first
       have same := (Ev.meet.inj (Option.some.inj (first.symm.trans (entry_offer t u)))).2.2
       rw [← same]; rfl
-  · exact Intake.gate (l := (S.prog.env t).meet full 1) (x := ⟨40,0⟩)
-      (u := (offers 40 0).ins) rfl rfl
+  · exact Intake.gate (l := (S.prog.env t).meet full 1) (x := ⟨41,0⟩)
+      (u := (offers 41 0).ins) rfl rfl
 
 /-- The constraints account for every possible reason to stop.
 Non-meeting constraints are just the parameter reads. -/

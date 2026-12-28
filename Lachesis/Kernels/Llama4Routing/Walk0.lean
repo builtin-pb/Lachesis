@@ -20,12 +20,15 @@ macro_rules
 /-- The registers named are found. -/
 macro "stay" : tactic => `(tactic| (repeat first | exact trivial | refine ⟨rfl, ?_⟩))
 
+/-- Where several ways meet, the rest is proved once. -/
+theorem Go.join {n n' pc q m : Nat} {b b' : Regs} {T : Tree} (h : Go k d t n q m b' T → Go k d t n' pc m b T) (h' : Go k d t n q m b' T) : Go k d t n' pc m b T := h h'
+
 /-- The registers that stay. -/
 def keep0 (k : KLaunch) (t : Thread k) (w : Nat) : Regs :=
   [(2, t.1.val), (3, k.grid.1), (5, 262144), (6, t.2.val), (7, t.2.val / 32), (8, w),
-    (13, tokens k), (15, blocks k), (23, tile k), (27, tilesMost k), (28, places k), (30, experts k)]
+    (13, tokens k), (15, blocks k), (22, tile k), (27, tilesMost k), (30, experts k)]
 
-theorem walkA (h : Setup k d) (next : ∀ w x, Go k d t K 32 1 ((32, x) :: (1, t.2.val % 32) :: keep0 k t w) (sums k t.1.val t.2.val w x)) :
+theorem walkA (h : Setup k d) (next : ∀ w x, Go k d t K 36 1 ((32, x) :: (1, t.2.val % 32) :: keep0 k t w) (sums k t.1.val t.2.val w x)) :
     Go k d t (K + 40) 0 0 [(0, t.2.val), (1, t.2.val % 32), (2, t.1.val), (3, k.grid.1)] (thread k t.1.val t.2.val) := by
   have ht := h.tid t
   have hN := h.host.tokens_lt
@@ -46,7 +49,7 @@ theorem walkA (h : Setup k d) (next : ∀ w x, Go k d t K 32 1 ((32, x) :: (1, t
     rw [a_add]; omega
   go to blocks k by
     rw [a_shr, Nat.mod_eq_of_lt (by omega)]; unfold blocks; exact Nat.shiftRight_eq_div_pow _ 10
-  refine Go.arg2 h 0 rfl rfl rfl rfl (by decide) ?_
+  refine Go.arg h 1 rfl rfl rfl rfl (by decide) ?_
   go
   refine Go.arg2 h 104 rfl rfl rfl rfl (by decide) ?_
   rw [show par k 104 4 = log k by unfold log; rfl, show par k (104 + 4) 4 = tile k by unfold tile; rfl]
@@ -61,15 +64,23 @@ theorem walkA (h : Setup k d) (next : ∀ w x, Go k d t K 32 1 ((32, x) :: (1, t
     split <;> omega
   go to tokens k - min (experts k) (tokens k) by
     rw [a_sub]; unfold ofInt; omega
-  refine Go.alu (w := (tokens k - min (experts k) (tokens k)) / tile k) (h.text t) rfl rfl rfl rfl (div_ok ?_) ?_ ?_
-  · have := h.host.tile_pos; rw [Nat.mod_eq_of_lt (by omega)]; omega
-  · rw [a_div, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
+  have hT0 := h.host.tile_pos
+  refine Go.join (n := K + 15) (q := 23) (b' := [(26, (tokens k - min (experts k) (tokens k)) / tile k), (23, min (experts k) (tokens k)), (22, tile k), (1, t.2.val % 32), (2, t.1.val), (3, k.grid.1), (5, 262144), (6, t.2.val), (7, t.2.val / 32), (8, w), (13, tokens k), (15, blocks k)]) (fun cont => ?_) ?_
+  · refine Go.bra (h.text t) rfl rfl rfl (fun _ => ?_) (fun hq => ?_)
+    · refine Go.alu (w := (tokens k - min (experts k) (tokens k)) / tile k) (h.text t) rfl rfl rfl rfl (div_ok ?_) (a_div_nat (by omega) (by omega)) ?_
+      · rw [Nat.mod_eq_of_lt (by omega)]; omega
+      exact cont.close (by omega) (by stay)
+    · have hf : par k 1 1 ≠ 0 := fun e => ind_eq.1 hq (h.host.flag_iff.2 e)
+      refine Go.arg h 104 rfl rfl rfl rfl (by decide) ?_
+      rw [show par k 104 4 = log k by unfold log; rfl]
+      go to (tokens k - min (experts k) (tokens k)) / tile k by
+        exact h.host.shr hf (by omega)
+      refine Go.jump (h.text t) rfl rfl ?_
+      exact cont.close (by omega) (by stay)
   go to tilesMost k by
     have := h.host.tilesMost_le; have := h.host.places_lt
-    rw [a_add, most_eq]; omega
-  go to places k by
-    have := h.host.places_lt
-    rw [a_mul, places_eq]; omega
+    rw [a_add, Nat.add_comm, most_eq]; omega
+  refine Go.arg h 0 rfl rfl rfl rfl (by decide) ?_
   go
   refine Go.bra (h.text t) rfl rfl rfl (fun _ => ?_) (fun _ => ?_)
   all_goals

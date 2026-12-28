@@ -21,7 +21,7 @@ theorem share_inj {N r r' j j' : Nat} (h1 : j < share N r) (h2 : j' < share N r'
   · have := first_next (N := N) lt; omega
 
 namespace Hist
-open Host (base stop isSum Takes Arrives wordOf)
+open Host (isSum)
 variable {S : Launches} {h : Hist S} {t u : S.Thread} {e e' : h.E} {a b k n m i j : Nat} {x y : Ev (Option Nat × Loc)}
 
 theorem number_lt (h : Hist S) (s : isSum t) : Host.number t < 16384 ∧ Host.number t = t.2.1.val * 512 + t.2.2.val ∧ t.2.2.val < 512 := by
@@ -64,11 +64,11 @@ theorem single (he : h.At e t a k x) (he' : h.At e' t a k x) (hl : h.X.In e (non
   have U := he.uses hl
   have L := h.toHost.line t m'
   have f : far = 2 ^ 40 := rfl
-  rcases U with ⟨i, s, hi, -, -, -, rfl, ⟨rfl, -⟩ | ⟨rfl, -⟩⟩ | ⟨⟨_, _, ⟨-, hu⟩, -⟩, hm, -⟩ | ⟨s, hn, -, -, rfl, ⟨rfl, -⟩ | ⟨rfl, -⟩⟩
-  · obtain rfl := unique m' ((Host.Line.gather s hi).mem _ _ (by have := h.rounds_le t; simp; omega))
+  rcases U with ⟨i, s, hi, -, -, -, rfl, ⟨rfl, -⟩ | ⟨rfl, -⟩⟩ | ⟨-, hu, hm, -⟩ | ⟨s, hn, -, -, rfl, ⟨rfl, -⟩ | ⟨rfl, -⟩⟩
+  · obtain rfl := unique m' ((Host.Line.gather s hi).mem _ _ (by have := h.ld_lt t hi; simp; omega))
     rw [gather_eq] at hs; obtain rfl := Option.some.inj hs
     exact go (by decide) (fun _ => rfl) fun j j' _ _ => by omega
-  · obtain rfl := unique m' ((Host.Line.scatter s hi).mem _ _ (by have := h.rounds_le t; simp; omega))
+  · obtain rfl := unique m' ((Host.Line.scatter s hi).mem _ _ (by have := h.ld_lt t hi; simp; omega))
     rw [scatter_eq] at hs; obtain rfl := Option.some.inj hs
     exact go (by decide) (fun _ => rfl) fun j j' _ _ => by omega
   · omega
@@ -101,22 +101,25 @@ def time (t : S.Thread) (a : Nat) : Nat := 2 * (t.1.val / 8) + a % 2
 /-- **An earlier access to a byte of a workspace or a tensor is before a later one.** -/
 theorem timed (he : h.At e t a k x) (he' : h.At e' u n j y) (hl : h.X.In e (none, .heap m b)) (hl' : h.X.In e' (none, .heap m b)) (data : m < 8 ∨ 16 ≤ m) (lt : time t a < time u n) : h.X.Cause e e' := by
   have f : far = 2 ^ 40 := rfl
-  have B := h.toHost.rounds_le t
   have r1 := ends h.toHost t; have r2 := ends h.toHost u
   unfold time at lt
-  rcases he.uses hl with ⟨i, s, hi, hm, b1, b2, rfl, l⟩ | ⟨⟨_, _, ⟨-, hu⟩, -⟩, hm, -⟩ | ⟨s, hn, b1, b2, rfl, l⟩ <;>
-    rcases he'.uses hl' with ⟨i', s', hi', hm', c1, c2, rfl, l'⟩ | ⟨⟨_, _, ⟨-, hu'⟩, -⟩, hm', -⟩ | ⟨s', hn', c1, c2, rfl, l'⟩
+  rcases he.uses hl with ⟨i, s, hi, hm, b1, b2, rfl, l⟩ | ⟨-, hu, hm, -⟩ | ⟨s, hn, b1, b2, rfl, l⟩ <;>
+    rcases he'.uses hl' with ⟨i', s', hi', hm', c1, c2, rfl, l'⟩ | ⟨-, hu', hm', -⟩ | ⟨s', hn', c1, c2, rfl, l'⟩
   any_goals omega
   all_goals unfold isSum at s s'
   · by_cases call : t.1.val / 24 = u.1.val / 24
     · obtain ⟨rfl, rfl⟩ := tile_inj s s' call hi hi' b1 b2 c1 c2
+      have := h.ld_lt t hi
       rcases l with ⟨rfl, l⟩ | ⟨rfl, -⟩ <;> rcases l' with ⟨rfl, -⟩ | ⟨rfl, l'⟩
       any_goals omega
       refine h.ok.base_cause (he.path he' (.inl (by omega))) he.plain.2 he'.plain.2 ?_
       rw [address_own he.ev, address_own he'.ev, l, l']; exact address_mem (by decide) (by decide)
-    · exact before_rounds he he' s' (by omega) (by omega)
-  · exact after_rounds he s (by omega) he' (by omega) (by omega)
-  · exact before_rounds he he' s' (by omega) (by omega)
+    · have := h.ld_lt u hi'
+      exact before_rounds he he' s' (by omega) (by omega)
+  · have := h.ld_lt t hi
+    exact after_rounds he s (by omega) he' (by omega) (by omega)
+  · have := h.ld_lt u hi'
+    exact before_rounds he he' s' (by omega) (by omega)
   · by_cases eq : t.1.val = u.1.val
     · obtain eq : t.1 = u.1 := Fin.ext eq
       have : from_ h.toHost t = from_ h.toHost u ∧ to_ h.toHost t = to_ h.toHost u := by unfold from_ to_; rw [eq]; exact ⟨rfl, rfl⟩
@@ -125,23 +128,24 @@ theorem timed (he : h.At e t a k x) (he' : h.At e' u n j y) (hl : h.X.In e (none
 
 /-- What a thread does to such a byte: it loads by an even label, stores by an odd one. -/
 theorem parity (he : h.At e t a k x) (hl : h.X.In e (none, .heap m b)) (data : m < 8 ∨ 16 ≤ m) (hw : h.X.Writes e) : a % 2 = 1 := by
-  rcases he.uses hl with ⟨i, s, hi, hm, b1, b2, rfl, ⟨-, l⟩ | ⟨rfl, -⟩⟩ | ⟨⟨_, _, ⟨-, hu⟩, -⟩, hm, -⟩ | ⟨s, hn, b1, b2, rfl, ⟨-, -, l⟩ | ⟨rfl, -⟩⟩
+  rcases he.uses hl with ⟨i, s, hi, hm, b1, b2, rfl, ⟨-, l⟩ | ⟨rfl, -⟩⟩ | ⟨-, hu, hm, -⟩ | ⟨s, hn, b1, b2, rfl, ⟨-, -, l⟩ | ⟨rfl, -⟩⟩
   any_goals omega
+  on_goal 2 => have := h.ld_lt t hi; omega
   all_goals exact (no_write he l hw).elim
 
 /-- **There is one store at a time.** -/
 theorem alone (he : h.At e t a k x) (he' : h.At e' u n j y) (hl : h.X.In e (none, .heap m b)) (hl' : h.X.In e' (none, .heap m b)) (data : m < 8 ∨ 16 ≤ m) (hw : h.X.Writes e) (eq : time t a = time u n) : e = e' := by
   have odd := parity he hl data hw
   have f : far = 2 ^ 40 := rfl
-  have B := h.toHost.rounds_le t
   have r1 := ends h.toHost t; have r2 := ends h.toHost u
   unfold time at eq
-  rcases he.uses hl with ⟨i, s, hi, hm, b1, b2, rfl, l⟩ | ⟨⟨_, _, ⟨-, hu⟩, -⟩, hm, -⟩ | ⟨s, hn, b1, b2, rfl, l⟩ <;>
-    rcases he'.uses hl' with ⟨i', s', hi', hm', c1, c2, rfl, l'⟩ | ⟨⟨_, _, ⟨-, hu'⟩, -⟩, hm', -⟩ | ⟨s', hn', c1, c2, rfl, l'⟩
+  rcases he.uses hl with ⟨i, s, hi, hm, b1, b2, rfl, l⟩ | ⟨-, hu, hm, -⟩ | ⟨s, hn, b1, b2, rfl, l⟩ <;>
+    rcases he'.uses hl' with ⟨i', s', hi', hm', c1, c2, rfl, l'⟩ | ⟨-, hu', hm', -⟩ | ⟨s', hn', c1, c2, rfl, l'⟩
   any_goals omega
   all_goals unfold isSum at s s'
   any_goals omega
   · obtain ⟨rfl, rfl⟩ := tile_inj s s' (by omega) hi hi' b1 b2 c1 c2
+    have := h.ld_lt t hi
     rcases l with ⟨rfl, -⟩ | ⟨rfl, l⟩ <;> rcases l' with ⟨rfl, -⟩ | ⟨rfl, l'⟩
     any_goals omega
     obtain rfl : x = y := l.trans l'.symm

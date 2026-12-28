@@ -10,7 +10,7 @@ variable {k : KLaunch} {d : KDecoded}
 def Glob : Tree → Prop
   | .done | .more => True
   | .tau T => Glob T
-  | .act a K => (a = .arr 9672 ∧ ∃ K', K [] = .act (.await 9673) K') ∨ (match a with | .ld .. | .st (.sp .global) .. => True | _ => False) ∧ ∀ as, Glob (K as)
+  | .act a K => (a = .arr 9653 ∧ ∃ K', K [] = .act (.await 9654) K') ∨ (match a with | .ld .. | .st (.sp .global) .. => True | _ => False) ∧ ∀ as, Glob (K as)
 
 theorem Glob.br' {w : Nat} {T0 T1 : Tree} (h0 : Glob T0) (h1 : Glob T1) : Glob (br w T0 T1) := by
   unfold br; split <;> assumption
@@ -26,27 +26,24 @@ theorem gl2868 {F s e' : Nat} : ∀ {m i pe pt : Nat}, Glob (T2868 (t := t) F m 
     rw [T2868_eq]; refine Or.inr ⟨trivial, fun a => ?_⟩
     have hZ : Glob (br (AluOp.apply (.setp .lt 32 false) [AluOp.apply (.add 32) [i, 1024], e']) (T2888 (t := t) F) (T2868 (t := t) F m s e' (AluOp.apply (.add 32) [i, 1024]) pe pt)) := Glob.br' h0 gl2868
     exact Glob.br' (.inr ⟨trivial, fun _ => Glob.br' (.inr ⟨trivial, fun _ => hZ⟩) hZ⟩) (Glob.br' (.inr ⟨trivial, fun _ => hZ⟩) hZ)
-theorem gl2853 {F s E e' P : Nat} : Glob (T2853 (t := t) F s E e' P) := by
+theorem gl2853 {F s E e' pe : Nat} : Glob (T2853 (t := t) F s E e' pe) := by
   rw [T2853_eq]; exact Glob.br' (.inr ⟨trivial, fun _ => gl2868⟩) gl2888
 set_option maxRecDepth 100000 in
-theorem gl2815 {F s A E e' P b : Nat} : ∀ {m g : Nat}, Glob (T2815 (t := t) F m s A E e' P g b)
+theorem gl39609 {F s A E e' pe g : Nat} : ∀ {m z : Nat}, Glob (T39609 (t := t) F m s A E e' pe z g)
   | 0, _ => trivial
-  | m + 1, g => by
-    have st {w a sp' w' n' a'} {v : List Nat → List Nat} {X : Tree} (hX : Glob X) : Glob (br w (.act (.ld sp' w' n' a') fun x => .act (.st (.sp .global) 4 a (v x)) fun _ => X) X) := Glob.br' (.inr ⟨trivial, fun _ => .inr ⟨trivial, fun _ => hX⟩⟩) hX
-    exact st (st (st (st (Glob.br' gl2853 gl2815))))
+  | _ + 1, _ => Glob.br' (.inr ⟨trivial, fun _ => .inr ⟨trivial, fun _ => .inr ⟨trivial, fun _ => .inr ⟨trivial, fun _ => gl2853⟩⟩⟩⟩) gl39609
 set_option maxRecDepth 100000 in
-theorem gl2807 {F s A E e' P b y z : Nat} : Glob (T2807 (t := t) F s A E e' P b y z) := by
-  unfold T2807; exact Glob.br' gl2815 gl2853
+theorem gl2807 {F s A E e' P y z : Nat} : Glob (T2807 (t := t) F s A E e' P y z) := by
+  unfold T2807; exact Glob.br' gl39609 gl2853
 set_option maxRecDepth 100000 in
-theorem gl2795 {F s A E e' P b y : Nat} : ∀ {m z c : Nat}, Glob (T2795 (t := t) F m s A E e' P b y z c)
+theorem gl39589 {F s A E e' P : Nat} : ∀ {m z c : Nat}, Glob (T39589 (t := t) F m s A E e' P z c)
   | 0, _, _ => trivial
   | m + 1, z, c => by
-    rw [T2795_eq]
-    have hX (w : Nat) := Glob.br' (w := w) (gl2807 (t := t) (F := F) (s := s) (A := A) (E := E) (e' := e') (P := P) (b := b) (y := y) (z := AluOp.apply (.add 32) [z, 1024])) (gl2795 (F := F) (s := s) (A := A) (E := E) (e' := e') (P := P) (b := b) (y := y) (m := m) (z := AluOp.apply (.add 32) [z, 1024]) (c := AluOp.apply (.add 32) [c, 1]))
-    exact Glob.br' (.inr ⟨trivial, fun _ => .inr ⟨trivial, fun _ => hX _⟩⟩) (hX _)
+    rw [T39589_eq]
+    exact .inr ⟨trivial, fun _ => .inr ⟨trivial, fun _ => Glob.br' gl2807 gl39589⟩⟩
 set_option maxRecDepth 100000 in
 theorem gl2773 {F s A E e' : Nat} : Glob ((T2773 (t := t) F s A E e').next []) := by
-  rw [T2773_next]; exact .inr ⟨trivial, fun _ => Glob.br' (Glob.br' gl2795 gl2807) gl2853⟩
+  rw [T2773_next]; exact .inr ⟨trivial, fun _ => Glob.br' (Glob.br' gl39589 gl2807) gl2853⟩
 end
 
 theorem into_mine {t : Thread k} {ρ w a : Nat} {vs : List Nat} (h : Setup k d) (hw : rw_ k t.1 = ρ) (h1 : (Act.st (.sp .global) w a vs).into (env k d t) (Rg k t)) : (Act.st (.sp .global) w a vs).into (env k d t) (Mine k ρ) := by
@@ -76,7 +73,7 @@ theorem Whole.glob {t : Thread k} {ρ : Nat} (h : Setup k d) (hw : rw_ k t.1 = �
     · exact into_mine h hw h1.2.1
     · exact h2.elim
 
-theorem Whole.stay {t : Thread k} {ρ : Nat} {R : Loc → Prop} {G : Nat → Option (List Nat)} (h : Setup k d) (hw : rw_ k t.1 = ρ) (hR : ∀ l, Mine k ρ l → R l) (hG : G 9672 = none) {T : Tree} : Whole (env k d t) (Rg k t) T → Glob T → Stay (env k d t) (mem0 k d) (Given k) R G [9672] T := by
+theorem Whole.stay {t : Thread k} {ρ : Nat} {R : Loc → Prop} {G : Nat → Option (List Nat)} (h : Setup k d) (hw : rw_ k t.1 = ρ) (hR : ∀ l, Mine k ρ l → R l) (hG : G 9653 = none) {T : Tree} : Whole (env k d t) (Rg k t) T → Glob T → Stay (env k d t) (mem0 k d) (Given k) R G [9653] T := by
   induction T with
   | done => intros; trivial
   | more => intros; trivial
@@ -248,8 +245,8 @@ theorem emit4 {F B n b E P : Nat} {first : Bool} {rd O D : Loc → Prop} {Fin : 
     generalize 32 * w + q = q' at *
     rw [hT q' hq1]
     refine (Lw.chosen h hρ (n := 9) hF hr hq1 ⟨hP, hP2⟩ (by omega) hI (fun l hl => rdok q' (.inl ⟨_, _, hl⟩)) (fun i _ l hl => rdok q' (.inr ⟨_, hl⟩)) ?_).mono (by omega)
-    rw [hpa]
-    refine Lw.ties h hρ (n := 0) hF hr hq1 hP2 hpe hte hE hp2 ⟨hTA, hTA2⟩ hJ (fun l hl => rdok q' (.inl ⟨_, _, hl⟩)) (fun i _ l hl => rdok q' (.inr (hl.elim (fun h1 => ⟨_, h1⟩) fun h1 => ⟨_, h1⟩))) (fun y hy => ?_) (.stop ⟨rfl, rfl⟩ hbar.1)
+    rw [hpa, show AluOp.apply (.shr 32 false) [P, 16] = pe by rw [a_shr, show Nat.min (16 % 2 ^ 32) 32 = 16 from rfl, Nat.shiftRight_eq_div_pow]; omega]
+    refine Lw.ties h hρ (n := 0) hF hr hq1 hte hE hp2 ⟨hTA, hTA2⟩ hJ (fun l hl => rdok q' (.inl ⟨_, _, hl⟩)) (fun i _ l hl => rdok q' (.inr (hl.elim (fun h1 => ⟨_, h1⟩) fun h1 => ⟨_, h1⟩))) (fun y hy => ?_) (.stop ⟨rfl, rfl⟩ hbar.1)
     exact (em_own h hρ hA hTA2 (em_of (te := te) (pe := pe) (TA := TA) (J := J) (V := V) (List.mem_append_left _ hy))).2
   · rw [hP'.1]; intro e he
     exact ⟨(em_own h hρ hA hTA2 (em_of he)).1, fun l hl => hOw l (em_locs (em_of he) l hl)⟩
@@ -257,7 +254,7 @@ theorem emit4 {F B n b E P : Nat} {first : Bool} {rd O D : Loc → Prop} {Fin : 
       rw [(hP' q hq).1] at hx; rw [(hP' q' hq').1] at hy
       exact em_agree h hρ hA hTA2 (em_of hx) (em_of hy)
     exact ⟨fun q hq q' hq' _ x hx y hy => ag hq hq' hx hy, fun q hq => List.pairwise_of_forall_mem_list fun x hx y hy => ag hq hq hx hy⟩
-  · refine .inl ⟨.inr ⟨9672, fun q hq => by rw [(hP' q hq).2]; exact T2888_arr⟩, fin M' Ts' hpl (fun l hl => hs l fun ⟨q, hq, x, hx, hl'⟩ => ?_) (fun i hi => ?_) (fun i hi h2 => ?_) (fun i hi h2 => ?_) fun q hq => (hP' q hq).2⟩
+  · refine .inl ⟨.inr ⟨9653, fun q hq => by rw [(hP' q hq).2]; exact T2888_arr⟩, fin M' Ts' hpl (fun l hl => hs l fun ⟨q, hq, x, hx, hl'⟩ => ?_) (fun i hi => ?_) (fun i hi h2 => ?_) (fun i hi h2 => ?_) fun q hq => (hP' q hq).2⟩
     · rw [(hP' q hq).1] at hx; exact hl (em_locs (em_of hx) l hl')
     · obtain ⟨q, hq, h3⟩ := (em_out (k := k) (ρ := ρ) (te := te) (pe := pe) (TA := TA) (J := J) (V := V)).1 i hi (by omega)
       exact hput q hq _ _ (by rw [(hP' q hq).1]; exact h3)

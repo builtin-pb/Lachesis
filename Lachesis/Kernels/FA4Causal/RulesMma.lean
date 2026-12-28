@@ -1,4 +1,5 @@
 import Kernels.FA4Causal.RulesMeet
+import Proofs.Kit.Matrix.Operands
 
 /-! # The products -/
 
@@ -181,11 +182,11 @@ theorem reads_src {e : Env Reg Loc} {x : Mma} {A B D : Fp} (ht : x.aTmem = false
   unfold Env.mmaReads
   simp only [List.getElem?_cons_zero, ht, hsc, Option.bind_eq_bind, Option.bind_some, List.length_singleton, Nat.div_one, Bool.false_eq_true, ↓reduceIte, hA, Option.map_some, List.mapM_cons, List.mapM_nil, hB, Option.pure_def, hD, hne]
   cases x.accumulate <;> rfl
-theorem reads_tmem {e : Env Reg Loc} {x : Mma} {A B D : Fp} (ht : x.aTmem = true) (hsc : x.scales = none) (hA : e.span x.a tmemLanes (x.kind.k * x.kind.bits / 32) = some A) (hB : opFp e x.kind x.b x.transB x.n x.btype = some B)
+theorem reads_tmem {e : Env Reg Loc} {x : Mma} {A B D : Fp} (ht : x.aTmem = true) (hm : x.m = 128) (hsc : x.scales = none) (hA : e.span x.a tmemLanes 8 = some A) (hB : opFp e x.kind x.b x.transB x.n x.btype = some B)
     (hD : e.mmaCells x some 1 0 = some D) (hne : D.isEmpty = false) : e.mmaReads x [.own] 0 = some ([(A, .tmem), (B, .src)] ++ if x.accumulate then [(D, .acc)] else []) := by
-  unfold opFp at hB
+  unfold opFp at hB; unfold Env.span at hA
   unfold Env.mmaReads
-  simp only [List.getElem?_cons_zero, ht, hsc, Option.bind_eq_bind, Option.bind_some, List.length_singleton, Nat.div_one, ↓reduceIte, hA, mapM_some', Option.map_some, List.mapM_cons, List.mapM_nil, hB, Option.pure_def, hD, hne, Bool.false_eq_true]
+  simp only [List.getElem?_cons_zero, ht, hsc, Option.bind_eq_bind, Option.bind_some, List.length_singleton, Nat.div_one, lanes_all hm, ↓reduceIte, hA, mapM_some', Option.map_some, List.mapM_cons, List.mapM_nil, hB, Option.pure_def, hD, hne, Bool.false_eq_true]
   cases x.accumulate <;> rfl
 
 theorem opFp_f16 (e : Env Reg Loc) (dv : Nat) (tr : Bool) : opFp e .f16 dv tr 128 1 = matFp e dv tr := by
@@ -202,7 +203,7 @@ theorem reads_at {tmem acc : Bool} {a av bv : Nat} {A B : Fp} (ha : a + 128 ≤ 
     exact reads_src rfl rfl (show opFp _ .f16 av false 128 1 = some A by rw [opFp_f16]; simpa using hA) (show opFp _ .f16 bv false 128 1 = some B by rw [opFp_f16]; exact hB) hc (plate_ne _ _)
   | true =>
     rw [mmaAt_eq] at hc ⊢
-    exact reads_tmem rfl rfl (show Env.span _ av 128 (MmaKind.f16.k * MmaKind.f16.bits / 32) = some A by rw [show MmaKind.f16.k * MmaKind.f16.bits / 32 = 8 from rfl]; simpa using hA) (show opFp _ .f16 bv true 128 1 = some B by rw [opFp_f16]; exact hB) hc (plate_ne _ _)
+    exact reads_tmem rfl rfl rfl (by simpa using hA) (show opFp _ .f16 bv true 128 1 = some B by rw [opFp_f16]; exact hB) hc (plate_ne _ _)
 
 /-! ## The step -/
 

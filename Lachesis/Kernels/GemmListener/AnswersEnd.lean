@@ -128,7 +128,7 @@ theorem no_retry (R : W.Right) : ¬W.H.RetryCancel := by
     by_contra h
     exact W.ha.not_cause_rf hrf (read_write R D1 hc1 rfl hw D hc hrs hv (by rw [hu] at hvl; omega))
   -- the request before it, its fence, the wait, the load
-  obtain ⟨iF, rF, hiF, OF⟩ := R.past D1 (x' := ⟨v + 1, 0, 727, m0 1 + v + 1, .fence (.thread .release .cta), true⟩) (by unfold World.prog; rw [hw1]; exact asks_mem (l := ln t1) hr1 hv1 _ (.tail _ (.tail _ (.head _)))) (fun _ => (R.mem D1).2 rfl) (.inr ⟨rfl, .inr ⟨rfl, show 727 < 730 by decide⟩⟩)
+  obtain ⟨iF, rF, hiF, OF⟩ := R.past D1 (x' := ⟨v + 1, 0, 754, m0 1 + v + 1, .fence (.thread .release .cta), true⟩) (by unfold World.prog; rw [hw1]; exact asks_mem (l := ln t1) hr1 hv1 _ (.tail _ (.tail _ (.head _)))) (fun _ => (R.mem D1).2 rfl) (.inr ⟨rfl, .inr ⟨rfl, show 754 < 757 by decide⟩⟩)
   obtain ⟨F, DF⟩ := OF.fence rfl
   obtain ⟨iq, z', q, hq, Dq⟩ := waited R D (by decide) hrs hvl
   obtain ⟨t, i3, n, i0, sg, z1, D3, -, ht, -, hsg, -, hob⟩ := heard_ans R Dq rfl le_rfl rfl

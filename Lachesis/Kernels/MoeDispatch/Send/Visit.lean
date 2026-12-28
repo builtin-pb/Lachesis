@@ -11,7 +11,7 @@ open Front
 open AllReduce (sharedVec)
 
 variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread}
-    {P : H.Prefix t (fun _ => True)} {j r n z u : Nat}
+    {P : H.Prefix t (Router.PairSupplied (S:=S) t.1)} {j r n z u : Nat}
     (p : Plan P j r n z u)
 
 def elected := leads (p.a.lane.expert u) u (p.a.lane.peers u)
@@ -29,17 +29,17 @@ def cellStep (d : Nat) :=
 def cellValue (d : Nat) :=
   if p.occupied then destCell C j r (p.a.lane.peer u) (p.a.lane.ticket u) d else 0
 
-def payloadStep (d : Nat) := p.a.bundle.pos u (p.gate+1+12) d
-def vecStep (d k : Nat) := (p.a.bundle d).pos d u (start (p.payloadStep d) d u) k
-def colStep (d k a : Nat) := (p.a.bundle d k).atCol (p.vecStep d k) a
-def ptr (d k a : Nat) := (p.a.bundle d k).pointers a
-def input (d k : Nat) := (p.a.bundle d k).data
+def vecStep (k : Nat) := p.a.sourceAt (rowAt t.1.val n) u (C.slots j)+13+2*k
+def colStep (a : Nat) := Loop.pos (nextCol u) (p.gate+5) p.a.ptr a
+def storeStep (k a : Nat) := p.colStep a+6+3*k
 
 inductive Visit : Nat → Record → Prop where
   | start : Visit 0 ⟨[[.asyncWait .start]],[]⟩
   | grid {i} : Visit i ⟨[[.asyncWait .grid]],[]⟩
   | arg {i a b} (bound : a < 8) : Visit i (scalar (S:=S) t.1 a b)
   | param {i a b v} : Visit i (field (S:=S) t.1 a b v)
+  | pair {i o v w} :
+      Visit i (Router.pairRead (S:=S) t.1 pointers o 4 (.num v) (.num w))
   | id (hn : n ≠ 0) (hu : u < 8) :
       Visit (rowAt t.1.val n+2+11) (readVec (heapVec t.1.val 10 (32*z+4*u) 4 1) .weak p.a.lane.id.told)
   | vote {m} (hn : n ≠ 0) (hu : u < 32) (hm : m < 4) :
@@ -63,14 +63,14 @@ inductive Visit : Nat → Record → Prop where
       Visit (p.cellStep d) (destWrite (S:=S) t u d (p.cellValue d))
   | ready (hn : n ≠ 0) :
       Visit p.gate (barrier (S:=S) t (firstMeet u) Site.destinations p.a.destinations)
-  | get {d k} (hn : n ≠ 0) (hd : d < 4) (hv : k < iters d u) :
-      Visit (p.vecStep d k+2) (sourceRead t.1.val d z (byteAt u k) (p.input d k))
-  | dest {d k a} (hn : n ≠ 0) (hd : d < 4) (hv : k < iters d u) (ha : a < 8) :
-      Visit (p.colStep d k a) (destRead (S:=S) t d a (p.ptr d k a))
-  | put {d k a} (hn : n ≠ 0) (hd : d < 4) (hv : k < iters d u) (ha : a < 8)
-      (go : ¬skip (p.ptr d k a)) :
-      Visit (p.colStep d k a+4)
-        (vectorStore (S.prog.env t) ((pointer (p.ptr d k a)+byteAt u k)%2^64) (quad (p.input d k)))
+  | get {d k} (hn : n ≠ 0) (hd : d < 4) (hv : Owns d u k) :
+      Visit (p.vecStep k) (sourceRead t.1.val d z (byteAt u k) (p.a.inputs.atVec k))
+  | dest {d a} (hn : n ≠ 0) (hd : d < 4) (hv : Owns d u 0) (ha : a < 8) :
+      Visit (p.colStep a) (destRead (S:=S) t d a (p.a.ptr a))
+  | put {d k a} (hn : n ≠ 0) (hd : d < 4) (hv : Owns d u k) (ha : a < 8)
+      (go : ¬skip (p.a.ptr a)) :
+      Visit (p.storeStep k a)
+        (vectorStore (S.prog.env t) ((pointer (p.a.ptr a)+byteAt u k)%2^64) (quad (p.a.inputs.atVec k)))
   | copied (hn : n ≠ 0) :
       Visit p.sent (barrier (S:=S) t (firstMeet u+1) Site.copied p.a.copied)
   | finish {i rc} (h : (i,rc) ∈ p.last.records (S:=S) t C p.triggerAt j r n u (beforeDone n u)) :

@@ -15,8 +15,8 @@ variable {g : Gate} {S : Launches} {A B : Launched} {t : S.Thread}
 
 theorem Segment.word {b : Regs} {rs : Events} {j pc m c W v x : Nat} {a : Src Reg}
     {sp : Win} {ls : List Location}
-    (p : Segment T i j pc m c b rs) (h : OfText (S.prog.env t) cluster.line 2228 W)
-    (hp : Nat.blt pc 2228 = true)
+    (p : Segment T i j pc m c b rs) (h : OfText (S.prog.env t) cluster.line 2254 W)
+    (hp : Nat.blt pc 2254 = true)
     (hc : cluster.line pc = (none,.ld .weak sp 4 [x] a)) (ha : opd W b a = some v)
     (mem : (S.prog.env t).bytes sp 4 4 v = some ls) :
     ∃ u : Word, u.preferred good ls ∧
@@ -69,9 +69,10 @@ theorem convertIn {x : Nat} (hx : x < 134217728) :
 theorem noDisplacement {x : Nat} (hx : x < 2^64) :
     ofInt 64 ((x : Int) + 0) = x := ofInt_add (by omega) hx
 
-def localAt (r : Nat) : Nat := 783 + 23*r
+/-- Every rank but the first reads the thread index again. -/
+def localAt (r : Nat) : Nat := 787 + 24*r - min r 1
 
-def histReg (r : Nat) : Nat := 572 + 21*r
+def histReg (r : Nat) : Nat := 576 + 22*r - min r 1
 
 theorem rowsTest (H : History g S A B) {r : Nat} (hr : r < 8) :
     AluOp.apply (.setp .lt 32 true) [rows A.ℓ,8*r+1] = ind (rows A.ℓ ≤ 8*r) := by

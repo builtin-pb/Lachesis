@@ -8,7 +8,7 @@ namespace Lachesis.AllReduceSglOneFence
 open Front Flow Exec
 
 namespace Hist
-open Host (base stop isSum Takes wordOf)
+open Host (stop isSum)
 variable {S : Launches} {h : Hist S} {t u : S.Thread} {e e' : h.E} {a b k n : Nat} {x y : Ev (Option Nat × Loc)}
 
 theorem cta (t : S.Thread) : h.X.cta t = (t.1.val, t.2.1.val) := by
@@ -87,15 +87,14 @@ theorem label_le {r : Rec} {o} (m : (a, r) ∈ h.script t o) : a ≤ stop t := b
       rcases this with _ | ⟨_, -⟩ | ⟨_, -⟩ | ⟨_, -⟩ | ⟨_, -⟩ | ⟨_, -⟩ | m | ⟨_, -⟩ <;> try omega
       split at m <;> simp at m
       omega
-  | @arrive k u hk A eq =>
-    subst t
-    have := h.toHost.block_lt u A.1; have := A.2
-    rw [Host.stop_sum _ (by unfold isSum; rw [Host.sender_launch]; exact A.1)]
-    unfold Host.post Host.startAt base; split <;> omega
-  | take hk A | look hk A => rw [Host.stop_sum t A.1]; unfold base; split <;> omega
-  | go A | gather A | scatter A | bar0 A | bar1 A => rw [Host.stop_sum t A]; omega
+  | add d => rw [Host.stop_sum t d.isSum.1]; cases d <;> (try unfold Host.pay; split) <;> omega
+  | look d => rw [Host.stop_sum t d.isSum.1.1]; cases d <;> (try unfold Host.pay; split) <;> omega
+  | release A => rw [Host.stop_sum t A.1.1]; omega
+  | gather A hn => rw [Host.stop_sum t A]; have := h.toHost.ld_lt t hn; omega
+  | scatter A hn => rw [Host.stop_sum t A]; have := h.toHost.ld_lt t hn; omega
+  | go A | bar0 A | bar1 A => rw [Host.stop_sum t A]; omega
   | first A | fetch A | put A => rw [Host.stop_copy t A]; omega
-  | start | grid | release => unfold stop; split <;> omega
+  | start | grid => unfold stop; split <;> omega
   | exit => exact le_rfl
 
 theorem stop_mem (o) : (stop t, one .exit) ∈ h.script t o := Host.Line.mem _ _ .exit (by unfold stop; split <;> decide +kernel)
@@ -107,7 +106,7 @@ theorem At.last (he : h.At e t a k .exit) : a = stop t := by
   cases h.toHost.line t m with
   | exit => rfl
   | bar0 | bar1 => unfold bar at hs; split at hs <;> simp [met, unmet, syncEvs, meetEv, barEvs] at hs <;> casesm* _ ∨ _ <;> subst st <;> simp at hx
-  | _ => simp [arg, one, letGo, arrive, take, add, look, gather, scatter, fetch, put] at hs; (try casesm* _ ∨ _) <;> subst st <;> simp at hx
+  | _ => simp [arg, one, letGo, add, look, gather, scatter, fetch, put] at hs; (try casesm* _ ∨ _) <;> subst st <;> simp at hx
 
 /-- **An ended thread has done its whole script.** -/
 theorem ended (he : h.X.Ended (fun _ => True) t) {r : Rec} {st} (m : (a, r) ∈ h.script t (h.o t)) (hs : r.own[k]? = some st) (hx : x ∈ st) : ∃ e, h.At e t a k x := by
@@ -145,7 +144,7 @@ theorem At.plain (he : h.At e t a k x) : h.X.tcgen05 e = false ∧ h.X.proxy e =
     obtain rfl := List.mem_singleton.1 hs
     obtain ⟨_, -, rfl⟩ := List.mem_map.1 hx
     simp [tcgen05, proxy, ev]
-  | _ => simp [arg, one, letGo, arrive, take, add, look] at hs; (try casesm* _ ∨ _) <;> subst st <;> simp at hx <;> subst x <;> simp [tcgen05, proxy, ev]
+  | _ => simp [arg, one, letGo, add, look] at hs; (try casesm* _ ∨ _) <;> subst st <;> simp at hx <;> subst x <;> simp [tcgen05, proxy, ev]
 
 theorem At.path (he : h.At e t a k x) (he' : h.At e' t b n y) (lt : a < b ∨ a = b ∧ k < n) : h.X.BasePath e e' :=
   (CausalPo.ordinary (he.po he' lt) he.plain.1 he'.plain.1).base

@@ -9,12 +9,7 @@ attribute [local irreducible] par bits toInt tokens experts log tile start local
 
 variable {k : KLaunch} {d : KDecoded} {t : Thread k} {K : Nat}
 
-theorem up_flag {k : KLaunch} (hf : par k 1 1 ≠ 0) (x : Nat) : up k x = ofInt 32 (toInt 32 (((x + tile k) % 2 ^ 32 + 4294967295) % 2 ^ 32) / tile k) := by unfold up; exact ite_eq_right hf
-theorem up_div {k : KLaunch} (hf : par k 1 1 = 0) (x : Nat) : up k x = AluOp.apply (.div 32 true) [((x + tile k) % 2 ^ 32 + 4294967295) % 2 ^ 32, tile k] := by unfold up; exact ite_eq_left hf
-
-theorem div_one (y : Nat) : AluOp.apply (.div 32 true) [y, 1] = ofInt 32 (toInt 32 y) := by
-  change ofInt 32 ((toInt 32 y).tdiv (toInt 32 1)) = _
-  rw [toInt_lt (x := 1) (by norm_num), Nat.cast_one, Int.tdiv_one]
+theorem up_eq (k : KLaunch) (x : Nat) : ((x + tile k) % 2 ^ 32 + 4294967295) % 2 ^ 32 / tile k = up k x := by unfold up; rfl
 
 /-- One step of the sums. -/
 theorem Go.sum {n pc m : Nat} {b : Regs} (h : Setup k d) {σ δ x p s : Nat} {a y z' mk : Src Reg} (hp : Nat.blt pc PC.size = true) (hp' : Nat.blt (pc + 1) PC.size = true)
@@ -43,10 +38,10 @@ theorem Go.sum {n pc m : Nat} {b : Regs} (h : Setup k d) {σ δ x p s : Nat} {a 
 
 def keep1 (k : KLaunch) (t : Thread k) (w x s5 : Nat) : Regs := (32, x) :: (44, up k x) :: (37, par k 1 1) :: (48, t.2.val % 32) :: (70, s5) :: keep0 k t w
 
-theorem walkB (h : Setup k d) {w x : Nat} (next : ∀ s5, Go k d t K 75 6 (keep1 k t w x s5) (middle k t.1.val t.2.val w x (up k x) s5)) :
-    Go k d t (K + 60) 32 1 ((32, x) :: (1, t.2.val % 32) :: keep0 k t w) (sums k t.1.val t.2.val w x) := by
+theorem walkB (h : Setup k d) {w x : Nat} (next : ∀ s5, Go k d t K 79 6 (keep1 k t w x s5) (middle k t.1.val t.2.val w x (up k x) s5)) :
+    Go k d t (K + 60) 36 1 ((32, x) :: (1, t.2.val % 32) :: keep0 k t w) (sums k t.1.val t.2.val w x) := by
   have ht := h.tid t
-  have mid : Go k d t (K + 45) 46 1 ((37, par k 1 1) :: (44, up k x) :: (32, x) :: (1, t.2.val % 32) :: keep0 k t w) (sums k t.1.val t.2.val w x) := by
+  have mid : Go k d t (K + 45) 50 1 ((37, par k 1 1) :: (44, up k x) :: (32, x) :: (1, t.2.val % 32) :: keep0 k t w) (sums k t.1.val t.2.val w x) := by
     go 4
     refine Go.sum h rfl rfl (by decide) rfl rfl rfl rfl rfl rfl (fun _ _ => rfl) (fun _ _ => rfl) fun x1 _ => ?_
     go 2
@@ -87,7 +82,7 @@ theorem walkB (h : Setup k d) {w x : Nat} (next : ∀ s5, Go k d t K 75 6 (keep1
     go
     refine Go.alu (w := up k x) (h.text t) rfl rfl rfl rfl (div_ok ?_) ?_ ?_
     · rw [Nat.mod_eq_of_lt (by omega)]; omega
-    · exact (up_div hf x).symm
+    · exact (a_div_nat (Nat.mod_lt _ (by norm_num)) (by omega)).trans (up_eq k x)
     exact mid.close (by omega) (by stay)
   · have hf : par k 1 1 ≠ 0 := fun e => ind_eq.1 hp (h.host.flag_iff.2 e)
     refine Go.arg h 104 rfl rfl rfl rfl (by decide) ?_
@@ -98,7 +93,7 @@ theorem walkB (h : Setup k d) {w x : Nat} (next : ∀ s5, Go k d t K 75 6 (keep1
       rw [h.host.shl hf]; omega
     go 2
     go to up k x by
-      rw [h.host.sar hf, up_flag hf]
+      exact (h.host.shr hf (Nat.mod_lt _ (by norm_num))).trans (up_eq k x)
     refine Go.jump (h.text t) rfl rfl ?_
     exact mid.close (by omega) (by stay)
 

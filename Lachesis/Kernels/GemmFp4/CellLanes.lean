@@ -8,10 +8,10 @@ set_option maxRecDepth 5000
 variable {ℓ : KLaunch} {t s' : Thread ℓ} {i k m n q j : Nat} {s z : State} {r : StepOut Loc}
   {win : Bool} {p : Spot}
 
-theorem made_strip (line : p.pc = 734) (made : Made t win p) :
-    kind t < 4 ∧ p.i < turns ℓ (pair t) ∧ p.k < 8 ∧ p = ⟨1,p.i,1,p.k,734⟩ := by
-  have alone := Role.Ok.each (P := fun r => r.inHead 734 = false ∧ r.inOpening 734 = false ∧
-    r.inClosing 734 = false ∧ r.inTail 734 = false ∧ ∀ b, r.inStep b 734 ↔ r.w < 4)
+theorem made_strip (line : p.pc = 738) (made : Made t win p) :
+    kind t < 4 ∧ p.i < turns ℓ (pair t) ∧ p.k < 8 ∧ p = ⟨1,p.i,1,p.k,738⟩ := by
+  have alone := Role.Ok.each (P := fun r => r.inHead 738 = false ∧ r.inOpening 738 = false ∧
+    r.inClosing 738 = false ∧ r.inTail 738 = false ∧ ∀ b, r.inStep b 738 ↔ r.w < 4)
     (by decide +kernel) (Contract.kind_role t win)
   obtain ⟨a,b,c,d,e⟩ := alone
   rw [made_iff (by rw [line];decide),line] at made
@@ -39,11 +39,11 @@ private theorem set_zip {ds vs : List Nat} (nd : ds.Nodup) {j d v : Nat} (hd : d
 
 /-- The register and the unit event at the same index of a strip load. -/
 theorem strip_shape {i k : Nat} (hk : k < 8) (low : t.2.val < 128)
-    (run : Took ((ℓ.prog text.program).env t) s (.tcLd .s32x32b false (List.range' 684 32) (.imm (2097152 * (t.2.val / 32) + 208 * (i % 2) + 32 * k)) 0 0) r z) :
+    (run : Took ((ℓ.prog text.program).env t) s (.tcLd .s32x32b false (List.range' 685 32) (.imm (2097152 * (t.2.val / 32) + 208 * (i % 2) + 32 * k)) 0 0) r z) :
     ∃ told : Told, r.own[0]? = some [.issue .tcLd] ∧ r.unit =
       [((List.range 32).map fun j => Loc.cell t.1 t.2.val (208 * (i % 2) + 32 * k+j)).zipIdx.map fun (l, j) =>
         ⟨[l],.read .weak (.feed .tmem) (told.unit 0 j)⟩] ∧
-      (r.fails = false → ∀ j < 32, ∃ n, z.regs (684+j) = some n ∧ Loaded 4 (told.unit 0 j) n) := by
+      (r.fails = false → ∀ j < 32, ∃ n, z.regs (685+j) = some n ∧ Loaded 4 (told.unit 0 j) n) := by
   let b := 208 * (i % 2) + 32 * k
   let a := 2097152 * (t.2.val / 32) + 208 * (i % 2) + 32 * k
   have end' : b + 32 ≤ 512 := by unfold b;omega
@@ -70,7 +70,7 @@ theorem strip_shape {i k : Nat} (hk : k < 8) (low : t.2.val < 128)
 
 /-- All 32 words of the row at a load, with their actual values. -/
 theorem strip_units {i k : Nat} (hk : k < 8) (low : t.2.val < 128)
-    (run : Took ((ℓ.prog text.program).env t) s (.tcLd .s32x32b false (List.range' 684 32) (.imm (2097152 * (t.2.val / 32) + 208 * (i % 2) + 32 * k)) 0 0) r z) :
+    (run : Took ((ℓ.prog text.program).env t) s (.tcLd .s32x32b false (List.range' 685 32) (.imm (2097152 * (t.2.val / 32) + 208 * (i % 2) + 32 * k)) 0 0) r z) :
     r.own[0]? = some [.issue .tcLd] ∧ r.unit.length = 1 ∧ ∀ u ∈ r.unit, ∀ x ∈ u, ∃ v b, x = ⟨[.cell t.1 t.2.val b],.read .weak (.feed .tmem) v⟩ ∧
       208 * (i % 2) + 32 * k ≤ b ∧ b < 208 * (i % 2) + 32 * k + 32 := by
   obtain ⟨_,own,unit,_⟩ := strip_shape hk low run

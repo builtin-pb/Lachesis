@@ -81,7 +81,7 @@ theorem load_step {env : Env Reg Loc} {s : State} {dst src mb' xr yr zr : Src Re
           cases env.mbar p.1.1 x <;> rfl
 
 /-- A tile of 128 numbers of 64 lines into the blocks of the ranks `ds`, each told to that block. The mask names the blocks; without one it is the thread's own. -/
-theorem Go.load (h : Setup k d) {ds : List Nat} {o o' x y z x' y' z' p u : Nat} {A : Arr} {dst src mb' xr yr zr : Src Reg} {cm : Option (Src Reg)} (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, .cpBulk .cluster (.sp .global) dst src (.tile [[xr, yr, zr]]) (some mb') cm true)) (hi : i = pc) (hm : mm = m) (hl : le = true → q.fl = true)
+theorem Go.load (h : Setup k d) {ds : List Nat} {o o' x y z x' y' z' p u : Nat} {A : Arr} {dst src mb' xr yr zr : Src Reg} {cm : Option (Src Reg)} (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, .cpBulk .cluster (.sp .global) dst src (.tile [[xr, yr, zr]]) (some mb') cm true)) (hi : i = pc) (hm : mm = m) (hl : le = true → q.fl = true)
     (hd : opd (win t) b dst = some (adr (rk k t.1) o)) (hs : opd (win t) b src = some (place p)) (hA : p = 128 ∧ A = .tokens ∨ p = 384 ∧ A = .weight) (hb : opd (win t) b mb' = some (adr (rk k t.1) o'))
     (hx : opd (win t) b xr = some x) (hy : opd (win t) b yr = some y) (hz : opd (win t) b zr = some z) (hxl : x < 2 ^ 31 ∧ x % 128 = 0) (hyl : y < 2 ^ 32 ∧ y % 64 = 0) (hzl : z < 2 ^ 31)
     (hcm : cm = none ∧ ds = [rk k t.1] ∨ ∃ e, cm = some e ∧ opd (win t) b e = some u ∧ u < 16 ∧ ds = (List.range 4).filter u.testBit ∧ ds ≠ [] ∧ ∀ r ∈ ds, r % 2 = rk k t.1 % 2)
@@ -139,7 +139,7 @@ theorem Go.load (h : Setup k d) {ds : List Nat} {o o' x y z x' y' z' p u : Nat} 
   exact load_ok h (hA.imp And.right And.right) hxl.1 hyl hzl
 
 /-- A quarter of the store buffers to the result. For a senseless square there may be no such copy. -/
-theorem Go.store (h : Setup k d) {c x y z x' y' z' : Nat} {src mp xr yr zr : Src Reg} (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, .cpBulk (.sp .global) (.sp .shared) mp src (.tile [[xr, yr, zr]]) none none false)) (hi : i = pc) (hm : mm = m) (hV : 0 < v)
+theorem Go.store (h : Setup k d) {c x y z x' y' z' : Nat} {src mp xr yr zr : Src Reg} (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, .cpBulk (.sp .global) (.sp .shared) mp src (.tile [[xr, yr, zr]]) none none false)) (hi : i = pc) (hm : mm = m) (hV : 0 < v)
     (hd : opd (win t) b src = some (adr (rk k t.1) (bufAt c))) (hs : opd (win t) b mp = some (place 1664)) (hx : opd (win t) b xr = some x) (hy : opd (win t) b yr = some y) (hz : opd (win t) b zr = some z)
     (hxl : x < 2 ^ 32 ∧ x % 32 = 0) (hyl : y < 2 ^ 32 ∧ y % 128 = 0) (hzl : z < 2 ^ 31) (hr : Real k a (v - 1) → x < 2 ^ 31 ∧ y < 2 ^ 31) (hq : c < 4) (ex : x' = x) (ey : y' = y) (ez : z' = z)
     (cont : Go k d t a n (pc + 1) m cl q b F) : Go k d t a (n + 1) pc m cl q b (⟨v, j, i, mm, .store c x' y' z', false⟩ :: F) := by

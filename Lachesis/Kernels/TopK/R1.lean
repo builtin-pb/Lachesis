@@ -7,11 +7,12 @@ namespace Lachesis.TopK
 open Front
 noncomputable section
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 section
 variable {t : Thread k}
 /-- RESCAN1's turn in a round for a probed bin: a score of the bin with the pivot's high digits is counted by its next. -/
-def rcE (z b0 bz u29 mk sh p : Nat) (_ u : Nat) (K : Tree) : Tree := .act (.pick cvS [(AluOp.shl 32).apply [u, 16]]) fun y => br ((AluOp.setp Cmp.ne 32 false).apply [b0, scB (y.getD 0 0)]) (br ((AluOp.and 1).apply [u29, (AluOp.setp Cmp.ne 32 false).apply [(AluOp.and 32).apply [(AluOp.sub 32).apply [k16 u, bz], mk], p]])
+def rcE (z b0 bz u29 mk sh p : Nat) (_ u : Nat) (K : Tree) : Tree := kS ((AluOp.shl 32).apply [u, 16]) fun B => br ((AluOp.setp Cmp.ne 32 false).apply [B, b0]) (br ((AluOp.and 1).apply [u29, (AluOp.setp Cmp.ne 32 false).apply [(AluOp.and 32).apply [(AluOp.sub 32).apply [k16 u, bz], mk], p]])
   (.act (.atom (.alu (.add 32)) (dis 32 ((AluOp.add 32).apply [z, (AluOp.and 32).apply [(AluOp.shl 32).apply [(AluOp.shr 32 false).apply [(AluOp.sub 32).apply [k16 u, bz], sh], 2], 8188]]) 528) 1) fun _ => K) K) K
 /-- What RESCAN1's trees go back to, which takes the arguments of a round. -/
 abbrev Fn25 : Type := Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Tree
@@ -19,6 +20,7 @@ variable {c : RsP}
 /-- A round begins. -/
 def nz1 (i : Nat) : Nat := AluOp.apply (.setp .ne 32 false) [i, 0]
 def cl1 (pb i : Nat) : Nat := AluOp.apply (.not 1) [AluOp.apply (.or 1) [pb, nz1 i]]
+omit [Behind] in
 set_option maxRecDepth 100000 in
 theorem T13582_eq {F m : Nat} {rc : Fn25} {i p rm c1 c2 sh mk g y0 q : Nat} (h2 : v2 k t = q) (hq : q < 1024) (hn : ((AluOp.sub 32).apply [c.n, (AluOp.shl 32).apply [g, 14]]) < 2 ^ 32) (hy : y0 + 82560 < 2 ^ 32) (hp : ((AluOp.add 32).apply [(AluOp.add 32).apply [v50 k t, (AluOp.shl 32).apply [g, 15]], v1342 k t]) = y0) : rsA t c i p rm c1 c2 (T13582 (t := t) F rc (m + 1)) (nz1 i) sh mk g c.nl =
     .tau (vT (rcE (win k t + 1280) c.b0 c.bz (nz1 i) mk sh p) (fun j => y0 + 17024 + 2048 * j) q (min ((AluOp.sub 32).apply [c.n, (AluOp.shl 32).apply [g, 14]]) 16384) (rsA t c i p rm c1 c2 (T14117 (t := t) F rc (T13582 (t := t) F rc m)) (nz1 i) sh mk g c.nl) 16 0) := by
@@ -43,16 +45,19 @@ theorem T13582_eq {F m : Nat} {rc : Fn25} {i p rm c1 c2 sh mk g y0 q : Nat} (h2 
   refine vstep (n := 0) (j := 15) (tst := (AluOp.setp Cmp.ge 32 false).apply [v9035 k t, ((AluOp.min 32 false).apply [((AluOp.sub 32).apply [c.n, (AluOp.shl 32).apply [g, 14]]), 16384])]) (adr := dis 32 ((AluOp.add 32).apply [(AluOp.add 32).apply [v50 k t, (AluOp.shl 32).apply [g, 15]], v1342 k t]) 47744) (Er := Er) (X := Y) (Y := Y) (tstj (i := 15360) h2 hn hq rfl (by omega) (by omega) (by omega)) (by rw [hp]; exact disI (by push_cast; omega) (by omega)) (fun _ _ => rfl) ?_
   rfl
 
+omit [Behind] in
 set_option maxRecDepth 100000 in
 theorem T14117_eq (F m m' i p rm c1 c2 u sh mk g : Nat) : rsA t c i p rm c1 c2 (T14117 (t := t) F (T12956 (t := t) F m) (T13582 (t := t) F (T12956 (t := t) F m) m')) u sh mk g c.nl =
     br (AluOp.apply (.setp .eq 32 false) [AluOp.apply (.add 32) [g, 1], c.g]) (rsA t c i p rm c1 c2 (T13582 (t := t) F (T12956 (t := t) F m) m') u sh mk (AluOp.apply (.add 32) [g, 1]) c.nl) (rsA t c i p rm c1 c2 (T14632 (t := t) F (T12956 (t := t) F m)) c.nl) := rfl
 def hp1 (t : Thread k) : Nat := AluOp.apply (.add 32) [v10822 k t, 528]
+omit [Behind] in
 set_option maxRecDepth 100000 in
 theorem T12956_eq (F m i p rm c1 c2 : Nat) : rsA t c i p rm c1 c2 (T12956 (t := t) F (m + 1)) c.nl = .tau (br (cl1 c.pb i) (rsA t c i p rm c1 c2 (T12962 (t := t) F (T12956 (t := t) F m) F) (nz1 i) (cl1 c.pb i) (hp1 t) (v2 k t) c.nl)
     (rsA t c i p rm c1 c2 (T12969 (t := t) F (T12956 (t := t) F m)) (nz1 i) (cl1 c.pb i) c.nl)) := rfl
+omit [Behind] in
 set_option maxRecDepth 100000 in
 theorem T12962_eq (F m m' i p rm c1 c2 u u' a j : Nat) : rsA t c i p rm c1 c2 (T12962 (t := t) F (T12956 (t := t) F m) (m' + 1)) u u' a j c.nl = .tau (.act (.st (.sp .shared) 4 (dis 32 a 0) [0]) fun _ => br (AluOp.apply (.setp .lt 32 false) [j, 1024])
-    (.act (.bar 6182) fun _ => rsA t c i p rm c1 c2 (T12969 (t := t) F (T12956 (t := t) F m)) u u' c.nl) (rsA t c i p rm c1 c2 (T12962 (t := t) F (T12956 (t := t) F m) m') u u' (AluOp.apply (.add 32) [a, 4096]) (AluOp.apply (.add 32) [j, 1024]) c.nl)) := rfl
+    (.act (.bar 6088) fun _ => rsA t c i p rm c1 c2 (T12969 (t := t) F (T12956 (t := t) F m)) u u' c.nl) (rsA t c i p rm c1 c2 (T12962 (t := t) F (T12956 (t := t) F m) m') u u' (AluOp.apply (.add 32) [a, 4096]) (AluOp.apply (.add 32) [j, 1024]) c.nl)) := rfl
 /-- The way of the exact count, for a probed bin and a long row. -/
 def big1 (c : RsP) (i : Nat) : Nat := AluOp.apply (.or 1) [c.nl, AluOp.apply (.setp .ne 32 false) [i, 1]]
 /-- The place of a round's digit in the difference to the bin's base, and the digits above. -/
@@ -62,6 +67,7 @@ def mk1 (i : Nat) : Nat := AluOp.selp.apply [0, 4294965248, AluOp.apply (.setp .
 def bigT (t : Thread k) (F m : Nat) (c : RsP) (i p rm : Nat) : Tree := br (v52 k t) (.act (.st (.sp .shared) 4 (win k t + 1408) [0]) fun _ => .act (.st (.sp .shared) 4 (win k t + 1536) [0]) fun _ => rsD t c i p rm (T12985 (t := t) F (T12956 (t := t) F m)) c.nl) (rsD t c i p rm (T12985 (t := t) F (T12956 (t := t) F m)) c.nl)
 def smlT (t : Thread k) (F m : Nat) (c : RsP) (i p rm c1 c2 : Nat) : Tree := br (AluOp.apply (.setp .eq 32 false) [c.g, 0])
   (rsA t c i p rm c1 c2 (T13582 (t := t) F (T12956 (t := t) F m) F) (nz1 i) (sh1 i) (mk1 i) 0 c.nl) (rsA t c i p rm c1 c2 (T14632 (t := t) F (T12956 (t := t) F m)) c.nl)
+omit [Behind] in
 set_option maxRecDepth 100000 in
 theorem T12969_ex (F m i p rm c1 c2 u : Nat) : ∃ Y, rsA t c i p rm c1 c2 (T12969 (t := t) F (T12956 (t := t) F m)) (nz1 i) u c.nl = br (AluOp.apply (.not 1) [c.pb]) (br (big1 c i) (bigT t F m c i p rm) (smlT t F m c i p rm c1 c2)) Y := ⟨_, rfl⟩
 theorem T12969_pb (F m i p rm c1 c2 u : Nat) (hpb : c.pb = 1) : rsA t c i p rm c1 c2 (T12969 (t := t) F (T12956 (t := t) F m)) (nz1 i) u c.nl = br (big1 c i) (bigT t F m c i p rm) (smlT t F m c i p rm c1 c2) := by
@@ -85,6 +91,7 @@ theorem S3.tab {L : Nat} {M M' : Mem} (hM : S3 k d h hρ L r M) (hp : ∀ t < 20
     · rw [hs l fun t h1 h2 => ht ⟨t, h1, h2⟩]; exact hM.plain l hl
   · rw [key fun i h1 h2 e => by have := sr_inj e; omega]; exact hM.score p hp' j hj
 
+omit [Behind] in
 /-- **A phase that clears the table from 528 on.** -/
 theorem Cta.clr {site B n b : Nat} {rd O D : Loc → Prop} {Fin : Mem → (Nat → Tree) → Prop} {M : Mem} {Ts : Nat → Tree} (PT : Nat → Tree → Prop) (hpl : ∀ l, O l → (M l).plain) (hOt : ∀ t < 2048, ∀ l ∈ wd (blk h hρ r) (528 + 4 * t), O l)
     (free : ∀ q < 1024, Free (eb h hρ r q) (mem0 k d) (Given k) (fun l => ∃ i < 2, l ∈ wd (blk h hρ r) (528 + 4 * (q + 1024 * i))) (fun _ => False) [] (0 + 1024 * 0) 0 (Ts q))
@@ -123,6 +130,7 @@ theorem Cta.clr {site B n b : Nat} {rd O D : Loc → Prop} {Fin : Mem → (Nat �
         · exact .inr (by rw [← e])
       exact hput _ (by omega) _ _ hm j _ (by simp [wd, hj])
 
+omit [Behind] in
 theorem hp1_eq (hr : r < 8) (hq : q < 1024) : dis 32 (hp1 (tb h hρ r q)) 0 = win k (tb h hρ r q) + (1280 + (528 + 4 * q)) ∧ dis 32 (AluOp.apply (.add 32) [hp1 (tb h hρ r q), 4096]) 0 = win k (tb h hρ r q) + (1280 + (528 + 4 * (q + 1024))) := by
   have hw := win_r h hρ (q := q) hr
   have h2 : v2 k (tb h hρ r q) = q := th_val h hq
@@ -133,7 +141,7 @@ theorem hp1_eq (hr : r < 8) (hq : q < 1024) : dis 32 (hp1 (tb h hρ r q)) 0 = wi
 
 /-- A round's clearing, run. -/
 theorem Lw.clB {M : Mem} {rd : Nat → Loc → Prop} {Q : List Eff → Tree → Prop} {F m i p rm c1 c2 n : Nat} {es : List Eff} (hr : r < 8) (hq : q < 1024) (hF : 2 ≤ F) (hcl : cl1 c.pb i = 0)
-    (hX : Lw (eb h hρ r) M rd q Q n (es ++ [.put (wd (blk h hρ r) (528 + 4 * q)) 0, .put (wd (blk h hρ r) (528 + 4 * (q + 1024))) 0]) (.act (.bar 6182) fun _ => rsA (tb h hρ r q) c i p rm c1 c2 (T12969 (t := tb h hρ r q) F (T12956 (t := tb h hρ r q) F m)) (nz1 i) (cl1 c.pb i) c.nl)) :
+    (hX : Lw (eb h hρ r) M rd q Q n (es ++ [.put (wd (blk h hρ r) (528 + 4 * q)) 0, .put (wd (blk h hρ r) (528 + 4 * (q + 1024))) 0]) (.act (.bar 6088) fun _ => rsA (tb h hρ r q) c i p rm c1 c2 (T12969 (t := tb h hρ r q) F (T12956 (t := tb h hρ r q) F m)) (nz1 i) (cl1 c.pb i) c.nl)) :
     Lw (eb h hρ r) M rd q Q (n + 5) es (rsA (tb h hρ r q) c i p rm c1 c2 (T12956 (t := tb h hρ r q) F (m + 1)) c.nl) := by
   obtain ⟨F, rfl⟩ : ∃ F', F = F' + 1 + 1 := ⟨F - 2, by omega⟩
   obtain ⟨g1, g2⟩ := hp1_eq h hρ hr hq
@@ -147,7 +155,7 @@ theorem Lw.clB {M : Mem} {rd : Nat → Loc → Prop} {Q : List Eff → Tree → 
   beta_reduce
   rw [br_zero (by rw [a_ltu, ind_eq]; omega)]
   simpa using hX
-omit h hρ in
+omit h hρ [Behind] in
 theorem Free.bar {e : Env Reg Loc} {M1 : Mem} {I1 R A : Loc → Prop} {x : Fp} {B0 r0 s : Nat} {K : List Nat → Tree} : Free e M1 I1 R A x B0 r0 (.act (.bar s) K) := .inl rfl
 /-- And whatever is told. -/
 theorem Free.clB {M1 : Mem} {I1 R A : Loc → Prop} {x : Fp} {B0 r0 F m i p rm c1 c2 : Nat} (hr : r < 8) (hq : q < 1024) (hF : 2 ≤ F) (hcl : cl1 c.pb i = 0) (hR : ∀ i < 2, ∀ l ∈ wd (blk h hρ r) (528 + 4 * (q + 1024 * i)), R l) :
@@ -174,11 +182,14 @@ omit h hρ in
 /-- RECOVER1 with PROBE1's answer goes on to RESCAN1's second round. -/
 theorem en1 {t : Thread k} {F L s n b0 ab g a0 a1 : Nat} (hp : probed b0) : T11538 (t := t) F L s n b0 g a1 ab (bs b0) 0 1 a0 = T12855 (t := t) F s n b0 (bs b0) 1 1 a0 a1 g (lgA L 1 1) (bsA t s) := by
   have hc2 := hp.2
-  have h3 : c3 b0 = 1 := by unfold c2 at hc2; unfold c3; rw [a_eq, ind_eq] at hc2; rw [a_ne]; exact ite_eq_left hc2
+  have h3 : c3 b0 = 1 := by
+    unfold c2 at hc2; unfold c3; rw [a_eq, a_ltu, ind_or, ind_eq, not_or] at hc2
+    rw [a_ne, a_gtu, show ind (511 % 2 ^ 32 < b0 % 2 ^ 32) = 1 from ite_eq_left (by omega), show ind (¬cX b0 % 2 ^ 32 = 0 % 2 ^ 32) = 1 from ite_eq_left hc2.2]; rfl
   rw [T11538_eq, br_zero hp.1, h3, T11632_eq]
   rfl
 
 omit h hρ in
+omit [Behind] in
 /-- The digits that a probed bin's second round compares and counts. -/
 theorem dg1 {w x : Nat} (hw : w + 1280 + 2 ^ 24 ≤ 2 ^ 32) (hx : x < 2 ^ 32) : AluOp.apply (.and 32) [x, mk1 1] = x / 2048 * 2048 ∧ dis 32 (AluOp.apply (.add 32) [w + 1280, AluOp.apply (.and 32) [AluOp.apply (.shl 32) [AluOp.apply (.shr 32 false) [x, sh1 1], 2], 8188]]) 528 = w + (1280 + (528 + 4 * (x % 2048))) := by
   have e1 : mk1 1 = (2 ^ 21 - 1) * 2 ^ 11 := by decide +kernel
@@ -189,13 +200,13 @@ theorem dg1 {w x : Nat} (hw : w + 1280 + 2 ^ 24 ≤ 2 ^ 32) (hx : x < 2 ^ 32) : 
     exact (disp (j := 528) (by omega)).trans (by omega)
 
 /-- The scores that count: of the bin `b`, in its sub-bin `x`. -/
-def cd1 (k : KLaunch) (d : KDecoded) (ρ L r b x p : Nat) : Prop := kb k d ρ L r p = b ∧ sb1 k d ρ L r b p = x
+noncomputable def cd1 (k : KLaunch) (d : KDecoded) (ρ L r b x p : Nat) : Prop := kb k d ρ L r p = b ∧ sb1 k d ρ L r b p = x
 instance (ρ L r b x p : Nat) : Decidable (cd1 k d ρ L r b x p) := by unfold cd1; infer_instance
-def fd1 (k : KLaunch) (d : KDecoded) (ρ L r b p : Nat) : Nat := (ek (val k d ρ L (st L r + p)) - bs b) % 2048
+noncomputable def fd1 (k : KLaunch) (d : KDecoded) (ρ L r b p : Nat) : Nat := (ek (val k d ρ L (st L r + p)) - bs b) % 2048
 
 theorem Lw.rcE1 {M : Mem} {rd : Nat → Loc → Prop} {Q : List Eff → Tree → Prop} {L b x p n j : Nat} {es : List Eff} {X : Tree} (hr : r < 8) (hb : b < 1024) (hp : probed b) (hx1 : x < 2 ^ 20) (hh : ∀ t < 2048, ∃ x < 2 ^ 32, Holds4 M (blk h hρ r) (528 + 4 * t) x)
     (hX : ∀ y < 2 ^ 32, Lw (eb h hρ r) M rd q Q n (es ++ gc (blk h hρ r) 528 (cd1 k d ρ L r b x) (fd1 k d ρ L r b) p y) X) :
-    Lw (eb h hρ r) M rd q Q (n + 2) es (rcE (win k (tb h hρ r q) + 1280) b (bs b) (nz1 1) (mk1 1) (sh1 1) (2048 * x) j (val k d ρ L (TopK.st L r + p)) X) := by
+    Lw (eb h hρ r) M rd q Q (n + 4) es (rcE (win k (tb h hρ r q) + 1280) b (bs b) (nz1 1) (mk1 1) (sh1 1) (2048 * x) j (val k d ρ L (TopK.st L r + p)) X) := by
   have hw := win_r h hρ (q := q) hr
   have hv := val_lt (k := k) (d := d) (ρ := ρ) (L := L) (p := TopK.st L r + p)
   have hk : kb k d ρ L r p = sbn (val k d ρ L (TopK.st L r + p)) := kb_sbn
@@ -205,9 +216,9 @@ theorem Lw.rcE1 {M : Mem} {rd : Nat → Loc → Prop} {Q : List Eff → Tree →
   have no (hn : ¬(sbn u = b ∧ (ek u - bs b) / 2048 = x)) : Lw (eb h hρ r) M rd q Q n es X := by
     have := hX 0 (by decide)
     rwa [ite_eq_right hn, List.append_nil] at this
-  refine Lw.pick (AluOp.gives_total _ (by decide) _) fun y hy => ?_
+  refine Lw.kS ?_
   beta_reduce
-  rw [List.getD_cons_zero, scB_16 hv hy, k16_eq hv, a_ne, Nat.mod_eq_of_lt (show sbn u < 2 ^ 32 by omega), Nat.mod_eq_of_lt (show b < 2 ^ 32 by omega), ind_iff (show ¬b = sbn u ↔ ¬sbn u = b from not_congr eq_comm)]
+  rw [bS_16 hv, k16_eq hv, a_ne, Nat.mod_eq_of_lt (show sbn u < 2 ^ 32 by omega), Nat.mod_eq_of_lt (show b < 2 ^ 32 by omega)]
   refine Lw.br' (fun hc => ?_) fun hc => (no fun hn => ind_ne.1 hc hn.1).mono (by omega)
   have hc := not_not.1 (ind_eq.1 hc)
   obtain ⟨g1, g2⟩ := bs_in hv hc hp
@@ -223,7 +234,7 @@ theorem Lw.rcE1 {M : Mem} {rd : Nat → Loc → Prop} {Q : List Eff → Tree →
 theorem Free.rcA {M1 : Mem} {I1 R A : Loc → Prop} {b bz u29 lo r' j u : Nat} {X : Tree} (hr : r < 8) (hA : ∀ t < 2048, ∀ l ∈ wd (blk h hρ r) (528 + 4 * t), A l) (hX : Free (eb h hρ r q) M1 I1 R A [] (0 + 1024 * 0) r' X) :
     Free (eb h hρ r q) M1 I1 R A [] (0 + 1024 * 0) r' (rcE (win k (tb h hρ r q) + 1280) b bz u29 (mk1 1) (sh1 1) lo j u X) := by
   have hw := win_r h hρ (q := q) hr
-  refine .inr (.inl ⟨trivial, fun ys _ => Free.br' (fun _ => Free.br' (fun _ => ?_) fun _ => hX) fun _ => hX⟩)
+  refine Free.kS (Free.br' (fun _ => Free.br' (fun _ => ?_) fun _ => hX) fun _ => hX)
   rw [(dg1 (w := win k (tb h hρ r q)) (x := (AluOp.sub 32).apply [k16 u, bz]) (by omega) (by rw [a_sub]; unfold ofInt; omega)).2]
   exact .inr (.inl ⟨atom_intoR h hρ (o := 528 + 4 * ((AluOp.sub 32).apply [k16 u, bz] % 2048)) rfl (by omega) (by omega) fun l hl => ⟨hA _ (by omega) l hl, by simp⟩, fun _ _ => hX⟩)
 
@@ -257,7 +268,7 @@ theorem rcl_eq {F m0 L p rm m i : Nat} (hr : r < 8) (hq : q < 1024) (hL2 : 16384
   · rename_i hc; exact br_not hc _ _
 
 /-- The table of RESCAN1's last round for a probed bin: `H t` scores of the bin have the key `bs b0 + 2048 x + t`. -/
-def H1t (k : KLaunch) (d : KDecoded) (ρ L r b0 x t : Nat) : Nat := num (ln L r) fun p => sbn (val k d ρ L (st L r + p)) = b0 ∧ ek (val k d ρ L (st L r + p)) = bs b0 + 2048 * x + t
+noncomputable def H1t (k : KLaunch) (d : KDecoded) (ρ L r b0 x t : Nat) : Nat := num (ln L r) fun p => sbn (val k d ρ L (st L r + p)) = b0 ∧ ek (val k d ρ L (st L r + p)) = bs b0 + 2048 * x + t
 omit h hρ in
 theorem H1t_eq {L r b0 x t : Nat} (hp : probed b0) (ht : t < 2048) : (num (ln L r) fun p => cd1 k d ρ L r b0 x p ∧ fd1 k d ρ L r b0 p = t) = H1t k d ρ L r b0 x t := num_congr fun p _ => by
   have hv := val_lt (k := k) (d := d) (ρ := ρ) (L := L) (p := TopK.st L r + p)
@@ -272,8 +283,8 @@ theorem cnt1 {F m0 L x rm B n b : Nat} {cf : Nat → RsP} {rd O D : Loc → Prop
     (hM : S3 k d h hρ L r M) (hpl : ∀ l, O l → (M l).plain) (hOt : ∀ t < 2048, ∀ l ∈ wd (blk h hρ r) (528 + 4 * t), O l ∧ rd l) (hrd : ∀ l, Ixs k d h hρ L r l → rd l) (h0 : ∀ t < 2048, Holds4 M (blk h hρ r) (528 + 4 * t) 0)
     (hT : ∀ q < 1024, Ts q = rsA (tb h hρ r q) (cf q) 1 (2048 * x) rm 0 0 (T12969 (t := tb h hρ r q) F (T12956 (t := tb h hρ r q) F m0)) (nz1 1) (cl1 1 1) (cf q).nl)
     (next : ∀ M' Ts, S3 k d h hρ L r M' → (∀ l, O l → (M' l).plain) → (∀ l, (∀ t < 2048, l ∉ wd (blk h hρ r) (528 + 4 * t)) → M' l = M l) → (∀ t < 2048, Holds4 M' (blk h hρ r) (528 + 4 * t) (H1t k d ρ L r (cf 0).b0 x t)) →
-      (∀ q < 1024, Ts q = (rsA (tb h hρ r q) (cf q) 1 (2048 * x) rm 0 0 (T14632 (t := tb h hρ r q) F (T12956 (t := tb h hρ r q) F m0)) (cf q).nl).next []) → Cta (eb h hρ r) (mem0 k d) (Given k) rd O D false (B + 201) Fin n (b + 1) M' Ts) :
-    Cta (eb h hρ r) (mem0 k d) (Given k) rd O D false (B + 201) Fin (n + 1) b M Ts := by
+      (∀ q < 1024, Ts q = (rsA (tb h hρ r q) (cf q) 1 (2048 * x) rm 0 0 (T14632 (t := tb h hρ r q) F (T12956 (t := tb h hρ r q) F m0)) (cf q).nl).next []) → Cta (eb h hρ r) (mem0 k d) (Given k) rd O D false (B + 329) Fin n (b + 1) M' Ts) :
+    Cta (eb h hρ r) (mem0 k d) (Given k) rd O D false (B + 329) Fin (n + 1) b M Ts := by
   have h4 := sg_le (r := r) hL2.2
   have hn := ln_le (r := r) hL2.2
   have hsg : sg L r = (ln L r + 16383) / 16384 := rfl
@@ -288,14 +299,14 @@ theorem cnt1 {F m0 L x rm B n b : Nat} {cf : Nat → RsP} {rd O D : Loc → Prop
     obtain ⟨_, _, e⟩ := wd_mem.1 hl; have := sr_inj e; omega
   have hTe {q : Nat} : (Te q).rests ∧ (Te q).halts := ⟨rfl, rfl⟩
   have hlp (q : Nat) (hq : q < 1024) (m i : Nat) (hi : i < sg L r) := rcl_eq h hρ (c := cf q) (F := F) (m0 := m0) (p := 2048 * x) (rm := rm) (m := m) hr hq hL2 (hc q hq).1 (hc q hq).2.1 hi
-  refine Cta.count h hρ (B := B + 200) (N := n) (o := 528) (K := 2048) (n := ln L r) (V := vz (sg L r) (ln L r)) (vz_cover (by omega)) (by omega) (cnd := cd1 k d ρ L r (cf 0).b0 x) (f := fd1 k d ρ L r (cf 0).b0) (fun p _ _ => Nat.mod_lt _ (by decide)) (by omega)
+  refine Cta.count h hρ (B := B + 328) (N := n) (o := 528) (K := 2048) (n := ln L r) (V := vz (sg L r) (ln L r)) (vz_cover (by omega)) (by omega) (cnd := cd1 k d ρ L r (cf 0).b0 x) (f := fd1 k d ρ L r (cf 0).b0) (fun p _ _ => Nat.mod_lt _ (by decide)) (by omega)
     hpl (fun _ _ h => by cases h) hOt h0 (fun q T => T = Te q) (fun q T e => by rw [e]; exact hTe.2) (.inl ⟨rfl, rfl⟩) (fun q hq => ?_) (fun q hq rd' hrd' => ?_) fun M' Ts' hpl' hs hh hP => ?_
   · rw [hT' q hq]
     exact (Free.vloop h hρ (c1 := 0) (r0 := 0) (fun m i hi => hlp q hq m i hi) (fun _ => rfl) (fun i j u r' X hX => Free.rcA h hρ hr (fun t ht l hl => ⟨t, ht, hl⟩) hX) (.inl rfl) F 0 hpos).up (by omega)
   · obtain ⟨c1, c7, c2, c3, c4, c5, c6⟩ := hc q hq
     rw [hT' q hq]
     have := Lw.vloop h hρ (M := M) (rd := rd') (Q := fun es T => Vs (gc (blk h hρ r) 528 (cd1 k d ρ L r (cf 0).b0 x) (fd1 k d ρ L r (cf 0).b0)) (vz (sg L r) (ln L r) q) es ∧ T = Te q) (lp := rcl (tb h hρ r q) F m0 (cf q) (2048 * x) rm)
-      (g := gc (blk h hρ r) 528 (cd1 k d ρ L r (cf 0).b0 x) (fd1 k d ρ L r (cf 0).b0)) (Pd := fun es => ∀ x ∈ es, ∀ l ∈ x.locs, ¬Ixs k d h hρ L r l) (c0 := 2) (n0 := 0) hq hL2 (fun m i hi => hlp q hq m i hi) hM (fun es p x _ hP y hy => (List.mem_append.1 hy).elim (hP y) fun hy l hl => ?_)
+      (g := gc (blk h hρ r) 528 (cd1 k d ρ L r (cf 0).b0 x) (fd1 k d ρ L r (cf 0).b0)) (Pd := fun es => ∀ x ∈ es, ∀ l ∈ x.locs, ¬Ixs k d h hρ L r l) (c0 := 4) (n0 := 0) hq hL2 (fun m i hi => hlp q hq m i hi) hM (fun es p x _ hP y hy => (List.mem_append.1 hy).elim (hP y) fun hy l hl => ?_)
       (fun l hl => ⟨hrd' l (hrd l hl) (fun h => by cases h) fun t ht hl' => ?_, fun es hP x hx hl' => hP x hx l hl' hl⟩) (fun i hi j hj hlt n' es X _ hX => ?_) (fun es _ hs => .stop ⟨hs, rfl⟩ hTe.1) (sg L r - 1) 0 [] [] F (by omega) (by omega) (by simp) Vs.nil rfl
     · exact this.mono (by omega)
     · unfold gc at hy; split at hy
@@ -304,7 +315,7 @@ theorem cnt1 {F m0 L x rm B n b : Nat} {cf : Nat → RsP} {rd O D : Loc → Prop
     · obtain ⟨p, h1, j, h2, rfl⟩ := hl; exact hoff h1 h2 ht hl'
     · rw [c4, c3]; rw [c3] at c2
       exact Lw.rcE1 h hρ hr c2 hp hx (fun t ht => ⟨0, by decide, h0 t ht⟩) hX
-  · refine .inr ⟨⟨7827, fun q hq => by rw [hP q hq]; exact rs_arr0⟩, fun Ts'' hT'' => next M' Ts'' (hM.tab h hρ (fun t ht l hl => hpl' l (hOt t ht l hl).1) hs) hpl' hs (fun t ht => ?_) fun q hq => by rw [hT'' q hq, hP q hq]⟩
+  · refine .inr ⟨⟨7784, fun q hq => by rw [hP q hq]; exact rs_arr0⟩, fun Ts'' hT'' => next M' Ts'' (hM.tab h hρ (fun t ht l hl => hpl' l (hOt t ht l hl).1) hs) hpl' hs (fun t ht => ?_) fun q hq => by rw [hT'' q hq, hP q hq]⟩
     have := hh t ht; rwa [H1t_eq hp ht] at this
 
 set_option maxRecDepth 100000 in
@@ -319,8 +330,8 @@ theorem clr1 {F L s b0 ab g x rm B n b : Nat} {rd O D : Loc → Prop} {Fin : Mem
   obtain ⟨m, rfl⟩ : ∃ m, F = m + 1 := ⟨F - 1, by omega⟩
   have hcl : cl1 1 1 = 0 := by decide +kernel
   let cf (q : Nat) : RsP := rsc r q s (ln L r) b0 (bs b0) 1 g (bsA (tb h hρ r q) s) (AluOp.apply (.not 1) [lgA L 1 1])
-  let Te (q : Nat) : Tree := .act (.bar 6182) fun _ => rsA (tb h hρ r q) (cf q) 1 (2048 * x) rm 0 0 (T12969 (t := tb h hρ r q) (m + 1) (T12956 (t := tb h hρ r q) (m + 1) m)) (nz1 1) (cl1 1 1) (cf q).nl
-  refine Cta.clr h hρ (site := 6182) (B := B + 11) (PT := fun q T => T = Te q) hpl hOt (fun q hq => ?_) (fun q hq rd' hrd' => ?_) (fun q T e => ⟨_, e⟩) fun M' Ts' Ts'' hp' hs' h0 hP => next M' Ts'' hp' hs' h0 fun q hq => by rw [(hP q hq).2, (hP q hq).1]; rfl
+  let Te (q : Nat) : Tree := .act (.bar 6088) fun _ => rsA (tb h hρ r q) (cf q) 1 (2048 * x) rm 0 0 (T12969 (t := tb h hρ r q) (m + 1) (T12956 (t := tb h hρ r q) (m + 1) m)) (nz1 1) (cl1 1 1) (cf q).nl
+  refine Cta.clr h hρ (site := 6088) (B := B + 11) (PT := fun q T => T = Te q) hpl hOt (fun q hq => ?_) (fun q hq rd' hrd' => ?_) (fun q T e => ⟨_, e⟩) fun M' Ts' Ts'' hp' hs' h0 hP => next M' Ts'' hp' hs' h0 fun q hq => by rw [(hP q hq).2, (hP q hq).1]; rfl
   · rw [hT q hq, T11536_next]
     refine .inr (.inl ⟨trivial, fun a _ => ?_⟩)
     beta_reduce; rw [en1 hp]

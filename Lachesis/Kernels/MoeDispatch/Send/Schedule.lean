@@ -29,7 +29,7 @@ def sites (n : Nat) : Meet.Sites := fun _ w m =>
   else Site.passCount
 
 variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread}
-    {P : H.Prefix t (fun _ => True)} {j r n z u m : Nat}
+    {P : H.Prefix t (Router.PairSupplied (S:=S) t.1)} {j r n z u m : Nat}
 
 namespace Plan
 variable (p : Plan P j r n z u)
@@ -84,17 +84,22 @@ namespace Lachesis.Dispatch.History
 open Front
 variable {S : Launches} {C : Calls} {H : History S C}
 
-theorem Ready.sends (R : H.Ready) : Nonempty H.Sends := by
-  let path := fun t => Classical.choice (H.of_issued t (fun _ => True))
-  refine ⟨path,?_,fun t hk => Classical.choice (Send.trace (path t) hk)⟩
-  intro t hk
-  apply R.align _ (sites := Send.sites (C.rows (t.1.val/48) (t.1.val%8)))
+theorem Ready.send_aligned (R : H.Ready) {t : S.Thread} (hk : t.1.val/8%6=1)
+    (P : H.Prefix t (Router.PairSupplied (S:=S) t.1)) : P.Aligned := by
+  apply R.align (allow:=fun u => Router.PairSupplied (S:=S) u.1)
+    (fun _ => checks_pair) (fun _ Q => Q.agrees_pair) P
+    (sites := Send.sites (C.rows (t.1.val/48) (t.1.val%8)))
   intro u eq Q
   have hu : u.1.val/8%6 = 1 := by rw [eq]; exact hk
   obtain ⟨p⟩ := Send.trace Q hu
   have hs := p.scheduled hu
   rw [eq] at hs
   exact hs
+
+theorem Ready.sends (R : H.Ready) : Nonempty H.Sends := by
+  let path := fun t => Classical.choice (H.of_issued t (Router.PairSupplied (S:=S) t.1))
+  exact ⟨path,fun t hk => R.send_aligned hk (path t),
+    fun t hk => Classical.choice (Send.trace (path t) hk)⟩
 
 end Lachesis.Dispatch.History
 #print axioms Lachesis.Dispatch.History.Ready.sends

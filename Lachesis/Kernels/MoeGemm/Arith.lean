@@ -35,10 +35,6 @@ theorem ltIf (hx : x < 4294967296) (hy : y < 4294967296) : AluOp.apply (.setp .l
   rw [a_ltu, Nat.mod_eq_of_lt (show x < 2 ^ 32 from hx), Nat.mod_eq_of_lt (show y < 2 ^ 32 from hy)]; rfl
 theorem selIf {c : Prop} [Decidable c] (h : x = v) : AluOp.apply .selp [x, y, if c then 1 else 0] = if c then v else y := by
   subst h; by_cases hc : c <;> simp [AluOp.apply, hc]
-theorem ltS (hx : x < 2 ^ 31) : AluOp.apply (.setp .lt 32 true) [x, 0] = 0 := by
-  refine (a_lts ..).trans (ind_zero ?_)
-  rw [toInt_small hx, toInt_small (by decide)]; omega
-
 /-! Addresses -/
 
 variable {c o o' : Nat}
@@ -49,18 +45,6 @@ theorem sAdd (h : o + x = o') (ho : o' < 213820) : AluOp.apply (.add 32) [adr c 
 theorem sMad (h : o + x * y = o') (ho : o' < 213820) : AluOp.apply (.madLo 32) [x, y, adr c o] = adr c o' := by
   subst h; have := adr_lt (c := c) ho; rw [← adr_add] at this ⊢; exact ((a_mad ..).trans (by omega))
 theorem sCvt (ho : o < 213820) : AluOp.apply (.cvt 64 32 false) [adr c o] = adr c o := (a_cvt ..).trans (by have := adr_lt (c := c) ho; omega)
-theorem and_split {a b u w k : Nat} (hu : u < 2 ^ k) (hw : w < 2 ^ k) : (2 ^ k * a + u) &&& (2 ^ k * b + w) = 2 ^ k * (a &&& b) + (u &&& w) := by
-  apply Nat.eq_of_testBit_eq; intro i
-  rw [Nat.testBit_and, Nat.testBit_two_pow_mul_add _ hu, Nat.testBit_two_pow_mul_add _ hw, Nat.testBit_two_pow_mul_add _ (Nat.lt_of_le_of_lt Nat.and_le_left hu)]
-  split <;> rw [Nat.testBit_and]
-theorem sLead (ho : o < 213820) (h8 : o % 8 = 0) : AluOp.apply (.and 32) [adr c o, 4278190072] = adr (ld c) o := by
-  have key : (c % 2 * 2 ^ 24 + (1024 + o)) &&& 4278190072 = 1024 + o := by
-    obtain ⟨z, hz⟩ : ∃ z, 1024 + o = 8 * z := ⟨(1024 + o) / 8, by omega⟩
-    rw [hz, show c % 2 * 2 ^ 24 + 8 * z = 2 ^ 3 * (2 ^ 21 * (c % 2) + z) + 0 by omega, show 4278190072 = 2 ^ 3 * (2 ^ 21 * 254 + (2 ^ 21 - 1)) + 0 from rfl,
-      and_split (by decide) (by decide), and_split (by omega) (by decide), Nat.and_two_pow_sub_one_of_lt_two_pow (by omega)]
-    rcases Nat.mod_two_eq_zero_or_one c with h | h <;> rw [h] <;> simp
-  rw [adr_lead, adr_own]
-  rw [a_and (by rw [key]; omega), key]; omega
 theorem sShr (hc : c % 2 = 0) (h : (1024 + o) / 16 = v) (ho : o < 213820) : AluOp.apply (.shr 32 false) [adr c o, 4] = v := by
   refine ((a_shr_div (P := 16) (by decide)).trans ?_)
   rw [adr_eq, hc]; omega
@@ -85,9 +69,9 @@ theorem dA {r c o o' w : Nat} (h : b.lookup r = some (adr c o)) (ho : o < 213820
   simp only [opd, h, Option.map_some, Int.add_zero]
   exact congrArg some (ofInt_nat (by omega))
 
-theorem dV {r x x' : Nat} (h : b.lookup r = some x) (hx : x < 2 ^ 64) (e : x = x') : opd (win t) b (.disp r 64 0) = some x' := by
+theorem dV (n : Nat) {r x x' : Nat} (h : b.lookup r = some x) (hx : x + n < 2 ^ 64) (e : x + n = x') : opd (win t) b (.disp r 64 n) = some x' := by
   subst e
-  simp only [opd, h, Option.map_some, Int.add_zero]
+  simp only [opd, h, Option.map_some, ← Int.natCast_add]
   exact congrArg some (ofInt_nat hx)
 end
 

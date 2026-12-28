@@ -77,7 +77,7 @@ theorem Sharing.deposits (h : Sharing (S:=S) t C a v i r) :
     ∃ name o n z, Deposit (S:=S) t C a i name o n z := by
   cases h with
   | count first => exact ⟨_,_,_,_,.count first⟩
-  | pointer live => exact ⟨_,_,_,_,.ptr live⟩
+  | pointer warp live => exact ⟨_,_,_,_,.ptr warp live⟩
 
 def Emits (H : History S C) (t : S.Thread) (i : Nat) (e : H.E)
     (name : String) (o n z : Nat) : Prop :=
@@ -88,15 +88,15 @@ theorem Deposit.issued
     (hc : t.1.val/8%6 = 5) (all : Block R t) :
     (H.runs t)[i]? = some (outputWord (S:=S) t name o n z) := by
   have live := all t rfl rfl
-  rw [(R.view t).agree i (d.span.2.trans live.through)]
-  exact congrArg some (d.on_path (R.path t hc) live.active (all.votes hc d.lane))
+  rw [(R.view t).agree i (d.span.trans live.through)]
+  exact congrArg some (d.on_path (R.path t hc) live.active (all.votes hc d.warp))
 
 theorem Deposit.observed
     (d : Deposit (S:=S) t C (forThread (S:=S) route t) i name o n z)
     (hc : t.1.val/8%6 = 5) (all : Block R t) :
     ∃ e, Emits H t i e name o n z := by
   obtain ⟨j,_,_,_,le,ev⟩ := (all t rfl rfl).seen
-  exact H.earlier ev (.inl (d.span.2.trans_le le)) (j:=0) (by rw [ownAt,d.issued hc all]; rfl)
+  exact H.earlier ev (.inl (d.span.trans_le le)) (j:=0) (by rw [ownAt,d.issued hc all]; rfl)
 
 theorem Block.unique (all : Block R t) (early : R.Through)
     (hc : t.1.val/8%6 = 5)

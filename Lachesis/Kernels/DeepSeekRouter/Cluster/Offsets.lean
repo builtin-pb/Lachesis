@@ -21,8 +21,8 @@ theorem smallNe {x y : Nat} (hx : x < 8) (hy : y < 8) :
 set_option maxRecDepth 4500 in
 set_option maxHeartbeats 1100000 in
 theorem skipOptional (H : History g S A B) (ht : t.1.val = 1)
-    (p : Segment T i i 1061 11 3 (tileRegs t A.ℓ d h a n) []) :
-    Segment T i (i+6) 1070 11 3 ((830,rank t)::tileRegs t A.ℓ d h a n) [] := by
+    (p : Segment T i i 1075 11 3 (tileRegs t A.ℓ d h a n) []) :
+    Segment T i (i+7) 1086 11 3 ((851,rank t)::tileRegs t A.ℓ d h a n) [] := by
   have hw := text H ht
   have hr := (limits H ht).1
   have p := p.next hw rfl rfl rfl
@@ -33,6 +33,7 @@ theorem skipOptional (H : History g S A B) (ht : t.1.val = 1)
   have p := p.alu (ns := [ind (rank t ≠ 0),1]) (w := 1)
     hw rfl rfl rfl rfl rfl (by unfold ind; split <;> rfl)
   have p := p.branch hw rfl rfl rfl
+  have p := p.alu (ns := [rank t]) (w := rank t) hw rfl rfl rfl rfl rfl rfl
   refine p.keep _ ?_
   simp only [tileRegs,scanIn,totals,Contribution.retained]
   split <;> repeat' first | refine ⟨rfl,?_⟩ | trivial
@@ -40,9 +41,9 @@ theorem skipOptional (H : History g S A B) (ht : t.1.val = 1)
 set_option maxRecDepth 4500 in
 set_option maxHeartbeats 1100000 in
 theorem save (H : History g S A B) (ht : t.1.val = 1)
-    (p : Segment T i i 1532 11 3 (tileRegs t A.ℓ d h a n) []) :
-    Segment T i (i+8) 1540 11 3 (tileRegs t A.ℓ d h a n)
-      [(i+7,saveOffset t (startOf t A.ℓ h a))] := by
+    (p : Segment T i i 1554 11 3 (tileRegs t A.ℓ d h a n) []) :
+    Segment T i (i+9) 1563 11 3 (tileRegs t A.ℓ d h a n)
+      [(i+8,saveOffset t (startOf t A.ℓ h a))] := by
   have hw := text H ht
   obtain ⟨hr,hu⟩ := limits H ht
   let b := a * tile A.ℓ % 2^32
@@ -52,6 +53,7 @@ theorem save (H : History g S A B) (ht : t.1.val = 1)
   have p := p.alu (ns := [b,b,0]) (w := b) hw rfl rfl rfl rfl rfl rfl
   have p := p.alu (ns := [b,partialSum h (rank t)]) (w := startOf t A.ℓ h a)
     hw rfl rfl rfl rfl rfl rfl
+  have p := p.alu (ns := [tid t]) (w := tid t) hw rfl rfl rfl rfl rfl rfl
   have p := p.alu (ns := [tid t,2]) (w := 4*tid t) hw rfl rfl rfl rfl rfl
     (by rw [a_shl (P := 4) rfl]; omega)
   have p := p.alu (ns := [window t+2176]) (w := window t+2176) hw rfl rfl rfl rfl rfl rfl

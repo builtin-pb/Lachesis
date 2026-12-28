@@ -1,11 +1,12 @@
 --- a/deep_gemm/include/deep_gemm/comm/barrier.cuh
 +++ b/deep_gemm/include/deep_gemm/comm/barrier.cuh
-@@ -7,6 +7,33 @@
+@@ -6,6 +6,42 @@
+ #include <deep_gemm/layout/sym_buffer.cuh>
  
  namespace deep_gemm::comm {
- 
-+// The counter lives at a local address but the threads exchanging
-+// ownership of a slot may be in different CTAs.
++
++// Local word, cluster participants. The wait alone orders no memory: where it stands for shared memory,
++// acquire_cluster() follows; Tensor Memory has the tcgen05 fences around the same exchange.
 +template <typename T>
 +CUTLASS_DEVICE void wait_cluster(const T* barrier, uint32_t phase) {
 +    const uint32_t addr = cute::cast_smem_ptr_to_uint(barrier);
@@ -13,13 +14,17 @@
 +        "{\n\t"
 +        ".reg .pred P;\n\t"
 +        "RETRY:\n\t"
-+        "mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P, [%0], %1, %2;\n\t"
-+        "@P bra DONE;\n\t"
-+        "bra RETRY;\n\t"
-+        "DONE:\n\t"
++        "mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P, [%0], %1, %2;\n\t"
++        "@!P bra RETRY;\n\t"
 +        "}" :: "r"(addr), "r"(phase), "r"(10000000u) : "memory");
 +}
 +
++// Takes what the waits before it heard of, one or several.
++CUTLASS_DEVICE void acquire_cluster() {
++    asm volatile("fence.acquire.cluster;" ::: "memory");
++}
++
++// The caller supplies the appropriate fence before signalling rank zero.
 +template <typename T>
 +CUTLASS_DEVICE void arrive_leader(const T* barrier) {
 +    const uint32_t addr = cute::cast_smem_ptr_to_uint(barrier);
@@ -27,13 +32,17 @@
 +        "{\n\t"
 +        ".reg .b32 dst;\n\t"
 +        "mapa.shared::cluster.u32 dst, %0, %1;\n\t"
-+        "mbarrier.arrive.release.cluster.shared::cluster.b64 _, [dst];\n\t"
++        "mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [dst];\n\t"
 +        "}" :: "r"(addr), "r"(0u) : "memory");
 +}
 +
++// Publish only this CTA's shared accesses (transpose or relay).
++CUTLASS_DEVICE void release_own_shared() {
++    asm volatile("fence.release.sync_restrict::shared::cta.cluster;" ::: "memory");
++}
+ 
  // 300s timeout, at 2 GHz
  constexpr int64_t kNumTimeoutCycles = 300ll * 2000000000ll;
- 
 --- a/deep_gemm/include/deep_gemm/epilogue/sm100_store_cd_swap_ab.cuh
 +++ b/deep_gemm/include/deep_gemm/epilogue/sm100_store_cd_swap_ab.cuh
 @@ -2,6 +2,7 @@
@@ -68,48 +77,92 @@
              // Store into shared memory
 --- a/deep_gemm/include/deep_gemm/impls/sm100_fp8_fp4_gemm_1d1d.cuh
 +++ b/deep_gemm/include/deep_gemm/impls/sm100_fp8_fp4_gemm_1d1d.cuh
-@@ -187,7 +187,7 @@
+@@ -169,8 +169,8 @@
+             // Arrive at all CTAs
+             smem.sf_full_barriers[i].init(1);
+             smem.empty_barriers[i].init(1);
+-            // Arrive only at the leader CTA
+-            smem.full_barriers[i].init(kNumMulticast * (1 + 32 * SF_BLOCK_K));
++            // The loads and transposers of this CTA; at the leader, the other CTA's relay too
++            smem.full_barriers[i].init(1 + 32 * SF_BLOCK_K + (kNumMulticast > 1 and is_leader_cta ? 1 : 0));
+         }
+         #pragma unroll
+         for (uint32_t i = 0; i < kNumEpilogueStages; ++ i) {
+@@ -187,7 +187,8 @@
          // Allocate tensor memory
          Allocator().allocate(kNumTmemCols, &smem.tmem_ptr);
      }
 -    kNumMulticast > 1 ? comm::cluster_sync_with_relaxed_arrive() : __syncthreads();
++    // Publish the grant and the address, including the peer's pickup.
 +    kNumMulticast > 1 ? cute::cluster_sync() : __syncthreads();
  
      // Wait for primary kernel completion
      cudaGridDependencySynchronize();
-@@ -223,7 +223,7 @@
+@@ -221,9 +222,13 @@
+ 
+             // For k-grouped layout, the number of block K is variable
              const auto num_total_k_blocks = cute::max(1u, math::ceil_div(scheduler.current_shape_k, BLOCK_K));
++            #pragma unroll 4
              for (uint32_t k_block_idx = 0; k_block_idx < num_total_k_blocks; advance_pipeline(k_block_idx)) {
                  // Wait consumer release
 -                smem.empty_barriers[stage_idx].wait(phase ^ 1);
 +                comm::wait_cluster(&smem.empty_barriers[stage_idx], phase ^ 1);
++                // EMPTY reports the reads. FULL orders the old writes before their replacements.
++                comm::wait_cluster(&smem.full_barriers[stage_idx], phase ^ 1);
++                comm::acquire_cluster();
  
                  // Compute offsets
                  // M-grouped masked A stores groups along M; contiguous A uses global M.
-@@ -259,6 +259,9 @@
+@@ -259,6 +264,9 @@
                  // Issue SFA and SFB TMAs first, so that the transpose can overlap the A/B transfer.
                  // No swizzling, so one TMA for one SF block is enough. SF loads land on their own barrier.
                  uint32_t sf_arrival_bytes = 0;
-+                // The last MMAs' reads of these scales (asynchronous) come before the transposers' writes (generic).
++                // Cross from the previous tcgen05.cp reads to the next in-place transpose.
 +                if (k_block_idx % kNumSFAStagesPerLoad == 0 or k_block_idx % kNumSFBStagesPerLoad == 0)
 +                    cutlass::arch::fence_view_async_shared();
                  if (k_block_idx % kNumSFAStagesPerLoad == 0) {
                      uint32_t sfa_m_idx = m_block_idx * BLOCK_M;
                      uint32_t sfa_k_idx = scheduler.template get_global_idx<(not is_m_grouped_contiguous(kGemmType)), sched::IndexType::SF_K>(
-@@ -297,6 +300,12 @@
-                 }
+@@ -278,25 +286,27 @@
+                 // Issue A/B TMAs
+                 if constexpr (kMajorA == cute::UMMA::Major::K)
+                     tma::copy<BLOCK_K, LOAD_BLOCK_M, kSwizzleAMode, a_dtype_t, kIsBatchedMM>(
+-                        &tensor_map_a, &smem.full_barriers[stage_idx], smem.a[stage_idx], k_a_idx, m_idx, kNumMulticast, batch_idx);
++                        &tensor_map_a, &smem.full_barriers[stage_idx], smem.a[stage_idx], k_a_idx, m_idx, 1, batch_idx);
+                 if constexpr (kMajorA == cute::UMMA::Major::MN)
+                     tma::copy<LOAD_BLOCK_M, BLOCK_K, kSwizzleAMode, a_dtype_t, kIsBatchedMM>(
+-                        &tensor_map_a, &smem.full_barriers[stage_idx], smem.a[stage_idx], m_idx, k_a_idx, kNumMulticast, batch_idx);
++                        &tensor_map_a, &smem.full_barriers[stage_idx], smem.a[stage_idx], m_idx, k_a_idx, 1, batch_idx);
+                 if constexpr (kMajorB == cute::UMMA::Major::K)
+                     tma::copy<BLOCK_K, LOAD_BLOCK_N, kSwizzleBMode, b_dtype_t, kIsBatchedMM>(
+-                        &tensor_map_b, &smem.full_barriers[stage_idx], smem.b[stage_idx], k_b_idx, n_idx, kNumMulticast, batch_idx);
++                        &tensor_map_b, &smem.full_barriers[stage_idx], smem.b[stage_idx], k_b_idx, n_idx, 1, batch_idx);
+                 if constexpr (kMajorB == cute::UMMA::Major::MN)
+                     tma::copy<LOAD_BLOCK_N, BLOCK_K, kSwizzleBMode, b_dtype_t, kIsBatchedMM>(
+-                        &tensor_map_b, &smem.full_barriers[stage_idx], smem.b[stage_idx], n_idx, k_b_idx, kNumMulticast, batch_idx);
+-
+-                // Arrive at full barriers
+-                if (is_leader_cta) {
+-                    smem.full_barriers[stage_idx].arrive_and_expect_tx(kNumTMABytesPerStage * kNumMulticast);
+-                } else {
+-                    smem.full_barriers[stage_idx].arrive(0u);
+-                }
++                        &tensor_map_b, &smem.full_barriers[stage_idx], smem.b[stage_idx], n_idx, k_b_idx, 1, batch_idx);
++
++                // Count the local bytes. The leader's FULL also receives the peer's arrival.
++                asm volatile("mbarrier.arrive.expect_tx.relaxed.cluster.shared::cta.b64 _, [%0], %1;"
++                             :: "r"(cute::cast_smem_ptr_to_uint(&smem.full_barriers[stage_idx])),
++                                "r"(kNumTMABytesPerStage) : "memory");
              }
          }
-+        // No later refill waits for the last remote returns.
-+        if (!is_leader_cta) {
-+            #pragma unroll
-+            for (uint32_t j = 0; j < kNumStages; advance_pipeline(j))
-+                smem.empty_barriers[stage_idx].wait(phase ^ 1);
-+        }
++        // No refill will wait for the last returns.
++        #pragma unroll
++        for (uint32_t j = 0; j < kNumStages; advance_pipeline(j))
++            comm::wait_cluster(&smem.empty_barriers[stage_idx], phase ^ 1);
      } else if (warp_idx == 1 and is_leader_cta) {
          // MMA issue warp
          // NOTES: only the leader CTA will do this
-@@ -327,7 +336,7 @@
+@@ -327,7 +337,7 @@
              // the SF UTCCP can be issued while the preceding epilogue drains.
              auto accum_stage_idx = scheduler.current_iter % kNumEpilogueStages;
              auto accum_phase_idx = (scheduler.current_iter / kNumEpilogueStages) & 1;
@@ -118,36 +171,63 @@
              ptx::tcgen05_after_thread_sync();
  
              // Empty barrier arrival
-@@ -362,7 +371,9 @@
+@@ -362,7 +372,8 @@
                  const auto b_desc_base_lo = ptx::exchange(b_desc_lo, stage_idx);
  
                  // Wait A/B TMA and SF-transpose arrival
 -                smem.full_barriers[stage_idx].wait(phase);
 +                comm::wait_cluster(&smem.full_barriers[stage_idx], phase);
-+                // Relay the old fill to both producers through the empty credit.
-+                asm volatile("fence.release.cluster;" ::: "memory");
++                comm::acquire_cluster();
                  ptx::tcgen05_after_thread_sync();
  
                  const uint32_t sfa_stage_in_group_idx = k_block_idx % kNumSFAStagesPerLoad;
-@@ -454,7 +465,7 @@
-         const auto iter_idx = scheduler.current_iter - 1;
-         if (kNumMulticast > 1 and iter_idx >= 0) {
-             const auto accum_phase_idx = (iter_idx / kNumEpilogueStages) & 1;
+@@ -450,11 +461,14 @@
+             }
+         }
+ 
+-        // To safely deconstruct barriers, we need another round of waits
+-        const auto iter_idx = scheduler.current_iter - 1;
+-        if (kNumMulticast > 1 and iter_idx >= 0) {
+-            const auto accum_phase_idx = (iter_idx / kNumEpilogueStages) & 1;
 -            smem.tmem_empty_barriers[iter_idx % kNumEpilogueStages].wait(accum_phase_idx);
-+            comm::wait_cluster(&smem.tmem_empty_barriers[iter_idx % kNumEpilogueStages], accum_phase_idx);
++        // Drain both accumulator returns as the next two tiles would.
++        if constexpr (kNumMulticast > 1) {
++            #pragma unroll
++            for (int i = 0; i < static_cast<int>(kNumEpilogueStages); ++i) {
++                const auto it = scheduler.current_iter + i;
++                comm::wait_cluster(&smem.tmem_empty_barriers[it % kNumEpilogueStages],
++                                   ((it / kNumEpilogueStages) & 1) ^ 1);
++            }
          }
      } else if (warp_idx == 2 or (SF_BLOCK_K == 2 and warp_idx == 3)) {
          // UTCCP transposer
-@@ -490,7 +501,7 @@
-                 // TODO: figure out whether the proxy fence is valid for 2-CTA cases
+@@ -487,10 +501,22 @@
+                     for (uint32_t i = 0; i < SF_BLOCK_N / kNumUTCCPAlignedElems; ++ i)
+                         utccp_required_smem_warp_transpose(smem.sfb[stage_idx] + sf_k_subblock_idx * SF_BLOCK_N + i * kNumUTCCPAlignedElems);
+                 }
+-                // TODO: figure out whether the proxy fence is valid for 2-CTA cases
++                // Publish the generic writes locally. The peer relay carries them on.
                  cutlass::arch::fence_view_async_shared();
- 
+-
 -                smem.full_barriers[stage_idx].arrive(0u);
++                comm::release_own_shared();
++                asm volatile("mbarrier.arrive.relaxed.cluster.shared::cta.b64 _, [%0];"
++                             :: "r"(cute::cast_smem_ptr_to_uint(&smem.full_barriers[stage_idx])) : "memory");
++            }
++        }
++    } else if (warp_idx == 1 and cute::elect_one_sync()) {
++        // Relay: tell the leader's MMA of each stage filled in this CTA
++        while (scheduler.get_next_block(m_block_idx, n_block_idx)) {
++            const auto num_total_k_blocks = cute::max(1u, math::ceil_div(scheduler.current_shape_k, BLOCK_K));
++            #pragma unroll 4
++            for (uint32_t k_block_idx = 0; k_block_idx < num_total_k_blocks; advance_pipeline(k_block_idx)) {
++                smem.full_barriers[stage_idx].wait(phase);
++                comm::release_own_shared();
 +                comm::arrive_leader(&smem.full_barriers[stage_idx]);
              }
          }
      } else if (epilogue_warp_idx < kNumUMMAStoreThreads / 32) {
-@@ -498,8 +509,6 @@
+@@ -498,8 +524,6 @@
          epilogue_operator.template init<kSwapAB, (kNumOverlappedTmemCols > 0)>(
              scheduler, scheduler.num_blocks * kNumGroups, epilogue_warp_idx * 32 + lane_idx);
  
@@ -156,8 +236,12 @@
          // NOTES: we also forbid two CTAs to share the same SM and its tensor memory
          DG_TRAP_ONLY_DEVICE_ASSERT(ptx::ld_shared(&smem.tmem_ptr) == 0);
  
-@@ -516,7 +525,9 @@
-             smem.tmem_full_barriers[accum_stage_idx].wait(accum_phase_idx);
+@@ -513,10 +537,12 @@
+ 
+             // Wait UMMA arrival
+             epilogue_operator.template prefetch<kSwapAB, (kNumOverlappedTmemCols > 0)>(scheduler);
+-            smem.tmem_full_barriers[accum_stage_idx].wait(accum_phase_idx);
++            comm::wait_cluster(&smem.tmem_full_barriers[accum_stage_idx], accum_phase_idx);
              ptx::tcgen05_after_thread_sync();
  
 -            const auto tmem_base_addr = accum_stage_idx * (UMMA_N - kNumOverlappedTmemCols);
@@ -167,12 +251,71 @@
              const bool reverse_store_order = kNumOverlappedTmemCols > 0 and accum_stage_idx == 0;
              DG_STATIC_ASSERT(kNumEpilogueStages == 2,
                               "reverse_store_order depends on exactly 2 accumulator stages");
-@@ -563,7 +574,7 @@
+@@ -560,10 +586,15 @@
+                  tensor_map_cd);
+             }
+         }
++        // Neither of the last two store groups may still read shared memory at exit.
++        if (epilogue_warp_idx == 0)
++            cute::tma_store_wait<0>();
      }
  
-     // TODO: Remove redundant synchronization
+-    // TODO: Remove redundant synchronization
 -    kNumMulticast > 1 ? comm::cluster_sync_with_relaxed_arrive() : __syncthreads();
-+    kNumMulticast > 1 ? cute::cluster_sync() : __syncthreads();
++    // Order local uses before the free. Both freeing warps wait for the other block.
++    __syncthreads();
++    if constexpr (kNumMulticast > 1)
++        comm::cluster_sync_with_relaxed_arrive();
  
      // Deallocate tensor memory
      if (warp_idx == 0)
+--- a/deep_gemm/include/deep_gemm/scheduler/gemm.cuh
++++ b/deep_gemm/include/deep_gemm/scheduler/gemm.cuh
+@@ -80,6 +80,8 @@
+     uint32_t current_group_idx = 0;
+     // Only used for masked layout
+     uint32_t current_m_cumsum = 0;
++    // The counts, kept in registers: read again from global memory they would miss after each acquire
++    int counts[kGemmType == GemmType::MGroupedMasked ? kNumGroups : 1];
+     // Only used for contiguous psum layout
+     uint32_t last_psum_m = 0, current_psum_m, current_m_block_cumsum = 0;
+     // Only used for k-grouped layout
+@@ -88,6 +90,18 @@
+     uint32_t current_shape_k, current_k_start = 0, current_sf_k_cumsum = 0;
+     // Only used for `KGroupedContiguousWithPsumLayout`
+     uint32_t current_k_end = 0;
++
++    // The count of group `i`, one of the `n` from `lo` on
++    template <uint32_t lo = 0, uint32_t n = kNumGroups>
++    CUTLASS_DEVICE int count_of(const uint32_t& i) const {
++        static_assert((n & (n - 1)) == 0, "the groups are a power of two");
++        if constexpr (n == 1) {
++            return counts[lo];
++        } else {
++            const int low = count_of<lo, n / 2>(i), high = count_of<lo + n / 2, n / 2>(i);
++            return i & (n / 2) ? high : low;
++        }
++    }
+ 
+     // Load the K-group selected by `current_group_idx`.
+     CUTLASS_DEVICE void get_next_k_group() {
+@@ -116,7 +130,9 @@
+             num_blocks = num_m_blocks * num_n_blocks;
+             this->grouped_layout = grouped_layout;
+         } else if constexpr (kGemmType == GemmType::MGroupedMasked) {
+-            this->grouped_layout = grouped_layout;
++            #pragma unroll
++            for (uint32_t i = 0; i < kNumGroups; ++ i)
++                counts[i] = grouped_layout[i];
+         } else if constexpr (kGemmType == GemmType::MGroupedContiguousWithPsumLayout) {
+             this->grouped_layout = grouped_layout;
+             current_psum_m = grouped_layout[0];
+@@ -215,7 +231,7 @@
+                     return false;
+ 
+                 // Within current group
+-                num_m_blocks = math::ceil_div(static_cast<uint32_t>(grouped_layout[current_group_idx]), BLOCK_M);
++                num_m_blocks = math::ceil_div(static_cast<uint32_t>(count_of(current_group_idx)), BLOCK_M);
+                 const auto current_m_block_cumsum = current_m_cumsum + num_m_blocks;
+                 if (next_block_idx < current_m_block_cumsum * num_n_blocks)
+                     break;

@@ -37,10 +37,10 @@ theorem sum_op (op : (∃ w : Nat, X.op = .write .weak w) ∨ ¬(j = 0 ∧ k = 0
   rcases op with ⟨_,op⟩ | ⟨_,_,op⟩ <;> rw [op] <;> [exact ⟨rfl,.inl ⟨rfl,rfl⟩⟩; exact ⟨rfl,.inr ⟨rfl,rfl⟩⟩]
 
 include adm h hr hx ad key total in
-theorem load_starts (low : kind t < 4) (did : Did runs t ⟨1,i,1,k,734⟩ m r) (hg : G.ev g = .own t (t,m) 0 (.issue .tcLd)) (ev : G.ev x = .unit g X)
-    (data : G.obj x = false) : ∃ m r f, Did runs t ⟨1,i,0,0,725⟩ m r ∧ G.ev f = .own t (t,m) 0 (.fence .tcAfter) ∧ G.BasePath f x := by
+theorem load_starts (low : kind t < 4) (did : Did runs t ⟨1,i,1,k,738⟩ m r) (hg : G.ev g = .own t (t,m) 0 (.issue .tcLd)) (ev : G.ev x = .unit g X)
+    (data : G.obj x = false) : ∃ m r f, Did runs t ⟨1,i,0,0,729⟩ m r ∧ G.ev f = .own t (t,m) 0 (.fence .tcAfter) ∧ G.BasePath f x := by
   obtain ⟨m',r',less,d⟩ := did.prior adm h hr hx ad (made_epilogue (win := wins ℓ t) low did.inside).2.1 (by earlier)
-  obtain ⟨f,_,hf⟩ := d.fence key total fun _ => rfl
+  obtain ⟨f,hf⟩ := d.fence hx fun _ => rfl
   exact ⟨m',r',f,d,hf,(Exec.CausalPo.base (.of (hx.upTo.order hf hg (.inl less)) (.inl (by rw [Exec.tcgen05,Exec.tcgen05,hf,hg]; rfl)) (Exec.allocator_fence hf))).trans
     (Exec.IssueEdge.base ⟨data,by rw [Exec.issueOf,ev]⟩)⟩
 
@@ -82,12 +82,12 @@ theorem order (lt : n < m) (ax : Of G runs nm u a b n x) (ay : Of G runs nm u a 
       obtain ⟨m',r',g',did',_,hg,ev',_⟩ := work'.issued
       have := (sums_line at').2.2.1
       have same : pair t' = pair t := by unfold pair at home' ⊢; omega
-      have fill {m r f} (d : Did runs t ⟨1,i',0,0,725⟩ m r) (hf : G.ev f = .own t (t,m) 0 (.fence .tcAfter)) :=
+      have fill {m r f} (d : Did runs t ⟨1,i',0,0,729⟩ m r) (hf : G.ev f = .own t (t,m) 0 (.fence .tcAfter)) :=
         filled adm h hr hx ad key inj total work'.lead did' (by earlier) hg rfl ev' (unit_data ev' (sum_op op').1) cell d hf low' same
       rcases (show i' ≤ i by omega).eq_or_lt with rfl | less
       · exact ((fill d hf)).path st
       · obtain ⟨m₂,r₂,before,d₂⟩ := d.prior adm h hr hx ad (made_epilogue (win := wins ℓ t) low' (less.trans d.inside)).2.1 (by earlier)
-        obtain ⟨f',_,hf'⟩ := d₂.fence key total fun _ => rfl
+        obtain ⟨f',hf'⟩ := d₂.fence hx fun _ => rfl
         exact (((fill d₂ hf')).path (tc_path hx hf' hf before (.inl rfl) (.inl rfl))).path st
     | load _ _ _ _ _ ev' => rcases wr with wr | wr <;> rw [unit_writes (by assumption)] at wr <;> cases wr
     | fill _ _ _ _ col' | use _ _ _ col' => unfold strip at col; split at col <;> omega

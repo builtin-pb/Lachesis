@@ -18,7 +18,7 @@ variable {ℓ : KLaunch} {E : Type} {X : Exec (ids (Thread ℓ) Nat Nat Loc) E}
   {s t' : Thread ℓ} {x y z : E} {l : Loc} {ls ld : List Loc}
   (cover : ∀ v, ((ℓ.prog text.program).evAt runs v).isSome → ∃ e, name e = v)
 
-theorem visit_strip (lt : V < 8 * turns ℓ (pair t)) : visit true t (2*V) = strips V 819 ∧ visit true t (2*V+1) = strips V 834 := by
+theorem visit_strip (lt : V < 8 * turns ℓ (pair t)) : visit true t (2*V) = strips V 823 ∧ visit true t (2*V+1) = strips V 837 := by
   unfold visit strips
   rw [ite_eq_left rfl,ite_eq_left (by omega : 2*V < 16 * turns ℓ (pair t)),ite_eq_left rfl,ite_eq_left (by omega : 2*V+1 < 16 * turns ℓ (pair t)),
     show 2*V/16 = V/8 by omega,show 2*V%16/2 = V%8 by omega,show (2*V+1)/16 = V/8 by omega,show (2*V+1)%16/2 = V%8 by omega,
@@ -46,7 +46,7 @@ structure Kept (X : Exec (ids (Thread ℓ) Nat Nat Loc) E) (runs : Thread ℓ �
 structure Taken (X : Exec (ids (Thread ℓ) Nat Nat Loc) E) (runs : Thread ℓ → List (StepOut Loc)) (nm : E → Name (Thread ℓ) Loc) (t : Thread ℓ) (V m : Nat) (g x y : E) (ls ld : List Loc) : Prop where
   inside : V < 8 * turns ℓ (pair t)
   first : kind t = 0
-  did : ∃ r, Did runs t (strips V 830) m r
+  did : ∃ r, Did runs t (strips V 834) m r
   names : nm g = .own t m 0 0 ∧ nm x = .unit t m 0 0 ∧ nm y = .unit t m 0 1
   issue : X.ev g = .own t (t,m) 0 (.issue .bulkGroup)
   read : ∃ z, X.ev x = .unit g ⟨ls,.read .weak (.feed .src) z⟩
@@ -73,8 +73,8 @@ theorem _root_.Lachesis.GemmFp4.Did.own {x : Ev Loc} (D : Did runs t p m r)
   exact ⟨e,ne,Prog.ev_own named ne (by rw [ownAt,D.row];exact here)⟩
 
 include h inj
-theorem taken_of {r : StepOut Loc} (D : Did runs t (strips V 830) m r) : ∃ g x y ls ld z, Taken X runs name t V m g x y ls ld ∧ r = storeRec ls ld z := by
-  obtain ⟨V',hV,e,_,first⟩ := (made_out (p := strips V 830) (show (830 : Nat) ∈ outLines by decide)).mp D.made
+theorem taken_of {r : StepOut Loc} (D : Did runs t (strips V 834) m r) : ∃ g x y ls ld z, Taken X runs name t V m g x y ls ld ∧ r = storeRec ls ld z := by
+  obtain ⟨V',hV,e,_,first⟩ := (made_out (p := strips V 834) (show (834 : Nat) ∈ outLines by decide)).mp D.made
   obtain rfl := (strips_inj e).1
   obtain ⟨ps,ls,ld,z,hps,hls,hld,rfl,stage,cells⟩ := D.shipped h
   obtain ⟨g,ng,hg⟩ := D.own named cover (k := 0) (j := 0) (x := .issue .bulkGroup) rfl
@@ -85,10 +85,10 @@ theorem taken_of {r : StepOut Loc} (D : Did runs t (strips V 830) m r) : ∃ g x
   obtain rfl := op_read hx
   obtain ⟨w,rfl⟩ := op_copy hy
   obtain rfl := inj ((Op.copy.inj hy).trans nx.symm)
-  exact ⟨_,_,y,_,_,_,⟨hV,first (show (830 : Nat) ∈ shipping by decide),⟨_,D⟩,⟨ng,nx,ny⟩,hg,⟨_,ex⟩,ey,⟨ps,hps,hls,hld⟩,stage,cells⟩,rfl⟩
+  exact ⟨_,_,y,_,_,_,⟨hV,first (show (834 : Nat) ∈ shipping by decide),⟨_,D⟩,⟨ng,nx,ny⟩,hg,⟨_,ex⟩,ey,⟨ps,hps,hls,hld⟩,stage,cells⟩,rfl⟩
 
 
-theorem taken_at (D : Did runs t (strips V 830) m r) (key : name x = .unit t m k j)
+theorem taken_at (D : Did runs t (strips V 834) m r) (key : name x = .unit t m k j)
     {b : Access Loc Nat .unit} (hit : (r.unit[k]?).bind (·[j]?) = some b) (mem : l ∈ b.fp) :
     ∃ g y ls ld, Taken X runs name t V m g x y ls ld ∧ l ∈ ls ∨ Taken X runs name t V m g y x ls ld ∧ l ∈ ld := by
   obtain ⟨g,x',y,ls,ld,z,K,rfl⟩ := taken_of h named inj cover D
@@ -110,7 +110,7 @@ theorem staged (lo : 1024 ≤ o) (hi : o < 33792) (at_ : X.In x (octet u o)) (me
   | unit g b =>
     obtain ⟨t,p,m,r,i,j,z,d,nm,hit,_,eq,ra⟩ := unit_byte a h hr hx ad named ev at_ (buffer_soft (by omega))
     have here : octet u o ∈ z.fp := by simpa [Exec.In,fp,ev,(Access.mk.inj eq).1] using at_
-    have line : p.pc = 830 := by
+    have line : p.pc = 834 := by
       cases ra with
       | input _ _ _ loc =>
         obtain ⟨_,_,_,_,eq⟩ := KLaunch.allocLoc_heap loc; cases eq

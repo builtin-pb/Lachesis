@@ -19,28 +19,29 @@ theorem out_adrR {g : Nat} (hg : g < 2048) : dis 64 (AluOp.apply (.add 64) [v41 
   norm_num
   rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega), dis0 (by omega)]; omega
 
-/-- One chosen index goes out, if its place is within the row's 2,048. -/
-theorem Lw.ch1 {o g p s : Nat} {X : Tree} {a : Nat} (ha : a = win k (tb h hρ r q) + (1280 + o)) (h2 : o + 4 ≤ 156416) (h4 : o % 4 = 0) (hr : r < 8) (hg : g < 2 ^ 32) (hM : Holds4 M (blk h hρ r) o p) (hp : p + s < 2 ^ 32) (hrd : ∀ l ∈ wd (blk h hρ r) o, rd q l ∧ ∀ y ∈ es, l ∉ y.locs)
-    (hX : Lw (eb h hρ r) M rd q Q n (es ++ if g < 2048 then [.put (outw k ρ g) (p + s)] else []) X) :
-    Lw (eb h hρ r) M rd q Q (n + 2) es (br (AluOp.apply (.setp .gt 32 false) [g, 2047]) (.act (.ld (.sp .shared) 4 1 a) fun x => .act (.st (.sp .global) 4 (dis 64 (AluOp.apply (.add 64) [v41 k (tb h hρ r q), AluOp.apply (.mulWide 32 false) [g, 4]]) 0) [AluOp.apply (.add 32) [x.getD 0 0, s]]) fun _ => X) X) := by
-  rw [a_gtu, Nat.mod_eq_of_lt hg]
-  refine Lw.br' (fun hc => ?_) fun hc => ?_
-  · have hc := ind_eq.1 hc
-    rw [ite_eq_left (by omega)] at hX
-    rw [ha]
-    refine Lw.ldR h hρ (n := n + 1) (o := o) (m := 1) (x := fun _ => p) rfl (by omega) (by omega) (by omega) (fun i hi => ⟨?_, by omega⟩) (fun i hi l hl => ?_) ?_
-    · obtain rfl : i = 0 := by omega
-      exact hM
-    · obtain rfl : i = 0 := by omega
-      exact hrd l hl
-    · rw [out_adrR h hρ (by omega)]
-      simp only [show List.range 1 = [0] from rfl, List.map_cons, List.map_nil, List.getD_cons_zero, show AluOp.apply (.add 32) [p, s] = p + s from ad_eq hp]
-      refine .st (fps := [outw k ρ g]) (out_elems h _ hρ (by omega) rfl) (List.pairwise_singleton _ _) ?_
-      have e : (p + s) % 4294967296 = p + s := Nat.mod_eq_of_lt hp
-      simpa [e] using hX
-  · have hc := ind_ne.1 hc
-    rw [ite_eq_right (by omega), List.append_nil] at hX
-    exact hX.mono (by omega)
+/-- The address of the place `g`, found with a mask. -/
+theorem out_adrM {z b g : Nat} (e : z + b % 65536 = g) (hg : g < 2048) : dis 64 (AluOp.apply (.add 64) [v41 k (tb h hρ r q), AluOp.apply (.and 64) [AluOp.apply (.cvt 64 32 false) [AluOp.apply (.shl 32) [AluOp.apply (.add 32) [z, b], 2]], 8188]]) 0 = Arr.output.addr k + 8192 * ρ + 4 * g := by
+  rw [← out_adrR h hρ (q := q) hg]
+  have : AluOp.apply (.and 64) [AluOp.apply (.cvt 64 32 false) [AluOp.apply (.shl 32) [AluOp.apply (.add 32) [z, b], 2]], 8188] = AluOp.apply (.mulWide 32 false) [g, 4] := by
+    rw [a_add, a_shl, show Nat.min (2 % 2 ^ 32) 32 = 2 from rfl, a_mulWide, show ∀ x, AluOp.apply (.cvt 64 32 false) [x] = x % 2 ^ 32 % 2 ^ 64 from fun _ => rfl, show ∀ x, AluOp.apply (.and 64) [x, 8188] = (x &&& 8188) % 2 ^ 64 from fun _ => rfl, show 8188 = (2 ^ 11 - 1) * 2 ^ 2 from rfl, and_mid]
+    omega
+  rw [this]
+
+/-- One chosen index goes out, to its place within the row's 2,048. -/
+theorem Lw.ch1 {o z b g p s : Nat} {X : Tree} {a : Nat} (ha : a = win k (tb h hρ r q) + (1280 + o)) (h2 : o + 4 ≤ 156416) (h4 : o % 4 = 0) (hr : r < 8) (e : z + b % 65536 = g) (hg : g < 2048) (hM : Holds4 M (blk h hρ r) o p) (hp : p + s < 2 ^ 32) (hrd : ∀ l ∈ wd (blk h hρ r) o, rd q l ∧ ∀ y ∈ es, l ∉ y.locs)
+    (hX : Lw (eb h hρ r) M rd q Q n (es ++ [.put (outw k ρ g) (p + s)]) X) :
+    Lw (eb h hρ r) M rd q Q (n + 2) es (.act (.ld (.sp .shared) 4 1 a) fun x => .act (.st (.sp .global) 4 (dis 64 (AluOp.apply (.add 64) [v41 k (tb h hρ r q), AluOp.apply (.and 64) [AluOp.apply (.cvt 64 32 false) [AluOp.apply (.shl 32) [AluOp.apply (.add 32) [z, b], 2]], 8188]]) 0) [AluOp.apply (.add 32) [x.getD 0 0, s]]) fun _ => X) := by
+  rw [ha]
+  refine Lw.ldR h hρ (n := n + 1) (o := o) (m := 1) (x := fun _ => p) rfl (by omega) (by omega) (by omega) (fun i hi => ⟨?_, by omega⟩) (fun i hi l hl => ?_) ?_
+  · obtain rfl : i = 0 := by omega
+    exact hM
+  · obtain rfl : i = 0 := by omega
+    exact hrd l hl
+  · rw [out_adrM h hρ e hg]
+    simp only [show List.range 1 = [0] from rfl, List.map_cons, List.map_nil, List.getD_cons_zero, show AluOp.apply (.add 32) [p, s] = p + s from ad_eq hp]
+    refine .st (fps := [outw k ρ g]) (out_elems h _ hρ hg rfl) (List.pairwise_singleton _ _) ?_
+    have e : (p + s) % 4294967296 = p + s := Nat.mod_eq_of_lt hp
+    simpa [e] using hX
 end
 
 section
@@ -48,15 +49,15 @@ variable {t : Thread k}
 set_option maxRecDepth 100000 in
 theorem T2773_next {F s A E e' : Nat} : (T2773 (t := t) F s A E e').next [] = .act (.ld (.sp .shared) 4 1 (win k t + (1176 + 0))) fun a => br (AluOp.apply (.setp .ge 32 false) [v2 k t, A])
     (br (AluOp.apply (.setp .eq 32 false) [AluOp.apply (.and 32) [AluOp.apply (.add 32) [A, v2152 k t], 3072], 3072])
-      (T2795 (t := t) F F s A E e' (a.getD 0 0) (AluOp.apply (.and 32) [a.getD 0 0, 65535]) (AluOp.apply (.add 32) [A, v2152 k t]) (v2 k t) 0)
-      (T2807 (t := t) F s A E e' (a.getD 0 0) (AluOp.apply (.and 32) [a.getD 0 0, 65535]) (AluOp.apply (.add 32) [A, v2152 k t]) (v2 k t))) (T2853 (t := t) F s E e' (a.getD 0 0)) := by
+      (T39589 (t := t) F F s A E e' (a.getD 0 0) (v2 k t) 0)
+      (T2807 (t := t) F s A E e' (a.getD 0 0) (AluOp.apply (.add 32) [A, v2152 k t]) (v2 k t))) (T2853 (t := t) F s E e' (AluOp.apply (.shr 32 false) [a.getD 0 0, 16])) := by
   unfold T2773; rfl
 set_option maxRecDepth 100000 in
-theorem T2795_eq {F m s A E e' P b y z c : Nat} : T2795 (t := t) F (m + 1) s A E e' P b y z c = .tau (
-    let X := br (AluOp.apply (.setp .ne 32 false) [AluOp.apply (.add 32) [c, 1], AluOp.apply (.and 32) [AluOp.apply (.add 32) [AluOp.apply (.shr 32 false) [y, 10], 1], 3]]) (T2807 (t := t) F s A E e' P b y (AluOp.apply (.add 32) [z, 1024])) (T2795 (t := t) F m s A E e' P b y (AluOp.apply (.add 32) [z, 1024]) (AluOp.apply (.add 32) [c, 1]))
-    br (AluOp.apply (.setp .gt 32 false) [AluOp.apply (.add 32) [z, b], 2047]) (.act (.ld (.sp .shared) 4 1 (dis 32 (AluOp.apply (.add 32) [win k t + 1280, AluOp.apply (.shl 32) [z, 2]]) 148096)) fun x => .act (.st (.sp .global) 4 (dis 64 (AluOp.apply (.add 64) [v41 k t, AluOp.apply (.mulWide 32 false) [AluOp.apply (.add 32) [z, b], 4]]) 0) [AluOp.apply (.add 32) [x.getD 0 0, s]]) fun _ => X) X) := rfl
+theorem T39589_eq {F m s A E e' P z c : Nat} : T39589 (t := t) F (m + 1) s A E e' P z c = .tau (
+    .act (.ld (.sp .shared) 4 1 (dis 32 (AluOp.apply (.add 32) [win k t + 1280, AluOp.apply (.shl 32) [z, 2]]) 148096)) fun x => .act (.st (.sp .global) 4 (dis 64 (AluOp.apply (.add 64) [v41 k t, AluOp.apply (.and 64) [AluOp.apply (.cvt 64 32 false) [AluOp.apply (.shl 32) [AluOp.apply (.add 32) [z, P], 2]], 8188]]) 0) [AluOp.apply (.add 32) [x.getD 0 0, s]]) fun _ =>
+      br (AluOp.apply (.setp .ne 32 false) [AluOp.apply (.add 32) [c, 1], AluOp.apply (.and 32) [AluOp.apply (.add 32) [AluOp.apply (.shr 32 false) [AluOp.apply (.add 32) [A, v2152 k t], 10], 1], 3]]) (T2807 (t := t) F s A E e' P (AluOp.apply (.add 32) [A, v2152 k t]) (AluOp.apply (.add 32) [z, 1024])) (T39589 (t := t) F m s A E e' P (AluOp.apply (.add 32) [z, 1024]) (AluOp.apply (.add 32) [c, 1]))) := rfl
 set_option maxRecDepth 100000 in
-theorem T2807_eq {F s A E e' P b y z : Nat} (hy : y < 3072) : T2807 (t := t) F s A E e' P b y z = T2853 (t := t) F s E e' P := by
+theorem T2807_eq {F s A E e' P y z : Nat} (hy : y < 3072) : T2807 (t := t) F s A E e' P y z = T2853 (t := t) F s E e' (AluOp.apply (.shr 32 false) [P, 16]) := by
   unfold T2807; rw [a_ltu, br_yes (by omega)]
 end
 
@@ -76,7 +77,7 @@ set_option maxRecDepth 100000 in
 /-- The first loop, over the chosen. -/
 theorem Lw.chosen {F s A E e' P : Nat} {I : Nat → Nat} (hF : 2 ≤ F) (hr : r < 8) (hq : q < 1024) (hP : HoldsV M (blk h hρ r) nmP 0 P ∧ P < 2 ^ 32) (hA : P % 65536 + A ≤ 2047) (hI : ∀ i < A, Holds4 M (blk h hρ r) (148096 + 4 * i) (I i) ∧ I i + s < 2 ^ 32)
     (hrdP : ∀ l ∈ wv (blk h hρ r) nmP 0, rd q l) (hrd : ∀ i < A, ∀ l ∈ wd (blk h hρ r) (148096 + 4 * i), rd q l)
-    (hX : Lw (eb h hρ r) M rd q Q n (chL k ρ A (P % 65536) s I q) (T2853 (t := tb h hρ r q) F s E e' P)) :
+    (hX : Lw (eb h hρ r) M rd q Q n (chL k ρ A (P % 65536) s I q) (T2853 (t := tb h hρ r q) F s E e' (AluOp.apply (.shr 32 false) [P, 16]))) :
     Lw (eb h hρ r) M rd q Q (n + 8) [] ((T2773 (t := tb h hρ r q) F s A E e').next []) := by
   have hw := win_r h hρ (q := q) hr
   have h19 : v2 k (tb h hρ r q) = q := th_val h hq
@@ -92,28 +93,26 @@ theorem Lw.chosen {F s A E e' P : Nat} {I : Nat → Nat} (hF : 2 ≤ F) (hr : r 
   have ey : AluOp.apply (.add 32) [A, v2152 k (tb h hρ r q)] = A - 1 - q := by
     rw [v2152, h19]; simp only [AluOp.apply]; rw [Nat.mod_eq_of_lt (show q < 2 ^ 32 by omega)]
     change (A + (2 ^ 32 - 1 - q)) % 2 ^ 32 = _; omega
-  have epa : AluOp.apply (.and 32) [P, 65535] = P % 65536 := by rw [a_and, show 65535 = 2 ^ 16 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]; omega
   have e2 : AluOp.apply (.shr 32 false) [A - 1 - q, 10] = (A - 1 - q) / 1024 := by rw [a_shr, show Nat.min (10 % 2 ^ 32) 32 = 10 from rfl, Nat.shiftRight_eq_div_pow]; omega
   have e3 : AluOp.apply (.and 32) [A - 1 - q, 3072] = (A - 1 - q) / 1024 % 4 * 1024 := by rw [a_and, show 3072 = (2 ^ 2 - 1) * 2 ^ 10 from rfl, and_mid]; omega
   have e4 : AluOp.apply (.setp .eq 32 false) [(A - 1 - q) / 1024 % 4 * 1024, 3072] = 0 := by rw [a_eq, ind_eq]; omega
-  have e6 : AluOp.apply (.add 32) [q, P % 65536] = P % 65536 + q := by rw [a_add]; omega
   have e7 : AluOp.apply (.and 32) [AluOp.apply (.add 32) [(A - 1 - q) / 1024, 1], 3] = (A - 1 - q) / 1024 + 1 := by
     rw [a_add, a_and, show 3 = 2 ^ 2 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]; omega
   have e8 (c : Nat) (hc : c < 4) : AluOp.apply (.setp .ne 32 false) [AluOp.apply (.add 32) [c, 1], (A - 1 - q) / 1024 + 1] = ind (¬c = (A - 1 - q) / 1024) := by rw [a_add, a_ne]; exact ind_iff (by omega)
   have a1 : AluOp.apply (.add 32) [q, 1024] = q + 1024 := ad_eq (by omega)
-  rw [ey, e3, e4, br_zero rfl, epa]
+  rw [ey, e3, e4, br_zero rfl]
   obtain ⟨F, rfl⟩ : ∃ F', F = F' + 1 + 1 := ⟨F - 2, by omega⟩
-  rw [T2795_eq, e2, e7, e8 0 (by omega), e6, a1]
+  rw [T39589_eq, ey, e2, e7, e8 0 (by omega), a1]
   have h0 := hI q (by omega)
-  refine .tau (Lw.ch1 h hρ (n := n + 4) (o := 148096 + 4 * q) (p := I q) (tbl_adr h hρ (o := 148096) hr (by omega) (by omega)) (by omega) (by omega) hr (by omega) h0.1 h0.2 (fun l hl => ⟨hrd q (by omega) l hl, by simp⟩) ?_)
-  rw [ite_eq_left (by omega), List.nil_append]
+  refine .tau (Lw.ch1 h hρ (n := n + 4) (o := 148096 + 4 * q) (p := I q) (tbl_adr h hρ (o := 148096) hr (by omega) (by omega)) (by omega) (by omega) hr (g := P % 65536 + q) (by omega) (by omega) h0.1 h0.2 (fun l hl => ⟨hrd q (by omega) l hl, by simp⟩) ?_)
+  rw [List.nil_append]
   by_cases h2 : q + 1024 < A
   · have ed : (A - 1 - q) / 1024 = 1 := by omega
     have h1 := hI (q + 1024) h2
-    rw [br_yes (by omega), T2795_eq, e2, e7, show AluOp.apply (.add 32) [0, 1] = 1 from rfl, e8 1 (by omega), br_not (by omega), show AluOp.apply (.add 32) [q + 1024, P % 65536] = P % 65536 + (q + 1024) by rw [a_add]; omega]
-    refine .tau (Lw.ch1 h hρ (n := n + 1) (o := 148096 + 4 * (q + 1024)) (p := I (q + 1024)) (tbl_adr h hρ (o := 148096) hr (by omega) (by omega)) (by omega) (by omega) hr (by omega) h1.1 h1.2 (fun l hl => ⟨hrd _ h2 l hl, fun y hy hl' => ?_⟩) ?_)
+    rw [br_yes (by omega), T39589_eq, ey, e2, e7, show AluOp.apply (.add 32) [0, 1] = 1 from rfl, e8 1 (by omega), br_not (by omega)]
+    refine .tau (Lw.ch1 h hρ (n := n + 1) (o := 148096 + 4 * (q + 1024)) (p := I (q + 1024)) (tbl_adr h hρ (o := 148096) hr (by omega) (by omega)) (by omega) (by omega) hr (g := P % 65536 + (q + 1024)) (by omega) (by omega) h1.1 h1.2 (fun l hl => ⟨hrd _ h2 l hl, fun y hy hl' => ?_⟩) ?_)
     · rw [List.mem_singleton.1 hy] at hl'; exact outw_off h hρ (by omega) hl hl'
-    · rw [ite_eq_left (by omega), T2807_eq (by omega)]
+    · rw [T2807_eq (by omega)]
       unfold chL at hX
       rw [ite_eq_left (by omega), ite_eq_left h2] at hX
       exact hX.mono (by omega)
@@ -129,14 +128,14 @@ def wsw (k : KLaunch) (ρ g j : Nat) : Fp := (List.range 4).map fun i => gb k (A
 section
 variable {t : Thread k}
 set_option maxRecDepth 100000 in
-theorem T2853_eq {F s E e' P : Nat} : T2853 (t := t) F s E e' P = br (AluOp.apply (.setp .le 32 false) [E, v2 k t]) (.act (.ld (.sp .shared) 4 1 (win k t + (1180 + 0))) fun a =>
-    T2868 (t := t) F F s e' (v2 k t) (AluOp.apply (.shr 32 false) [P, 16]) (AluOp.apply (.add 32) [AluOp.apply (.shr 32 false) [P, 16], a.getD 0 0])) (T2888 (t := t) F) := rfl
+theorem T2853_eq {F s E e' pe : Nat} : T2853 (t := t) F s E e' pe = br (AluOp.apply (.setp .le 32 false) [E, v2 k t]) (.act (.ld (.sp .shared) 4 1 (win k t + (1180 + 0))) fun a =>
+    T2868 (t := t) F F s e' (v2 k t) pe (AluOp.apply (.add 32) [pe, a.getD 0 0])) (T2888 (t := t) F) := rfl
 set_option maxRecDepth 100000 in
 theorem T2868_eq {F m s e' i pe pt : Nat} : T2868 (t := t) F (m + 1) s e' i pe pt = .tau (.act (.ld (.sp .shared) 8 1 (dis 32 (AluOp.apply (.add 32) [win k t + 1280, AluOp.apply (.shl 32) [i, 3]]) 528)) fun a =>
     let Z := br (AluOp.apply (.setp .lt 32 false) [AluOp.apply (.add 32) [i, 1024], e']) (T2888 (t := t) F) (T2868 (t := t) F m s e' (AluOp.apply (.add 32) [i, 1024]) pe pt)
     let Y := br (AluOp.apply (.setp .gt 32 false) [AluOp.apply (.add 32) [i, pe], 2047]) (.act (.st (.sp .global) 4 (dis 64 (AluOp.apply (.add 64) [v1266 k t, AluOp.apply (.mulWide 32 false) [AluOp.apply (.add 32) [i, pe], 8]]) 0) [AluOp.apply (.add 32) [bits (a.getD 0 0) (0 * 32) 32, s], bits (a.getD 0 0) (1 * 32) 32]) fun _ => Z) Z
     br (AluOp.apply (.setp .gt 32 false) [AluOp.apply (.add 32) [i, pt], 2047]) (.act (.st (.sp .global) 4 (dis 64 (AluOp.apply (.add 64) [v41 k t, AluOp.apply (.mulWide 32 false) [AluOp.apply (.add 32) [i, pt], 4]]) 0) [AluOp.apply (.add 32) [bits (a.getD 0 0) (0 * 32) 32, s]]) fun _ => Y) Y) := rfl
-theorem T2888_arr {F : Nat} : ∃ K K', T2888 (t := t) F = .act (.arr 9672) K ∧ K [] = .act (.await 9673) K' := ⟨_, _, rfl, rfl⟩
+theorem T2888_arr {F : Nat} : ∃ K K', T2888 (t := t) F = .act (.arr 9653) K ∧ K [] = .act (.await 9654) K' := ⟨_, _, rfl, rfl⟩
 end
 
 /-- One tie's stores: in the output behind all the chosen, and in the workspace, where there is room. -/
@@ -271,11 +270,11 @@ theorem pair_adr {i : Nat} (hr : r < 8) (hi : i < 2048) : dis 32 (AluOp.apply (.
 
 set_option maxRecDepth 100000 in
 /-- The second loop, over the ties. -/
-theorem Lw.ties {F s E P TA pe te : Nat} {J V : Nat → Nat} (hF : 2 ≤ F) (hr : r < 8) (hq : q < 1024) (hP : P < 2 ^ 32) (hpe : P / 65536 = pe) (hte : te = min E 2048) (hE : E < 2 ^ 32) (hp2 : pe + te ≤ 16384) (hTA : HoldsV M (blk h hρ r) nmA 0 TA ∧ TA ≤ 2047)
+theorem Lw.ties {F s E TA pe te : Nat} {J V : Nat → Nat} (hF : 2 ≤ F) (hr : r < 8) (hq : q < 1024) (hte : te = min E 2048) (hE : E < 2 ^ 32) (hp2 : pe + te ≤ 16384) (hTA : HoldsV M (blk h hρ r) nmA 0 TA ∧ TA ≤ 2047)
     (hJ : ∀ i < te, Holds4 M (blk h hρ r) (528 + 8 * i) (J i) ∧ J i + s < 2 ^ 32 ∧ Holds4 M (blk h hρ r) (532 + 8 * i) (V i) ∧ V i < 2 ^ 32)
     (hrdA : ∀ l ∈ wv (blk h hρ r) nmA 0, rd q l) (hrd : ∀ i < te, ∀ l, l ∈ wd (blk h hρ r) (528 + 8 * i) ∨ l ∈ wd (blk h hρ r) (532 + 8 * i) → rd q l) (hes : ∀ y ∈ es, ∀ l ∈ y.locs, Mine k ρ l)
     (hX : Lw (eb h hρ r) M rd q Q n (es ++ tiL k ρ te pe TA s J V q) (T2888 (t := tb h hρ r q) F)) :
-    Lw (eb h hρ r) M rd q Q (n + 9) es (T2853 (t := tb h hρ r q) F s E te P) := by
+    Lw (eb h hρ r) M rd q Q (n + 9) es (T2853 (t := tb h hρ r q) F s E te pe) := by
   have hw := win_r h hρ (q := q) hr
   have h19 : v2 k (tb h hρ r q) = q := th_val h hq
   rw [T2853_eq, h19, a_leu, Nat.mod_eq_of_lt (show E < 2 ^ 32 by omega), Nat.mod_eq_of_lt (show q < 2 ^ 32 by omega)]
@@ -286,10 +285,9 @@ theorem Lw.ties {F s E P TA pe te : Nat} {J V : Nat → Nat} (hF : 2 ≤ F) (hr 
     rw [e, List.append_nil] at hX; exact hX.mono (by omega)
   have hc := ind_eq.1 hc
   refine Lw.ldV h hρ (n := n + 8) (fun h1 h2 h3 => shLoc_A h1 h2 h3) (by omega) (by omega) (by omega) ⟨hTA.1, by omega⟩ (fun l hl => ⟨hrdA l hl, fun y hy hl' => mine_offV h hρ hl (hes y hy l hl')⟩) ?_
-  have epe : AluOp.apply (.shr 32 false) [P, 16] = pe := by rw [a_shr, show Nat.min (16 % 2 ^ 32) 32 = 16 from rfl, Nat.shiftRight_eq_div_pow]; omega
   have e2 : AluOp.apply (.add 32) [q, pe] = pe + q := by rw [a_add]; omega
   have e3 : AluOp.apply (.add 32) [pe, TA] = pe + TA := ad_eq (by omega)
-  rw [epe, List.getD_cons_zero, e3]
+  rw [List.getD_cons_zero, e3]
   obtain ⟨F, rfl⟩ : ∃ F', F = F' + 1 + 1 := ⟨F - 2, by omega⟩
   rw [T2868_eq, e2, show AluOp.apply (.add 32) [q, pe + TA] = TA + (pe + q) by rw [a_add]; omega]
   obtain ⟨j1, j2, j3, j4⟩ := hJ q (by omega)

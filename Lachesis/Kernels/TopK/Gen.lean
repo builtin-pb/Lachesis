@@ -1,5 +1,4 @@
 import Kernels.TopK.Sym
-import Lean
 
 /-! # The text's tree, written by a program
 
@@ -341,7 +340,7 @@ partial def exec (c : Ctx) (pc : Nat) (s : St) (first : Bool) : MetaM (Expr × N
     let (q, T) ← rule nm ([(`n, nat n), (`T, T), (`cont, p)] ++ as ++ base)
     return (T, n + 1, q)
   match srcLine c.info.src pc with
-  | (none, .alu (.fcvt ..) x as) =>
+  | (none, .alu (.fcvt ..) x as) | (none, .alu (.flt .neg ..) x as) =>
     let vs ← many as ia[3]!
     answered ``Go.pick [x] [(`op, ia[1]!), (`x, ia[2]!), (`as, ia[3]!), (`ns, natList vs), (`hs, refls (natList vs)), (`hl, rflT), (`hstd, rflT)]
   | (none, .alu .mov x [a]) =>
@@ -349,10 +348,12 @@ partial def exec (c : Ctx) (pc : Nat) (s : St) (first : Bool) : MetaM (Expr × N
     let v0 ← opv c s a ae
     let v := c.stat pc x v0
     quiet ``Go.mov (pc + 1) (s.set x v) [(`x, ia[2]!), (`a, ae), (`v, v0), (`ha, refl v0)]
-  | (none, .alu (.flt (.pick false true 2) _ w _ _ _) x [a, _]) =>
-    let [ae, ce] ← listOf ia[3]! | throwError "min"
+  | (none, .alu (.flt (.pick mx true 2) _ w _ _ _) x [a, _]) =>
+    let [ae, ce] ← listOf ia[3]! | throwError "min or max"
     let v ← opv c s a ae
-    let (nm, r, i) := if w == 1 then (``nan1, ``Go.nan1, 31744) else (``nan2, ``Go.nan2, 2080406528)
+    let (nm, r, i) := match mx, w == 1 with
+      | false, true => (``nan1, ``Go.nan1, 31744) | false, false => (``nan2, ``Go.nan2, 2080406528)
+      | true, true => (``pos1, ``Go.pos1, 0) | true, false => (``pos2, ``Go.pos2, 0)
     quiet r (pc + 1) (s.set x (mkApp (mkConst nm) v)) [(`x, ia[2]!), (`a, ae), (`c, ce), (`v, v), (`ha, refl v), (`hi, refl (nat i))]
   | (none, .alu op x as) =>
     let vs ← many as ia[3]!

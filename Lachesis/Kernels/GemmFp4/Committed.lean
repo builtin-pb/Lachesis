@@ -19,16 +19,16 @@ variable {ℓ : KLaunch} {E : Type} {X : Exec (ids (Thread ℓ) Nat Nat Loc) E}
 include a h hr hx ad done named inj cover
 theorem step_commit (lead : Lead t (wins ℓ t)) (lt : N < turns ℓ (pair t) * steps ℓ)
     (near : u / 2 = pair t) :
-    ∃ m r f j w, Did runs t (inStep ℓ N 611) m r ∧ X.ev j = .own t (t,m) 0 (.issue .commit) ∧
+    ∃ m r f j w, Did runs t (inStep ℓ N 602) m r ∧ X.ev j = .own t (t,m) 0 (.issue .commit) ∧
       X.issueOf f = some j ∧ X.IsExit w ∧ X.ctaOf w = u ∧ X.Before f w := by
   obtain ⟨w4,r0,win⟩ := lead
-  have made : Made t (wins ℓ t) (inStep ℓ N 611) :=
+  have made : Made t (wins ℓ t) (inStep ℓ N 602) :=
     (calls_step h (by omega) (by decide)).mpr ⟨lt,by simp [Role.inStep,role,w4,r0,win]⟩
   obtain ⟨m,r,d⟩ := did a h hr hx ad done made
   obtain ⟨f,j,y,nf,_,ev,sg⟩ := d.commits h named cover commit_call
     (by unfold empty'; omega) (by unfold empty'; omega) (show u % 2 < 2 by omega)
   have real : Word.Real ℓ (.empty u (N%5)) := ⟨by have := h.pair_lt t;omega,by omega⟩
-  have pay : Pays ℓ (.empty u (N%5)) (N/5) (0,611) t (inStep ℓ N 611) (.unit (u%2) 0) :=
+  have pay : Pays ℓ (.empty u (N%5)) (N/5) (0,602) t (inStep ℓ N 602) (.unit (u%2) 0) :=
     ⟨w4,r0,near.symm,by rw [Nat.div_add_mod],rfl⟩
   have ar := d.arr (X := X) (name := name) real (by simp [due]) pay nf
   obtain ⟨w,exit,home,path⟩ := paid_exit a h hr hx ad named inj done ar
@@ -36,7 +36,7 @@ theorem step_commit (lead : Lead t (wins ℓ t)) (lt : N < turns ℓ (pair t) * 
 
 omit named inj cover in
 theorem committed {op : AsyncOp} (lead : Lead t (wins ℓ t)) (lt : N < turns ℓ (pair t) * steps ℓ)
-    (near : u / 2 = pair t) (d : Did runs t (inStep ℓ N q) m r) (early : q < 611)
+    (near : u / 2 = pair t) (d : Did runs t (inStep ℓ N q) m r) (early : q < 602)
     (issue : X.ev g = .own t (t,m) 0 (.issue op)) (com : op.committed) (unit : X.issueOf e = some g)
     (data : X.obj e = false) (one : ¬(X.Reads e ∧ X.Writes e)) : X.InLifetime u e := by
   obtain ⟨nm,inj,cover,named,_⟩ := id hx

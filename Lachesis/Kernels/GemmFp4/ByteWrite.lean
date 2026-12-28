@@ -43,9 +43,9 @@ theorem byte_write (wr : C.H.Writes e) (loc : C.H.In e (.hand p)) (real : ¬C.H.
       (b := ⟨[.hand (2 * pair t)],.write (.strong .relaxed .cluster) (if rank t = 1 then 0 else b+1)⟩)
       (by rw [put]; rfl) (by simp)
   obtain ⟨d,slot,op,_,_,mark,pc,_⟩ := C.window.touched h a C.run C.admitted (C.window.past ev) row touch
-  have line : d.spot.pc = 643 := by
+  have line : d.spot.pc = 646 := by
     obtain ⟨g',a',b',site⟩ := mark
-    have ok : Static.lines (fun p gi => match gi.2 with | .alloc .. => p == 643 | _ => true) 0 text.program.body := by by_reduction
+    have ok : Static.lines (fun p gi => match gi.2 with | .alloc .. => p == 646 | _ => true) 0 text.program.body := by by_reduction
     rw [← pc]
     simpa using Static.lines.get ok site
   obtain ⟨zero,spot⟩ := (steps_iff (by rw [line]; decide)).mp

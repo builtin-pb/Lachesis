@@ -186,6 +186,12 @@ theorem Go.nan1 (h : Setup k d) {x v : Nat} {a c : Src Reg} (hp : used pc = true
 theorem Go.nan2 (h : Setup k d) {x v : Nat} {a c : Src Reg} (hp : used pc = true) (hc : line pc = (none, .alu min2 x [a, c])) (ha : opd (win k t) b a = some v) (hi : opd (win k t) b c = some 2080406528)
     (cont : Go k d t (l - 1) n (pc + 1) ((x, TopK.nan2 v) :: b) T) : Go k d t l (n + 1) pc b T :=
   .alu h (ns := [v, 2080406528]) hp hc (by simp [vals, ha, hi]) rfl (min2_eq v).1 ((min2_eq v).2 ▸ cont)
+theorem Go.pos1 (h : Setup k d) {x v : Nat} {a c : Src Reg} (hp : used pc = true) (hc : line pc = (none, .alu max1 x [a, c])) (ha : opd (win k t) b a = some v) (hi : opd (win k t) b c = some 0)
+    (cont : Go k d t (l - 1) n (pc + 1) ((x, TopK.pos1 v) :: b) T) : Go k d t l (n + 1) pc b T :=
+  .alu h (ns := [v, 0]) hp hc (by simp [vals, ha, hi]) rfl (max1_eq v).1 ((max1_eq v).2 ▸ cont)
+theorem Go.pos2 (h : Setup k d) {x v : Nat} {a c : Src Reg} (hp : used pc = true) (hc : line pc = (none, .alu max2 x [a, c])) (ha : opd (win k t) b a = some v) (hi : opd (win k t) b c = some 0)
+    (cont : Go k d t (l - 1) n (pc + 1) ((x, TopK.pos2 v) :: b) T) : Go k d t l (n + 1) pc b T :=
+  .alu h (ns := [v, 0]) hp hc (by simp [vals, ha, hi]) rfl (max2_eq v).1 ((max2_eq v).2 ▸ cont)
 
 theorem Go.mov (h : Setup k d) {x v : Nat} {a : Src Reg} (hp : used pc = true) (hc : line pc = (none, .alu .mov x [a])) (ha : opd (win k t) b a = some v)
     (cont : Go k d t (l - 1) n (pc + 1) ((x, v) :: b) T) : Go k d t l (n + 1) pc b T :=

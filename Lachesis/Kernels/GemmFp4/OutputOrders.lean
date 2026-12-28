@@ -41,7 +41,7 @@ theorem Kept.facts (K : Kept X runs name s V c i m x) : X.Writes x ∧ ¬X.IsIni
     by rw [Exec.tcgen05,ev],by simp [Exec.wv,Exec.acc?,ev,Op.mapR],fun l => ?_⟩
   rw [Exec.In,Exec.fp,ev]; exact mem_bytes
 
-theorem rows_before {q : Nat} (h : q ∈ rows) : q < 818 := by revert q; decide
+theorem rows_before {q : Nat} (h : q ∈ rows) : q < 822 := by revert q; decide
 
 include hx
 /-- The CTA's proxy fence is one of the copies' reads of its strips. -/
@@ -65,8 +65,8 @@ theorem Kept.taken (K : Kept X runs name s V c i n x) (C : Taken X runs name t V
   have low : kind t < 4 := by have := C.first; omega
   have hV : V < 8 * turns ℓ (pair t) := by have := C.inside; omega
   obtain ⟨m₁,r₁,m₂,ar,w,ea,ew,D₁,lt₂,ha,hw,ta,tw,path⟩ := D'.crossed a h hr hx ad hV low K.low cta (.inl rfl) (by omega)
-  obtain ⟨m₃,r₃,D₃⟩ := D₁.strip a h hr hx ad (V := V) (p := 818) K.inside K.low (by decide) (fun no => absurd no (by decide)) (.inr ⟨rfl,by decide⟩)
-  obtain ⟨f,_,hf⟩ := D₃.fence named cover (o := .proxy (.sp .shared)) fun _ => rfl
+  obtain ⟨m₃,r₃,D₃⟩ := D₁.strip a h hr hx ad (V := V) (p := 822) K.inside K.low (by decide) (fun no => absurd no (by decide)) (.inr ⟨rfl,by decide⟩)
+  obtain ⟨f,hf⟩ := D₃.fence hx (c := .proxy (.sp .shared)) fun _ => rfl
   obtain ⟨_,ev⟩ := K.ev
   obtain ⟨_,_,_,_,px,tx,_,at_⟩ := K.facts
   obtain ⟨py,oy,iy,_,_,tg,_⟩ := C.proxies hx
@@ -85,28 +85,27 @@ theorem Taken.kept (C : Taken X runs name t V m g x y ls ld) (K : Kept X runs na
   have hV : V + 3 < 8 * turns ℓ (pair s) := by have := K.inside; omega
   have hV' : V + 3 < 8 * turns ℓ (pair t) := by rw [pair_of cta]; exact hV
   obtain ⟨m₁,r₁,m₂,ar,w,ea,ew,D₁,lt₂,ha,hw,ta,tw,path⟩ := D.crossed a h hr hx ad hV K.low low cta (.inr rfl) (.inl (by omega))
-  obtain ⟨m₃,r₃,D₃⟩ := D₁.strip a h hr hx ad (V := V+3) (p := 833) hV' low (by decide) (fun _ => C.first) (.inr ⟨rfl,by decide⟩)
-  obtain ⟨m₄,r₄,D₄⟩ := D₁.strip a h hr hx ad (V := V+3) (p := 832) hV' low (by decide) (fun _ => C.first) (.inr ⟨rfl,by decide⟩)
-  obtain ⟨f,_,hf⟩ := D₃.fence named cover (o := .proxy (.sp .shared)) fun _ => rfl
-  obtain ⟨b,hb⟩ := D₄.wait832 named cover
-  have commit (j : Nat) (hj : j < 4) : ∃ k r e, Did runs t (strips (V+j) 831) k r ∧ X.ev e = .own t (t,k) 0 (.commitGroup true) := by
-    obtain ⟨k,r,D⟩ := D₁.strip a h hr hx ad (V := V+j) (p := 831) (by omega) low (by decide) (fun _ => C.first) (by omega)
-    obtain ⟨e,he⟩ := D.commit831 named cover
+  obtain ⟨m₃,r₃,D₃⟩ := D₁.strip a h hr hx ad (V := V+3) (p := 822) hV' low (by decide) (fun no => absurd no (by decide)) (.inr ⟨rfl,by decide⟩)
+  obtain ⟨m₄,r₄,D₄⟩ := D₁.strip a h hr hx ad (V := V+2) (p := 836) (by omega) low (by decide) (fun _ => C.first) (.inl (by omega))
+  obtain ⟨f,hf⟩ := D₃.fence hx (c := .proxy (.sp .shared)) fun _ => rfl
+  obtain ⟨b,hb⟩ := D₄.wait_read named cover
+  have commit (j : Nat) (hj : j < 3) : ∃ k r e, Did runs t (strips (V+j) 835) k r ∧ X.ev e = .own t (t,k) 0 (.commitGroup true) := by
+    obtain ⟨k,r,D⟩ := D₁.strip a h hr hx ad (V := V+j) (p := 835) (by omega) low (by decide) (fun _ => C.first) (by omega)
+    obtain ⟨e,he⟩ := D.commit_strip named cover
     exact ⟨k,r,e,D,he⟩
   obtain ⟨_,_,e0,E0,h0⟩ := commit 0 (by decide)
   obtain ⟨_,_,e1,E1,h1⟩ := commit 1 (by decide)
   obtain ⟨_,_,e2,E2,h2⟩ := commit 2 (by decide)
-  obtain ⟨_,_,e3,E3,h3⟩ := commit 3 (by decide)
-  have groups : X.CommitsBetween true g b 4 := ⟨e0,D'.after hx E0 (strips_lt (.inr ⟨rfl,by decide⟩)) C.issue h0,⟨_,_,_,h0⟩,
+  have groups : X.CommitsBetween true g b 3 := ⟨e0,D'.after hx E0 (strips_lt (.inr ⟨rfl,by decide⟩)) C.issue h0,⟨_,_,_,h0⟩,
     e1,E0.after hx E1 (strips_lt (.inl (by omega))) h0 h1,⟨_,_,_,h1⟩,e2,E1.after hx E2 (strips_lt (.inl (by omega))) h1 h2,⟨_,_,_,h2⟩,
-    e3,E2.after hx E3 (strips_lt (.inl (by omega))) h2 h3,⟨_,_,_,h3⟩,E3.after hx D₄ (strips_lt (.inr ⟨rfl,by decide⟩)) h3 hb⟩
+    E2.after hx D₄ (strips_lt (.inr ⟨rfl,by decide⟩)) h2 hb⟩
   obtain ⟨px,ox,ix,op,opd,_,inside⟩ := C.proxies hx
   have done : X.CompletedBy x b := ⟨ox,.inr ⟨g,.bulkGroup,⟨ix,op⟩,by rw [Exec.TrackedByArm,hb]; exact ⟨.inl rfl,groups,opd⟩⟩⟩
   obtain ⟨_,ev⟩ := K.ev
   obtain ⟨_,_,_,_,pz,tz,_,_⟩ := K.facts
   have tf : X.tcgen05 f = false := by rw [Exec.tcgen05,hf]
   have tb : X.tcgen05 b = false := by rw [Exec.tcgen05,hb]
-  have first := ord (D₄.after hx D₃ (strips_lt (.inr ⟨rfl,by decide⟩)) hb hf) tb tf
+  have first := ord (D₄.after hx D₃ (strips_lt (.inl (by omega))) hb hf) tb tf
   have tail : X.BasePath f z := (ord (D₃.after hx D₁ (strips_lt (.inr ⟨rfl,by decide⟩)) hf ha) tf ta).trans
     (path.trans (ord (hx.upTo.order hw ev (.inl lt₂)) tw tz))
   have ne : X.proxy x ≠ X.proxy z := by rw [px,pz]; decide

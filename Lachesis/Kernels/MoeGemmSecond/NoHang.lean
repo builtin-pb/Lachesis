@@ -1,10 +1,11 @@
+import Kernels.MoeGemmSecond.Whole
 import Kernels.MoeGemmSecond.Hand
 import Proofs.Kit.Warp.Idle
 
 /-! # The kernel does not hang -/
 
 namespace Lachesis.MoeGemmSecond
-open Front Exec Exec.Ring
+open Front Exec GemmListener.Ring
 open Flow (State)
 
 variable {k : KLaunch} {d : KDecoded}
@@ -28,13 +29,13 @@ theorem peer_goes {q : Nat} {v : Val} (h : Halt k d runs G D P ts F' t x i j ⟨
   obtain ⟨u, hu1, hu2⟩ := W.thread c 0 hc (by decide)
   have hw : wp u = 0 := by change u.2.val / 32 = 0; omega
   have h0 : ln u = 0 := by change u.2.val % 32 = 0; omega
-  have hmem : (⟨2, 2, 8, .dealloc 1533⟩ : Entry) ∈ plan u := by unfold plan prog main fin; rw [hw]; simp
+  have hmem : (⟨2, 3, 9, .dealloc 1737⟩ : Entry) ∈ plan u := by unfold plan prog main fin; rw [hw]; simp
   have hits : its k u.1 = its k t.1 := W.its_ld (by rw [hu1, hcc, hL])
-  have htau : tau k u.1 (wp u) ⟨2, 2, 8, .dealloc 1533⟩ = tau k t.1 (wp t) x := by unfold tau; rw [h3.2.1, h3.2.2, hits]; rfl
+  have htau : tau k u.1 (wp u) ⟨2, 3, 9, .dealloc 1737⟩ = tau k t.1 (wp t) x := by unfold tau; rw [h3.2.1, h3.2.2, hits]; rfl
   have hr : rk k d runs P ts F' G b = 8 * tau k t.1 (wp t) x + 1 := A.rk_halt h
   -- the other block's free is done
-  obtain ⟨f, i1, v1, Df⟩ : ∃ (f : {e // D e}) (i : Nat) (v : Val), Do k d runs P ts H u ⟨2, 2, 8, .dealloc 1533⟩ i 2 (.acc ⟨[.alloc L 2], .rmw .weak (.dealloc (u.1.val % 2) 0 16) none v⟩) f := by
-    have fin {i' : Nat} {r : Rec} (hs : Seen k d runs P ts u i' ⟨2, 2, 8, .dealloc 1533⟩ r) (hd : ∀ e v, G.ev e = .own u (u, i') 2 v → D e) : ∃ (f : {e // D e}) (i : Nat) (v : Val), Do k d runs P ts H u ⟨2, 2, 8, .dealloc 1533⟩ i 2 (.acc ⟨[.alloc L 2], .rmw .weak (.dealloc (u.1.val % 2) 0 16) none v⟩) f := by
+  obtain ⟨f, i1, v1, Df⟩ : ∃ (f : {e // D e}) (i : Nat) (v : Val), Do k d runs P ts H u ⟨2, 3, 9, .dealloc 1737⟩ i 2 (.acc ⟨[.alloc L 2], .rmw .weak (.dealloc (u.1.val % 2) 0 16) none v⟩) f := by
+    have fin {i' : Nat} {r : Rec} (hs : Seen k d runs P ts u i' ⟨2, 3, 9, .dealloc 1737⟩ r) (hd : ∀ e v, G.ev e = .own u (u, i') 2 v → D e) : ∃ (f : {e // D e}) (i : Nat) (v : Val), Do k d runs P ts H u ⟨2, 3, 9, .dealloc 1737⟩ i 2 (.acc ⟨[.alloc L 2], .rmw .weak (.dealloc (u.1.val % 2) 0 16) none v⟩) f := by
       have hdd := hs.is
       unfold Is at hdd
       obtain ⟨w, hw'⟩ : ∃ w, (r.own[2]?).bind (·[0]?) = some (Ev.acc ⟨[pairAlloc u.1], .rmw .weak (.dealloc (u.1.val % 2) 0 16) none w⟩) := by
@@ -99,7 +100,7 @@ theorem goes : ¬G.Blocked D H b := by
     | heard hsite => subst ha9; exact (A.meet_goes hp hH hb hmin h (by rw [hx]; exact hsite)).not_blocked
     | last => subst ha9; exact (A.last_goes hp hH hb hmin h hx).not_blocked
     | roundW => subst ha9; exact (A.round_goes hp hH hb hmin h hx).not_blocked
-    | barW => subst ha9; exact (A.eight_goes hp hH hb hmin h hx hs hm).not_blocked
+    | barW => subst ha9; exact (A.bar_goes hp hH hb hmin h hx hs hm).not_blocked
     | wait => subst ha9; exact (A.wait_goes hp hH hb hmin h hs hx).not_blocked
     | grant h0 hc => subst ha9; exact A.grant_goes hp hH h hx h0 hc
     | handW h0 => subst ha9; exact A.hand_goes hp hH hb hmin h hx h0
@@ -119,18 +120,11 @@ theorem no_hang (h : Setup k d) : ¬(k.prog d).Hangs := by
     obtain ⟨p, post, ts, F', h1, -, h2, h3⟩ := follow (follows h t).choose_spec (hz t)
     exact ⟨p, post, ts, F', h1, h2, h3, hz t, [], by simp, .inl rfl⟩
   choose P Q ts F' L using key
-  have hnc : ∀ t, ((k.prog d).env t).NoCancel := by
-    intro t g a mb cm hm
-    have : ((List.range 1536).map line).all (fun gi => !(gi.2 matches .tryCancel ..)) = true := by decide +kernel
-    change (g, Instr.tryCancel a mb cm) ∈ d.body at hm
-    rw [h.dec.body] at hm
-    have := (List.all_eq_true.1 this) _ hm
-    simp at this
   have A : Hang k d runs G D P Q ts F' z := ⟨h, hr, he, hh, calm, L, fun t hall => ((hzend t (hh.done_if_no_wait fun b hb hbt => by
     obtain ⟨t', r', k', y, hy⟩ := hb.thread
     have : t' = t := by simpa [Exec.thOf, hy] using hbt
     subst this
-    exact hb.1 (hall _ _ _ _ hy)))).resolve_right fun ⟨e, t', q, r, _, hev, _⟩ => he.noCancel hnc hr.1 e t' q r hev⟩
+    exact hb.1 (hall _ _ _ _ hy)))).resolve_right fun ⟨e, t', q, r, _, hev, _⟩ => he.noCancel h.noCancel hr.1 e t' q r hev⟩
   obtain ⟨-, -, -, ⟨e0, he0, hne0⟩, H, hperf, hHadm, hwait⟩ := id hh
   obtain ⟨b0, hb0, -⟩ := hh.held e0 he0 hne0
   have hex : ∃ m b, G.WaitsAt D b ∧ rk k d runs P ts F' G b = m := ⟨_, b0, hb0, rfl⟩

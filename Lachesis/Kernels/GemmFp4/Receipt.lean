@@ -45,7 +45,7 @@ theorem Did.wait {b : Word} {sc : Scope} {o : Rd} (d : Did runs t p m r)
   obtain ⟨c,slot,act,rfl⟩ := d.slot
   exact ⟨real,t,m,c,(List.getElem?_eq_some_iff.mp d.row).1.le,slot,act,ask,_,_,_,ev⟩
 
-theorem commit_call (y : Nat → Nat) : callAt t (inStep ℓ N 611) y =
+theorem commit_call (y : Nat → Nat) : callAt t (inStep ℓ N 602) y =
     .commit (.imm (place (rank t) (empty' (N % 5)))) (some (.imm 3)) := by
   change Instr.commit (.imm (place (rank t) (empty' ((N / steps ℓ * steps ℓ + N % steps ℓ) % 5)))) _ = _
   rw [Nat.mul_comm,Nat.div_add_mod]

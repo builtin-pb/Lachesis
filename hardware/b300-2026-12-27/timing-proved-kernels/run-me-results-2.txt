@@ -1,0 +1,183 @@
+Run by us, December 27, 11:25 EST, one B300 (GPU 1, shared with a quiet neighbour), through the board; command of run-me-2.md.
+router: OK
+router-bf16-edited.cubin: OK
+router-bf16-shipped.cubin: OK
+router-fp32-edited.cubin: OK
+router-fp32-shipped.cubin: OK
+router-kernel-edited.cubin: OK
+router-kernel-shipped.cubin: OK
+device=NVIDIA B300 SXM6 AC sm=103 driver=13050
+
+case vllm-32 rows=32 tile=8 logits=bf16 scale=1.0
+check shipped ok
+check edited ok
+check shipped ok
+check edited ok
+compare shipped-twice records, weights, tiles, totals differ=0; places in another order=187 of 256, tokens=187
+compare edited-twice records, weights, tiles, totals differ=0; places in another order=142 of 256, tokens=142
+compare shipped-edited records, weights, tiles, totals differ=0; places in another order=180 of 256, tokens=180
+us vllm-32 producer shipped 8.128 8.192 8.096 7.008 8.224 7.104 8.192 8.224 8.192 7.392 9.376 8.192 8.224 8.256 8.160 8.320 8.096 9.344 8.192 8.160
+us vllm-32 producer edited 8.192 8.128 8.192 8.192 8.096 8.256 8.192 8.192 8.288 8.384 8.224 8.192 8.192 8.192 8.192 8.160 8.096 8.192 8.256 8.224
+time vllm-32 producer shipped median=8.192 quartiles=8.120..8.224 range=7.008..9.376 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time vllm-32 producer edited median=8.192 quartiles=8.192..8.224 range=8.096..8.384 us; to shipped +0.00% (same round +0.00%, quartiles -0.78..+0.88)
+us vllm-32 cluster shipped 8.160 8.128 8.224 8.128 8.256 8.256 8.224 8.192 8.192 8.000 8.032 8.192 8.192 7.296 8.192 8.096 8.224 9.280 8.192 8.192
+us vllm-32 cluster edited 8.224 8.224 8.288 8.192 8.192 8.160 8.224 8.160 8.128 8.000 8.192 8.192 8.224 8.224 8.192 8.192 8.192 9.344 8.160 8.192
+time vllm-32 cluster shipped median=8.192 quartiles=8.128..8.224 range=7.296..9.280 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time vllm-32 cluster edited median=8.192 quartiles=8.184..8.224 range=8.000..9.344 us; to shipped +0.00% (same round +0.00%, quartiles -0.39..+0.79)
+us vllm-32 call shipped 11.392 11.232 11.360 11.264 11.232 11.296 11.200 11.264 11.392 11.264 11.104 11.264 11.296 11.232 11.360 11.104 11.232 11.264 11.200 11.328
+us vllm-32 call edited 11.296 11.264 11.424 11.072 11.264 11.296 11.264 11.232 11.456 11.264 11.264 11.264 11.232 11.136 11.232 11.392 11.232 11.264 11.232 11.200
+time vllm-32 call shipped median=11.264 quartiles=11.232..11.304 range=11.104..11.392 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time vllm-32 call edited median=11.264 quartiles=11.232..11.272 range=11.072..11.456 us; to shipped +0.00% (same round +0.00%, quartiles -0.64..+0.35)
+check after-timing ok
+us vllm-32-both-x100 burst shipped 5.948 5.948 5.948 5.948 5.948 5.938 5.928 5.948 5.938 5.948 5.948 5.929 5.928 5.928 5.926 5.948 5.928 5.926 5.927 5.928
+us vllm-32-both-x100 burst edited 6.070 6.057 6.070 6.048 6.052 6.050 6.068 6.058 6.054 6.069 6.052 6.051 6.072 6.072 6.071 6.051 6.050 6.051 6.051 6.070
+time vllm-32-both-x100 burst shipped median=5.938 quartiles=5.928..5.948 range=5.926..5.948 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time vllm-32-both-x100 burst edited median=6.055 quartiles=6.051..6.070 range=6.048..6.072 us; to shipped +1.98% (same round +2.05%, quartiles +1.84..+2.17)
+us vllm-32-cluster-x200 burst shipped 3.170 3.180 3.178 3.180 3.178 3.179 3.169 3.168 3.179 3.179 3.177 3.180 3.171 3.178 3.168 3.178 3.169 3.169 3.179 3.179
+us vllm-32-cluster-x200 burst edited 3.292 3.291 3.290 3.292 3.290 3.292 3.292 3.292 3.301 3.281 3.291 3.291 3.301 3.282 3.292 3.292 3.301 3.292 3.281 3.302
+time vllm-32-cluster-x200 burst shipped median=3.178 quartiles=3.169..3.179 range=3.168..3.180 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time vllm-32-cluster-x200 burst edited median=3.292 quartiles=3.291..3.292 range=3.281..3.302 us; to shipped +3.59% (same round +3.59%, quartiles +3.51..+3.89)
+check after-bursts ok
+control shipped flipped byte of a record: weight in row 0
+control shipped flipped limit bit: tile list
+control shipped two places exchanged: place
+control shipped two rows' records exchanged: order in row 0
+control shipped changed logits: order, other rows unmoved
+control edited flipped byte of a record: weight in row 0
+control edited flipped limit bit: tile list
+control edited two places exchanged: place
+control edited two rows' records exchanged: order in row 0
+control edited changed logits: order, other rows unmoved
+case vllm-32 PASS
+
+case vllm-256 rows=256 tile=8 logits=bf16 scale=1.0
+check shipped ok
+check edited ok
+check shipped ok
+check edited ok
+compare shipped-twice records, weights, tiles, totals differ=0; places in another order=1175 of 2048, tokens=1175
+compare edited-twice records, weights, tiles, totals differ=0; places in another order=885 of 2048, tokens=885
+compare shipped-edited records, weights, tiles, totals differ=0; places in another order=1282 of 2048, tokens=1282
+us vllm-256 producer shipped 8.320 8.160 8.192 8.224 8.096 8.128 8.320 8.192 8.192 8.928 8.224 8.192 8.192 8.192 8.992 8.992 8.160 9.280 8.320 8.192
+us vllm-256 producer edited 8.192 8.192 9.312 8.256 8.192 8.128 8.192 8.224 8.256 8.320 8.192 8.224 8.192 8.224 9.120 8.192 8.352 8.096 8.224 8.288
+time vllm-256 producer shipped median=8.192 quartiles=8.192..8.320 range=8.096..9.280 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time vllm-256 producer edited median=8.224 quartiles=8.192..8.264 range=8.096..9.312 us; to shipped +0.39% (same round +0.39%, quartiles -1.25..+0.88)
+us vllm-256 cluster shipped 8.096 8.192 8.192 8.192 8.192 8.224 8.096 8.192 8.224 8.192 8.224 8.192 8.224 8.096 8.224 8.288 8.256 8.192 8.224 8.192
+us vllm-256 cluster edited 8.224 8.192 8.096 8.160 8.224 8.160 8.224 8.160 8.192 8.096 8.192 9.216 8.192 8.192 8.160 9.216 8.160 8.288 8.192 8.192
+time vllm-256 cluster shipped median=8.192 quartiles=8.192..8.224 range=8.096..8.288 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time vllm-256 cluster edited median=8.192 quartiles=8.160..8.224 range=8.096..9.216 us; to shipped +0.00% (same round -0.39%, quartiles -0.49..+1.18)
+us vllm-256 call shipped 11.264 11.200 11.360 11.264 11.168 11.392 11.328 11.520 11.296 11.264 11.264 11.296 11.264 11.232 11.296 11.296 11.296 11.264 11.296 11.360
+us vllm-256 call edited 11.264 11.296 11.264 11.360 11.296 11.168 11.296 11.200 13.344 11.232 11.392 11.328 13.344 11.296 11.424 11.264 11.296 11.360 11.232 11.264
+time vllm-256 call shipped median=11.296 quartiles=11.264..11.304 range=11.168..11.520 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time vllm-256 call edited median=11.296 quartiles=11.264..11.360 range=11.168..13.344 us; to shipped +0.00% (same round +0.14%, quartiles -0.35..+0.93)
+check after-timing ok
+us vllm-256-both-x100 burst shipped 6.094 6.115 6.092 6.094 6.115 6.094 6.093 6.087 6.083 6.092 6.096 6.094 6.093 6.093 6.096 6.101 6.074 6.094 6.093 6.089
+us vllm-256-both-x100 burst edited 6.260 6.256 6.254 6.260 6.278 6.251 6.276 6.259 6.253 6.258 6.257 6.258 6.276 6.256 6.259 6.255 6.256 6.259 6.255 6.257
+time vllm-256-both-x100 burst shipped median=6.094 quartiles=6.092..6.095 range=6.074..6.115 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time vllm-256-both-x100 burst edited median=6.257 quartiles=6.256..6.259 range=6.251..6.278 us; to shipped +2.69% (same round +2.70%, quartiles +2.66..+2.76)
+us vllm-256-cluster-x200 burst shipped 3.497 3.499 3.494 3.497 3.497 3.501 3.497 3.493 3.496 3.498 3.498 3.497 3.499 3.517 3.497 3.507 3.497 3.501 3.497 3.496
+us vllm-256-cluster-x200 burst edited 3.626 3.630 3.620 3.618 3.620 3.619 3.628 3.630 3.631 3.630 3.623 3.619 3.620 3.631 3.630 3.628 3.630 3.630 3.631 3.619
+time vllm-256-cluster-x200 burst shipped median=3.497 quartiles=3.497..3.499 range=3.493..3.517 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time vllm-256-cluster-x200 burst edited median=3.628 quartiles=3.620..3.630 range=3.618..3.631 us; to shipped +3.74% (same round +3.65%, quartiles +3.50..+3.78)
+check after-bursts ok
+control shipped flipped byte of a record: weight in row 0
+control shipped flipped limit bit: tile list
+control shipped two places exchanged: place
+control shipped two rows' records exchanged: order in row 0
+control shipped changed logits: order, other rows unmoved
+control edited flipped byte of a record: weight in row 0
+control edited flipped limit bit: tile list
+control edited two places exchanged: place
+control edited two rows' records exchanged: order in row 0
+control edited changed logits: order, other rows unmoved
+case vllm-256 PASS
+
+case sglang-32 rows=32 tile=8 logits=fp32 scale=2.5
+check shipped ok
+check edited ok
+check shipped ok
+check edited ok
+compare shipped-twice records, weights, tiles, totals differ=0; places in another order=183 of 256, tokens=183
+compare edited-twice records, weights, tiles, totals differ=0; places in another order=163 of 256, tokens=163
+compare shipped-edited records, weights, tiles, totals differ=0; places in another order=175 of 256, tokens=175
+us sglang-32 producer shipped 8.256 8.224 8.192 8.224 8.032 8.096 8.192 8.032 7.168 8.192 8.192 8.256 9.120 8.192 7.040 8.192 7.968 8.192 8.224 8.224
+us sglang-32 producer edited 8.096 8.320 8.064 8.288 8.192 8.000 8.128 8.320 8.256 8.192 8.320 8.192 8.192 8.192 7.168 8.192 8.096 8.128 8.128 8.352
+time sglang-32 producer shipped median=8.192 quartiles=8.080..8.224 range=7.040..9.120 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time sglang-32 producer edited median=8.192 quartiles=8.120..8.264 range=7.168..8.352 us; to shipped +0.00% (same round +0.00%, quartiles -0.88..+1.57)
+us sglang-32 cluster shipped 8.192 8.352 8.192 8.160 7.296 9.376 8.192 8.224 8.160 8.192 8.192 8.160 8.128 8.192 8.160 8.192 8.288 8.192 8.192 8.256
+us sglang-32 cluster edited 8.224 8.096 8.192 8.224 8.192 8.192 8.160 8.096 8.224 8.224 8.288 8.160 8.160 8.192 8.032 8.192 8.320 8.352 8.192 8.064
+time sglang-32 cluster shipped median=8.192 quartiles=8.160..8.200 range=7.296..9.376 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time sglang-32 cluster edited median=8.192 quartiles=8.160..8.224 range=8.032..8.352 us; to shipped +0.00% (same round +0.00%, quartiles -0.68..+0.49)
+us sglang-32 call shipped 11.296 11.200 11.328 11.296 11.264 11.264 11.488 11.168 11.264 11.424 11.136 11.296 11.264 11.264 11.264 11.264 11.296 11.328 11.264 11.200
+us sglang-32 call edited 11.168 11.200 11.296 11.040 11.264 11.264 11.264 11.296 11.296 11.264 11.232 11.168 11.264 11.232 10.976 11.296 11.104 11.264 11.200 11.328
+time sglang-32 call shipped median=11.264 quartiles=11.264..11.296 range=11.136..11.488 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time sglang-32 call edited median=11.264 quartiles=11.192..11.272 range=10.976..11.328 us; to shipped +0.00% (same round -0.28%, quartiles -1.20..+0.07)
+check after-timing ok
+us sglang-32-both-x100 burst shipped 5.964 5.971 5.970 5.979 5.969 5.963 5.970 5.970 5.971 5.964 5.969 5.970 5.978 5.969 5.968 5.978 5.971 5.972 5.969 5.951
+us sglang-32-both-x100 burst edited 6.093 6.097 6.093 6.093 6.091 6.094 6.093 6.085 6.100 6.094 6.080 6.092 6.087 6.093 6.093 6.092 6.093 6.092 6.090 6.095
+time sglang-32-both-x100 burst shipped median=5.970 quartiles=5.969..5.971 range=5.951..5.979 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time sglang-32-both-x100 burst edited median=6.093 quartiles=6.092..6.093 range=6.080..6.100 us; to shipped +2.06% (same round +2.06%, quartiles +1.99..+2.12)
+us sglang-32-cluster-x200 burst shipped 3.179 3.169 3.180 3.170 3.179 3.171 3.179 3.171 3.170 3.169 3.183 3.180 3.169 3.180 3.180 3.179 3.178 3.169 3.169 3.176
+us sglang-32-cluster-x200 burst edited 3.293 3.283 3.292 3.284 3.292 3.280 3.293 3.292 3.292 3.281 3.302 3.283 3.292 3.279 3.291 3.291 3.286 3.303 3.292 3.302
+time sglang-32-cluster-x200 burst shipped median=3.177 quartiles=3.170..3.179 range=3.169..3.183 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time sglang-32-cluster-x200 burst edited median=3.292 quartiles=3.284..3.293 range=3.279..3.303 us; to shipped +3.60% (same round +3.58%, quartiles +3.52..+3.83)
+check after-bursts ok
+control shipped flipped byte of a record: weight in row 0
+control shipped flipped limit bit: tile list
+control shipped two places exchanged: place
+control shipped two rows' records exchanged: order in row 0
+control shipped changed logits: order, other rows unmoved
+control edited flipped byte of a record: weight in row 0
+control edited flipped limit bit: tile list
+control edited two places exchanged: place
+control edited two rows' records exchanged: order in row 0
+control edited changed logits: order, other rows unmoved
+case sglang-32 PASS
+
+case sglang-256 rows=256 tile=8 logits=fp32 scale=2.5
+check shipped ok
+check edited ok
+check shipped ok
+check edited ok
+compare shipped-twice records, weights, tiles, totals differ=0; places in another order=1065 of 2048, tokens=1065
+compare edited-twice records, weights, tiles, totals differ=0; places in another order=1143 of 2048, tokens=1143
+compare shipped-edited records, weights, tiles, totals differ=0; places in another order=927 of 2048, tokens=927
+us sglang-256 producer shipped 8.224 8.192 8.192 8.032 8.192 8.192 8.192 8.192 8.160 8.128 8.224 8.352 8.192 8.192 8.160 8.192 8.192 8.128 8.160 8.064
+us sglang-256 producer edited 8.224 8.192 8.224 8.192 8.224 8.192 8.192 8.192 8.320 8.192 8.192 8.224 8.192 8.192 8.192 8.192 8.384 8.288 8.192 8.224
+time sglang-256 producer shipped median=8.192 quartiles=8.160..8.192 range=8.032..8.352 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time sglang-256 producer edited median=8.192 quartiles=8.192..8.224 range=8.192..8.384 us; to shipped +0.00% (same round +0.20%, quartiles +0.00..+1.08)
+us sglang-256 cluster shipped 8.256 8.192 8.160 8.352 8.192 8.192 8.192 8.160 8.192 8.160 8.160 8.032 8.224 8.224 8.192 8.192 8.192 8.192 8.192 8.128
+us sglang-256 cluster edited 8.192 8.224 8.192 8.256 8.192 8.384 8.160 8.192 8.064 8.256 8.160 8.192 8.192 8.192 8.160 8.224 9.248 8.128 8.192 8.192
+time sglang-256 cluster shipped median=8.192 quartiles=8.160..8.192 range=8.032..8.352 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time sglang-256 cluster edited median=8.192 quartiles=8.184..8.224 range=8.064..9.248 us; to shipped +0.00% (same round +0.00%, quartiles -0.39..+0.49)
+us sglang-256 call shipped 11.264 11.264 11.232 11.296 11.264 11.296 11.424 11.264 11.424 11.264 11.232 11.296 11.296 11.296 11.296 11.168 12.608 10.944 11.200 11.264
+us sglang-256 call edited 11.296 11.296 11.072 11.264 11.488 11.264 11.232 11.200 11.360 11.264 11.232 11.264 11.424 11.264 11.168 11.264 11.136 11.488 11.264 11.232
+time sglang-256 call shipped median=11.264 quartiles=11.256..11.296 range=10.944..12.608 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time sglang-256 call edited median=11.264 quartiles=11.232..11.296 range=11.072..11.488 us; to shipped +0.00% (same round -0.28%, quartiles -0.56..+0.36)
+check after-timing ok
+us sglang-256-both-x100 burst shipped 6.134 6.110 6.114 6.115 6.113 6.132 6.113 6.136 6.118 6.145 6.132 6.114 6.112 6.114 6.113 6.120 6.115 6.108 6.112 6.113
+us sglang-256-both-x100 burst edited 6.297 6.279 6.302 6.298 6.296 6.301 6.304 6.281 6.298 6.297 6.300 6.278 6.297 6.295 6.297 6.298 6.305 6.297 6.279 6.296
+time sglang-256-both-x100 burst shipped median=6.114 quartiles=6.113..6.123 range=6.108..6.145 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time sglang-256-both-x100 burst edited median=6.297 quartiles=6.296..6.298 range=6.278..6.305 us; to shipped +3.00% (same round +2.95%, quartiles +2.74..+3.01)
+us sglang-256-cluster-x200 burst shipped 3.507 3.507 3.508 3.497 3.497 3.507 3.507 3.509 3.498 3.508 3.508 3.506 3.508 3.507 3.505 3.498 3.508 3.500 3.504 3.497
+us sglang-256-cluster-x200 burst edited 3.631 3.630 3.632 3.628 3.629 3.640 3.630 3.628 3.631 3.630 3.635 3.630 3.632 3.630 3.640 3.627 3.629 3.641 3.630 3.641
+time sglang-256-cluster-x200 burst shipped median=3.507 quartiles=3.499..3.508 range=3.497..3.509 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time sglang-256-cluster-x200 burst edited median=3.630 quartiles=3.630..3.633 range=3.627..3.641 us; to shipped +3.51% (same round +3.58%, quartiles +3.51..+3.78)
+check after-bursts ok
+control shipped flipped byte of a record: weight in row 0
+control shipped flipped limit bit: tile list
+control shipped two places exchanged: place
+control shipped two rows' records exchanged: order in row 0
+control shipped changed logits: order, other rows unmoved
+control edited flipped byte of a record: weight in row 0
+control edited flipped limit bit: tile list
+control edited two places exchanged: place
+control edited two rows' records exchanged: order in row 0
+control edited changed logits: order, other rows unmoved
+case sglang-256 PASS
+PASS
+
+real	0m21.658s
+user	0m1.108s
+sys	0m2.125s
+exit 0

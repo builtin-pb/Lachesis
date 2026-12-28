@@ -10,7 +10,7 @@ open Front Lachesis.Flow
 open AllReduce (Track Record Location)
 
 def ready (out : Nat → Nat) (p : Nat) : Regs :=
-  [(539,p),(540,out 0),(541,out 1),(542,out 2),(543,out 3)]
+  [(541,p),(542,out 0),(543,out 1),(544,out 2),(545,out 3)]
 
 variable {e : Env Reg Location} {good : Record → Prop} {T : Track e good}
     {m i n y a : Nat} {src : Nat → Nat → Nat}
@@ -20,7 +20,7 @@ set_option maxHeartbeats 1400000
 
 theorem sum (h : OfText e combineText.line Site.combineEnd 0)
     (hn : 2 < n) (hn' : n ≤ 8) (hs : padded n src) (ha : a < 896) (hy : y+16*a < 2^64)
-    (p : T.Walk i i 337 m (loaded src ++ (197,16*a)::head n y a) []) :
+    (p : T.Walk i i 337 m (loaded src ++ (199,16*a)::head n y a) []) :
     ∃ v, Packed n src v ∧
       T.Walk i (i+138) 559 m (ready v (y+16*a) ++ head n y a) [] := by
   obtain ⟨l,g,hg,p⟩ := sums h hn hs p

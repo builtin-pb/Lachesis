@@ -15,7 +15,7 @@ def got (it b j : Nat) : Nat × Nat :=
   if tok t b j < tokens k then (ident (ans A (base it + 3 + 2 * j)), if Local k (ident (ans A (base it + 3 + 2 * j))) then ans A (base it + 4 + 2 * j) else 0) else (0, 0)
 
 /-- The place of the thread's token `j`. -/
-def placed (it b j : Nat) : Nat := (ans A (base it + 25 + 2 * j) + (got k t A it b j).2) % 2 ^ 32
+def placed (it b j : Nat) : Nat := min (places k - 1) ((ans A (base it + 25 + 2 * j) + (got k t A it b j).2) % 2 ^ 32)
 
 def tickE (it b j p m : Nat) : List Entry :=
   if tok t b j < tokens k then

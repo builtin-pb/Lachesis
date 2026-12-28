@@ -7,11 +7,14 @@ namespace Lachesis.TopK
 open Front
 noncomputable section
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 /-- The finder's words. -/
 def Hd (c : Nat) (l : Loc) : Prop := ∃ o, 384 ≤ o ∧ o < 400 ∧ l = sr c o
+omit [Behind] in
 theorem Hd.wd {c o : Nat} {l : Loc} (ho : 384 ≤ o ∧ o ≤ 396) (hl : l ∈ wd c o) : Hd c l := by
   obtain ⟨j, hj, rfl⟩ := wd_mem.1 hl; exact ⟨_, by omega, by omega, rfl⟩
+omit [Behind] in
 theorem Hd.off {c o : Nat} {l : Loc} (h : Hd c l) (ho : o + 4 ≤ 384 ∨ 400 ≤ o) : l ∉ TopK.wd c o := fun hl => by
   obtain ⟨o', h1, h2, rfl⟩ := h; obtain ⟨j, hj, e⟩ := wd_mem.1 hl; have := sr_inj e; omega
 
@@ -35,10 +38,10 @@ theorem hd3_told {I1 : Loc → Prop} (hL2 : 16384 < L ∧ L ≤ 2 ^ 19) (hb0 : b
     obtain ⟨i, hi, rfl⟩ := List.mem_map.1 hf
     have := List.mem_range.1 hi
     exact hI l (Hd.wd (by omega) hl)
-  rw [List.mapM_map] at h1
   have h2 := mapM_some (l := List.range 4) (f := (M.word []) ∘ fun i => wd (blk h hρ r) (384 + 4 * i)) (g := fun i => if i = 0 then b0 else if i = 1 then L - cs3 k d ρ L (b0 + 1) else if i = 2 then tot k d ρ L b0 else 0) fun i hi => (hd3 h hρ hL2 hb0 hM i (List.mem_range.1 hi)).1.word (hd3 h hρ hL2 hb0 hM i (List.mem_range.1 hi)).2
-  exact (Option.some.inj (h1.symm.trans h2)).trans rfl
+  exact (h1 _ (by rw [List.mapM_map]; exact h2)).trans rfl
 
+omit [Behind] in
 theorem Zs.rs {l : Loc} (hq : q < 1024) (hl : Zs (blk h hρ r) q l) : Rs (blk h hρ r) l := by
   obtain ⟨i, hi, hl | hl⟩ := hl <;> obtain ⟨j, hj, rfl⟩ := wd_mem.1 hl <;> exact ⟨_, by omega, rfl⟩
 

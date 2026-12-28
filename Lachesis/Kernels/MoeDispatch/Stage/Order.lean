@@ -36,7 +36,9 @@ theorem output_order (wf : H.X.Writes f) (nf : ¬H.X.IsInit f) (hf : H.X.In f (b
   exact .inr (((W.output_le hq lo hi wf nf hf wr ni hit le).resolve_left ne.symm).2)
 
 theorem output_read {j r i k} {t : S.Thread} {fp v}
-    (U : Fences F) (hr : r < 8) (idx : t.1.val = launch j 5 r)
+    (U : Fences F)
+    (plansT : ∀ t : S.Thread, t.1.val/8%6 = 4 → ∃ P : H.Prefix t (fun _ => True), P.Aligned)
+    (hr : r < 8) (idx : t.1.val = launch j 5 r)
     (ev : H.X.ev f = .own t (t,i) k (.acc ⟨fp,.read .weak .ret v⟩))
     (heard : Heard F (2*j+1) q r f) :
     (H.X.launchAt e/48 ≤ j → e ≠ f ∧ H.X.Cause e f) ∧
@@ -53,7 +55,10 @@ theorem output_read {j r i k} {t : S.Thread} {fp v}
     have ne := H.prior_ne tu tt (by unfold launch at idx; omega)
     refine ⟨ne,.inl ?_⟩
     rcases le.eq_or_lt with eq|lt
-    · exact U.returned hq hr tu (by unfold launch; omega) heard (proxy_own he) (proxy_own ev) ne
+    · refine F.returned plansT hq hr he ?_ heard (proxy_own ev) ne
+      rcases stage with ⟨hk,_⟩|⟨hk,act⟩
+      · left; unfold launch; omega
+      exact .inr ⟨by unfold launch; omega,act⟩
     exact U.reuse (j := u.1.val/48) hq hr tu ru (by unfold launch; omega) tt rt
       (by unfold launch at idx ⊢; omega) plain (proxy_own he) (proxy_own ev) ne
   intro lt

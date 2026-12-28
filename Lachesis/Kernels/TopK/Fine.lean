@@ -35,6 +35,7 @@ theorem told_past (Ru : Rules k d T0 runs G n M0 Inp Gx D) (hM : MemOK G (Past r
   | pick o vs => cases hd with | pick h => exact ⟨_, rfl, h⟩
   | ld sp w m a =>
     intro fps he hinp
+    suffices hs : fps.mapM (M.word []) = some ans from fun vs hvs => Option.some.inj (hs.symm.trans hvs)
     cases hd with
     | ldNot h => rw [he] at h; cases h
     | @ld _ _ _ _ fps' cs h hl hcs =>

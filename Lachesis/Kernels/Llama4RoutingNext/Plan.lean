@@ -20,10 +20,8 @@ theorem countOf_le (w : Nat) : countOf k w ≤ tokens k := by unfold countOf; sp
 /-- The blocks of 1,024 tokens, of `ac`. -/
 def blocks (ac : Nat) : Nat := (ac + 1023) / 1024
 
-/-- The tiles of `x` tokens, as the kernel reckons them: by a division, or by a shift where a flag says that a tile is a power of two. -/
-def up (x : Nat) : Nat :=
-  let y := ((x + tile k) % 2 ^ 32 + 4294967295) % 2 ^ 32
-  if par k 1 1 = 0 then AluOp.apply (.div 32 true) [y, tile k] else ofInt 32 (toInt 32 y / tile k)
+/-- The tiles of `x` tokens, as the kernel reckons them. -/
+def up (x : Nat) : Nat := ((x + tile k) % 2 ^ 32 + 4294967295) % 2 ^ 32 / tile k
 
 def fin32 (n : Nat) : Fin 32 := ⟨n % 32, Nat.mod_lt _ (by decide)⟩
 /-- The lane that lane `q` hears from, `δ` below, or itself. -/
@@ -39,10 +37,9 @@ variable (ac c t : Nat)
 
 /-- The `i`-th tile that an expert's thread comes to, `z`, where it has counted `x` tokens and put its first tile at `off`. -/
 structure Tile (x off i z : Nat) : Prop where
-  lt : c + i * k.grid.1 < 2 ^ 32
   z_eq : z = (c + i * k.grid.1 + off) % 2 ^ 32
   most : z < tilesMost k
-  mine : ∀ j ≤ i, toInt 32 (c + j * k.grid.1) < toInt 32 (up k x)
+  mine : c + i * k.grid.1 < up k x
   far : z = (c + off) % 2 ^ 32 + i * k.grid.1
 
 /-- The numbers that the kernel stores of a tile: its expert, counted from this GPU's first, and the end of its tokens. -/
@@ -85,7 +82,7 @@ def tick (it b j : Nat) (K : Nat × Nat → Tree) : Tree :=
 
 def look (it b j : Nat) (x : Nat × Nat) (K : Tree) : Tree :=
   if tok t b j < ac then
-    if Local k x.1 then .act (base it + 25 + 2 * j) (.ld 4 [sh tileVar c x.1]) fun p => .free (base it + 26 + 2 * j) (TokenRegion k (tok t b j) (some ((p.headD 0 + x.2) % 2 ^ 32))) noWords K
+    if Local k x.1 then .act (base it + 25 + 2 * j) (.ld 4 [sh tileVar c x.1]) fun p => .free (base it + 26 + 2 * j) (TokenRegion k (tok t b j) (some (min (places k - 1) ((p.headD 0 + x.2) % 2 ^ 32)))) noWords K
     else .free (base it + 26 + 2 * j) (TokenRegion k (tok t b j) none) noWords K
   else K
 
@@ -109,9 +106,9 @@ def tally (it : Nat) (K : Tree) : Tree :=
 def clear (it : Nat) (K : Tree) : Tree := if t < experts k then .act (base it + 1) (.st (sh countVar c t) 0) fun _ => K else K
 
 def body (it b : Nat) (K : Tree) : Tree :=
-  clear k c t it <| .act (base it + 2) (.bar 1344) fun _ => ticks k ac c t it b fun x => .act (base it + 19) (.bar 2124) fun _ => tally k c t it <| .act (base it + 24) (.bar 2140) fun _ => looks k ac c t it b x K
+  clear k c t it <| .act (base it + 2) (.bar 1346) fun _ => ticks k ac c t it b fun x => .act (base it + 19) (.bar 2126) fun _ => tally k c t it <| .act (base it + 24) (.bar 2140) fun _ => looks k ac c t it b x K
 
-def iter (it b : Nat) (K : Tree) : Tree := if b = 0 then body k ac c t it b K else .act (base it) (.bar 1337) fun _ => body k ac c t it b K
+def iter (it b : Nat) (K : Tree) : Tree := if b = 0 then body k ac c t it b K else .act (base it) (.bar 1342) fun _ => body k ac c t it b K
 
 def last (_ : KLaunch) (_ : Nat) : Tree := .done
 
@@ -125,29 +122,29 @@ def offset (a0 a1 a2 s0 s5 : Nat) : Nat :=
     (if t % 32 = 0 then 0 else ofInt 32 ((s5 : Int) - s0))) % 2 ^ 32
 
 def totals (w tot : Nat) (K : Tree) : Tree :=
-  if c = 0 ∧ w % 2 ^ 32 = 3 then .act 12 (.elect 118) fun _ => if k.leader c (t / 32) full % 32 = t % 32 then .free 13 (SizeRegion k tot) noWords K else K
+  if c = 0 ∧ w % 2 ^ 32 = 3 then .act 12 (.elect 120) fun _ => if k.leader c (t / 32) full % 32 = t % 32 then .free 13 (SizeRegion k tot) noWords K else K
   else K
 
 def rest (w x tot off : Nat) : Tree :=
-  .act 11 (.bar 109) fun _ => totals k c t w tot <| if t < experts k then .free 14 (TileRegion k c t x off) noWords (loop k ac c t (blocks ac) 0) else loop k ac c t (blocks ac) 0
+  .act 11 (.bar 111) fun _ => totals k c t w tot <| if t < experts k then .free 14 (TileRegion k c t x off) noWords (loop k ac c t (blocks ac) 0) else loop k ac c t (blocks ac) 0
 
 def middle (w x s0 s5 : Nat) : Tree :=
-  .act 8 (.bar 84) fun _ => .act 9 (.ld 4 [sh tempVar c 0, sh tempVar c 1, sh tempVar c 2, sh tempVar c 3]) fun a =>
+  .act 8 (.bar 87) fun _ => .act 9 (.ld 4 [sh tempVar c 0, sh tempVar c 1, sh tempVar c 2, sh tempVar c 3]) fun a =>
     if t < experts k then .act 10 (.st (sh offsetVar c t) (offset t (a.getD 0 0) (a.getD 1 0) (a.getD 2 0) s0 s5 * tile k % 2 ^ 32)) fun _ => rest k ac c t w x (total (a.getD 0 0) (a.getD 1 0) (a.getD 2 0) (a.getD 3 0)) (offset t (a.getD 0 0) (a.getD 1 0) (a.getD 2 0) s0 s5)
     else rest k ac c t w x (total (a.getD 0 0) (a.getD 1 0) (a.getD 2 0) (a.getD 3 0)) (offset t (a.getD 0 0) (a.getD 1 0) (a.getD 2 0) s0 s5)
 
 def sums (w x : Nat) : Tree :=
   let q := t % 32
   let s0 := up k x
-  .act 2 (.shfl 59 (s0 % 2 ^ 32) (lower q 1)) fun a =>
+  .act 2 (.shfl 61 (s0 % 2 ^ 32) (lower q 1)) fun a =>
   let s1 := plus q 1 s0 (a.headD 0)
-  .act 3 (.shfl 63 (s1 % 2 ^ 32) (lower q 2)) fun a =>
+  .act 3 (.shfl 65 (s1 % 2 ^ 32) (lower q 2)) fun a =>
   let s2 := plus q 2 s1 (a.headD 0)
-  .act 4 (.shfl 67 (s2 % 2 ^ 32) (lower q 4)) fun a =>
+  .act 4 (.shfl 69 (s2 % 2 ^ 32) (lower q 4)) fun a =>
   let s3 := plus q 4 s2 (a.headD 0)
-  .act 5 (.shfl 71 (s3 % 2 ^ 32) (lower q 8)) fun a =>
+  .act 5 (.shfl 73 (s3 % 2 ^ 32) (lower q 8)) fun a =>
   let s4 := plus q 8 s3 (a.headD 0)
-  .act 6 (.shfl 75 (s4 % 2 ^ 32) (lower q 16)) fun a =>
+  .act 6 (.shfl 77 (s4 % 2 ^ 32) (lower q 16)) fun a =>
   let s5 := plus q 16 s4 (a.headD 0)
   if q = 31 then .act 7 (.st (sh tempVar c (t / 32)) (s5 % 2 ^ 32)) fun _ => middle k ac c t w x s0 s5 else middle k ac c t w x s0 s5
 
@@ -190,7 +187,7 @@ theorem looks_asc {it b : Nat} {x} {K : Tree} (h : K.Asc (base it + 41)) : (look
 
 theorem body_asc {it b : Nat} {K : Tree} (h : K.Asc (base (it + 1))) : (body k ac c t it b K).Asc (base it + 1) := by
   have h : K.Asc (base it + 41) := h.mono (by unfold base; omega)
-  have h1 : (Tree.act (base it + 2) (.bar 1344) fun _ => ticks k ac c t it b fun x => .act (base it + 19) (.bar 2124) fun _ => tally k c t it <| .act (base it + 24) (.bar 2140) fun _ => looks k ac c t it b x K).Asc (base it + 2) := by
+  have h1 : (Tree.act (base it + 2) (.bar 1346) fun _ => ticks k ac c t it b fun x => .act (base it + 19) (.bar 2126) fun _ => tally k c t it <| .act (base it + 24) (.bar 2140) fun _ => looks k ac c t it b x K).Asc (base it + 2) := by
     refine ⟨le_rfl, fun _ => ticks_asc fun x => ⟨le_rfl, fun _ => ?_⟩⟩
     have h2 : (Tree.act (base it + 24) (.bar 2140) fun _ => looks k ac c t it b x K).Asc (base it + 24) := ⟨le_rfl, fun _ => looks_asc h⟩
     unfold tally

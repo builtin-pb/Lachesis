@@ -74,7 +74,7 @@ variable {E : Type} {W : World k d E} {t u : Thread k} {i i' j j' : Nat} {x x' :
 /-- What a storing thread goes by in its next square was asked for by a thread of its cluster. -/
 theorem asked (R : W.Right) (D : W.Do t i x j y e) (hw : 4 ≤ wp t) (hx : x.v = v + 2) (hv : v + 1 < W.sq (World.clu t)) (hq : clcAnswer k.clusters (W.ans (World.clu t) v) = some (some q)) :
     ∃ (u : Thread k) (i' : Nat) (x' : Entry), World.clu u = World.clu t ∧ x'.v = v + 1 ∧ W.tag u i' = some x' ∧ (k.prog d).Cancels W.runs u i' q := by
-  let z : Entry := ⟨v + 1, 0, 1098, m0 (wp t) + 1 + v * meets4 k, .wait (ansAt (v % 2)) (odd (v / 2 + 1)) .acquire .cta, false⟩
+  let z : Entry := ⟨v + 1, 0, 1143, m0 (wp t) + 1 + v * meets4 k, .wait (ansAt (v % 2)) (odd (v / 2 + 1)) .acquire .cta, false⟩
   have hz : z ∈ W.prog t := of_storing (W := el t) (show v < W.sq (World.clu t) by omega) hw (by unfold storing; dsimp only; simp only [List.append_assoc]; exact List.mem_append_left _ (.head _))
   obtain ⟨ib, r, -, o⟩ := before R D hz rfl (.inl (by simp only [z]; omega))
   obtain ⟨w, b, hb⟩ : ∃ w b, W.H.ev b = .own t (t, ib) 1 (.acc ⟨mb t.1 (ansAt (v % 2)), .read (.strong .acquire .cta) (.wait (.parity (odd (v / 2 + 1)))) w⟩) := by

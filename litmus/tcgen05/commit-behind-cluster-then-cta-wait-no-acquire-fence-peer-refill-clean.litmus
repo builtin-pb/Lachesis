@@ -1,0 +1,57 @@
+name A copy that block 1 sends fills block 0's memory and is counted on block 0's barrier, with an arrive of block 1 that may come last; block 0 waits, then commits to block 1, which fills the memory again: a relaxed wait at cluster scope with no fence behind it, an acquiring wait at CTA scope on the same phase, a release fence, the commit
+records PTX S:7116-7119 (a race), S:7157-7165, 7174-7186 (release and acquire patterns), S:7278-7280, 21326-21328 (a copy's signal), S:27046-27055 (restricted fences), S:45145-45156 (the commit)
+status PTX
+note A strong read, then an acquire on the same barrier, is one acquire pattern (S:7180); in the kernel the fence between them serves what else the arrive hands on.
+expect allowed
+program clean
+grid 2
+cluster 2
+block 32
+decl .global .align 16 .u32 src[8] = {1,1,1,1,2,2,2,2};
+decl .global .u32 done;
+local .shared .align 16 .b8 S[16];
+local .shared .align 8 .b64 F;
+local .shared .align 8 .b64 G;
+local .shared .align 8 .b64 R;
+local .reg .b16 %rs<2>;
+thread 0 0
+  mbarrier.init.shared::cta.b64 [F], 2;
+  mbarrier.init.shared::cta.b64 [G], 1;
+  fence.mbarrier_init.release.cluster;
+  mbarrier.arrive.expect_tx.relaxed.cluster.shared::cta.b64 _, [F], 16;
+  mbarrier.arrive.expect_tx.relaxed.cluster.shared::cta.b64 _, [G], 16;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  TAKE:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p0, [F], 0;
+  @!%p0 bra TAKE;
+  AGAIN:
+  mbarrier.try_wait.parity.acquire.cta.shared::cta.b64 %p0, [F], 0;
+  @!%p0 bra AGAIN;
+  fence.release.sync_restrict::shared::cta.cluster;
+  tcgen05.fence::after_thread_sync;
+  mov.u16 %rs0, 2;
+  tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 [R], %rs0;
+  DRAIN:
+  mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 %p1, [G], 0;
+  @!%p1 bra DRAIN;
+  st.global.u32 [done], 1;
+thread 1 0
+  mbarrier.init.shared::cta.b64 [R], 1;
+  fence.mbarrier_init.release.cluster;
+  mov.u32 %r0, S;
+  mapa.shared::cluster.u32 %r1, %r0, 0;
+  mov.u32 %r2, F;
+  mapa.shared::cluster.u32 %r3, %r2, 0;
+  mov.u32 %r4, G;
+  mapa.shared::cluster.u32 %r5, %r4, 0;
+  barrier.cluster.arrive.release;
+  barrier.cluster.wait.acquire;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r1], [src], 16, [%r3];
+  mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r3];
+  REUSE:
+  mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 %p2, [R], 0;
+  @!%p2 bra REUSE;
+  fence.acquire.sync_restrict::shared::cluster.cluster;
+  cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%r1], [src+16], 16, [%r5];
+final done = 1

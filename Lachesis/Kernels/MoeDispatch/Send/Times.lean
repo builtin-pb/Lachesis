@@ -3,8 +3,8 @@ import Kernels.MoeDispatch.Send.Visit
 /-! # Within the copy loop
 
 A store, if issued, is preceded by the pointer and source reads,
-and finishes before the next column. The iteration and payload
-boundaries carry this inequality up to the second barrier. -/
+and finishes before the next column. A lane completes all eight
+columns before it meets the block again. -/
 
 namespace Lachesis.Dispatch.Send
 
@@ -18,52 +18,41 @@ theorem begin_le (grows : ∀ k j x, j < next k j x) (n : Nat) : i ≤ pos next 
 
 end Loop
 
-theorem col_grows (a i : Nat) (d : VectorRead) : i < nextCol a i d := by
-  unfold nextCol after; split <;> omega
-
-theorem vec_grows (u d k i : Nat) (c : Copy) : i < c.endStep d u k i := by
-  have : i+3 ≤ c.atCol i 8 := Loop.begin_le col_grows _
-  unfold Copy.endStep; omega
-
-theorem payload_grows (u d i : Nat) (a : Transfers) : i < payloadEnd u d i a := by
-  have : start i d u ≤ tailAt u d i a := Loop.begin_le (vec_grows u d) _
-  have early : i < start i d u := by unfold start; split <;> omega
-  unfold payloadEnd; omega
+theorem col_grows {u : Nat} (a i : Nat) (d : VectorRead) : i < nextCol u a i d := by
+  unfold nextCol; split_ifs <;> omega
 
 namespace Plan
 open Front
 variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread}
-    {P : H.Prefix t (fun _ => True)} {j r n z u d k a : Nat}
+    {P : H.Prefix t (Router.PairSupplied (S:=S) t.1)} {j r n z u d k a : Nat}
     (p : Plan P j r n z u)
 
-theorem before_vec : p.gate < p.vecStep d k := by
-  have h : p.gate+1+12 ≤ p.payloadStep d := Loop.begin_le (payload_grows u) _
-  have h' : start (p.payloadStep d) d u ≤ p.vecStep d k := Loop.begin_le (vec_grows u d) _
-  unfold start at h'; split at h' <;> omega
+theorem after_gate : p.gate < p.colStep a := by
+  have h : p.gate+5 ≤ p.colStep a := Loop.begin_le col_grows _
+  omega
 
-theorem before_col : p.vecStep d k + 2 < p.colStep d k a := Loop.begin_le col_grows _
+theorem before_col (hk : Owns d u k) : p.vecStep k < p.colStep a := by
+  apply lt_trans _ p.after_gate
+  have active := hk.active
+  have bounds := hk.bounds
+  rw [vecStep,gate,Batch.gate,sourceEnd,ite_eq_right active]
+  split <;> omega
 
-theorem after_gate : p.gate < p.colStep d k a :=
-  lt_trans (lt_trans p.before_vec (Nat.lt_add_of_pos_right (by decide : 0 < 2))) p.before_col
+theorem column_end (hk : Owns d u k) (ha : a < 8) : p.colStep (a+1) ≤ p.sent := by
+  rw [sent,Batch.sent,fanEnd,ite_eq_right hk.active]
+  exact (Loop.increasing col_grows).monotone ha
 
-theorem column_end (hd : d < 4) (hk : k < iters d u) (ha : a < 8) :
-    p.colStep d k (a+1) ≤ p.sent := by
-  have cols : p.colStep d k (a+1) ≤ p.colStep d k 8 := (Loop.increasing col_grows).monotone ha
-  have next : p.colStep d k 8 ≤ p.vecStep d (k+1) := Nat.le_add_right _ _
-  have vecs : p.vecStep d (k+1) ≤ p.vecStep d (iters d u) := (Loop.increasing (vec_grows u d)).monotone hk
-  have last : p.vecStep d (iters d u) ≤ p.payloadStep (d+1) := Nat.le_add_right _ 3
-  have all : p.payloadStep (d+1) ≤ p.sent := (Loop.increasing (payload_grows u)).monotone hd
-  exact cols.trans (next.trans (vecs.trans (last.trans all)))
-
-theorem before_sent (hd : d < 4) (hk : k < iters d u) (ha : a < 8)
-    (go : ¬skip (p.ptr d k a)) : p.colStep d k a+4 < p.sent := by
-  have bound := p.column_end hd hk ha
-  rw [show p.colStep d k (a+1) = p.colStep d k a+5 from ite_eq_right go] at bound
-  exact bound
+theorem before_sent (hk : Owns d u k) (ha : a < 8) (go : ¬skip (p.a.ptr a)) :
+    p.storeStep k a < p.sent := by
+  apply lt_of_lt_of_le _ (p.column_end hk ha)
+  change p.colStep a+6+3*k < nextCol u a (p.colStep a) (p.a.ptr a)
+  rw [nextCol,ite_eq_right go]
+  have bounds := hk.bounds
+  split_ifs <;> omega
 
 theorem before_gate (hu : u < 8) (d : Nat) (hd : d < 4) : p.cellStep d < p.gate := by
   have hw : u < 32 := by omega
-  simp only [cellStep,occupied,gate,Batch.gate,Lane.barAt,hu,hw,↓reduceIte,cellsEnd]
+  simp only [cellStep,occupied,gate,Batch.gate,sourceEnd,Batch.sourceAt,Lane.routeEnd,hu,hw,↓reduceIte,cellsEnd]
   split_ifs <;> omega
 
 end Plan

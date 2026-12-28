@@ -50,7 +50,7 @@ theorem _root_.Lachesis.GemmFp4.Did.readA (D : Did runs t ⟨1,i,1,k,n⟩ m r) (
   obtain ⟨e,g,name,iss,ev⟩ := D.feeds' key total (p := 0) (by rw [U.row]; rfl)
   refine ⟨e,name,by rw [Exec.operand?,Exec.acc?,ev]; rfl,by rw [Exec.fp,ev]; exact rowsAt_length,fun a ha c hc => ?_⟩
   have s := at_step (i := i) hk
-  exact rows_supplied adm h hr hx ad key inj total D hk few iss hq (line := 257) (b := bufA ((i * steps ℓ + k) % 5)) (a := 128 * (2 * tileRow ℓ (pair t) i + q)) (by decide) ⟨rfl,rfl⟩ (by
+  exact rows_supplied adm h hr hx ad key inj total D hk few iss hq (line := 244) (b := bufA ((i * steps ℓ + k) % 5)) (a := 128 * (2 * tileRow ℓ (pair t) i + q)) (by decide) ⟨rfl,rfl⟩ (by
     funext p; unfold brought tileRow; dsimp only; rw [s.1,s.2]; exact congrArg (numberAt _ _ _ _ · p) (show 256 * _ + 128 * q = _ by omega)) (by unfold bufA; omega) ev ha hc
 
 /-- **Accesses 1 and 2**: those bytes of the tile's rows of `B`, the first half in the pair's first CTA, the second in the other. -/
@@ -69,7 +69,7 @@ theorem _root_.Lachesis.GemmFp4.Did.readB (D : Did runs t ⟨1,i,1,k,n⟩ m r) (
   · have : G.ctaOf e = 2 * pair t + side := read_cta hx ev (Prog.ev_own key iss (by rw [ownAt,D.row,Option.bind_some,U.own]; exact replicate_at hq)) (rowsAt_get (p := 0) (c := 0) (by decide) (by decide))
     exact (congrArg (fun c : Nat => c % 2) this).trans (by dsimp only; omega)
   · have s := at_step (i := i) hk
-    exact rows_supplied adm h hr hx ad key inj total D hk few iss hh (line := 266) (b := bufB ((i * steps ℓ + k) % 5)) (a := 256 * tileCol ℓ (pair t) i + 128 * side) (by decide) ⟨rfl,rfl⟩ (by
+    exact rows_supplied adm h hr hx ad key inj total D hk few iss hh (line := 253) (b := bufB ((i * steps ℓ + k) % 5)) (a := 256 * tileCol ℓ (pair t) i + 128 * side) (by decide) ⟨rfl,rfl⟩ (by
       unfold brought; dsimp only; rw [s.1,s.2]; rfl) (by unfold bufB; omega) ev ha hc
 
 /-- **The factors of `A`**, one cell a row of the block. -/
@@ -82,7 +82,7 @@ theorem _root_.Lachesis.GemmFp4.Did.readFactorsA (D : Did runs t ⟨1,i,1,k,n⟩
   obtain ⟨e,g,name,iss,ev⟩ := D.feeds' key total U.ends.1
   refine ⟨e,name,by rw [Exec.operand?,Exec.acc?,ev]; rfl,by rw [Exec.fp,ev]; simp [factorCellsA],fun a ha => ?_⟩
   have s := at_step (i := i) hk
-  have := cell_filled adm h hr hx ad key inj total D at_ hq iss (f := j) (c := j) (a := a) (b := a / 32) (line := 279) (y' := 2 * tileRow ℓ (pair t) i + q) (o₀ := a) (by omega)
+  have := cell_filled adm h hr hx ad key inj total D at_ hq iss (f := j) (c := j) (a := a) (b := a / 32) (line := 266) (y' := 2 * tileRow ℓ (pair t) i + q) (o₀ := a) (by omega)
     (by unfold reader; rw [ite_eq_left few]) ha (by omega) few (by decide) ⟨by unfold chunkOf; rw [ite_eq_left few]; rfl,rfl⟩
     (by unfold brought; dsimp only; rw [s.1,s.2]; rfl) ev (by simp [factorCellsA,ha])
   rwa [show 32 * (a / 32) + a % 32 = a by omega] at this
@@ -100,7 +100,7 @@ theorem _root_.Lachesis.GemmFp4.Did.readFactorsB (D : Did runs t ⟨1,i,1,k,n⟩
   have s := at_step (i := i) hk
   have here : (factorCellsB (2 * pair t + q) (480 + 8 * j))[256 * a + c]? = some (.cell (2 * pair t + q) (32 * a + c % 32) (480 + 8 * j + c / 32)) :=
     grid_get (f := fun p j' => Loc.cell (2 * pair t + q) (32 * p + j' % 32) (480 + 8 * j + j' / 32)) ha hc
-  have go {line : Nat} (ship : line ∈ ships) (which : c / 128 = 0 ∧ line = 291 ∨ c / 128 = 1 ∧ line = 301) :=
+  have go {line : Nat} (ship : line ∈ ships) (which : c / 128 = 0 ∧ line = 278 ∨ c / 128 = 1 ∧ line = 288) :=
     cell_filled adm h hr hx ad key inj total D at_ hq iss (f := 4 + 2 * j + c / 128) (c := j) (a := 32 * a + c % 32) (b := c / 32 % 4) (line := line) (base := tensor ℓ text.program 8) (lines := N ℓ)
       (y' := 2 * tileCol ℓ (pair t) i + c / 128) (o₀ := 256 * a + c) (by omega)
       (by unfold reader; rw [ite_eq_right (by omega)]; omega) (by omega) (by omega) few ship (by
@@ -110,7 +110,7 @@ theorem _root_.Lachesis.GemmFp4.Did.readFactorsB (D : Did runs t ⟨1,i,1,k,n⟩
         · rw [ite_eq_left (by omega)]; exact ⟨by simp only [slab]; omega,rfl⟩
         · rw [ite_eq_right (by omega)]; exact ⟨by simp only [slab]; omega,rfl⟩)
       (by rcases which with ⟨z,rfl⟩ | ⟨z,rfl⟩ <;> rw [z] <;> (unfold brought; dsimp only; rw [s.1,s.2]; rfl)) ev (by rw [here]; congr 2; omega)
-  have := if half : c < 128 then go (line := 291) (by decide) (.inl ⟨by omega,rfl⟩) else go (line := 301) (by decide) (.inr ⟨by omega,rfl⟩)
+  have := if half : c < 128 then go (line := 278) (by decide) (.inl ⟨by omega,rfl⟩) else go (line := 288) (by decide) (.inr ⟨by omega,rfl⟩)
   rwa [show 128 * (2 * tileCol ℓ (pair t) i + c / 128) + (32 * (c / 32 % 4) + (32 * a + c % 32) % 32) = 256 * tileCol ℓ (pair t) i + c by omega] at this
 
 end
@@ -162,7 +162,7 @@ theorem before_it (hj : sums[j]? = some n) (more : ¬(j = 0 ∧ k = 0)) : ∃ j'
     (⟨1,i,1,k',n'⟩ : Spot) < ⟨1,i,1,k,n⟩ := by
   obtain ⟨_,above,below,few⟩ := sums_line hj
   rcases Nat.eq_zero_or_pos j with rfl | pos
-  · exact ⟨3,k-1,604,rfl,by omega,by omega,sums_order (j' := 3) (k' := k-1) rfl hj (by omega)⟩
+  · exact ⟨3,k-1,595,rfl,by omega,by omega,sums_order (j' := 3) (k' := k-1) rfl hj (by omega)⟩
   · obtain ⟨n',h⟩ : ∃ n', sums[j-1]? = some n' := ⟨_,List.getElem?_eq_getElem (l := sums) (show j - 1 < 4 by omega)⟩
     exact ⟨j-1,k,n',h,by omega,le_rfl,sums_order h hj (by omega)⟩
 

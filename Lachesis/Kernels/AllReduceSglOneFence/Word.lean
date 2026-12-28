@@ -1,16 +1,16 @@
 import Kernels.AllReduceSglOneFence.Bar
 import Kernels.MegaMoeEightGpus.Ranks.Board
 
-/-! # What a rank's word holds
+/-! # What a rank's words hold
 
-Rank `q`'s word for block `c`: every rank adds one at each wait, thread `q` of rank `q` takes eight away. So the word holds the arrivals, less eight for each take, modulo `2 ^ 32` (`holds`). -/
+Word 0 of a rank is for all ranks: each adds one when its sum begins and one when it is done, and the rank takes 15 away. Word 1 is the rank's own: each of its 32 blocks adds one when it is done, and the rank takes 32 away. So a word holds what has been added less what has been taken, modulo `2 ^ 32` (`leaves`). -/
 
 namespace Lachesis.AllReduceSglOneFence
 open Front Flow Exec
 
 namespace Hist
-open Host (sender post mode base stop isSum Takes Arrives wordOf)
-variable {S : Launches} {h : Hist S} {t u : S.Thread} {e e' a' : h.E} {a b k n m q c : Nat} {x y : Ev (Option Nat × Loc)}
+open Host (pay due Sends Looks)
+variable {S : Launches} {h : Hist S} {t u : S.Thread} {e e' a' : h.E} {a b k n m q c θ : Nat} {x y : Ev (Option Nat × Loc)}
 
 /-- An event is one action's. -/
 theorem At.is (he : h.At e t a k x) (he' : h.At e u b n y) : t = u ∧ a = b ∧ k = n ∧ x = y := by
@@ -23,63 +23,72 @@ theorem At.is (he : h.At e t a k x) (he' : h.At e u b n y) : t = u ∧ a = b ∧
   · exact eq
   · exact absurd ((h.prefix_ t).inc _ m2 _ m1 lt) (by change ¬h.pos t b < h.pos t a; omega)
 
-/-- Slot `t` receives an arrival from its sender, or its thread takes or looks, in wait `k` of its launch. -/
-def Arr (h : Hist S) (t : S.Thread) (k : Nat) (e : h.E) : Prop := k < 2 ∧ Arrives t ∧ ∃ v,
-  h.At e (sender t k) (post t k) 0 (.acc ⟨wordOf t, .rmw (.strong (.relaxed, mode k) .sys) (.atom (.alu (.add 32)) [1] 4) none v⟩)
-def Tk (h : Hist S) (t : S.Thread) (k : Nat) (e : h.E) : Prop := k < 2 ∧ Takes t ∧
-  h.At e t (base k + 2) 0 (.acc ⟨wordOf t, .rmw (.strong (.acquire, .relaxed) .sys) (.atom (.alu (.add 32)) [4294967288] 4) (some .ret) ((h.o t (base k + 2)).1.own 0)⟩)
-def Lk (h : Hist S) (t : S.Thread) (k : Nat) (e : h.E) : Prop := k < 2 ∧ Takes t ∧ ∃ v,
-  h.At e t (base k + 3) 1 (.acc ⟨wordOf t, .read (.strong .acquire .sys) (.wait owed) v⟩)
+/-- At label `a`, thread `t` adds `n` to word `c` of rank `q`. -/
+def Adds (h : Hist S) (t : S.Thread) (a q c n : Nat) (e : h.E) : Prop := ∃ ord v, Sends t a q c ord n ∧
+  h.At e t a 0 (.acc ⟨word t.1 q c, .rmw (.strong (.relaxed, ord) (reach c)) (.atom (.alu (.add 32)) [n] 4) none v⟩)
+/-- A change of word `c` of rank `q`. -/
+def Step (h : Hist S) (q c : Nat) (e : h.E) : Prop := ∃ t a n, h.Adds t a q c n e
+/-- At label `a`, thread `t` goes on: word `c` of its rank is `θ` or more. -/
+def Pass (h : Hist S) (t : S.Thread) (a c θ : Nat) (p : h.E) : Prop := Looks t a c θ ∧ ∃ v, h.At p t a 1 (.acc ⟨word t.1 (t.1.val % 8) c, .read (.strong .acquire (reach c)) (.wait (short θ)) v⟩)
 
-/-- The thread's word is rank `q`'s for block `c`. -/
-def On (t : S.Thread) (q c : Nat) : Prop := t.2.2.val = q ∧ t.2.1.val = c
+theorem _root_.Lachesis.AllReduceSglOneFence.Host.Sends.mem {ord o} (H : Host S) (d : Sends t a q c ord n) : (a, add t.1 q c ord n (o a)) ∈ H.script t o := by
+  refine Host.Line.mem _ _ (.add d) ?_
+  have f : far = 2 ^ 40 := rfl
+  cases d <;> (try unfold pay; split) <;> simp <;> omega
+theorem _root_.Lachesis.AllReduceSglOneFence.Host.Looks.mem {o} (H : Host S) (d : Looks t a c θ) : (a, look t.1 (t.1.val % 8) c θ (o a)) ∈ H.script t o := by
+  refine Host.Line.mem _ _ (.look d) ?_
+  have f : far = 2 ^ 40 := rfl
+  cases d <;> (try unfold pay; split) <;> simp <;> omega
+theorem _root_.Lachesis.AllReduceSglOneFence.Host.Sends.own {ord} (d : Sends t a q c ord n) (hc : c ≠ 0) : t.1.val % 8 = q := by
+  cases d <;> first | rfl | exact absurd rfl hc
 
-/-- A change of the word. -/
-def Step (h : Hist S) (q c : Nat) (e : h.E) : Prop := ∃ t k, On t q c ∧ (h.Arr t k e ∨ h.Tk t k e)
-
-theorem base_inj {k n : Nat} (hk : k < 2) (hn : n < 2) (i j : Nat) (hi : i < 5) (hj : j < 5) (eq : base k + i = base n + j) : k = n ∧ i = j := by
-  unfold Host.base far at eq
-  split at eq <;> split at eq <;> omega
-
-theorem Step.ev (hs : h.Step q c e) : ∃ t r o n bk v, (bk = none ∨ bk = some .ret) ∧ h.X.ev e = .own t r 0 (.acc ⟨word t.1 c q, .rmw (.strong o .sys) (.atom (.alu (.add 32)) [n] 4) bk v⟩) := by
-  obtain ⟨t, k, ⟨rfl, rfl⟩, ⟨-, A, v, he⟩ | ⟨-, T, he⟩⟩ := hs
-  · refine ⟨sender t k, (sender t k, h.pos (sender t k) (post t k)), (.relaxed, mode k), 1, none, v, .inl rfl, ?_⟩
-    rw [Host.sender_launch]; exact he.ev
-  · exact ⟨t, _, _, 4294967288, _, _, .inr rfl, he.ev⟩
-
+theorem Step.ev (hs : h.Step q c e) : ∃ t : S.Thread, ∃ a o n v, (c ≠ 0 → t.1.val % 8 = q) ∧ q < 8 ∧ c < 2 ∧ h.At e t a 0 (.acc ⟨word t.1 q c, .rmw (.strong o (reach c)) (.atom (.alu (.add 32)) [n] 4) none v⟩) :=
+  let ⟨t, a, n, _, v, d, he⟩ := hs; ⟨t, a, _, n, v, d.own, d.isSum.2.1, d.isSum.2.2, he⟩
 theorem Step.fp (hs : h.Step q c e) : h.X.fp e = cell q c := by
-  obtain ⟨t, k, ⟨rfl, rfl⟩, ⟨-, A, v, he⟩ | ⟨-, T, he⟩⟩ := hs
-  · exact fp_slot he (Host.sender_launch t k) rfl A
-  · exact fp_word he rfl T.arrives
-
+  obtain ⟨_, _, _, _, _, -, hq, -, he⟩ := hs.ev
+  exact fp_word he rfl hq
 theorem Step.writes (hs : h.Step q c e) : h.X.Writes e := by
-  obtain ⟨_, _, _, _, _, _, -, he⟩ := hs.ev
-  simp [Exec.Writes, acc?, he, Op.writes]
+  obtain ⟨_, _, _, _, _, -, -, -, he⟩ := hs.ev
+  simp [Exec.Writes, acc?, he.ev, Op.writes]
 theorem Step.in_ (hs : h.Step q c e) {l} (hl : l ∈ cell q c) : h.X.In e l := by rw [In, hs.fp]; exact hl
-
-theorem Step.adds (hs : h.Step q c e) : Exec.Adds h.X .sys (cell q c) (h.X.adding e) e := by
+theorem Step.adds (hs : h.Step q c e) : Exec.Adds h.X (reach c) (cell q c) (h.X.adding e) e := by
   have f := hs.fp
-  obtain ⟨t, r, o, n, bk, v, hb, he⟩ := hs.ev
-  exact ⟨_, _, _, _, _, _, _, by rw [he, adding, he]; rfl, hb, f⟩
+  obtain ⟨t, a, o, n, v, -, -, -, he⟩ := hs.ev
+  exact ⟨_, _, _, _, _, _, _, by rw [adding, he.ev]; rfl, .inl rfl, f⟩
+
+/-- A rank has its words at one place, whatever the launch. -/
+theorem word_place (H : Host S) {κ κ' : Fin S.launches.length} (hq : q < 8) (same : κ.val % 8 = κ'.val % 8) : S.host.address (word κ q c) = S.host.address (word κ' q c) := by
+  have one : ∀ κ : Fin S.launches.length, S.host.address (word κ q c) = some (H.C.words (κ % 8) q) := fun κ => by
+    obtain ⟨⟨A, hA, eq, -⟩, -⟩ := H.alloc (κ := κ) (H.maps_word hq)
+    have hA : S.launches[κ.val].ℓ.allocs[8 + q]? = some A := hA
+    simp only [HostProgram.address, word, mem, List.range_succ_eq_map, List.map_cons, List.head?_cons, Option.map_some, Launches.host, Option.bind_some, List.getElem?_eq_getElem κ.isLt, hA, Option.elim_some, eq]
+  rw [one, one, same]
+
+/-- All that is done to a word is atomic with each other: word 0 is for everyone, and word 1 for its own rank, at one address. -/
+theorem strong {x y : Op Empty .thread} (he : h.At e t a k (.acc ⟨word t.1 q c, x⟩)) (he' : h.At e' u b n (.acc ⟨word u.1 q c, y⟩)) (hq : q < 8)
+    (ht : c ≠ 0 → t.1.val % 8 = q) (hu : c ≠ 0 → u.1.val % 8 = q) (hx : x.scope? = some (reach c)) (hy : y.scope? = some (reach c)) : h.X.MorallyStrong e e' := by
+  refine strong_of he.ev he'.ev hx hy ((fp_word he rfl hq).trans (fp_word he' rfl hq).symm) ?_
+  by_cases z : c = 0
+  · have r : reach c = .sys := by simp [reach, z]
+    exact .inl ⟨r, r, fun eq => by subst eq; rw [address_own he.ev, address_own he'.ev]; rfl⟩
+  · have same := (ht z).trans (hu z).symm
+    have dev : h.X.deviceOf e = h.X.deviceOf e' := by unfold deviceOf; rw [he.launchAt, he'.launchAt]; exact (h.device t).trans (same.trans (h.device u).symm)
+    refine .inr ⟨?_, ?_, ?_⟩
+    · simp [ScopeIncludes, scope?, he.ev, acc?, hx, reach, z, dev]
+    · simp [ScopeIncludes, scope?, he'.ev, acc?, hy, reach, z, dev]
+    · rw [address_own he.ev, address_own he'.ev]; exact word_place h.toHost hq same
+
+theorem Step.strong (hs : h.Step q c e) (hs' : h.Step q c e') : h.X.MorallyStrong e e' := by
+  obtain ⟨t, a, o, n, v, ht, hq, -, he⟩ := hs.ev
+  obtain ⟨u, b, o', n', v', hu, -, -, he'⟩ := hs'.ev
+  exact Hist.strong he he' hq ht hu rfl rfl
 
 theorem cell_space {l} (hl : l ∈ cell q c) : h.X.space l = .global := by
   obtain ⟨i, -, rfl⟩ := List.mem_map.1 hl
   rw [h.graph.space]; rfl
-
-/-- The words' operations are strong at `.sys`, so any two are atomic with each other. -/
-theorem word_strong {v w : S.Thread} {x y : Op Empty .thread} (he : h.At e t a k (.acc ⟨wordOf v, x⟩)) (he' : h.At e' u b n (.acc ⟨wordOf w, y⟩))
-    (lv : t.1 = v.1) (lw : u.1 = w.1) (A : Arrives v) (B : Arrives w) (ot : On v q c) (ou : On w q c)
-    (hx : x.scope? = some .sys) (hy : y.scope? = some .sys) : h.X.MorallyStrong e e' :=
-  strong_of he.ev he'.ev hx hy (by rw [fp_slot he lv rfl A, fp_slot he' lw rfl B, ot.1, ot.2, ou.1, ou.2])
-    (.inl ⟨rfl, rfl, fun eq => by
-      subst u
-      simp only [address_own he.ev, address_own he'.ev, Ev.fp, wordOf, ot.1, ot.2, ou.1, ou.2, ← congrArg Fin.val lv, ← congrArg Fin.val lw]⟩)
-
-theorem Step.strong (hs : h.Step q c e) (hs' : h.Step q c e') : h.X.MorallyStrong e e' := by
-  have f := hs.fp.trans hs'.fp.symm
-  obtain ⟨t, r, o, n, bk, v, -, he⟩ := hs.ev
-  obtain ⟨t', r', o', n', bk', v', -, he'⟩ := hs'.ev
-  exact strong_of he he' rfl rfl f (.inl ⟨rfl, rfl, fun eq => by subst eq; simp [address, he, he', Ev.fp]⟩)
+/-- The first byte of a word. -/
+theorem cell_zero : ((none, .heap (8 + q) (128 * c + 4 + 0)) : Option Nat × Loc) ∈ cell q c := List.mem_map.2 ⟨0, by simp, rfl⟩
+theorem Step.overlap (hs : h.Step q c e) (hs' : h.Step q c e') : h.X.Overlap e e' := ⟨_, hs.in_ cell_zero, hs'.in_ cell_zero⟩
 
 /-- Nothing else writes the word. -/
 theorem word_writes {w : h.E} (hq : q < 8) {l} (hl : l ∈ cell q c) (hw : h.X.Writes w) (hin : h.X.In w l) : h.X.IsInit w ∨ h.Step q c w := by
@@ -95,21 +104,15 @@ theorem word_writes {w : h.E} (hq : q < 8) {l} (hl : l ∈ cell q c) (hw : h.X.W
     unfold from_ to_ at d
     have t1 := (ten.1 _ (.head _)).1; have t2 := (ten.1 _ (.tail _ (.head _))).1
     rcases d with ⟨-, hm, -⟩ | ⟨-, hm, -⟩ <;> split at hm <;> omega
-  | @word u d hm h1 h2 =>
-    have on : On u q c := ⟨by omega, by omega⟩
-    obtain ⟨j, hj, A, ⟨v, eq, rfl, rfl, rfl⟩ | ⟨rfl, T, ⟨v, rfl, rfl, rfl⟩ | ⟨rfl, ⟨v, rfl, rfl⟩ | ⟨v, rfl, rfl⟩⟩⟩⟩ := d
-    · subst t; exact ⟨u, j, on, .inl ⟨hj, A, v, he⟩⟩
-    · refine ⟨t, j, on, .inr ⟨hj, T, ?_⟩⟩
-      obtain ⟨r, m, st, hs, hx⟩ := he.script
-      obtain rfl := unique m (Host.Line.mem _ _ (.take hj T) (by unfold Host.base; split <;> simp [far]))
-      simp only [take, add, one, List.getElem?_cons_zero, Option.some.injEq] at hs
-      subst hs
-      rw [List.mem_singleton.1 hx] at he
-      exact he
+  | @word q' c' d hq' hm h1 h2 =>
+    obtain rfl : q' = q := by omega
+    obtain rfl : c' = c := by omega
+    obtain ⟨ord, v, w, d, rfl, rfl⟩ | ⟨-, _, -, ⟨w, rfl, rfl⟩ | ⟨w, rfl, rfl⟩⟩ := d
+    · exact ⟨t, a, _, _, _, d, he⟩
     all_goals simp [Writes, acc?, he.ev, Op.writes] at hw
 
 open Classical in
-theorem steps_finite (h : Hist S) (q c : Nat) : {e | h.Step q c e}.Finite := h.graph.finite_own fun _ hs => let ⟨t, r, _, _, _, _, _, he⟩ := hs.ev; ⟨t, r, _, _, he⟩
+theorem steps_finite (h : Hist S) (q c : Nat) : {e | h.Step q c e}.Finite := h.graph.finite_own fun _ hs => let ⟨_, _, _, _, _, _, _, _, he⟩ := hs.ev; ⟨_, _, _, _, he.ev⟩
 /-- All changes of the word; and those up to one of them. -/
 noncomputable def steps (h : Hist S) (q c : Nat) : Finset h.E := (h.steps_finite q c).toFinset
 theorem mem_steps : e ∈ h.steps q c ↔ h.Step q c e := by simp [steps]
@@ -137,7 +140,8 @@ theorem counted (hq : q < 8) : h.X.CountedFp (cell q c) (h.steps q c) where
   rmw a ha := by
     have s := mem_steps.1 ha
     have f := s.fp
-    obtain ⟨t, r, o, n, bk, v, -, he⟩ := s.ev
+    obtain ⟨_, _, _, _, _, -, -, -, he⟩ := s.ev
+    have he := he.ev
     exact ⟨by simp [Exec.Reads, acc?, he, Op.reads], by simp [Exec.Writes, acc?, he, Op.writes], f, not_init_own he, h.ok.wv_rmw he fun v => by cases v <;> simp [Upd.eval]⟩
   atomic a ha b hb := ((mem_steps.1 ha).strong (mem_steps.1 hb)).atomic
   uniform := ⟨8, fun l hl => by rw [cell_space hl]; rfl⟩
@@ -145,7 +149,8 @@ theorem counted (hq : q < 8) : h.X.CountedFp (cell q c) (h.steps q c) where
     have w : ((cell q c).map fun l => (h.X.space l).bits).sum = 32 := by
       rw [width_sum (k := 8) fun l hl => by rw [cell_space hl]; rfl]; simp [cell, bytes]
     rw [w]
-    obtain ⟨t, r, o, n, bk, v, -, he⟩ := (mem_steps.1 ha).ev
+    obtain ⟨_, _, _, _, v, -, -, -, he⟩ := (mem_steps.1 ha).ev
+    have he := he.ev
     simp only [wv, he, acc?, Op.rmw_mapR] at hm
     cases v with
     | num x =>

@@ -1,0 +1,1118 @@
+--- a/flash_attn/cute/blackwell_helpers.py
++++ b/flash_attn/cute/blackwell_helpers.py
+@@ -565,6 +565,7 @@
+                 "@P1 bra DONE; \n\t"
+                 "bra     LAB_WAIT; \n\t"
+                 "DONE: \n\t"
++                "tcgen05.fence::after_thread_sync; \n\t"
+             )
+         else:
+             mbar_wait_str = ""
+@@ -595,6 +596,7 @@
+             f"mov.b32 smem_desc_b_lo_start, $1;\n\t"
+             f"mov.b32 smem_desc_b_hi, {hex(smem_desc_b_hi)};\n\t"
+             f"mov.b64 smem_desc_b, {{smem_desc_b_lo_start, smem_desc_b_hi}};\n\t"
++            "tcgen05.fence::after_thread_sync;\n\t"
+             "setp.ne.b32 p, $2, 0;\n\t"
+             f"@leader_thread {mma_instr}.cta_group::{cta_group}.kind::{kind} [tmem_acc], [tmem_a], smem_desc_b, idesc, {pred_str};\n\t"
+             + "".join(
+@@ -875,6 +877,21 @@
+         None,
+         [],
+         "tcgen05.fence::after_thread_sync;",
++        "",
++        has_side_effects=True,
++        is_align_stack=False,
++        asm_dialect=llvm.AsmDialect.AD_ATT,
++    )
++
++
++@cute.jit
++def tcgen05_fence_before_thread_sync() -> None:
++    """`tcgen05.fence::before_thread_sync`: order this thread's completed tcgen05 operations before its
++    later arrivals."""
++    llvm.inline_asm(
++        None,
++        [],
++        "tcgen05.fence::before_thread_sync;",
+         "",
+         has_side_effects=True,
+         is_align_stack=False,
+@@ -1361,6 +1378,7 @@
+                 for k in range(1, num_k_tile)
+             )
+             + "setp.ne.b32 p, $1, 0;\n\t"
++            "tcgen05.fence::after_thread_sync;\n\t"
+             # f"@leader_thread tcgen05.mma.cta_group::{cta_group}.kind::f16 [tmem_acc], {smem_var_name_prefix}_0, smem_desc_b, idesc, {pred_str};\n\t"
+             f"@leader_thread tcgen05.mma.cta_group::{cta_group}.kind::{kind} [tmem_acc], {smem_var_name_prefix}_0, smem_desc_b_0, {idesc_var_name}, {pred_str};\n\t"
+             + "".join(
+--- a/flash_attn/cute/block_sparse_utils.py
++++ b/flash_attn/cute/block_sparse_utils.py
+@@ -929,6 +929,7 @@
+             stage,
+             m_block,
+             seqlen_info.seqlen_q,
++            seqlen_info.offset_q,
+             Float32(0.0),  # zero scale ensures empty tile writes zeros into staged outputs
+             sO[None, None, stage],
+             mO_cur,
+--- a/flash_attn/cute/flash_fwd_combine.py
++++ b/flash_attn/cute/flash_fwd_combine.py
+@@ -536,7 +536,9 @@
+                     tOrOptr[m] = utils.elem_pointer(
+                         mO_partial_cur, (tOmidx[m], k_block * self.k_block_size, 0, tOhidx[m])
+                     ).toint()
+-                    if idx >= max_idx:
++                    # Also skip rows outside mO itself (offset and seqlen are loaded values).
++                    row = cutlass.Int64(offset) + tOmidx[m]
++                    if idx >= max_idx or row < 0 or row >= mO.shape[0] or tOhidx[m] >= mO.shape[2]:
+                         tOhidx[m] = -1
+ 
+                 tOpO = None
+@@ -686,7 +688,10 @@
+                                     else:
+                                         head_idx = idx // seqlen
+                                         m_idx = idx - head_idx * seqlen
+-                                    mLSE_cur[m_idx, head_idx] = lse_sum[m]
++                                    row = cutlass.Int64(offset) + m_idx
++                                    if (row >= 0 and row < mLSE.shape[0]
++                                            and head_idx >= 0 and head_idx < mLSE.shape[1]):
++                                        mLSE_cur[m_idx, head_idx] = lse_sum[m]
+ 
+                 # ===============================
+                 # Step 6: Read O_partial and accumulate final O
+--- a/flash_attn/cute/flash_fwd_sm100.py
++++ b/flash_attn/cute/flash_fwd_sm100.py
+@@ -1255,12 +1255,15 @@
+             tile_scheduler = self.tile_scheduler_cls.create(tile_sched_params)
+         assert isinstance(tile_scheduler, TileSchedulerProtocol), f"tile_scheduler is not a TileSchedulerProtocol: {type(tile_scheduler)}"
+ 
++        # The last warpgroup (MMA, load, empty) lowers its registers at one instruction
++        if warp_idx >= self.mma_warp_id:
++            cute.arch.setmaxregister_decrease(self.num_regs_other)
++
+         # ///////////////////////////////////////////////////////////////////////////////
+         #  EMPTY / SCHEDULER WARP
+         # ///////////////////////////////////////////////////////////////////////////////
+         if const_expr(self.dynamic_persistent):
+             if warp_idx == self.scheduler_warp_id:
+-                cute.arch.setmaxregister_decrease(self.num_regs_other)
+                 # CLC: only the leader produces; late claims belong to the load warp.
+                 if is_leader_cta and not self.clc_late_claim:
+                     self.scheduler_warp(tile_scheduler)
+@@ -1268,18 +1271,12 @@
+                     self.empty_warp(tile_scheduler)
+             for i in cutlass.range_constexpr(len(self.empty_warp_ids)):
+                 if warp_idx == self.empty_warp_ids[i] and warp_idx != self.scheduler_warp_id:
+-                    cute.arch.setmaxregister_decrease(self.num_regs_other)
+                     self.empty_warp(tile_scheduler)
+-        else:
+-            for i in cutlass.range_constexpr(len(self.empty_warp_ids)):
+-                if warp_idx == self.empty_warp_ids[i]:
+-                    cute.arch.setmaxregister_decrease(self.num_regs_other)
+ 
+         # ///////////////////////////////////////////////////////////////////////////////
+         #  LOAD
+         # ///////////////////////////////////////////////////////////////////////////////
+         if warp_idx >= self.load_warp_ids[0] and warp_idx <= self.load_warp_ids[-1]:
+-            cute.arch.setmaxregister_decrease(self.num_regs_other)
+             self.load(
+                 thr_mma_qk,
+                 thr_mma_pv,
+@@ -1310,7 +1307,6 @@
+         #  MMA
+         # ///////////////////////////////////////////////////////////////////////////////
+         if warp_idx == self.mma_warp_id:
+-            cute.arch.setmaxregister_decrease(self.num_regs_other)
+             # Alloc tensor memory buffer
+             tmem.allocate(cute.arch.get_max_tmem_alloc_cols("sm_100"))
+             tmem_alloc_barrier.arrive_and_wait_unaligned()
+@@ -1346,7 +1342,6 @@
+         # ///////////////////////////////////////////////////////////////////////////////
+         if const_expr(not self.use_correction_warps_for_epi):
+             if warp_idx >= self.epilogue_warp_ids[0] and warp_idx <= self.epilogue_warp_ids[-1]:
+-                cute.arch.setmaxregister_decrease(self.num_regs_other)
+                 self.epilogue_s2g(
+                     mO,
+                     sO,
+@@ -2064,6 +2059,10 @@
+                         O_should_accumulate = True
+                     # End of seqlen_kv loop
+ 
++                    # The commits below hand on the MMAs' reads of Q; the fence adds the loads that filled it, over
++                    # which the epilogue stages O
++                    if const_expr(self.overlap_sO_sQ):
++                        cute.arch.inline_ptx("fence.release.cta;", read_only_args=[])
+                     # release Q0 & Q1
+                     for stage in cutlass.range(self.q_stage):
+                         pipeline_q.consumer_release_w_index(stage)
+@@ -2663,6 +2662,7 @@
+         else:
+             s_p_o_index = stage
+             pipeline_s_p_o.consumer_wait_w_index_phase(stage, s_p_o_consumer_count)
++        sm100_utils.tcgen05_fence_after_thread_sync()
+         tSrS_t2r = cute.make_rmem_tensor(thr_tmem_load.partition_D(tScS).shape, self.qk_acc_dtype)
+         hw_row_max = Float32(-Float32.inf)
+         if const_expr(self.use_ldred_rowmax):
+@@ -2713,6 +2713,7 @@
+         # Notify correction wg that row_max is ready
+         # pipeline_sm_stats.producer_commit_w_index(stage)
+         if const_expr(not self.use_s_ping_pong or not is_first):
++            sm100_utils.tcgen05_fence_before_thread_sync()
+             sm_stats_barrier.arrive_w_index(index=sm_stats_index * 4 + warp_idx)
+ 
+         # if thread_idx == 0 and stage == 0: cute.print_tensor(tSrS_t2r)
+@@ -2738,6 +2739,8 @@
+             pipeline_s0_s1_sequence.sync_object_full.arrive(1 - stage, dst=None)
+         # print(tSrP_r2t_f32, tStP_r2t)
+         # cute.copy(thr_tmem_store, tSrP_r2t_f32, tStP_r2t)
++        # S is read: P overwrites its columns, and the release below hands them back
++        cute.arch.fence_view_async_tmem_load()
+         for i in cutlass.range_constexpr(cute.size(tStP_r2t.shape[2])):
+             cute.copy(thr_tmem_store, tSrP_r2t_f32[None, None, i], tStP_r2t[None, None, i])
+             if const_expr(self.split_P_arrive > 0):
+@@ -2745,9 +2748,11 @@
+                 if const_expr(i + 1 == split_P_arrive_idx):
+                     # Notify mma warp that the 1st half of P is ready
+                     cute.arch.fence_view_async_tmem_store()
++                    sm100_utils.tcgen05_fence_before_thread_sync()
+                     pipeline_s_p_o.consumer_release_w_index(s_p_o_index)
+         # Notify mma warp that the 2nd half of P is ready
+         cute.arch.fence_view_async_tmem_store()
++        sm100_utils.tcgen05_fence_before_thread_sync()
+         if const_expr(self.split_P_arrive > 0):
+             cute.arch.sync_warp()
+             with cute.arch.elect_one():
+@@ -2999,8 +3004,12 @@
+                         )
+                     else:
+                         pipeline_o_acc.consumer_wait_w_index_phase(stage, o_corr_consumer_phase)
++                    sm100_utils.tcgen05_fence_after_thread_sync()
+                     if const_expr(not self.use_correction_warps_for_epi):
+                         pipeline_o_epi.producer_acquire_w_index_phase(stage, corr_epi_producer_phase)
++                    if const_expr(self.overlap_sO_sQ):
++                        # O is staged over Q, which the MMAs read asynchronously
++                        cute.arch.fence_view_async_shared()
+                     gO_stage = gO[None, None, stage] if const_expr(gO is not None) else None
+                     self.correction_epilogue(
+                         thr_mma_pv,
+@@ -3009,6 +3018,7 @@
+                         stage,
+                         work_m,
+                         seqlen.seqlen_q,
++                        seqlen.offset_q,
+                         scale,
+                         sO[None, None, stage],
+                         mO_cur,
+@@ -3089,7 +3099,8 @@
+                     else:
+                         mLSE_cur = cute.domain_offset((offset,), mLSE[None, head_idx])
+                 for stage in cutlass.range_constexpr(self.q_stage):
+-                    q_block = self._q_block(work_m, stage, mma_tile_coord_v)
++                    # 64-bit, so the row check below sees the address's own row
++                    q_block = self._q_block(Int64(work_m), stage, mma_tile_coord_v)
+                     row_sum, row_max, acc_O_mn_row_is_zero_or_nan = stats[stage]
+                     # if tidx == 0 and stage <= 1:
+                     #     cute.printf("row_sum = {}, row_max = {}, acc_O_mn_row_is_zero_or_nan = {}\n", row_sum, row_max, acc_O_mn_row_is_zero_or_nan)
+@@ -3106,7 +3117,13 @@
+                     )
+                     if const_expr(not self.pack_gqa or self.m_block_size % self.qhead_per_kvhead == 0):
+                         gLSE = cute.local_tile(mLSE_cur, (self.m_block_size,), (q_block,))
+-                        if tidx < seqlen_q - q_block * self.m_block_size:
++                        seqlen_lse, in_mLSE = seqlen_q, True
++                        if const_expr(not self.pack_gqa):
++                            # Rows must also lie in mLSE itself (offset_q, seqlen_q and q_block derive
++                            # from loaded values): check the tile once and clamp its row bound.
++                            seqlen_lse = cutlass.min(seqlen_q, mLSE.shape[0] - seqlen.offset_q)
++                            in_mLSE = seqlen.offset_q >= 0 and q_block >= 0
++                        if in_mLSE and tidx < seqlen_lse - q_block * self.m_block_size:
+                             # This actually just works with PackGQA too
+                             gLSE[tidx] = lse
+                     else:
+@@ -3171,6 +3188,7 @@
+         tOrO_t2r_shape = thr_tmem_load.partition_D(tOcO_i).shape
+         tOtO_r2t = thr_tmem_store.partition_D(tOtO_i)
+ 
++        sm100_utils.tcgen05_fence_after_thread_sync()
+         frg_count = self.head_dim_v_padded // corr_tile_size
+         tOrO_frg = cute.make_rmem_tensor((tOrO_t2r_shape, frg_count), self.pv_acc_dtype)
+         for i in cutlass.range_constexpr(frg_count):
+@@ -3183,7 +3201,9 @@
+                 )
+             tOtO_r2t_i = cute.make_tensor(tOtO_r2t.iterator + i * corr_tile_size, tOtO_r2t.layout)
+             cute.copy(thr_tmem_store, tOrO_frg, tOtO_r2t_i)
++        cute.arch.fence_view_async_tmem_load()
+         cute.arch.fence_view_async_tmem_store()
++        sm100_utils.tcgen05_fence_before_thread_sync()
+ 
+     @cute.jit
+     def correction_epilogue(
+@@ -3194,6 +3214,7 @@
+         stage: Int32,
+         work_m: Int32,
+         seqlen_q: Int32,
++        offset_q: Int32,
+         scale: Float32,
+         sO: cute.Tensor,
+         mO_cur: Optional[cute.Tensor] = None,
+@@ -3283,6 +3304,9 @@
+                             (tOrO_frg[j], tOrO_frg[j + 1]), (scale, scale)
+                         )
+                 copy_utils.cvt_copy(tiled_smem_store, tOrO_frg, tOsO_r2s_i)
++            # O is read: the caller hands its columns back
++            cute.arch.fence_view_async_tmem_load()
++            sm100_utils.tcgen05_fence_before_thread_sync()
+             cute.arch.fence_view_async_shared()
+ 
+             if const_expr(self.use_correction_warps_for_epi):
+@@ -3291,9 +3315,10 @@
+                 cute.arch.barrier(barrier_id=int(NamedBarrierFwdSm100.Epilogue),
+                                   number_of_threads=self.num_epilogue_threads)
+                 mma_tile_coord_v = thr_mma.thr_idx
+-                q_block = self._q_block(work_m, stage, mma_tile_coord_v)
++                # 64-bit, as gO's own address arithmetic is
++                q_block = self._q_block(Int64(work_m), stage, mma_tile_coord_v)
+                 self._store_O_to_gmem(
+-                    sO, gO, mO_cur, gmem_tiled_copy_O, tidx, seqlen_q, q_block
++                    sO, gO, mO_cur, gmem_tiled_copy_O, tidx, seqlen_q, offset_q, q_block
+                 )
+ 
+     @cute.jit
+@@ -3305,7 +3330,8 @@
+         gmem_tiled_copy_O: cute.TiledCopy,
+         tidx: Int32,
+         seqlen_q: Int32,
+-        q_block: Int32,
++        offset_q: Int32,
++        q_block: Int64,
+     ):
+         """Copy a single stage of O from smem to gmem via registers."""
+         gmem_thr_copy_O = gmem_tiled_copy_O.get_slice(tidx)
+@@ -3328,10 +3354,14 @@
+         if const_expr(not self.pack_gqa):
+             assert gO is not None
+             tOgO = gmem_thr_copy_O.partition_D(gO)
++            # Rows must also lie in mO itself (offset_q, seqlen_q and q_block derive from loaded
++            # values): check the tile once and clamp its row bound, so the per-row test does both.
++            rows = cutlass.min(seqlen_q, mO_cur.shape[0] - offset_q) - q_block * self.m_block_size
++            rows = Int32(cutlass.max(cutlass.min(rows, Int64(self.m_block_size)), Int64(0)))
++            if offset_q < 0 or q_block < 0:
++                rows = Int32(0)
+             for rest_m in cutlass.range_constexpr(cute.size(tOrO.shape[1])):
+-                if (
+-                    t0OcO[0, rest_m, 0][0] < seqlen_q - q_block * self.m_block_size - tOcO[0][0]
+-                ):
++                if t0OcO[0, rest_m, 0][0] < rows - tOcO[0][0]:
+                     cute.copy(
+                         gmem_tiled_copy_O,
+                         tOrO[None, rest_m, None],
+@@ -3415,11 +3445,12 @@
+                         # 1. wait for O0 / O1 final
+                         pipeline_o_epi.consumer_wait_w_index_phase(stage, epi_consumer_phase)
+                         # 2. copy O0 / O1 to gmem
+-                        q_block = self._q_block(work_m, stage, mma_tile_coord_v)
++                        # 64-bit, as gO's own address arithmetic is
++                        q_block = self._q_block(Int64(work_m), stage, mma_tile_coord_v)
+                         gO_stage = gO[None, None, stage] if const_expr(gO is not None) else None
+                         self._store_O_to_gmem(
+                             sO[None, None, stage], gO_stage, mO_cur, gmem_tiled_copy_O,
+-                            tidx, seqlen.seqlen_q, q_block,
++                            tidx, seqlen.seqlen_q, seqlen.offset_q, q_block,
+                         )
+                         pipeline_o_epi.consumer_release_w_index(stage)
+ 
+@@ -3541,6 +3572,7 @@
+             # K. So we need to wait for the stage after that (stage 1) to be empty as well.
+             if stage == 0:
+                 pipeline_kv.sync_object_empty.wait(1, phase)
++                pipeline_kv.sync_object_full.wait(1, phase)
+ 
+         if const_expr(self.use_tma_KV):
+             assert tXgX is not None and tXsX is not None and tma_atom is not None
+--- a/flash_attn/cute/pipeline.py
++++ b/flash_attn/cute/pipeline.py
+@@ -367,6 +367,9 @@
+             loc=loc,
+             ip=ip,
+         )
++        # The stage's last fill has landed: this never blocks, and orders the next fill after it. The buffer-empty
++        # wait orders only the MMAs' reads, which are all that the MMA warp's commit returns.
++        self.sync_object_full.wait(state.index, state.phase, loc=loc, ip=ip)
+         if const_expr(extra_tx_count == 0):
+             if_generate(
+                 self.is_leader_cta,
+--- a/flash_attn/cute/tile_scheduler.py
++++ b/flash_attn/cute/tile_scheduler.py
+@@ -1254,6 +1254,13 @@
+                 bidx_in_cluster = cute.arch.block_in_cluster_idx()
+                 block = block * self.cluster_shape_m + bidx_in_cluster[0]
+ 
++            # head and split derive from loaded sequence lengths: a tile outside the
++            # launch's own head and split counts is no tile.
++            if (head_idx < 0 or head_idx >= self.num_head
++                    or split_idx < 0 or split_idx >= self.num_splits):
++                is_valid = Boolean(False)
++                batch_idx = Int32(self.num_batch)
++
+         return block, head_idx, batch_idx, split_idx, num_splits, group_start_tile, is_valid
+ 
+ 
+--- a/ptx/scheduler.ptx
++++ b/ptx/scheduler.ptx
+@@ -139,8 +139,8 @@
+ 	setp.le.f32 	%p12, %r54, 0f3F8CCCCD;
+ 	selp.f32 	%r55, 0f3F8CCCCD, %r54, %p12;
+ 	cvt.rn.f32.s32 	%r56, %r52;
+-	mul.f32 	%r57, %r55, %r56;
+-	mul.f32 	%r58, %r57, 0f41800000;
++	mul.rn.f32 	%r57, %r55, %r56;
++	mul.rn.f32 	%r58, %r57, 0f41800000;
+ 	div.rn.f32 	%r59, %r58, %r53;
+ 	cvt.rzi.s32.f32 	%r60, %r59;
+ 	max.s32 	%r61, %r60, 1;
+--- a/ptx/forward.ptx
++++ b/ptx/forward.ptx
+@@ -433,7 +433,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r775], %r3053, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -836,7 +836,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r915], %r3042, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -854,7 +854,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r775], %r3026, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -864,14 +864,14 @@
+ 	mov.b32 	%r914, 1;
+ 	mbarrier.arrive.shared.b64 %rd273, [%r915], %r914;
+ 	xor.b32 	%r3026, %r3026, 1;
+-	@%p376 bra 	$L__BB0_98;
++	@%p376 bra 	$L__BB0_124;
+ $L__BB0_124:
+ 	// begin inline asm
+ 	{
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r915], %r3042, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -895,21 +895,17 @@
+ 	mul.lo.s64 	%rd185, %rd157, %rd184;
+ 	shl.b64 	%rd186, %rd185, 3;
+ 	add.s64 	%rd230, %rd156, %rd186;
+-	elect.sync 	%r518|%p141, -1;
+-	not.pred 	%p142, %p141;
+-	@%p142 bra 	$L__BB0_129;
+-	st.global.b64 	[%rd230+64], 0;
+-	st.global.b64 	[%rd230+72], 0;
+-	st.global.b64 	[%rd230+80], 0;
+-	st.global.b64 	[%rd230+88], 0;
+-	st.global.b64 	[%rd230+96], 0;
+-	st.global.b64 	[%rd230+104], 0;
+-	st.global.b64 	[%rd230+112], 0;
+-	st.global.b64 	[%rd230+120], 0;
+-$L__BB0_129:
+ 	elect.sync 	%r519|%p143, -1;
+ 	not.pred 	%p144, %p143;
+ 	@%p144 bra 	$L__BB0_131;
++	// Copy the upper half too. The tensor map is opaque.
++	ld.param.v2.b64 	{%rd187, %rd188}, [%rd1+64];
++	ld.param.v2.b64 	{%rd189, %rd190}, [%rd1+80];
++	ld.param.v2.b64 	{%rd191, %rd192}, [%rd1+96];
++	ld.param.v2.b64 	{%rd193, %rd194}, [%rd1+112];
++	st.global.v4.b64 	[%rd230+64], {%rd187, %rd188, %rd189, %rd190};
++	st.global.v4.b64 	[%rd230+96], {%rd191, %rd192, %rd193, %rd194};
++
+ 	ld.param.v2.b64 	{%rd187, %rd188}, [%rd1];
+ 	ld.param.v2.b64 	{%rd189, %rd190}, [%rd1+16];
+ 	ld.param.v2.b64 	{%rd191, %rd192}, [%rd1+32];
+@@ -1209,7 +1205,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r607], %r3075, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -1220,7 +1216,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r65], %r3075, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -1263,7 +1259,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r4], %r3073, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -1273,7 +1269,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r3], %r3073, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -1318,7 +1314,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r627], %r3073, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -1328,7 +1324,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r628], %r3073, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -1383,7 +1379,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r639], %r640, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -1394,7 +1390,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r70], %r640, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -1441,7 +1437,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r651], %r3075, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -1452,7 +1448,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r74], %r3075, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -1504,7 +1500,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r664], %r665, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -1515,7 +1511,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r78], %r665, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -1555,7 +1551,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r775], %r3066, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -1569,7 +1565,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r678], %r3065, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -1594,7 +1590,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r682], %r3075, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -1612,7 +1608,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r683], %r684, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -1630,7 +1626,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r685], %r686, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -1648,7 +1644,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r687], %r688, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -1659,7 +1655,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r689], %r3073, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -1670,7 +1666,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r80], %r3073, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -1960,7 +1956,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r3], %r3094, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -1973,7 +1969,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r431], %r3096, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -2085,7 +2081,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r440], %r3094, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -2214,7 +2210,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r449], %r3093, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -2224,7 +2220,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r7], %r3090, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -2292,7 +2288,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r452], %r453, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -2403,7 +2399,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r500], %r3090, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -2589,7 +2585,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r488], %r3093, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -2599,7 +2595,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r7], %r3090, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -2664,7 +2660,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r500], %r3090, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -2736,7 +2732,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r775], %r3087, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -3010,7 +3006,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r1014], %r3114, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -3021,7 +3017,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r1015], %r3115, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -3275,11 +3271,11 @@
+ 	tcgen05.fence::before_thread_sync;
+ 	// end inline asm
+ 	// begin inline asm
+-	bar.arrive %r1601, 64;
+-	// end inline asm
+-	mul.f32 	%r1252, %r2977, %r1251;
++	barrier.arrive %r1601, 64;
++	// end inline asm
++	mul.rn.f32 	%r1252, %r2977, %r1251;
+ 	mov.b32 	%r1253, 0f00000000;
+-	sub.f32 	%r1254, %r1253, %r1252;
++	sub.rn.f32 	%r1254, %r1253, %r1252;
+ 	mov.b64 	%rd284, {%r1254, %r1254};
+ 	mov.b64 	%rd285, {%r1092, %r1094};
+ 	fma.rn.f32x2 	%rd286, %rd285, %rd4, %rd284;
+@@ -3531,7 +3527,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r1014], %r1386, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -3600,7 +3596,7 @@
+ 	add.rn.f32x2 	%rd428, %rd424, %rd426;
+ 	add.rn.f32x2 	%rd429, %rd427, %rd428;
+ 	mov.b64 	{%r1387, %r1388}, %rd429;
+-	add.f32 	%r3112, %r1387, %r1388;
++	add.rn.f32 	%r3112, %r1387, %r1388;
+ 	sub.s32 	%r187, %r122, %r120;
+ 	xor.b32 	%r3115, %r3115, 1;
+ 	setp.lt.s32 	%p493, %r187, 1;
+@@ -3614,7 +3610,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r1015], %r3115, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -3661,8 +3657,8 @@
+ 	max.f32 	%r1457, %r1456, %r3111;
+ 	setp.ne.f32 	%p494, %r1457, 0fFF800000;
+ 	selp.f32 	%r1458, %r1457, 0f00000000, %p494;
+-	sub.f32 	%r1459, %r3111, %r1458;
+-	mul.f32 	%r1460, %r2977, %r1459;
++	sub.rn.f32 	%r1459, %r3111, %r1458;
++	mul.rn.f32 	%r1460, %r2977, %r1459;
+ 	ex2.approx.f32 	%r1461, %r1460;
+ 	setp.ge.f32 	%p495, %r1460, 0fC1000000;
+ 	selp.f32 	%r3113, %r3111, %r1457, %p495;
+@@ -3673,11 +3669,11 @@
+ 	tcgen05.fence::before_thread_sync;
+ 	// end inline asm
+ 	// begin inline asm
+-	bar.arrive %r1601, 64;
+-	// end inline asm
+-	mul.f32 	%r1463, %r2977, %r1462;
++	barrier.arrive %r1601, 64;
++	// end inline asm
++	mul.rn.f32 	%r1463, %r2977, %r1462;
+ 	mov.b32 	%r1464, 0f00000000;
+-	sub.f32 	%r1465, %r1464, %r1463;
++	sub.rn.f32 	%r1465, %r1464, %r1463;
+ 	mov.b64 	%rd434, {%r1465, %r1465};
+ 	fma.rn.f32x2 	%rd435, %rd433, %rd4, %rd434;
+ 	mov.b64 	{%r1466, %r1467}, %rd435;
+@@ -3896,12 +3892,12 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r1014], %r3114, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
+-	mul.f32 	%r1597, %r3112, %r188;
++	mul.rn.f32 	%r1597, %r3112, %r188;
+ 	mov.b32 	%r1598, 0f00000000;
+ 	mov.b64 	%rd485, {%r1597, %r1598};
+ 	mov.b64 	%rd486, {%r189, %r190};
+@@ -3969,7 +3965,7 @@
+ 	add.rn.f32x2 	%rd548, %rd544, %rd546;
+ 	add.rn.f32x2 	%rd549, %rd547, %rd548;
+ 	mov.b64 	{%r1599, %r1600}, %rd549;
+-	add.f32 	%r3112, %r1599, %r1600;
++	add.rn.f32 	%r3112, %r1599, %r1600;
+ 	xor.b32 	%r3114, %r3114, 1;
+ 	add.s32 	%r3110, %r3110, 1;
+ 	xor.b32 	%r3115, %r3115, 1;
+@@ -3980,7 +3976,7 @@
+ 	st.shared.b32 	[%r118+316], %r3112;
+ 	st.shared.b32 	[%r118+1340], %r3113;
+ 	// begin inline asm
+-	bar.arrive %r1601, 64;
++	barrier.arrive %r1601, 64;
+ 	// end inline asm
+ $L__BB0_302:
+ 	// begin inline asm
+@@ -3988,7 +3984,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r775], %r3108, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -4006,7 +4002,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r1603], %r3114, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -4261,11 +4257,11 @@
+ 	and.b32 	%r1693, %r1692, 508;
+ 	add.s32 	%r269, %r3, %r1693;
+ 	add.s32 	%r270, %r3, 216;
+-	bar.sync 	%r262, 64;
++	barrier.sync 	%r262, 64;
+ 	add.s32 	%r271, %r3, 208;
+ 	mov.b32 	%r1694, 1;
+ 	mbarrier.arrive.shared.b64 %rd564, [%r3+208], %r1694;
+-	bar.sync 	%r263, 64;
++	barrier.sync 	%r263, 64;
+ 	not.b32 	%r1695, %r267;
+ 	add.s32 	%r1696, %r268, %r1695;
+ 	setp.lt.s32 	%p547, %r1696, 1;
+@@ -4273,7 +4269,7 @@
+ 	sub.s32 	%r3132, %r267, %r268;
+ $L__BB0_331:
+ 	.pragma "nounroll";
+-	bar.sync 	%r262, 64;
++	barrier.sync 	%r262, 64;
+ 	ld.shared.b32 	%r272, [%r269+316];
+ 	setp.lt.f32 	%p548, %r272, 0f3F800000;
+ 	vote.sync.ballot.b32 	%r1697, %p548, -1;
+@@ -4510,7 +4506,7 @@
+ 	mov.b32 	%r1964, 1;
+ 	mbarrier.arrive.shared.b64 %rd694, [%r3+112], %r1964;
+ 	mbarrier.arrive.shared.b64 %rd695, [%r270], %r1964;
+-	bar.sync 	%r263, 64;
++	barrier.sync 	%r263, 64;
+ 	ld.shared.b32 	%r273, [%r269+828];
+ 	setp.lt.f32 	%p550, %r273, 0f3F800000;
+ 	vote.sync.ballot.b32 	%r1965, %p550, -1;
+@@ -4756,7 +4752,7 @@
+ 	or.b32 	%r274, %r2235, 128;
+ 	mov.b32 	%r2236, 1;
+ 	mbarrier.arrive.shared.b64 %rd827, [%r270], %r2236;
+-	bar.sync 	%r262, 64;
++	barrier.sync 	%r262, 64;
+ 	ld.shared.b32 	%r3133, [%r269+316];
+ 	ld.shared.b32 	%r3134, [%r269+1340];
+ 	mbarrier.arrive.shared.b64 %rd828, [%r271], %r2236;
+@@ -4769,7 +4765,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r2233], %r3137, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -5192,7 +5188,7 @@
+ 	tcgen05.fence::before_thread_sync;
+ 	// end inline asm
+ 	fence.proxy.async.shared::cta;
+-	bar.sync 	1, 128;
++	barrier.sync 	1, 128;
+ 	and.b32 	%r2538, %r1691, 120;
+ 	shr.u32 	%r2539, %r2538, 3;
+ 	and.b32 	%r2540, %r1692, 28;
+@@ -5399,7 +5395,7 @@
+ 	setp.eq.b32 	%p580, %r266, 0;
+ 	mov.b32 	%r2597, 1;
+ 	mbarrier.arrive.shared.b64 %rd956, [%r3+112], %r2597;
+-	bar.sync 	%r263, 64;
++	barrier.sync 	%r263, 64;
+ 	shl.b32 	%r2598, %r2594, 2;
+ 	and.b32 	%r2599, %r2598, 508;
+ 	add.s32 	%r2600, %r3, %r2599;
+@@ -5415,7 +5411,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r2593], %r3137, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+@@ -5836,7 +5832,7 @@
+ 	tcgen05.fence::before_thread_sync;
+ 	// end inline asm
+ 	fence.proxy.async.shared::cta;
+-	bar.sync 	1, 128;
++	barrier.sync 	1, 128;
+ 	and.b32 	%r2903, %r2594, 120;
+ 	shr.u32 	%r2904, %r2903, 3;
+ 	shl.b32 	%r2905, %r2594, 4;
+@@ -6051,7 +6047,7 @@
+ 	mul.wide.s32 	%rd149, %r3131, 2;
+ 	lg2.approx.ftz.f32 	%r2961, %r3133;
+ 	fma.rn.f32 	%r2962, %r2978, %r3134, %r2961;
+-	mul.f32 	%r2963, %r2962, 0f3F317218;
++	mul.rn.f32 	%r2963, %r2962, 0f3F317218;
+ 	selp.f32 	%r294, %r2963, 0fFF800000, %p628;
+ 	mul.wide.s32 	%rd1086, %r3131, 1024;
+ 	add.s64 	%rd1087, %rd1085, %rd1086;
+@@ -6078,7 +6074,7 @@
+ 	shl.b64 	%rd1092, %rd149, 7;
+ 	lg2.approx.ftz.f32 	%r2969, %r3135;
+ 	fma.rn.f32 	%r2970, %r2978, %r3136, %r2969;
+-	mul.f32 	%r2971, %r2970, 0f3F317218;
++	mul.rn.f32 	%r2971, %r2970, 0f3F317218;
+ 	selp.f32 	%r296, %r2971, 0fFF800000, %p629;
+ 	sub.s64 	%rd1093, %rd150, %rd1092;
+ 	add.s64 	%rd1094, %rd1093, -128;
+@@ -6093,13 +6089,11 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r2972], %r3128, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
+-	fence.proxy.async.shared::cta;
+-	bar.warp.sync 	-1;
+ 	elect.sync 	%r2973|%p618, -1;
+ 	not.pred 	%p619, %p618;
+ 	@%p619 bra 	$L__BB0_439;
+@@ -6113,7 +6107,7 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r2975], %r3127, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+--- a/ptx/combine.ptx
++++ b/ptx/combine.ptx
+@@ -326,28 +326,28 @@
+ 	shfl.sync.bfly.b32 	%r151, %r150, 1, 31, -1;
+ 	max.s32 	%r22, %r150, %r151;
+ 	setp.eq.f32 	%p44, %r141, 0fFF800000;
+-	mul.f32 	%r152, %r130, 0f3FB8AA3B;
+-	mul.f32 	%r153, %r141, 0f3FB8AA3B;
++	mul.rn.f32 	%r152, %r130, 0f3FB8AA3B;
++	mul.rn.f32 	%r153, %r141, 0f3FB8AA3B;
+ 	selp.f32 	%r154, 0f00000000, %r153, %p44;
+-	sub.f32 	%r155, %r152, %r154;
++	sub.rn.f32 	%r155, %r152, %r154;
+ 	ex2.approx.ftz.f32 	%r156, %r155;
+-	add.f32 	%r157, %r156, 0f00000000;
++	add.rn.f32 	%r157, %r156, 0f00000000;
+ 	shfl.sync.bfly.b32 	%r158, %r157, 16, 31, -1;
+-	add.f32 	%r159, %r158, %r157;
++	add.rn.f32 	%r159, %r158, %r157;
+ 	shfl.sync.bfly.b32 	%r160, %r159, 8, 31, -1;
+-	add.f32 	%r161, %r160, %r159;
++	add.rn.f32 	%r161, %r160, %r159;
+ 	shfl.sync.bfly.b32 	%r162, %r161, 4, 31, -1;
+-	add.f32 	%r163, %r162, %r161;
++	add.rn.f32 	%r163, %r162, %r161;
+ 	shfl.sync.bfly.b32 	%r164, %r163, 2, 31, -1;
+-	add.f32 	%r165, %r164, %r163;
++	add.rn.f32 	%r165, %r164, %r163;
+ 	shfl.sync.bfly.b32 	%r166, %r165, 1, 31, -1;
+-	add.f32 	%r167, %r166, %r165;
++	add.rn.f32 	%r167, %r166, %r165;
+ 	lg2.approx.ftz.f32 	%r168, %r167;
+ 	fma.rn.f32 	%r23, %r168, 0f3F317218, %r141;
+ 	setp.equ.f32 	%p45, %r167, 0f00000000;
+ 	rcp.rn.f32 	%r169, %r167;
+ 	selp.f32 	%r170, 0f00000000, %r169, %p45;
+-	mul.f32 	%r171, %r156, %r170;
++	mul.rn.f32 	%r171, %r156, %r170;
+ 	st.shared.b32 	[%r129], %r171;
+ 	setp.ne.b32 	%p46, %r17, 0;
+ 	shl.b32 	%r172, %r16, 2;
+@@ -427,10 +427,10 @@
+ 	@%p63 bra 	$L__BB0_37;
+ 	ld.shared.v2.b64 	{%rd61, %rd62}, [%r19];
+ 	mov.b64 	%rd63, {%r28, %r28};
+-	mul.f32x2 	%rd64, %rd63, %rd61;
+-	mul.f32x2 	%rd65, %rd63, %rd62;
+-	add.f32x2 	%rd108, %rd108, %rd65;
+-	add.f32x2 	%rd107, %rd107, %rd64;
++	mul.rn.f32x2 	%rd64, %rd63, %rd61;
++	mul.rn.f32x2 	%rd65, %rd63, %rd62;
++	add.rn.f32x2 	%rd108, %rd108, %rd65;
++	add.rn.f32x2 	%rd107, %rd107, %rd64;
+ $L__BB0_37:
+ 	setp.lt.s32 	%p64, %r21, 0;
+ 	add.s32 	%r185, %r255, 1;
+@@ -465,10 +465,10 @@
+ 	@%p69 bra 	$L__BB0_41;
+ 	ld.shared.v2.b64 	{%rd70, %rd71}, [%r18+5248];
+ 	mov.b64 	%rd72, {%r32, %r32};
+-	mul.f32x2 	%rd73, %rd72, %rd70;
+-	mul.f32x2 	%rd74, %rd72, %rd71;
+-	add.f32x2 	%rd108, %rd108, %rd74;
+-	add.f32x2 	%rd107, %rd107, %rd73;
++	mul.rn.f32x2 	%rd73, %rd72, %rd70;
++	mul.rn.f32x2 	%rd74, %rd72, %rd71;
++	add.rn.f32x2 	%rd108, %rd108, %rd74;
++	add.rn.f32x2 	%rd107, %rd107, %rd73;
+ $L__BB0_41:
+ 	add.s32 	%r196, %r30, 1;
+ 	setp.eq.b32 	%p70, %r196, 8;
+@@ -502,10 +502,10 @@
+ 	@%p74 bra 	$L__BB0_45;
+ 	ld.shared.v2.b64 	{%rd79, %rd80}, [%r18+9344];
+ 	mov.b64 	%rd81, {%r36, %r36};
+-	mul.f32x2 	%rd82, %rd81, %rd79;
+-	mul.f32x2 	%rd83, %rd81, %rd80;
+-	add.f32x2 	%rd108, %rd108, %rd83;
+-	add.f32x2 	%rd107, %rd107, %rd82;
++	mul.rn.f32x2 	%rd82, %rd81, %rd79;
++	mul.rn.f32x2 	%rd83, %rd81, %rd80;
++	add.rn.f32x2 	%rd108, %rd108, %rd83;
++	add.rn.f32x2 	%rd107, %rd107, %rd82;
+ $L__BB0_45:
+ 	add.s32 	%r207, %r34, 1;
+ 	setp.eq.b32 	%p75, %r207, 8;
+@@ -540,10 +540,10 @@
+ 	@%p80 bra 	$L__BB0_49;
+ 	ld.shared.v2.b64 	{%rd88, %rd89}, [%r18+13440];
+ 	mov.b64 	%rd90, {%r40, %r40};
+-	mul.f32x2 	%rd91, %rd90, %rd88;
+-	mul.f32x2 	%rd92, %rd90, %rd89;
+-	add.f32x2 	%rd108, %rd108, %rd92;
+-	add.f32x2 	%rd107, %rd107, %rd91;
++	mul.rn.f32x2 	%rd91, %rd90, %rd88;
++	mul.rn.f32x2 	%rd92, %rd90, %rd89;
++	add.rn.f32x2 	%rd108, %rd108, %rd92;
++	add.rn.f32x2 	%rd107, %rd107, %rd91;
+ $L__BB0_49:
+ 	add.s32 	%r218, %r38, 1;
+ 	setp.eq.b32 	%p81, %r218, 8;
+@@ -595,10 +595,10 @@
+ 	add.s32 	%r232, %r18, %r43;
+ 	ld.shared.v2.b64 	{%rd96, %rd97}, [%r232+1152];
+ 	mov.b64 	%rd98, {%r42, %r42};
+-	mul.f32x2 	%rd99, %rd98, %rd96;
+-	mul.f32x2 	%rd100, %rd98, %rd97;
+-	add.f32x2 	%rd108, %rd108, %rd100;
+-	add.f32x2 	%rd107, %rd107, %rd99;
++	mul.rn.f32x2 	%rd99, %rd98, %rd96;
++	mul.rn.f32x2 	%rd100, %rd98, %rd97;
++	add.rn.f32x2 	%rd108, %rd108, %rd100;
++	add.rn.f32x2 	%rd107, %rd107, %rd99;
+ $L__BB0_57:
+ 	cvt.u32.u64 	%r233, %rd8;
+ 	add.s32 	%r234, %r255, 1;
+@@ -623,6 +623,7 @@
+ 	mov.b64 	{%r240, %r241}, %rd108;
+ 	cvt.rn.bf16x2.f32 	%r262, %r241, %r240;
+ $L__BB0_59:
++	cp.async.wait_group 	0;
+ 	setp.lt.s32 	%p93, %r21, 0;
+ 	@%p93 bra 	$L__BB0_61;
+ 	cvt.u64.u32 	%rd101, %r21;

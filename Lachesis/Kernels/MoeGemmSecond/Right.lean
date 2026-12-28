@@ -3,7 +3,7 @@ import Kernels.MoeGemmSecond.Barriers
 /-! # Every admitted execution is right -/
 
 namespace Lachesis.MoeGemmSecond
-open Front Exec Exec.Ring
+open Front Exec GemmListener.Ring
 open Flow (State)
 
 variable {k : KLaunch} {d : KDecoded}
@@ -16,9 +16,17 @@ inductive Place : Loc → Prop
   | par {n j} : Place (.byte n none j)
   | meet {c w m} (hc : c < 148) : Place (.meet c w full m)
   | round {L n} : Place (.cround L n)
-  | eight {c} : Place (.bar c 8)
+  | bar {c eight} : Place (.bar c (barId eight))
   | hand {L} : Place (.hand L)
   | alloc {L} (hL : L < 148) (hld : ld L = L) : Place (.alloc L 2)
+
+theorem Setup.noCancel (h : Setup k d) : ∀ t, ((k.prog d).env t).NoCancel := by
+  intro t g a mb cm hm
+  have : ((List.range 1750).map line).all (fun gi => !(gi.2 matches .tryCancel ..)) = true := by decide +kernel
+  change (g, Instr.tryCancel a mb cm) ∈ d.body at hm
+  rw [h.dec.body] at hm
+  have := (List.all_eq_true.1 this) _ hm
+  simp at this
 
 namespace Play
 variable {pre runs : Thread k → List Rec} {E : Type} {H : Exec (ids (Thread k) Nat Nat Loc) E} {P Q : Thread k → List Rec} {ts : Thread k → List (Option Entry)} {F' : Thread k → List Entry} {z : Thread k → State}
@@ -48,7 +56,7 @@ theorem place (hP : ∀ t, P t = runs t) (hi : ¬H.IsInit e) (hm : H.IsMemOp e) 
         cases ha
         case come | heard | again | last => rw [List.mem_singleton.1 hl']; exact .meet hct
         case roundA | roundW => rw [List.mem_singleton.1 hl']; exact .round
-        case barA | barW => rw [List.mem_singleton.1 hl']; exact .eight
+        case barA | barW => rw [List.mem_singleton.1 hl']; exact .bar
         case handW | handP => rw [List.mem_singleton.1 hl']; exact .hand
         case free | peer | grant => rw [List.mem_singleton.1 hl']; exact .alloc (by unfold ld; omega) (ld_idem _)
         case mat q o fp n hf =>
@@ -57,7 +65,7 @@ theorem place (hP : ∀ t, P t = runs t) (hi : ¬H.IsInit e) (hm : H.IsMemOp e) 
           exact by_ hct (by omega) hl'
         case ld | stv => have := ho (ln t) hln; exact by_ hct (by omega) hl'
         case ptr | ptrPut => exact by_ hct (by unfold ptrAt; omega) hl'
-        case init o cnt n hn => have := (show ∀ p ∈ inits, p.1 + 8 ≤ 213232 from by decide) _ ho; simp only at this; exact by_ hct (by omega) hl'
+        case init o cnt n hn => have := (init_offsets ho).2.2; simp only at this; exact by_ hct (by omega) hl'
         case test | wait => unfold Bar at ho; exact by_ hct (by omega) hl'
         case arrive => obtain ⟨ho, h2⟩ := ho; unfold Bar at ho; exact by_ (by unfold ld at h2; omega) (by omega) hl'
         case cells => exact (List.mem_append.1 hl').elim (cel hct) (cel (by omega))
@@ -106,38 +114,38 @@ theorem place (hP : ∀ t, P t = runs t) (hi : ¬H.IsInit e) (hm : H.IsMemOp e) 
     · rw [hP] at hrc
       have := (List.getElem?_eq_some_iff.1 hrc).1; omega
 
-/-- Barrier 8's word is used well. -/
-theorem protect_eight {done : Prop} (c : Nat) : H.Protected (.bar c 8) done := by
-  have mode {a : E} (hi : ¬H.IsInit a) (hl : H.In a (.bar c 8)) : H.Reads a ∧ H.obj a = true ∧ H.fp a = [.bar c 8] := by
-    obtain ⟨-, t, x, i, -, -, -, -, -, ⟨u, D⟩ | ⟨n, v, D⟩⟩ := W.eight_at hi hl <;> exact ⟨by simp [Exec.Reads, acc?, D.ev, Op.reads], by simp [Exec.obj, acc?, D.ev, Op.obj, Upd.obj, Cond.obj], by simp [Exec.fp, D.ev, Ev.fp]⟩
-  have st {a : E} (hi : ¬H.IsInit a) (hl : H.In a (.bar c 8)) : ∃ m S, (H.rv a = (Mode.bar 128 128).state m S) := by
-    obtain ⟨z0, hz⟩ := W.eight_word hl hi
+/-- Each of the two barrier words is used well. -/
+theorem protect_bar {done : Prop} (c : Nat) (eight : Bool) : H.Protected' (.bar c (barId eight)) done := by
+  have mode {a : E} (hi : ¬H.IsInit a) (hl : H.In a (.bar c (barId eight))) : H.Reads a ∧ H.obj a = true ∧ H.fp a = [.bar c (barId eight)] := by
+    obtain ⟨t, x, i, -, -, -, -, -, ⟨u, D⟩ | ⟨n, v, D⟩⟩ := W.bar_at (eight := eight) hi hl <;> exact ⟨by simp [Exec.Reads, acc?, D.ev, Op.reads], by simp [Exec.obj, acc?, D.ev, Op.obj, Upd.obj, Cond.obj], by simp [Exec.fp, D.ev, Ev.fp]⟩
+  have st {a : E} (hi : ¬H.IsInit a) (hl : H.In a (.bar c (barId eight))) : ∃ m S, (H.rv a = (Mode.bar (barCount eight) (barSize eight)).state m S) := by
+    obtain ⟨z0, hz⟩ := W.bar_word (eight := eight) hl hi
     obtain ⟨h1, h2, h3⟩ := mode hi hl
     have hr : Plan.Reading H z0 a := ⟨h1, hi, .inl h2, by
-      obtain ⟨-, t, x, i, hc, hw, hph, hb, ⟨N, -, hN⟩, ⟨u, D⟩ | ⟨n, v, D⟩⟩ := W.eight_at hi hl
+      obtain ⟨t, x, i, hc, hw, hph, hb, ⟨N, -, hN⟩, ⟨u, D⟩ | ⟨n, v, D⟩⟩ := W.bar_at (eight := eight) hi hl
       · exact hz.arr a ⟨N, _, t, x, i, u, hc, hw, hph, hN, rfl, hb, D⟩
       · exact hz.wait a ⟨N + 1, t, x, i, n, v, N, rfl, hc, hw, hph, hN, hb, D⟩⟩
-    obtain ⟨s, hs⟩ := hz.source W.eight_rules W.ha hr
-    have ih : (eightP k d runs P ts H).EarlierGood H a := fun _ _ => W.eight_rules.good W.ha _
-    obtain ⟨m, S, hh⟩ := ih.history W.eight_rules W.ha hz hr hs
+    obtain ⟨s, hs⟩ := hz.source (W.bar_rules eight) W.ha hr
+    have ih : (barP k d runs P ts H eight).EarlierGood H a := fun _ _ => (W.bar_rules eight).good W.ha _
+    obtain ⟨m, S, hh⟩ := ih.history (W.bar_rules eight) W.ha hz hr hs
     exact ⟨m, S, hh.read W.ha hz hr hs⟩
   refine .resource (by rw [(W.space_ _).1]; rfl) (fun _ hi hl => ⟨(mode hi hl).1, (mode hi hl).2.1⟩) (fun _ _ hi hj hl hm => .inr ⟨(mode hi hl).2.1, (mode hj hm).2.1, fun l => by rw [Exec.In, Exec.In, (mode hi hl).2.2, (mode hj hm).2.2]⟩) (fun {a} hi hl op hop => ?_) fun _ a hw hi hl _ => ?_
-  · obtain ⟨-, t, x, i, hc, hw, hph, hb, ⟨N, -, hN⟩, ⟨u, D⟩ | ⟨n, v, D⟩⟩ := W.eight_at hi hl
-    · exact ((W.eight_rules.good W.ha a).arr (w := c) (m := N) ⟨t, x, i, u, hc, hw, hph, hN, rfl, hb, D⟩).defined op hop
+  · obtain ⟨t, x, i, hc, hw, hph, hb, ⟨N, -, hN⟩, ⟨u, D⟩ | ⟨n, v, D⟩⟩ := W.bar_at (eight := eight) hi hl
+    · exact (((W.bar_rules eight).good W.ha a).arr (w := c) (m := N) ⟨t, x, i, u, hc, hw, hph, hN, rfl, hb, D⟩).defined op hop
     · obtain ⟨m, S, hs⟩ := st hi hl
       simp [Exec.rv, acc?, D.ev, Op.mapR, Op.rv?] at hs
       subst hs
       simp [acc?, D.ev, Op.mapR] at hop; subst hop
       simp [Op.defined, Cond.eval, Mode.state]
-  · obtain ⟨-, t, x, i, hc, hw', hph, hb, ⟨N, -, hN⟩, ⟨u, D⟩ | ⟨n, v, D⟩⟩ := W.eight_at hi hl
-    · obtain ⟨m', S, hh⟩ := ((W.eight_rules.good W.ha a).arr (w := c) (m := N) ⟨t, x, i, u, hc, hw', hph, hN, rfl, hb, D⟩).history
+  · obtain ⟨t, x, i, hc, hw', hph, hb, ⟨N, -, hN⟩, ⟨u, D⟩ | ⟨n, v, D⟩⟩ := W.bar_at (eight := eight) hi hl
+    · obtain ⟨m', S, hh⟩ := (((W.bar_rules eight).good W.ha a).arr (w := c) (m := N) ⟨t, x, i, u, hc, hw', hph, hN, rfl, hb, D⟩).history
       rw [hh.value]; rfl
     · simp [Exec.Writes, acc?, D.ev, Op.writes] at hw
 
-theorem protect_round {done : Prop} (L n : Nat) : H.Protected (.cround L n) done := by
+theorem protect_round {done : Prop} (L n : Nat) : H.Protected' (.cround L n) done := by
   have hc := W.round_counted L n
   exact .resource (by rw [(W.space_ _).1]; rfl) hc.reads hc.atomic (fun _ hl _ h => hc.defined W.he W.ha hl h) (fun _ _ hw _ hl _ => hc.owed W.he W.ha hw hl)
-theorem protect_meeting {done : Prop} (c w μ m : Nat) : H.Protected (.meet c w μ m) done := by
+theorem protect_meeting {done : Prop} (c w μ m : Nat) : H.Protected' (.meet c w μ m) done := by
   have hc := Warp.meet_counted W.set.apart W.later W.he c w μ m
   exact .resource (by rw [(W.space_ _).1]; rfl) hc.reads hc.atomic (fun _ hl _ h => hc.defined W.he W.ha hl h) (fun _ _ hw _ hl _ => hc.owed W.he W.ha hw hl)
 
@@ -198,7 +206,7 @@ theorem updates (h : H.mbUpdate a) : ∃ w, (bars k d runs P ts H).Arr w a := by
       simp [Exec.mbUpdate, Exec.upd?, acc?, hev] at h
 
 /-- An access of no place at all is one of data. -/
-theorem empties (hP : ∀ t, P t = runs t) (hfd : H.Fed) (hi : ¬H.IsInit e) (hm : H.IsMemOp e) (hfp : H.fp e = []) : H.Data e ∧ (H.Writes e → (H.wv e).owed = false) := by
+theorem empties (hP : ∀ t, P t = runs t) (hfd : H.Fed') (hi : ¬H.IsInit e) (hm : H.IsMemOp e) (hfp : H.fp e = []) : H.Data e ∧ (H.Writes e → (H.wv e).owed = false) := by
   have nb {c o n : Nat} (hn : 0 < n) (h : by_ c o n = []) : False := by
     have : sm c o ∈ by_ c o n := mem_by.2 ⟨o, rfl, le_rfl, by omega⟩
     rw [h] at this; cases this
@@ -269,18 +277,10 @@ theorem empties (hP : ∀ t, P t = runs t) (hfd : H.Fed) (hi : ¬H.IsInit e) (hm
     · rw [hP] at hrc
       have := (List.getElem?_eq_some_iff.1 hrc).1; omega
 
-theorem noCancel : ∀ t, ((k.prog d).env t).NoCancel := by
-  intro t g a mb cm hm
-  have : ((List.range 1536).map line).all (fun gi => !(gi.2 matches .tryCancel ..)) = true := by decide +kernel
-  change (g, Instr.tryCancel a mb cm) ∈ d.body at hm
-  rw [W.set.dec.body] at hm
-  have := (List.all_eq_true.1 this) _ hm
-  simp at this
-
 /-- **Every admitted execution is right**: its reads are fed, nothing goes wrong, and it leaves no fault when it is over. -/
-theorem right (hX : (k.prog d).Executes runs H) (hr : (k.prog d).Runs runs) (hP : ∀ t, P t = runs t) (hL : (k.prog d).Complete runs → Done k d runs F' z) : H.Fed ∧ ¬H.Wrong ∧ ((k.prog d).Complete runs → ¬H.Faulty) := by
-  have hf : ∀ c < 148, ∀ p < 212992, H.FedAt (sm c p) := fun c hc p hp => (W.protect_shared hX hL hc hp).feed
-  have cells {e l} (hi : ¬H.IsInit e) (hm : H.IsMemOp e) (hl : H.In e l) : H.Protected l ((k.prog d).Complete runs) := by
+theorem right (hX : (k.prog d).Executes runs H) (hr : (k.prog d).Runs runs) (hP : ∀ t, P t = runs t) (hL : (k.prog d).Complete runs → Done k d runs F' z) : H.Fed' ∧ ¬H.Wrong ∧ ((k.prog d).Complete runs → ¬H.Faulty) := by
+  have hf : ∀ c < 148, ∀ p < 212992, H.FedAt' (sm c p) := fun c hc p hp => (W.protect_shared hX hL hc hp).feed
+  have cells {e l} (hi : ¬H.IsInit e) (hm : H.IsMemOp e) (hl : H.In e l) : H.Protected' l ((k.prog d).Complete runs) := by
     cases W.place hP hi hm hl with
     | @sm c p hc hp =>
       by_cases h1 : p < 212992
@@ -293,17 +293,16 @@ theorem right (hX : (k.prog d).Executes runs H) (hr : (k.prog d).Runs runs) (hP 
     | par => exact W.protect_host hX (.inr ⟨_, _, rfl⟩) (fun c hc p hp => hf c hc p (by omega)) hi hl hm
     | meet => exact W.protect_meeting _ _ _ _
     | round => exact W.protect_round _ _
-    | eight => exact W.protect_eight _
+    | bar => exact W.protect_bar _ _
     | hand => exact W.protect_hand hX hL _
     | alloc hc hld => exact W.protect_alloc hX hL hc hld
-  have hnc := W.noCancel
-  have checked := hX.checked W.ha (k.init_owed d) (hX.noCancelIn hnc hr.1) (fun hfd _ hi hm hfp => W.empties hP hfd hi hm hfp) cells
+  have hnc := W.set.noCancel
+  have checked := hX.checked' W.ha (k.init_owed d) (hX.noCancelIn hnc hr.1) (fun hfd _ hi hm hfp => W.empties hP hfd hi hm hfp) cells
   obtain ⟨hR, hF, hI, hC⟩ := checked
   have ok : ¬H.Wrong := by
     rintro (h | ⟨r, hobj, w, l, hrf, hleft⟩ | h | h | h | h)
     · exact hR h
-    · obtain ⟨_, hv⟩ := hF.source W.ha hobj hrf
-      rw [hv] at hleft; cases hleft.1
+    · exact hF.no_leftover W.ha r ⟨hobj, w, l, hrf, hleft⟩
     · exact W.rules.no_window W.ha (fun a h => W.updates h) h
     · exact hI h
     · exact hX.noRetryCancel hnc hr.1 h

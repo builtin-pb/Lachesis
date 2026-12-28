@@ -10,12 +10,12 @@ the same ticket is available on both paths. -/
 namespace Lachesis.Dispatch.History.Sends.Counter
 open Front Exec Send
 variable {S : Launches} {C : Calls} {H : History S C} {D : H.Sends}
-    {t w : S.Thread} {ht : t.1.val/8%6=1} {d k : Nat} {e : H.E}
+    {t w : S.Thread} {ht : t.1.val/8%6=1} {d : Nat} {e : H.E}
     (B : D.Counter) (ids : H.IDReads)
 include B ids
 
 theorem destination (live : Row (S:=S) C t) (hd : d < 4) (hu : w.2.2.val < 8)
-    (read : D.Loaded t ht d k w.2.2.val e) (idx : w.1=t.1) (cta : w.2.1.val=t.2.1.val)
+    (read : D.Loaded t ht d w.2.2.val e) (idx : w.1=t.1) (cta : w.2.1.val=t.2.1.val)
     (hw : w.1.val/8%6=1) :
     let p := D.plan t ht
     let q := D.plan w hw
@@ -24,7 +24,7 @@ theorem destination (live : Row (S:=S) C t) (hd : d < 4) (hu : w.2.2.val < 8)
     let z := t.2.1.val
     let a := w.2.2.val
     let peer := q.a.lane.peer a
-    let go := ¬skip (p.ptr d k a)
+    let go := ¬skip (p.a.ptr a)
     (go ↔ Dispatch.first C j r z a) ∧ (go → owner C j r z a = some peer ∧
       q.a.lane.ticket a%2^32 = H.slot j r peer z ∧ H.slot j r peer z < H.count j r peer) := by
   intro p q j r z a peer go

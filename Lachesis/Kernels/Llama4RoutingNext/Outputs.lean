@@ -28,7 +28,7 @@ variable {E : Type} (G : Exec (ids (Fin k.nctas × Fin k.nthreads) Nat Nat Loc) 
 /-- At the end, word `i` of the array `x` holds `v`, and no other number. -/
 def Final (x : Arr) (i v : Nat) : Prop := ∃ ls, bytesAt k (x.addr k + 4 * i) 4 = some ls ∧ ∀ w, Ends G ls w ↔ w = v
 
-/-- **What a run leaves**, `place i` being the place of the active token `i`. The number `2 ^ 32 - 1` is the kernel's -1. The bounds that `E-bound-store` added skip none of these tokens, tiles and places: each lies within them (`Result.in_bounds`). -/
+/-- **What a run leaves**, `place i` being the place of the active token `i`. The number `2 ^ 32 - 1` is the kernel's -1. The bounds that `E-bound-store` added change none of these tiles and places: each lies within them (`Result.in_bounds`). -/
 structure Result (place : Nat → Nat) : Prop where
   /-- An expert's active tokens and the places from its first on, as many, are one to one. So no two tokens share a row, in which `A` and the multiplies write, and there is a token in each row that a tile's `limit` lets the multiplies compute. -/
   own : ∀ e, Local k e → Set.BijOn place {i | i < active k ∧ id_ k i = e} (Set.Ico (first k e) (stop k e))

@@ -4,7 +4,7 @@ import Kernels.MoeDispatch.Combine.Loop
 
 An input count of at most two selects the small loop. In the other
 branch counts of at most eight need no extra lanes for any output.
-Register 159, the number of rank bits, and register 164, the rank
+Register 161, the number of rank bits, and register 166, the rank
 within that group, are therefore both zero. -/
 
 namespace Lachesis.Dispatch.Combine
@@ -13,9 +13,9 @@ open AllReduce (Track Record Location sharedBytes)
 
 def startLoop (n i : Nat) := if n ≤ 2 then i+14 else i+48
 
-def atCount (y u : Nat) : Regs := [(2,256),(4,7168),(11,14336),(15,u),(80,y)]
+def atCount (y u : Nat) : Regs := [(2,256),(4,7168),(11,14336),(15,u),(82,y)]
 
-def atChoice (n y u : Nat) : Regs := (83,n)::atCount y u
+def atChoice (n y u : Nat) : Regs := (85,n)::atCount y u
 
 variable {e : Env Reg Location} {good : Record → Prop} {T : Track e good}
     {m i n y u : Nat}

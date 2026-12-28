@@ -10,8 +10,8 @@ open Front
 variable {k : KLaunch} {d : KDecoded}
 
 /-- **Every launch that the contract admits has its plan**: each row goes its steps to its end, and leaves there what it should. -/
-theorem plan (h : Setup k d) : ∀ F ≥ 16, Plan h (fun t => T0 (k := k) (t := t) F) (mem0 k d) (Given k) (Mine k) (Dl k) (Won k d) 11 37 400 := by
-  refine plan_of_full h (N := 0) (B := 200) (n := 6) fun F hF ρ hρ L hL hL3 hL2 b0 hb0 hbin htot M Ts hM hh hT => ?_
+theorem plan (h : Setup k d) : ∀ F ≥ 16, Plan h (fun t => T0 (k := k) (t := t) F) (mem0 k d) (Given k) (Mine k) (Dl k) (Won k d) 11 37 528 := by
+  refine plan_of_full h (N := 0) (B := 200) (n := 6) fun F hF ρ hρ L hL hL3 hL2 _ b0 hb0 hbin htot M Ts hM hh hT => ?_
   have W := wide6 (F := F) h hρ
   by_cases hp : probed b0
   · by_cases hL1 : L < 131072

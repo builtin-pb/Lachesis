@@ -28,15 +28,17 @@ theorem payers (h : Contract ℓ text.program) : ∀ (w : Word) (n : Nat) (s : S
     ∃ (t : Thread ℓ) (p : Spot) (r : Ref), Pays ℓ w n s t p r ∧ Made t (wins ℓ t) p := by
   intro w n s real use hs
   cases w with
-  | full z g =>
-    have two : s.1 < 2 := by rcases due_full hs with ⟨_,e⟩ | ⟨_,e⟩ <;> omega
-    obtain ⟨t,pz,r,_,win,k⟩ := lane_of h real.1 two (w := 5) (by decide)
-    have k : kind t = 5 := k
-    have line : s.2 ∈ control := (by decide : ∀ s ∈ due (.full 0 0), s.2 ∈ control) s hs
-    refine ⟨t,_,_,⟨k,pz,r,rfl,rfl⟩,(calls_step h (by omega) line).mpr ⟨by rw [pz]; exact use,?_⟩⟩
-    rcases due_full hs with ⟨e,r0⟩ | ⟨e,_⟩
-    · simp [Role.inStep,role,k,win,e,r,r0]
-    · simp [Role.inStep,role,k,win,e]
+  | full u g =>
+    have z : u / 2 < crowd ℓ := by have := real.1; omega
+    rcases due_full hs with ⟨no,side,at_⟩ | ⟨_,rfl⟩
+    · obtain ⟨t,pz,r,_,win,k⟩ := lane_of h z (q := s.1) (by omega) (w := 5) (by decide)
+      have k : kind t = 5 := k
+      have line : s.2 ∈ control := (by decide : ∀ q ∈ 232 :: ships, q ∈ control) _ (List.mem_cons.mpr at_)
+      refine ⟨t,_,_,⟨by rw [ite_eq_right no]; exact k,pz,r,rfl,rfl⟩,(calls_step h (by omega) line).mpr ⟨by rw [pz]; exact use,?_⟩⟩
+      rcases at_ with e | e <;> simp [Role.inStep,role,k,win,e]
+    · obtain ⟨t,pz,r,_,win,k⟩ := lane_of h z (q := 1) (w := 4) (by decide) (by decide)
+      have k : kind t = 4 := k
+      exact ⟨t,_,_,⟨k,pz,r,rfl,rfl⟩,(calls_step h (by omega) (by decide)).mpr ⟨by rw [pz]; exact use,by simp [Role.inStep,role,k,win,r]⟩⟩
   | empty u g =>
     obtain ⟨t,pz,r,_,win,k⟩ := lane_of h (show u / 2 < crowd ℓ by have := real.1; omega) (q := 0) (w := 4) (by decide) (by decide)
     have k : kind t = 4 := k
@@ -64,7 +66,7 @@ theorem payers (h : Contract ℓ text.program) : ∀ (w : Word) (n : Nat) (s : S
     have k : kind t = 0 := by
       have : t.2.val = s.2 := rfl
       unfold kind; split_ifs <;> omega
-    refine ⟨t,_,_,⟨use,pz,r,rfl,rfl,rfl⟩,(made_iff (p := farewell t 878) (by simp only [farewell]; decide)).mpr (.inr (.inr ⟨rfl,?_⟩))⟩
+    refine ⟨t,_,_,⟨use,pz,r,rfl,rfl,rfl⟩,(made_iff (p := farewell t 884) (by simp only [farewell]; decide)).mpr (.inr (.inr ⟨rfl,?_⟩))⟩
     simp [Role.inTail,role,k,farewell]
 
 #print axioms payers

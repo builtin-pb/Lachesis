@@ -44,10 +44,10 @@ nvcc 13.4.1's output (CUDA 13.4 builds SGLang's released wheels) of SGLang's own
 
 **The edits.** `E-stage-128`, `stage.patch`, is SGLang's own number: `CTAShapeDefault = Shape<_256, _128, _128>` where it has 64 last (F:675), so a stage holds 128 numbers of each row and column, as in vLLM's use of the same kernel. It is no correction, and the output was the same where we compared them; it makes the kernel faster (below).
 
-As shipped the kernel is not safe in the model. The first four answer to PTX's own text, the other five only to our model of it. (Names such as D-ORD are the model's departures from PTX, each explained in `Lachesis/SURFACE.md`.)
+As shipped the kernel is not safe in the model. The first, the third and the fourth answer to PTX's own text, the second to an order that PTX leaves open, the other five only to our model of it. (Names such as D-ORD are the model's departures from PTX, each explained in `Lachesis/SURFACE.md`.)
 
 - `E-cluster-scope`: where a block waits for another's arrive and goes on with what that block has left, both are at cluster scope, by PTX's patterns with relaxed arrives and fences: the slot of an answer handed back to the asking block, the sums' stage handed back to the pair's first block, and the hand-shake before Tensor Memory is freed, there with two `tcgen05.fence`s. The arrive that lets the asking warp ask again is relaxed too, being CUTLASS's one function for them all. As shipped they have scope `.cta`, and synchronize nothing (S:7099-7108). The last waits of the asking warp stay `.cta`: nothing follows them, and they only keep the block there until the others' arrives have landed, which is a matter of time and not of scope (a block may end only when nothing is still on its way to it, S:1666-1669).
-- `E-listener`: every copy completes on the barrier of the block where it lands; there one thread of a warp that is idle as shipped waits for it, and tells the loading warps of the two blocks that fill this memory, and from a pair's second block also the warp in the first that multiplies for both. So a stage is loaded anew only after a wait that has heard its last landing and the multiplies that read it. As shipped its return carries the multiplies, not the copies that filled it, so the next copy races with the last (S:7240-7244, 7116-7119). The barriers count accordingly: a stage is full after its loader's arrive and 24,576 bytes, in a pair's first block also after the other's word; it is free after two commits and two listeners. An answer about the next square is read by 928 threads instead of 800, for the listening warp follows the squares like the rest. The loading warp's arrive that begins a stage is at cluster scope, since the other block's word meets it on the same barrier. The listener's own wait acquires in full, at cluster scope, since it hands what it hears on by a release fence. The other waits at these barriers are relaxed at cluster scope, each with an acquire fence for shared memory alone behind it, whose effect PTX limits to operations on shared memory (S:27052-27054): what comes behind it, and needs it, is the loading warp's next copy or the multiplying warp's products, and these are such operations. Only the loading warp's last eight waits have no fence, since nothing follows them.
+- `E-listener`: every copy completes on the barrier of the block where it lands; there one thread of a warp that is idle as shipped waits for it, and tells the loading warps of the two blocks that fill this memory, and from a pair's second block also the warp in the first that multiplies for both. So a stage is loaded anew only after a wait that has heard its last landing and the multiplies that read it. As shipped only the multiplies' signal gives it back. PTX says of the multiplies' signal which operations it reports (S:45127-45135), not whether it speaks also for the copies that these had read, and a copy's own signal reports that copy alone (S:7240-7244); our model says not (D-CR), so in it the next copy races with the last. The barriers count accordingly: a stage is full after its loader's arrive and 24,576 bytes, in a pair's first block also after the other's word; it is free after two commits and two listeners. An answer about the next square is read by 928 threads instead of 800, for the listening warp follows the squares like the rest. The loading warp's arrive that begins a stage is at cluster scope, since the other block's word meets it on the same barrier. The listener's own wait acquires in full, at cluster scope, since it hands what it hears on by a release fence. The other waits at these barriers are relaxed at cluster scope, each with an acquire fence for shared memory alone behind it, whose effect PTX limits to operations on shared memory (S:27052-27054): what comes behind it, and needs it, is the loading warp's next copy or the multiplying warp's products, and these are such operations. Only the loading warp's last eight waits have no fence, since nothing follows them.
 - `E-publish-init`: a fence after the last barrier's `mbarrier.init`, before other blocks may arrive on it (S:27046-27049); the shipped code has one after each barrier but the last.
 - `E-px-read`: `fence.proxy.async` after each wait for the stores to have read their place in shared memory, before the epilogue writes there again (S:27078-27106). The store's four parts take turns on two places, so a place is written again while a square is still being stored.
 - `E-tc-fence`: three `tcgen05.fence`s between Tensor Memory's instructions and other synchronization, as in PTX's patterns (S:41343-41395). PTX's order can be read to do without them; the model asks for each (D-ORD).
@@ -62,14 +62,30 @@ The arrive by which the first block arms another's answer keeps its scope `.cta`
 
 **The patch** is written for CUTLASS, not for this kernel alone: the other forms of a copy, a second way to set up the barriers and one more query are changed alike and leave no trace here.
 
-**Time**, against SGLang's kernel as shipped (64 numbers a stage, no edit), all built by the recipe above (nvcc 13.4.1, `sm_100f`): December 26, one B300 shared with other work, 201 paired rounds in one process a size, the output the same byte for byte. The rounds were paired with the shipped source at 128 a stage; the table is worked out from them.
+**Time.** This kernel's own time, not a served model's, on a B300 with nothing else running, against the library's build: the mean of 3 to 5 processes, with the least and the greatest.
 
-| M x N x K | shipped, µs | shipped at 128 a stage | this kernel |
+| Load | As shipped, µs | The edits alone | The whole text |
 |---|---:|---:|---:|
-| 1,024 x 8,192 x 8,192 | 48.5 | -2.6 % | -1.4 % |
-| 4,096 x 10,240 x 8,192, the example | 229.4 | -7.1 | -6.8 |
-| 4,096 x 57,344 x 8,192 | 1,255.0 | -6.8 | -6.5 |
+| 1024 × 8192 × 8192 | 65.6 | +0.3 % (0.0 to +0.5) | −5.4 % (−5.7 to −5.1) |
+| 4096 × 10240 × 8192 | 281.7 | +0.4 % (+0.3 to +0.6) | −8.0 % (−8.6 to −7.2) |
+| 4096 × 57344 × 8192 | 1644.7 | +0.3 % (+0.3 to +0.3) | −9.8 % (−9.9 to −9.7) |
+| 1500 × 1536 × 384 | 4.8 | +3.3 % (+3.2 to +3.4) | +1.6 % (+1.3 to +1.7) |
+| 1500 × 384 × 1536 | 4.9 | +2.7 % (+2.3 to +2.9) | +3.1 % (+2.9 to +3.2) |
+| 300 × 2048 × 512 | 3.8 | +2.8 % (+2.5 to +2.9) | +1.8 % (+1.8 to +1.8) |
+| 1024 × 2048 × 512 | 3.9 | +2.0 % (+1.9 to +2.1) | +2.8 % (+2.8 to +2.9) |
+| 257 × 8 × 16 | 3.3 | +3.8 % (+3.7 to +3.9) | −2.2 % (−2.4 to −2.2) |
+| 769 × 520 × 1040 | 5.3 | +3.6 % (+3.6 to +3.6) | −0.2 % (−0.3 to −0.1) |
+| 5000 × 40 × 144 | 3.5 | +2.7 % (+2.7 to +2.8) | +4.5 % (+4.4 to +4.6) |
+| 300 × 100000 × 16 | 30.3 | +2.8 % (+2.7 to +2.8) | +5.5 % (+5.4 to +5.5) |
+| 100000 × 16 × 16 | 14.4 | +8.5 % (+8.5 to +8.5) | +12.0 % (+11.9 to +12.0) |
+| 256000 × 24 × 16 | 35.0 | +10.7 % (+10.6 to +10.7) | +14.0 % (+13.9 to +14.1) |
+| 300 × 2048 × 2048 | 5.5 | +1.9 % (+1.8 to +2.0) | +1.8 % (+1.7 to +1.8) |
+| 1024 × 2048 × 2048 | 5.7 | +2.4 % (+2.4 to +2.5) | +3.8 % (+3.8 to +3.9) |
+| 1024 × 768 × 2048 | 5.5 | +1.8 % (+1.8 to +1.8) | +1.9 % (+1.9 to +2.0) |
+| 1024 × 4096 × 2048 | 9.0 | +1.2 % (+1.2 to +1.3) | −6.4 % (−6.4 to −6.4) |
+| 1024 × 4096 × 4096 | 14.8 | +1.1 % (+1.1 to +1.1) | −5.0 % (−5.0 to −4.9) |
+| 1024 × 14336 × 4096 | 54.2 | +0.1 % (+0.1 to +0.2) | −5.9 % (−6.6 to −5.2) |
+| 8192 × 4096 × 4096 | 114.3 | +0.4 % (+0.3 to +0.4) | −8.0 % (−8.4 to −7.5) |
 
-So the edits themselves cost 1.2, 0.3 and 0.4 %. That the listener's wait acquires in full costs nothing that could be seen: against the same text with that wait relaxed and a fence behind it, +0.01, +0.03 and -0.01 %, each the middle of three processes of 101 rounds.
+The edits' own cost is against SGLang's kernel with 128 numbers a stage; the whole text's is against the kernel as SGLang ships it.
 
-That text with the relaxed wait was also run once for 21 rounds at thirteen sizes, from M 257, N 8, K 16 on: at ten small or thin ones, with K from 16 to 1,040, between -1.8 and +7.4 % against the shipped kernel, slowest at K 16 with very many rows or columns; its output was the same byte for byte at all thirteen, and nothing hung. In another build of an earlier form of these edits (December 25: that relaxed wait, requests from lane 0, the arrive that arms another block's answer at cluster scope; nvcc 13.3 for `sm_103a`, two GPUs with other work on them) they and 128 a stage took 0.7 to 9.8 % off the shipped kernel's time at six sizes.

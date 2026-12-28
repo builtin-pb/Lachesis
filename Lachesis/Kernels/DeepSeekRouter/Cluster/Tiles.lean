@@ -25,9 +25,9 @@ set_option maxHeartbeats 1100000 in
 theorem tiles (H : History g S A B) (ht : t.1.val = 1)
     (hc : partialSum h 8 ≤ 2048)
     (fits : a + rounded A.ℓ (partialSum h 8) ≤ capacity A.ℓ)
-    (p : Segment T i i 1070 11 3 ((830,rank t)::tileRegs t A.ℓ d h a n) []) :
+    (p : Segment T i i 1086 11 3 ((851,rank t)::tileRegs t A.ℓ d h a n) []) :
     ∃ j ys, TileFacts t A.ℓ a (partialSum h 8) ys ∧ j ≤ i+2100000 ∧
-      Segment T i j 1532 11 3 (tileRegs t A.ℓ d h a n) ys := by
+      Segment T i j 1554 11 3 (tileRegs t A.ℓ d h a n) ys := by
   have hw := text H ht
   obtain ⟨hr,hu⟩ := limits H ht
   let c := partialSum h 8
@@ -46,6 +46,7 @@ theorem tiles (H : History g S A B) (ht : t.1.val = 1)
     omega
   have top := allSafe H.contract (z := a) (by omega) hc
   have p := p.next hw rfl rfl (congrArg some (ind_zero empty))
+  have p := p.alu (ns := [tid t]) (w := tid t) hw rfl rfl rfl rfl rfl rfl
   have p := p.alu (ns := [tid t,0]) (w := tid t) hw rfl rfl rfl rfl rfl
     (a_sub_nat (Nat.zero_le _) (by omega))
   have p := p.alu (ns := [tid t,0]) (w := tid t) hw rfl rfl rfl rfl rfl (unchanged hu)
@@ -57,7 +58,7 @@ theorem tiles (H : History g S A B) (ht : t.1.val = 1)
   have p := p.next hw rfl rfl rfl
   have p := p.alu (ns := [a*tile A.ℓ,c]) (w := a*tile A.ℓ+c) hw rfl rfl rfl rfl rfl
     (Nat.mod_eq_of_lt (by unfold c; omega))
-  have p := p.frame [(830,rank t),(951,a*tile A.ℓ+c),(838,tid t)] 7 low rfl rfl ⟨rfl,rfl,rfl,trivial⟩
+  have p := p.frame [(851,rank t),(968,a*tile A.ℓ+c),(855,tid t)] 8 low rfl rfl ⟨rfl,rfl,rfl,trivial⟩
   have frame : LoopFrame t A.ℓ a c (tileRegs t A.ℓ d h a n) :=
     ⟨low,rfl,rfl,rfl,rfl,rfl,rfl⟩
   obtain ⟨k,zs,cover,time,q⟩ := tileLoop H ht a c frame hc fits (rank t) (lt_of_not_ge empty) p.resume

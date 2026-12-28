@@ -3,11 +3,12 @@ import Kernels.MoeGemm.Buffers
 /-! # Where each action stands, and what an access of shared memory is -/
 
 namespace Lachesis.MoeGemm
-open Front Exec Exec.Ring Flow
+open Front Exec GemmListener.Ring Flow
 
 /-- Closes the places where an action does not stand. -/
 macro "elsewhere" ha:ident : tactic => `(tactic| first
   | (rename_i h; unfold B0 at h; rw [$ha:ident] at h; exact h.2.elim) | (rename_i h; unfold B1 at h; rw [$ha:ident] at h; exact h.2.elim)
+  | (rename_i h; unfold BR at h; rw [$ha:ident] at h; exact h.2.elim)
   | (rename_i h; unfold B2 at h; rw [$ha:ident] at h; exact h.2.elim) | (rename_i h; unfold B3 at h; rw [$ha:ident] at h; exact h.2.elim)
   | (rename_i h; unfold BS at h; rw [$ha:ident] at h; exact h.2.elim) | (rename_i h; unfold BF at h; rw [$ha:ident] at h; exact h.2.elim)
   | (rename_i h; rw [h] at $ha:ident; cases $ha:ident))
@@ -15,7 +16,7 @@ macro "elsewhere" ha:ident : tactic => `(tactic| first
 section
 variable {k : KLaunch} {c w : Nat} {e : Prop} {y : Entry}
 
-theorem at_mat {p : Nat} {o : Nat → Nat} (h : Stands k c w e y) (ha : y.act = .stmat p o) : 3 < w ∧ y.ph = 1 ∧ ∃ r < 8 * its k c, ∃ b < 2, y.n = 64 * r + 8 + 6 * b ∧ o = fun l => 4096 * (r % 2) + 1024 * b + rowAt w l := by
+theorem at_mat {p : Nat} {o : Nat → Nat} (h : Stands k c w e y) (ha : y.act = .stmat p o) : 3 < w ∧ y.ph = 1 ∧ ∃ r < 8 * its k c, ∃ b < 2, y.n = 64 * r + 9 + 6 * b ∧ o = fun l => 4096 * (r % 2) + 1024 * b + rowAt w l := by
   cases h <;> try elsewhere ha
   case s3 hw r hr h =>
     unfold B3 at h; rw [ha] at h
@@ -38,7 +39,7 @@ theorem at_stv {o : Nat → Nat} (h : Stands k c w e y) (ha : y.act = .stv o) : 
     rcases h with ⟨h1, h4, ⟨h2, h3⟩ | ⟨h2, h3⟩⟩
     · exact ⟨hw, h1, g, hg, h4, 2, .inl rfl, by omega, h3⟩
     · exact ⟨hw, h1, g, hg, h4, 3, .inr rfl, by omega, h3⟩
-theorem at_load {n o c' o' : Nat} {f : Mat × Nat × Nat} (h : Stands k c w e y) (ha : y.act = .load n o c' o' f) : w = 0 ∧ e ∧ y.ph = 1 ∧ ∃ g < 56 * its k c, ∃ β, (β = 2 ∨ β = 3 ∨ β = 5 ∨ β = 6) ∧ y.n = 64 * g + β ∧ (β ≤ 3 → g % 4 = 0) ∧ n = lenB β ∧ o = offB β (g % 8) := by
+theorem at_load {n o c' o' : Nat} {f : Mat × Nat × Nat} (h : Stands k c w e y) (ha : y.act = .load n o c' o' f) : w = 0 ∧ e ∧ y.ph = 1 ∧ ∃ g < 56 * its k c, ∃ β, (β = 2 ∨ β = 3 ∨ β = 5 ∨ β = 6) ∧ y.n = 64 * g + 3 + β ∧ (β ≤ 3 → g % 4 = 0) ∧ n = lenB β ∧ o = offB β (g % 8) := by
   cases h <;> try elsewhere ha
   case s0 hw he g hg h =>
     unfold B0 at h; rw [ha] at h
@@ -47,31 +48,28 @@ theorem at_load {n o c' o' : Nat} {f : Mat × Nat × Nat} (h : Stands k c w e y)
     · exact ⟨hw, he, h1, g, hg, 3, by omega, by omega, fun _ => h4, h3, h5⟩
     · exact ⟨hw, he, h1, g, hg, 5, by omega, by omega, by omega, h3, h5⟩
     · exact ⟨hw, he, h1, g, hg, 6, by omega, by omega, by omega, h3, h5⟩
-theorem at_cp {o col : Nat} (h : Stands k c w e y) (ha : y.act = .cp o col) : w = 1 ∧ c % 2 = 0 ∧ e ∧ y.ph = 1 ∧ ∃ g < 56 * its k c, g % 4 = 0 ∧ ∃ β, (β = 2 ∨ β = 3) ∧ y.n = 64 * g + 6 + β ∧ o = offB β (g % 8) ∧ col = 248 + 4 * β := by
+theorem at_cp {o col : Nat} (h : Stands k c w e y) (ha : y.act = .cp o col) : w = 1 ∧ c % 2 = 0 ∧ e ∧ y.ph = 1 ∧ ∃ g < 56 * its k c, g % 4 = 0 ∧ ∃ β, (β = 2 ∨ β = 3) ∧ y.n = 64 * g + 7 + β ∧ o = offB β (g % 8) ∧ col = 248 + 4 * β := by
   cases h <;> try elsewhere ha
   case s1 hw hc g hg h =>
     unfold B1 at h; rw [ha] at h
     rcases h with ⟨h1, he, h4, ⟨h2, h3, h5⟩ | ⟨h2, h3, h5⟩⟩
     · exact ⟨hw, hc, he, h1, g, hg, h4, 2, by omega, by omega, h3, h5⟩
     · exact ⟨hw, hc, he, h1, g, hg, h4, 3, by omega, by omega, h3, h5⟩
-theorem at_mma {s a q0 : Nat} {acc : Bool} (h : Stands k c w e y) (ha : y.act = .mma s a acc q0) : w = 1 ∧ c % 2 = 0 ∧ e ∧ y.ph = 1 ∧ ∃ g < 56 * its k c, s = g % 8 ∧ a = g / 56 % 2 ∧ ∃ j < 4, y.n = 64 * g + 12 + j ∧ (acc = false ↔ j = 0 ∧ g % 56 = 0) := by
+theorem at_mma {s a q0 : Nat} {acc : Bool} (h : Stands k c w e y) (ha : y.act = .mma s a acc q0) : w = 1 ∧ c % 2 = 0 ∧ e ∧ y.ph = 1 ∧ ∃ g < 56 * its k c, s = g % 8 ∧ a = g / 56 % 2 ∧ ∃ j < 4, y.n = 64 * g + 13 + j ∧ (acc = false ↔ j = 0 ∧ g % 56 = 0) := by
   cases h <;> try elsewhere ha
   case s1 hw hc g hg h =>
     unfold B1 at h; rw [ha] at h
     rcases h with ⟨h1, he, h4, h5, ⟨h2, h3⟩ | ⟨h2, h3⟩⟩
     · exact ⟨hw, hc, he, h1, g, hg, h4, h5, 0, by omega, by omega, by rw [h3]; simp⟩
-    · exact ⟨hw, hc, he, h1, g, hg, h4, h5, y.n - (64 * g + 12), by omega, by omega, by rw [h3]; simp; omega⟩
-theorem at_commit {o : Nat} (h : Stands k c w e y) (ha : y.act = .commit o) : w = 1 ∧ c % 2 = 0 ∧ e ∧ y.ph = 1 ∧ ∃ g < 56 * its k c, (y.n = 64 * g + 18 ∧ o = emptyAt (g % 8)) ∨ (y.n = 64 * g + 20 ∧ g % 56 = 55 ∧ o = tfullAt (g / 56 % 2)) := by
-  cases h <;> try elsewhere ha
-  case s1 hw hc g hg h => unfold B1 at h; rw [ha] at h; exact ⟨hw, hc, h.2.1, h.1, g, hg, h.2.2⟩
-theorem at_store {o X Y : Nat} (h : Stands k c w e y) (ha : y.act = .store o X Y) : w = 4 ∧ e ∧ y.ph = 1 ∧ ∃ r < 8 * its k c, ∃ b < 2, y.n = 64 * r + 18 + b ∧ o = 4096 * (r % 2) + 2048 * b ∧ X = tileX k (c + 148 * (r / 8)) + 64 * b ∧ Y = tileY k (c + 148 * (r / 8)) + 16 * (r % 8) := by
+    · exact ⟨hw, hc, he, h1, g, hg, h4, h5, y.n - (64 * g + 13), by omega, by omega, by rw [h3]; simp; omega⟩
+theorem at_store {o X Y : Nat} (h : Stands k c w e y) (ha : y.act = .store o X Y) : w = 4 ∧ e ∧ y.ph = 1 ∧ ∃ r < 8 * its k c, ∃ b < 2, y.n = 64 * r + 19 + b ∧ o = 4096 * (r % 2) + 2048 * b ∧ X = tileX k (c + 148 * (r / 8)) + 64 * b ∧ Y = tileY k (c + 148 * (r / 8)) + 16 * (r % 8) := by
   cases h <;> try elsewhere ha
   case s3 hw r hr h =>
     unfold B3 at h; rw [ha] at h
     rcases h with ⟨h1, h4, he, ⟨h2, h3, h5⟩ | ⟨h2, h3, h5⟩, h6⟩
     · exact ⟨h4, he, h1, r, hr, 0, by omega, by omega, by omega, by omega, h6⟩
     · exact ⟨h4, he, h1, r, hr, 1, by omega, by omega, by omega, by omega, h6⟩
-theorem at_tcld {p A : Nat} (h : Stands k c w e y) (ha : y.act = .tcld p A) : 3 < w ∧ y.ph = 1 ∧ ∃ r < 8 * its k c, ∃ b < 2, ∃ h < 2, y.n = 64 * r + 5 + b + 4 * h ∧ A = (w - 4) * 2 ^ 21 + 128 * (r / 8 % 2) + 16 * (r % 8) + 8 * h + 2 ^ 20 * b := by
+theorem at_tcld {p A : Nat} (h : Stands k c w e y) (ha : y.act = .tcld p A) : 3 < w ∧ y.ph = 1 ∧ ∃ r < 8 * its k c, ∃ b < 2, ∃ h < 2, y.n = 64 * r + 6 + b + 4 * h ∧ A = (w - 4) * 2 ^ 21 + 128 * (r / 8 % 2) + 16 * (r % 8) + 8 * h + 2 ^ 20 * b := by
   cases h <;> try elsewhere ha
   case s3 hw r hr h =>
     unfold B3 at h; rw [ha] at h
@@ -83,7 +81,7 @@ theorem at_tcld {p A : Nat} (h : Stands k c w e y) (ha : y.act = .tcld p A) : 3 
 theorem at_alloc {p : Nat} (h : Stands k c w e y) (ha : y.act = .alloc p) : w = 2 ∧ y.ph = 0 ∧ y.n = 3 := by
   cases h <;> try elsewhere ha
   case start h => unfold BS at h; rw [ha] at h; exact ⟨h.2.1, h.1, h.2.2⟩
-theorem at_free {p : Nat} (h : Stands k c w e y) (ha : y.act = .dealloc p) : w = 0 ∧ y.ph = 2 ∧ y.n = 2 := by
+theorem at_free {p : Nat} (h : Stands k c w e y) (ha : y.act = .dealloc p) : w = 0 ∧ y.ph = 2 ∧ y.n = 3 := by
   cases h <;> try elsewhere ha
   case fin h => unfold BF at h; rw [ha] at h; exact ⟨h.2.1, h.1, h.2.2⟩
 theorem at_ptr (h : Stands k c w e y) (ha : y.act = .ptr) : 3 < w ∧ y.ph = 0 ∧ y.n = 60 := by
@@ -167,7 +165,7 @@ theorem shared_at (hp : p < 212992) (hi : ¬H.IsInit e) (hl : H.In e (sm c p)) :
           · simp only at h2; unfold lenB; rw [ite_eq_left (by omega)]; omega
         case init o cnt n hn => 
           obtain ⟨-, h1, h2⟩ := sm_by hl'
-          have := (show ∀ p ∈ inits, 212992 ≤ p.1 from by decide) _ ho; simp only at this; omega
+          have := (init_offsets ho).2.1; simp only at this; omega
         case test | wait | arrive => obtain ⟨-, h1, h2⟩ := sm_by hl'; unfold Bar at ho; omega
         case ptr | ptrPut => obtain ⟨-, h1, h2⟩ := sm_by hl'; unfold ptrAt at h1; omega
         case cells => exact ((List.mem_append.1 hl').elim sm_cells sm_cells).elim

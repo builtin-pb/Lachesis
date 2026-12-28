@@ -3,8 +3,8 @@ import Kernels.AllReduce.Shared
 
 /-! # The compacted rows of a combine CTA
 
-The first warp leaves the number of pointers and that many addresses in
-two disjoint shared arrays. The second barrier hands both to the CTA. -/
+Warp one leaves the number of pointers and that many addresses in
+two disjoint shared arrays. The barrier hands both to the CTA. -/
 
 namespace Lachesis.Dispatch
 open Front

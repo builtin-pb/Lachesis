@@ -42,7 +42,7 @@ theorem Counter.published (B : D.Counter) {F : Exchange.Flags H}
     unfold n
     congr 1 <;> omega
   obtain ⟨f,hf,po⟩ := previous (D.aligned u hu) ev
-    (i:=postAt p.triggerAt n u.2.2.val+4) (k:=0)
+    (i:=postAt p.triggerAt n u.2.2.val+5) (k:=0)
     (x:=.fence (.thread .release .sys)) (by unfold p n; omega)
     (by rw [← eq,Plan.triggerAt,release_at p.post.path (by omega) yes]; rfl)
   refine ⟨f,⟨u,_,_,hf,po⟩,?_⟩

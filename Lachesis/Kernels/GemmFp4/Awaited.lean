@@ -14,13 +14,14 @@ theorem Pays.awaited (h : Contract ℓ text.program) (real : w.Real ℓ) (due : 
   have warp {t : Thread ℓ} {l : Nat} (e : t.2.val = l) : kind t = if l / 32 = 4 ∨ l / 32 = 5 then l / 32 else if l / 32 = 0 then 0 else 1 := by
     unfold kind; rw [e]
   cases w with
-  | full a g =>
-    obtain ⟨lt,_⟩ := loader_waits h due pay made
-    obtain ⟨t',cta,l⟩ := lane h (u := 2*a) (by have := real.1; omega) (l := 128) (by decide)
+  | full u g =>
+    have lt : 5*n+g < turns ℓ (u/2) * steps ℓ := by
+      rcases due_full due with ⟨no,_⟩ | ⟨even,rfl⟩ <;> [exact (loader_waits h due no pay made).1; exact (relay_waits h even pay made).1]
+    obtain ⟨t',cta,l⟩ := lane h real.1 (l := 128) (by decide)
     have k4 : kind t' = 4 := warp l
-    have pa : GemmFp4.pair t' = a := by unfold GemmFp4.pair; omega
-    have r0 : rank t' = 0 := by unfold rank; omega
-    exact ⟨t',_,n+1,⟨k4,r0,pa,n,rfl,rfl⟩,Nat.lt_succ_self n,fun win => (calls_step h (by omega) (by decide)).mpr ⟨by rw [pa]; exact lt,by simp [Role.inStep,role,k4,r0]⟩⟩
+    have pa : GemmFp4.pair t' = u/2 := by unfold GemmFp4.pair; omega
+    refine ⟨t',_,n+1,⟨cta,.inr ⟨k4,n,rfl,rfl⟩⟩,Nat.lt_succ_self n,fun win => ?_⟩
+    split <;> rename_i r <;> exact (calls_step h (by omega) (by decide)).mpr ⟨by rw [pa]; exact lt,by simp [Role.inStep,role,k4,r]⟩
   | empty u g =>
     obtain ⟨lt,_⟩ := mma_waits h pay made
     have g5 : g < 5 := real.2
@@ -32,9 +33,9 @@ theorem Pays.awaited (h : Contract ℓ text.program) (real : w.Real ℓ) (due : 
         (calls_step h (by omega) (by decide)).mpr ⟨by rw [pa]; exact next,by simp [Role.inStep,role,k5]⟩⟩
     · obtain ⟨j,hj,e⟩ : ∃ j < 5, 5*(n+1)+g = turns ℓ (u/2) * steps ℓ + j := ⟨5*(n+1)+g - turns ℓ (u/2) * steps ℓ,by omega,by omega⟩
       refine ⟨t',_,n+1,⟨k5,cta,.inr ⟨j,hj,by rw [pa]; exact e,rfl⟩⟩,Nat.lt_succ_self n,fun win => ?_⟩
-      have line : ∀ j < 5, 338 + 9*j ∈ control ∧ drains.contains (338 + 9*j) = true := by decide
+      have line : ∀ j < 5, 325 + 9*j ∈ control ∧ drains.contains (325 + 9*j) = true := by decide
       exact (made_iff (line j hj).1).mpr (.inr (.inr ⟨rfl,by
-        change (role t' win).inTail (338 + 9*j) = true
+        change (role t' win).inTail (325 + 9*j) = true
         simp [Role.inTail,role,k5,List.contains_iff_mem.mp (line j hj).2]⟩))
   | accFull u =>
     obtain ⟨lt,_⟩ := filler_waits pay made
@@ -50,15 +51,15 @@ theorem Pays.awaited (h : Contract ℓ text.program) (real : w.Real ℓ) (due : 
     have r0 : rank t' = 0 := by unfold rank; omega
     by_cases next : n+1 < turns ℓ a
     · exact ⟨t',_,n+1,⟨k4,r0,pa,.inl ⟨next,rfl⟩⟩,Nat.lt_succ_self n,fun win => (calls_opening (by decide)).mpr ⟨by rw [pa]; exact next,by simp [Role.inOpening,role,k4,r0]⟩⟩
-    · exact ⟨t',_,n+1,⟨k4,r0,pa,.inr ⟨by omega,rfl⟩⟩,Nat.lt_succ_self n,fun win => (made_iff (by decide : 637 ∈ control)).mpr (.inr (.inr ⟨rfl,by
-        change (role t' win).inTail 637 = true
+    · exact ⟨t',_,n+1,⟨k4,r0,pa,.inr ⟨by omega,rfl⟩⟩,Nat.lt_succ_self n,fun win => (made_iff (by decide : 640 ∈ control)).mpr (.inr (.inr ⟨rfl,by
+        change (role t' win).inTail 640 = true
         simp [Role.inTail,role,k4,r0]⟩))⟩
   | paired u =>
     obtain ⟨n0,_⟩ := id pay
     obtain ⟨t',cta,l⟩ := lane h (show u < 2 * crowd ℓ from real) (l := 0) (by decide)
     have k0 : kind t' = 0 := warp l
-    exact ⟨t',_,1,⟨k0,cta,rfl,rfl⟩,by omega,fun win => (made_iff (by decide : 879 ∈ control)).mpr (.inr (.inr ⟨rfl,by
-      change (role t' win).inTail 879 = true
+    exact ⟨t',_,1,⟨k0,cta,rfl,rfl⟩,by omega,fun win => (made_iff (by decide : 885 ∈ control)).mpr (.inr (.inr ⟨rfl,by
+      change (role t' win).inTail 885 = true
       simp [Role.inTail,role,k0]⟩))⟩
 
 

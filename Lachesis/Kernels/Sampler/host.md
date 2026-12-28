@@ -51,4 +51,11 @@ Apply `edits.patch` with `-p1` in a tree with the FlashInfer header under `inclu
 | 13.2.78 | 1,482 | about 9 other opcodes |
 | 13.0.88 | 1,573 | about 100 moves more, and some 30 other opcodes, words typed `.f32` for `.b32` |
 
-**Time.** The three edits together took 1 % less time than the shipped text at 4, 32 and 128 requests; to be measured on this text.
+**Time.** This kernel's own time, not a served model's, on a B300 with nothing else running, against the library's build: the mean of 5 processes, with the least and the greatest.
+
+| Load | As shipped, µs | With the edits |
+|---|---:|---:|
+| 4 requests | 122.3 | −1.0 % (−1.0 to −1.0) |
+| 32 requests | 155.1 | −1.2 % (−1.2 to −1.1) |
+| 128 requests | 173.9 | −1.2 % (−1.3 to −1.1) |
+

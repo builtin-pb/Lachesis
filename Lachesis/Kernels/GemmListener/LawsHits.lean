@@ -36,6 +36,7 @@ theorem acc_word {c a : Nat} {l : Loc} (h : l ∈ accFp c a) : ¬InWord l := by
 inductive Own (k : KLaunch) (c : Nat) : Act → Nat → Access Loc Empty .thread → Prop
   | init (n : MbCount) : Own k c (.init o n.1) 0 ⟨mb c o, .fresh n⟩
   | test : Own k c (.wait o q rd s) 0 ⟨mb c o, .read (.strong .relaxed s) (.test (.parity q)) v⟩
+  | query : Own k c (.query o q s) 0 ⟨mb c o, .read (.strong .relaxed s) (.test (.parity q)) v⟩
   | wait : Own k c (.wait o q rd s) 1 ⟨mb c o, .read (.strong rd s) (.wait (.parity q)) v⟩
   | arrive : Own k c (.arrive r o tx wr s) 0 ⟨mb (bl k c r) o, .rmw (.strong (.relaxed, wr) s) (.mb 1 (tx : Nat)) (some .ret) v⟩
   | barArr : Own k c (.barArr id' n) 2 ⟨[.bar c id'], .rmw (.strong (.relaxed, .release) .cta) (.bar (n, none) 0 n 1) none v⟩
@@ -117,7 +118,7 @@ theorem Did.own_word {c w l p m m' : Nat} {a : Act} {q q' : St} {r : Rec} (h : D
   case row hf _ _ | colOne hf _ _ => 
     rcases j with _ | _ | j <;> rcases n with _ | _ | n <;> simp at hb <;> subst hb; exact (given_word (hf.2 _ hx) hw).elim
   case init hn => subst hn; rcases j with _ | _ | j <;> rcases n with _ | _ | n <;> simp at hb <;> subst hb; exact ⟨rfl, .init _⟩
-  case fence | wait | arrive | commitG | waitRead | ptr | stage | mma | store =>
+  case fence | wait | query | arrive | commitG | waitRead | ptr | stage | mma | store =>
     rcases j with _ | _ | j <;> rcases n with _ | _ | n <;> simp at hb <;> subst hb <;> first | exact ⟨rfl, by constructor⟩ | off hx hw
 
 theorem Did.unit_word {c w l p m m' : Nat} {a : Act} {q q' : St} {r : Rec} (h : Did k d c w l p m a q r m' q') (ho : a.Far) (h0 : q.ptr = 0) {u n : Nat} {b : Access Loc Nat .unit} (hb : (r.unit[u]?).bind (·[n]?) = some b) {x : Loc} (hx : x ∈ b.fp) (hw : InWord x) :

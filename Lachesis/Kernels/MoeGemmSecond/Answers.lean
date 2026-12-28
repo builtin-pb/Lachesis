@@ -1,141 +1,20 @@
 import Kernels.MoeGemmSecond.Least
 
-/-! # The meetings, the rounds and barrier 8 let the first of their waits go -/
+/-! # The meetings, the rounds and named barriers let the first of their waits go -/
 
 namespace Lachesis.MoeGemmSecond
-open Front Exec Exec.Ring
+open Front Exec GemmListener.Ring
 open Flow (State)
 
 variable {k : KLaunch} {d : KDecoded}
 
 /-! ## The lanes of a warp have the same meetings -/
 
-theorem no_only {e : Prop} [Decidable e] {xs : List Entry} {y : Entry} (hs : y.act.site.isSome) (hx : ∀ z ∈ xs, z.act.site = none) (h : y ∈ MoeGemmSecond.only e xs) : False := by
-  unfold MoeGemmSecond.only at h; split at h
-  · rw [hx y h] at hs; cases hs
-  · cases h
-
-theorem steps_ph {st : Nat → List Entry} (h : ∀ g, ∀ y ∈ st g, y.ph = 1) {n g : Nat} {y : Entry} (hy : y ∈ steps st n g) : y.ph = 1 := by
-  obtain ⟨g', -, -, h'⟩ := mem_steps.1 hy; exact h g' y h'
-
-/-- The end of a trace is every lane's. -/
-theorem fin_all {k : KLaunch} {c w : Nat} {e : Prop} (e' : Prop) [Decidable e] [Decidable e'] {y : Entry} (hy : y ∈ prog k c w e) (hp : y.ph = 2) : y ∈ prog k c w e' := by
-  unfold prog at hy ⊢
-  rcases List.mem_append.1 hy with h | h
-  · have := (bS w e y h).1; omega
-  refine List.mem_append_right _ ?_
-  unfold main at h ⊢
-  simp only at h ⊢
-  split at h
-  · rw [ite_eq_left ‹_›]
-    rcases List.mem_cons.1 h with h | h
-    · subst h; cases hp
-    refine List.mem_cons_of_mem _ (List.mem_append_right _ ?_)
-    rcases List.mem_append.1 h with h | h
-    · unfold MoeGemmSecond.only at h; split at h
-      · rcases List.mem_append.1 h with h | h
-        · have := steps_ph (fun g y h => (b0 k c g y h).1) h; omega
-        · split at h
-          · obtain ⟨_, -, rfl⟩ := List.mem_map.1 h; cases hp
-          · cases h
-      · cases h
-    · exact h
-  rw [ite_eq_right ‹_›]
-  split at h
-  · rw [ite_eq_left ‹_›]
-    split at h
-    · rw [ite_eq_left ‹_›]
-      rcases List.mem_append.1 h with h | h
-      · rcases List.mem_append.1 h with h | h
-        · have := steps_ph (fun g y h => (b1 e g y h).1) h; omega
-        · split at h
-          · cases h
-          · simp at h; subst h; cases hp
-      · exact List.mem_append_right _ h
-    · rw [ite_eq_right ‹_›]; exact h
-  rw [ite_eq_right ‹_›]
-  split at h
-  · rw [ite_eq_left ‹_›]; exact h
-  rw [ite_eq_right ‹_›]
-  split at h
-  · rw [ite_eq_left ‹_›]; exact h
-  rw [ite_eq_right ‹_›]
-  rcases List.mem_cons.1 h with h | h
-  · subst h; cases hp
-  rcases List.mem_append.1 h with h | h
-  · have := steps_ph (fun g y h => (b3 k c w e g y h).1) h; omega
-  · exact List.mem_cons_of_mem _ (List.mem_append_right _ h)
-
-/-- What meets is not one lane's alone. -/
-theorem mem_other {k : KLaunch} {c w : Nat} {e : Prop} (e' : Prop) [Decidable e] [Decidable e'] {y : Entry} (hy : y ∈ prog k c w e) (hs : y.act.site.isSome) : y ∈ prog k c w e' := by
-  cases has k c w e hy with
-  | start h =>
-    refine List.mem_append_left _ ?_
-    unfold start at h ⊢
-    simp only [List.mem_append] at h ⊢
-    rcases h with ((h | h) | h) | h
-    · exact .inl (.inl (.inl h))
-    · refine .inl (.inl (.inr ?_))
-      split at h
-      · rw [List.mem_cons] at h
-        rcases h with h | h
-        · rw [h, ite_eq_left ‹_›]; exact List.mem_cons_self
-        · refine (no_only hs (fun z hz => ?_) h).elim
-          rcases List.mem_append.1 hz with hz | hz
-          · obtain ⟨_, -, rfl⟩ := List.mem_map.1 hz; rfl
-          · simp at hz; subst hz; rfl
-      · cases h
-    · exact .inl (.inr h)
-    · exact .inr h
-  | elect hw h =>
-    subst hw; subst h
-    exact List.mem_append_right _ (by unfold main; exact List.mem_cons_self)
-  | step0 hw he hg h =>
-    have := (b0 k c _ y h).2
-    split at this <;> first | (rename_i h; rw [h] at hs; cases hs) | exact this.elim
-  | drain0 _ _ _ _ h | drain1 _ _ _ h | ptr _ h => subst h; cases hs
-  | @step1 hw hc g hg h =>
-    refine in1 k c w e' hw hc hg ?_
-    unfold step1 step1b at h ⊢
-    simp only [List.mem_append] at h ⊢
-    rcases h with h | ((((((h | h) | h) | h) | h) | h) | h) | h
-    · exact .inl h
-    · exact .inr (.inl (.inl (.inl (.inl (.inl (.inl (.inl h)))))))
-    · split at h
-      · exact (no_only hs (by simp [Act.site]) h).elim
-      · cases h
-    · exact .inr (.inl (.inl (.inl (.inl (.inl (.inr h))))))
-    · exact (no_only hs (by simp [Act.site]) h).elim
-    · exact .inr (.inl (.inl (.inl (.inr h))))
-    · exact (no_only hs (by simp [Act.site]) h).elim
-    · refine .inr (.inl (.inr ?_))
-      split at h
-      · rw [List.mem_cons] at h
-        rcases h with h | h
-        · rw [h, ite_eq_left ‹_›]; exact List.mem_cons_self
-        · exact (no_only hs (by simp [Act.site]) h).elim
-      · cases h
-    · exact .inr (.inr h)
-  | step2 hw hg h => exact in2 k c w e' hw hg h
-  | @step3 hw r hr h =>
-    refine in3 k c w e' hw hr ?_
-    unfold step3 at h ⊢
-    simp only [List.mem_append] at h ⊢
-    rcases h with (h | h) | h
-    · exact .inl (.inl h)
-    · refine .inl (.inr ?_)
-      split at h
-      · rw [List.mem_cons] at h
-        rcases h with h | h
-        · have hw4 : w = 4 := ‹_›
-          rw [ite_eq_left hw4]; subst hw4; rw [h]; exact List.mem_cons_self
-        · exact (no_only hs (by simp [Act.site]) h).elim
-      · cases h
-    · exact .inr h
-  | fin h => exact fin_all e' hy (bF _ _ y h).1
-
 theorem mem_mate {t u : Thread k} {x : Entry} (hx : x ∈ plan t) (hs : x.act.site.isSome) (hc : u.1 = t.1) (hw : wp u = wp t) : x ∈ plan u := by
-  unfold plan; rw [hc, hw]; exact mem_other _ hx hs
+  have h : x ∈ mts (plan t) := List.mem_filter.2 ⟨hx, hs⟩
+  suffices x ∈ mts (plan u) from (List.mem_filter.1 this).1
+  unfold plan; rw [hc, hw, mts_prog k _ _ _ (ln t = Elected k t.1 (wp t))]
+  exact h
 
 theorem sub_hand {j n m : Nat} {s : Strength Rd} {q : Cmp} {b b' : Bool} {v : Val} : sub j (.read s (.wait (.cmp q n b m b')) v) ≤ 4 := by cases q <;> first | (change 3 ≤ 4; omega) | (change (if j = 4 then 2 else 4) ≤ 4; split <;> omega)
 
@@ -265,7 +144,7 @@ theorem round_goes {w : Val} (h : Halt k d runs G D P ts F' t x i j ⟨[.cround 
     obtain ⟨y, hy, ⟨o, p, hya⟩, hlt⟩ : ∃ y ∈ plan u, (∃ o p, y.act = .clu (some o) p n) ∧ tau k u.1 (wp u) y < tau k t.1 (wp t) x := by
       have hits : its k u.1 = its k t.1 := W.its_ld hu
       rcases hcl with ⟨rfl, h1, h2⟩ | ⟨rfl, h1, h2⟩ | ⟨rfl, h1, h2⟩
-      · exact ⟨⟨0, 0, 0, .clu (some .relaxed) 8 0⟩, by unfold plan prog start; simp, ⟨_, _, rfl⟩, by unfold tau; simp [h1, h2]⟩
+      · exact ⟨⟨0, 0, 0, .clu (some .relaxed) 7 0⟩, by unfold plan prog start; simp, ⟨_, _, rfl⟩, by unfold tau; simp [h1, h2]⟩
       · obtain ⟨⟨y, hy, ⟨p, hp⟩, h3, h4⟩, -⟩ := has_round k u.1 (wp u) (ln u = Elected k u.1 (wp u)) 1 (.inl rfl)
         exact ⟨y, hy, ⟨_, p, hp⟩, by unfold tau; simp [h1, h2, h3, h4]⟩
       · obtain ⟨⟨y, hy, ⟨p, hp⟩, h3, h4⟩, -⟩ := has_round k u.1 (wp u) (ln u = Elected k u.1 (wp u)) 2 (.inr rfl)
@@ -299,32 +178,37 @@ theorem round_goes {w : Val} (h : Halt k d runs G D P ts F' t x i j ⟨[.cround 
   obtain rfl : l' = .cround (ld t.1) n := by simpa [Exec.In, Exec.fp, h.ev, Ev.fp] using hbl
   exact hval w' hw1 hw2 hw3
 
-/-- Barrier 8. -/
-theorem eight_goes {v : Val} (h : Halt k d runs G D P ts F' t x i 3 ⟨[.bar t.1 8], .read (.strong .acquire .cta) (.wait (.past n)) v⟩ b) {l : Nat} (ha : x.act = .bar8 l) {rc : Rec} (hs : Seen k d runs P ts t i x rc) (hm : (rc.own[3]?).bind (·[m]?) = some (Ev.acc ⟨[.bar t.1 8], .read (.strong .acquire .cta) (.wait (.past n)) v⟩)) : G.AnswersLast H b := by
+/-- Barrier 8 in the store loop and barrier 0 at the end of the block. -/
+theorem bar_goes {v : Val} {eight : Bool} (h : Halt k d runs G D P ts F' t x i 3 ⟨[.bar t.1 (barId eight)], .read (.strong .acquire .cta) (.wait (.past n)) v⟩ b) {l : Nat} (ha : x.act = .bar l eight) {rc : Rec} (hs : Seen k d runs P ts t i x rc) (hm : (rc.own[3]?).bind (·[m]?) = some (Ev.acc ⟨[.bar t.1 (barId eight)], .read (.strong .acquire .cta) (.wait (.past n)) v⟩)) : G.AnswersLast H b := by
   have W := A.play hp hH
   have hr : rk k d runs P ts F' G b = 8 * tau k t.1 (wp t) x + 1 := A.rk_halt h
-  obtain ⟨hw, hph, N, hN, hn⟩ := W.eight_entry hs ha
-  obtain ⟨u0, v0, h2, h3⟩ := W.eight_rec hs ha
+  obtain ⟨hw, hph, N, hN, hn⟩ := W.bar_entry hs ha
+  obtain ⟨u0, v0, h2, h3⟩ := W.bar_rec hs ha
   have hnu : n = u0.phase := by rw [h3] at hm; rcases m with _ | m <;> simp at hm; exact hm.1.symm
-  obtain ⟨a, hea⟩ := A.he.own_event (t := t) (i := i) (k := 2) (j := 0) (x := barA t.1 u0) (by simp only [ownAt, A.in_runs hs.rec_, Option.bind_some, h2]; rfl)
+  obtain ⟨a, hea⟩ := A.he.own_event (t := t) (i := i) (k := 2) (j := 0) (x := barA eight t.1 u0) (by simp only [ownAt, A.in_runs hs.rec_, Option.bind_some, h2]; rfl)
   have hda := A.done_before hb h.ev hea (.inr ⟨rfl, by decide⟩)
-  have Da : Do k d runs P ts H t x i 2 (barA t.1 u0) ⟨a, hda⟩ := ⟨⟨_, hs⟩, (ev_iff hp _).2 hea⟩
-  have harr : (eightP k d runs P ts H).arr t.1 N (t.2.val - 128) ⟨a, hda⟩ := ⟨t, x, i, u0, rfl, hw, hph, hn, rfl, ⟨l, ha⟩, Da⟩
-  obtain ⟨z0, hz⟩ := W.eight_word (e := ⟨a, hda⟩) (c := t.1) (by simp [Exec.In, Exec.fp, Da.ev, Ev.fp]) (not_init_own Da.ev)
-  refine Plan.Rules.bar_answer W.eight_rules hH hz rfl (fun l => ?_) harr ⟨t, (t, i), 3, [.bar t.1 8], .cta, v, ?_⟩ fun p hp128 => ?_
+  have Da : Do k d runs P ts H t x i 2 (barA eight t.1 u0) ⟨a, hda⟩ := ⟨⟨_, hs⟩, (ev_iff hp _).2 hea⟩
+  have harr : (barP k d runs P ts H eight).arr t.1 N (t.2.val - barCount eight) ⟨a, hda⟩ := ⟨t, x, i, u0, rfl, hw, hph, hn, rfl, ⟨l, ha⟩, Da⟩
+  obtain ⟨z0, hz⟩ := W.bar_word (eight := eight) (e := ⟨a, hda⟩) (c := t.1) (by simp [Exec.In, Exec.fp, Da.ev, Ev.fp]) (not_init_own Da.ev)
+  refine Plan.Rules.bar_answer (W.bar_rules eight) hH hz rfl (fun l => ?_) harr ⟨t, (t, i), 3, [.bar t.1 (barId eight)], .acquire, .cta, v, ?_⟩ fun p hp128 => ?_
   · have := hz.arr _ ⟨_, _, harr⟩ l
     rw [← this]; simp [Exec.In, Exec.fp, Da.ev, h.ev, Ev.fp]
   · rw [h.ev, hnu]; simp [Exec.rv, acc?, Da.ev, Op.mapR, Op.rv?]
-  · change p < 128 at hp128
-    let u : Thread k := (t.1, ⟨128 + p, by rw [A.set.nthreads]; omega⟩)
-    have hwu : 3 < wp u := by change 3 < (128 + p) / 32; omega
-    obtain ⟨y, hy, ⟨l', hya⟩, h4, h5⟩ := W.eight_plan (t := u) (N := N) hwu hN
+  · change p < barSize eight at hp128
+    let u : Thread k := (t.1, ⟨barCount eight + p, by rw [A.set.nthreads]; cases eight <;> simp [barCount, barSize] at hp128 ⊢ <;> omega⟩)
+    have hwu : eight = true → 3 < wp u := by
+      intro h; change 3 < (barCount eight + p) / 32
+      rw [h]; unfold barCount; simp only [↓reduceIte]; omega
+    obtain ⟨y, hy, ⟨l', hya⟩, h4, h5⟩ := W.bar_plan (eight := eight) (t := u) (N := N) hwu hN
     have htau : tau k u.1 (wp u) y = tau k t.1 (wp t) x := by
-      unfold tau; rw [h4, h5, hph, hn]; simp only [show ¬wp u ≤ 2 by omega, show ¬wp t ≤ 2 by omega, ↓reduceIte, one_ne_zero]
-    have fin {i : Nat} {r : Rec} (hs' : Seen k d runs P ts u i y r) (hd : ∀ e v, G.ev e = .own u (u, i) 2 v → D e) : ∃ a, (eightP k d runs P ts H).arr t.1 N p a := by
-      obtain ⟨u1, v1, g2, -⟩ := W.eight_rec hs' hya
-      obtain ⟨e, he⟩ := A.he.own_event (t := u) (i := i) (k := 2) (j := 0) (x := barA u.1 u1) (by simp only [ownAt, A.in_runs hs'.rec_, Option.bind_some, g2]; rfl)
-      exact ⟨⟨e, hd _ _ he⟩, u, y, i, u1, rfl, hwu, h4, h5, by change p = 128 + p - 128; omega, ⟨l', hya⟩, ⟨_, hs'⟩, (ev_iff hp _).2 he⟩
+      unfold tau; rw [h4, h5, hph, hn]
+      cases eight
+      · rfl
+      · simp only [show ¬wp u ≤ 2 from by have := hwu rfl; omega, show ¬wp t ≤ 2 from by have := hw rfl; omega, ↓reduceIte, one_ne_zero]
+    have fin {i : Nat} {r : Rec} (hs' : Seen k d runs P ts u i y r) (hd : ∀ e v, G.ev e = .own u (u, i) 2 v → D e) : ∃ a, (barP k d runs P ts H eight).arr t.1 N p a := by
+      obtain ⟨u1, v1, g2, -⟩ := W.bar_rec hs' hya
+      obtain ⟨e, he⟩ := A.he.own_event (t := u) (i := i) (k := 2) (j := 0) (x := barA eight u.1 u1) (by simp only [ownAt, A.in_runs hs'.rec_, Option.bind_some, g2]; rfl)
+      exact ⟨⟨e, hd _ _ he⟩, u, y, i, u1, rfl, hwu, h4, h5, by change p = barCount eight + p - barCount eight; omega, ⟨l', hya⟩, ⟨_, hs'⟩, (ev_iff hp _).2 he⟩
     rcases A.reach hp hH hb hmin hy (by rw [htau]; omega) with ⟨i', r, h1, h2⟩ | ⟨i', j', acc, b', h1, h2⟩
     · exact fin h1 fun e v he => h2 _ _ _ he
     · have h3' : 1 ≤ sub j' acc.op := by omega

@@ -11,12 +11,8 @@ open Front
 open Flow (State)
 
 structure Play (k : KLaunch) (d : KDecoded) (pre runs : Thread k → List Rec) {E : Type} (H : Exec (ids (Thread k) Nat Nat Loc) E) (P Q : Thread k → List Rec) (ts : Thread k → List (Option Entry)) (F' : Thread k → List Entry) (z : Thread k → State) : Prop where
-  V : View k d pre runs H
+  V : View k d runs H
   L : ∀ t, Lane k d pre runs t (P t) (Q t) (ts t) (F' t) (z t)
-
-theorem View.play {k : KLaunch} {d : KDecoded} {pre runs : Thread k → List Rec} {E : Type} {H : Exec (ids (Thread k) Nat Nat Loc) E} (V : View k d pre runs H) : ∃ P Q ts F' z, Play k d pre runs H P Q ts F' z := by
-  choose P Q ts F' z L using V.lanes
-  exact ⟨P, Q, ts, F', z, V, L⟩
 
 /-- Record `r`, the `i`-th of thread `t`, is entry `x`'s. -/
 structure Seen (k : KLaunch) (d : KDecoded) (runs P : Thread k → List Rec) (ts : Thread k → List (Option Entry)) (t : Thread k) (i : Nat) (x : Entry) (r : Rec) : Prop where

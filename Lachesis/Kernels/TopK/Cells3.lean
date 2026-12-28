@@ -26,7 +26,7 @@ include F
 /-- A copy of the log was done. -/
 theorem Hyp.Whole.copy {q : Nat} (hq : q < 1024) {ls ld mb : Fp} (hy : .cpy ls ld mb ∈ es q) : ∃ i j rd cp sg v v', i < n (th H.ru.world.set c q) ∧ rnd (runs (th H.ru.world.set c q)) i = b ∧ cr (runs (th H.ru.world.set c q)) i = σ ∧ cc (runs (th H.ru.world.set c q)) i = 2 * σ ∧
     G.ev j = .own (th H.ru.world.set c q) (th H.ru.world.set c q, i) 0 (.issue .bulkMb) ∧ G.ev rd = .unit j ⟨ls, .read .weak (.feed .src) v⟩ ∧ G.ev cp = .unit j ⟨ld, .copy rd⟩ ∧ G.ev sg = .unit j (.signal mb (.mb 0 (-(ld.length : Int))) v') ∧
-    (∀ e b, G.ev e = .unit j b → e = rd ∨ e = cp ∨ e = sg) ∧ (∀ l ∈ ld, IsB l) ∧ (∀ l ∈ mb, IsB l ∧ l.home = c.val) ∧ 0 < ld.length ∧ ld.length < 2 ^ 20 := by
+    (∀ e b, G.ev e = .unit j b → e = rd ∨ e = cp ∨ e = sg) ∧ (∀ l ∈ ld, IsB l) ∧ (∀ l ∈ mb, IsB l ∧ l.home = c.val) ∧ 0 < ld.length ∧ ld.length < 2 ^ 20 ∧ ld.length ≠ 4 := by
   have W := H.ru.world
   obtain ⟨hb, j0, hL, -⟩ := F.logs q hq
   set t := th H.ru.world.set c q
@@ -48,7 +48,7 @@ theorem Hyp.Whole.copy {q : Nat} (hq : q < 1024) {ls ld mb : Fp} (hy : .cpy ls l
         simp only [Env.bytes, Option.bind_eq_bind, Option.bind_eq_some_iff] at g2
         obtain ⟨_, -, g2⟩ := g2
         simpa using (mapM_getElem? g2).1
-      refine ⟨i, j, rd, cp, sg, v, w, h3, hrn, by omega, hcc, e1, e2, e3, by rw [e4, hlen, hq2], e5, bytes_isB W.set g2, fun l hl => ⟨bytes_isB W.set g3 l hl, ?_⟩, by omega, by omega⟩
+      refine ⟨i, j, rd, cp, sg, v, w, h3, hrn, by omega, hcc, e1, e2, e3, by rw [e4, hlen, hq2], e5, bytes_isB W.set g2, fun l hl => ⟨bytes_isB W.set g3 l hl, ?_⟩, by omega, by omega, by omega⟩
       simp only [Env.bytes, Option.bind_eq_bind, Option.bind_eq_some_iff] at g3
       obtain ⟨_, -, g3⟩ := g3
       obtain ⟨p, -, h4⟩ := mapM_mem g3 l hl
@@ -82,10 +82,10 @@ theorem Hyp.Whole.write' {w : E} {l : Loc} (hB : IsB l) (hw : G.Writes w) (hl : 
   exact ⟨q, hq, i, hi, h1, h2, y, hy, g1, g2, hm⟩
 
 /-- **A byte that a copy brings.** -/
-theorem Hyp.Whole.copied {l s : Loc} {src dst mb : Fp} {u z t : Nat} (ht : t < 1024) (hcp : .cpy src dst mb ∈ es t) (hu : dst[u]? = some l) (hs : src[u]? = some s) (hz : M s = .num z)
+theorem Hyp.Whole.copied {l s : Loc} {src dst mb : Fp} {u z t : Nat} (ht : t < 1024) (hcp : .cpy src dst mb ∈ es t) (hu : dst[u]? = some l) (hs : src[u]? = some s) (hz : M s = .num z ∨ M s = .any ∧ z = fin dst / 256 ^ u % 256)
     (h' : ∀ t' < 1024, ∀ y ∈ es t', l ∈ y.locs → y = .cpy src dst mb ∧ t' = t) : CellOK G (UpTo runs G n c b σ) (Aft runs G c b σ) c l (.pend mb z) := by
   have W := H.ru.world
-  obtain ⟨i, j, rd, cp, sg, v1, v2, hi, g1, g2, g3, e1, e2, e3, e4, e5, hBd, hBm, hl1, hl2⟩ := F.copy ht hcp
+  obtain ⟨i, j, rd, cp, sg, v1, v2, hi, g1, g2, g3, e1, e2, e3, e4, e5, hBd, hBm, hl1, hl2, hl4⟩ := F.copy ht hcp
   have hld : l ∈ dst := List.mem_of_getElem? hu
   have hB := hBd l hld
   have hcpw : G.Writes cp := by simp [Exec.Writes, Exec.acc?, e3, Op.writes]
@@ -97,31 +97,54 @@ theorem Hyp.Whole.copied {l s : Loc} {src dst mb : Fp} {u z t : Nat} (ht : t < 1
   -- what is read at the source
   have hrdr : G.Reads rd := by simp [Exec.Reads, Exec.acc?, e2, Op.reads]
   have hrdf : G.fp rd = src := by simp [Exec.fp, e2]
-  have num {s' : Loc} (h : s' ∈ src) : ∃ z, M s' = .num z ∧ Clean G (Past runs G c b σ) (Later runs G c b σ) s' ∧ Left G (Past runs G c b σ) s' z := by
-    obtain ⟨z, hz⟩ := hh1.2.2 s' h; have := H.mem s'; rw [hz] at this; exact ⟨z, hz, this⟩
+  have plain {s' : Loc} (h : s' ∈ src) := H.mem.clean (hh1.2.2 s' h)
   have onlyinit {w : E} {s' : Loc} (h : s' ∈ src) (h1 : G.Writes w) (h2 : G.In w s') : G.IsInit w := by
     by_contra hn
-    obtain ⟨_, -, -, hBs, -⟩ := num h
-    obtain ⟨_, _, hwa⟩ := W.write_at h1 h2 hBs hn
+    obtain ⟨_, _, hwa⟩ := W.write_at h1 h2 (plain h).1 hn
     exact (H.ru.inp hwa).1 (F.good.src _ ht _ _ _ hcp s' h)
-  have hread := word_read W.adm hrdr hrdf (fun s' h => by obtain ⟨_, -, -, hBs, -⟩ := num h; exact space_bits W.set W.up.space hBs) (f := fun s' => (M s').get []) (x := (src.map fun s' => match M s' with | .num z => z | _ => 0).foldr (fun b n => b + 256 * n) 0) (by
-      have : src.mapM (fun s' => (M s').get []) = some (src.map fun s' => match M s' with | .num z => z | _ => 0) := by
-        refine mapM_some fun s' h => ?_
-        obtain ⟨z, hz, -⟩ := num h; rw [hz]; rfl
-      rw [this]; rfl) fun s' h z hz w hrf => by
-        obtain ⟨z', hz', -, -, w1, k3, k4, k5, k6, k7⟩ := num h
-        rw [hz'] at hz; cases hz
-        obtain ⟨hww, -, hwl, -⟩ := W.adm.wf.rf_wf w s' rd hrf
-        have hwi := onlyinit h hww hwl
-        rcases k7 w (.inl hwi) hww hwl with rfl | hco
-        · exact k6
-        · exact (W.adm.co_cycle hco (W.adm.wf.co_init w1 w (onlyinit h k4 k5) hww ⟨s', k5, hwl⟩ (by rintro rfl; exact W.adm.wf.co_irrefl _ hco))).elim
+  have hret := W.adm.wf.rv_wf rd hrdr
+  rw [hrdf] at hret
+  obtain ⟨m, hm⟩ := hret.number fun w s' hrf => by
+    obtain ⟨hww, -, hwl, hrl⟩ := W.adm.wf.rf_wf w s' rd hrf
+    have h : s' ∈ src := hrdf ▸ hrl
+    exact ((plain h).2 w (.inl (onlyinit h hww hwl)) hww hwl).1
+  have hcv : G.wv cp = .num m := (show G.wv cp = G.rv rd by simp [Exec.wv, Exec.acc?, e3]).trans hm
   have hbyte : Byte G cp l z := by
-    refine ⟨u, _, by rw [hcpf]; exact hu, (show G.wv cp = G.rv rd by simp [Exec.wv, Exec.acc?, e3]).trans hread.1, ?_⟩
-    refine (foldr_byte (fun b hb => ?_) u z (by rw [List.getElem?_map, hs]; simp [hz])).symm
-    obtain ⟨s', h, rfl⟩ := List.mem_map.1 hb
-    obtain ⟨z', hz', -, -, w1, -, -, -, ⟨_, _, _, _, rfl⟩, -⟩ := num h
-    rw [hz']; exact Nat.mod_lt _ (by decide)
+    refine ⟨u, m, by rw [hcpf]; exact hu, hcv, ?_⟩
+    have hsm : s ∈ src := List.mem_of_getElem? hs
+    rcases hz with hz | ⟨-, rfl⟩
+    · -- a byte that is known
+      have hcell := H.mem s; rw [hz] at hcell
+      obtain ⟨-, hBs, w1, k3, k4, k5, ⟨i6, m6, k6, k6', rfl⟩, k7⟩ := hcell
+      obtain ⟨w, hrf⟩ := W.adm.wf.rf_total rd s hrdr (by rw [Exec.In, hrdf]; exact hsm)
+      obtain ⟨hww, -, hwl, -⟩ := W.adm.wf.rf_wf w s rd hrf
+      have hwi := onlyinit hsm hww hwl
+      obtain rfl : w = w1 := by
+        rcases k7 w (.inl hwi) hww hwl with h | hco
+        · exact h
+        · exact (W.adm.co_cycle hco (W.adm.wf.co_init w1 w (onlyinit hsm k4 k5) hww ⟨s, k5, hwl⟩ (by rintro rfl; exact W.adm.wf.co_irrefl _ hco))).elim
+      rcases hret with ⟨ho, -⟩ | ⟨-, parts⟩
+      · rw [hm] at ho; cases ho
+      have h8 := space_bits W.set W.up.space hBs
+      have := (parts w s hrf).2 u i6 (bits m6 (8 * i6) 8) hs k6 (by rw [k6', h8]; rfl)
+      rw [hm, h8] at this
+      simp only [Val.part, Option.some.injEq, bits] at this
+      rw [show (256 : Nat) = 2 ^ 8 from rfl, ← pow_mul, ← pow_mul, ← this]
+    · -- one that nobody wrote is what the read got there
+      obtain ⟨t2, i2, j2, cp2, rd2, hc2, hi2, g4, g5, f1, f2, f3⟩ := F.brings dst m hl4 ⟨_, i, j, cp, rd, rfl, hi, g1, g2, e1, e3, hcv⟩
+      have hw2 : G.Writes cp2 := by simp [Exec.Writes, Exec.acc?, f2, Op.writes]
+      have hO2 : Of G cp2 t2 i2 := .inr ⟨j2, _, _, _, f2, f1⟩
+      obtain ⟨q3, hq3, i3, hi3, g6, g7, y3, hy3, hye3, -, hm3⟩ := F.write' hB hw2 (by simp [Exec.In, Exec.fp, f2, hld]) ⟨t2, i2, hc2, hO2, hi2, g4, g5⟩
+      obtain ⟨rfl, rfl⟩ := h' q3 hq3 y3 hye3 hm3.locs
+      have nd : ¬Disj (dst ++ mb) (dst ++ mb) := fun h => h l (List.mem_append.2 (.inl hld)) (List.mem_append.2 (.inl hld))
+      obtain ⟨-, rfl⟩ := F.unique hq1 hq3 hy1 hy3 nd nd nd
+      obtain ⟨-, rfl⟩ := hm1.of.unique (.inr ⟨j, _, _, _, e3, e1⟩)
+      obtain ⟨rfl, rfl⟩ := hO2.unique hm3.of
+      obtain rfl : j2 = j := W.issue_one e1 f1 f2
+      rcases e5 cp2 _ f2 with rfl | rfl | rfl
+      · rw [f2] at e2; simp at e2
+      · rw [hcv] at f3; rw [Val.num.inj f3]
+      · rw [f2] at e4; simp [Access.signal] at e4
   refine ⟨hB, cp, sg, j, _, i, v2, _, rd, .inr inph, .inr ⟨_, i, rfl, .inr ⟨j, _, _, _, e4, e1⟩, hi, g1, g2⟩, by rw [hcpf]; exact hBd, hcpl, hbyte, by rw [hcpf]; exact e3, e4, e1, fun w' hw' h1 h2 => ?_⟩
   have hplain := hh1.1 l hld
   rcases hw' with hw' | hw'

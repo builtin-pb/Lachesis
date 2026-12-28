@@ -6,7 +6,9 @@ namespace Lachesis.TopK
 open Front
 noncomputable section
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
+omit [Behind] in
 /-- **One phase**, what it owns being shown of the tickets that it gives. -/
 theorem Cta.phaseL {e : Nat → Env Reg Loc} {M0 : Mem} {Inp rd O D : Loc → Prop} {first : Bool} {B n b : Nat} {Fin : Mem → (Nat → Tree) → Prop} {M : Mem} {Ts : Nat → Tree} {R : Nat → Loc → Prop} {A : Loc → Prop} (P : Nat → List Eff → Tree → Prop)
     (hO : ∀ l, O l → (M l).plain) (hD : ∀ l, O l → first = true → b ≤ 1 → ¬D l) (hA : ∀ l, A l → rd l ∧ (first = true → b ≤ 1 → ¬D l) ∧ ∀ t < 1024, ¬R t l)
@@ -54,6 +56,7 @@ theorem Cta.phaseL {e : Nat → Env Reg Loc} {M0 : Mem} {Inp rd O D : Loc → Pr
 def puG (k : KLaunch) (ρ v : Nat) : Option Nat → List Eff
   | some g => [.put (outw k ρ g) v]
   | none => []
+omit [Behind] in
 theorem puG_mem {ρ v : Nat} {w : Option Nat} {e : Eff} (he : e ∈ puG k ρ v w) : ∃ g, w = some g ∧ e = .put (outw k ρ g) v := by
   cases w with
   | none => cases he
@@ -80,7 +83,7 @@ theorem gL_mem {c p y : Nat} {e : Eff} (he : e ∈ gL k ρ c C T wA wT J p y) : 
     · exact .inl rfl
     · exact .inr (puG_mem he)
   · cases he
-omit h hρ in
+omit h hρ [Behind] in
 theorem ticks_puG {c o v : Nat} {w : Option Nat} : ticksAt (wd c o) (puG k ρ v w) = [] := by cases w <;> rfl
 omit h hρ in
 theorem ticks_gL {c : Nat} (hCT : ∀ p, C p → ¬T p) {y : Nat → Nat} : ∀ {l : List Nat}, ticksAt (wd c 128) (l.flatMap fun p => gL k ρ c C T wA wT J p (y p)) = (l.filter fun p => C p).map (fun p => (.alu (.add 32), 1, y p)) ∧

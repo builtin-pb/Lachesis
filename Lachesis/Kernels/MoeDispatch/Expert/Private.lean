@@ -54,7 +54,7 @@ private theorem writer :
     rw [In,H.heap_own ev region.memory] at hit
     obtain ⟨d,hd,eq⟩ := AllReduce.globalBytes.mem.mp hit
     simp only [byte,Prod.mk.injEq,Loc.heap.injEq] at eq
-    exact ⟨t,it,⟨_,_,pa,step⟩,b,hb,d,hd,_,eq.2.2,ev⟩
+    exact ⟨t,it,⟨_,_,_,pa,step⟩,b,hb,d,hd,_,eq.2.2,ev⟩
 
 theorem once (wf : H.X.Writes f) (nf : ¬H.X.IsInit f) (hf : H.X.In f (byte (localMem j r 5) z)) :
     e = f := by

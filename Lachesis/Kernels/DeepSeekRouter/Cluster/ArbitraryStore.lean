@@ -16,7 +16,7 @@ variable {g : Gate} {S : Launches} {A B : Launched} {t : S.Thread}
 
 theorem Segment.anyStore {src addr y w : Nat}
     (q : Segment T i j pc m c b rs) (H : History g S A B) (ht : t.1.val = 1)
-    (hp : Nat.blt pc 2228 = true)
+    (hp : Nat.blt pc 2254 = true)
     (hc : cluster.line pc = (none,.st .weak (.sp .global) 4 (.disp addr 64 0) [.reg src]))
     (ha : b.lookup addr = some y) (hx : b.lookup src = some w) (hy : y < 2^64) :
     ∃ r, GlobalOrFail (S.prog.env t) r ∧

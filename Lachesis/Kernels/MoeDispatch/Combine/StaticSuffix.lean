@@ -53,7 +53,7 @@ private theorem any_suffix {pc : Nat} {b : Regs} {early : Bool}
 theorem local_suffix (hc : t.1.val/8%6 = 5) (hr : t.1.val%8 = r) (hj : t.1.val/48 = j)
     (hx : t.2.1.val < C.rows j r) (hu : u < 256)
     (hi : i ≤ P.cut)
-    (pc : (P.state i).pc = 59)
+    (pc : (P.state i).pc = 58)
     (kn : Knows (P.state i) (preserved t.2.1.val u (C.tensor j r 6)))
     {k : Nat} {a : Record} (le : i ≤ k) (mem : (H.runs t)[k]? = some a) : Local t.1.val a true :=
   any_suffix hi pc kn (fun start => after_selection H (H.combine_text t hc) hc hr hj hx hu start) le mem

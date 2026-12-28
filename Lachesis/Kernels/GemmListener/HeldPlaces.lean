@@ -62,7 +62,7 @@ theorem places {E : Type} {W : World k d E} (R : W.Right) {e : E} (hi : ¬W.H.Is
       case scale hf _ => exact .inr (.inl (given (hf.2 l hl)))
       case ptrPut | ptr => exact .inl (byte_of t.1.isLt (by unfold ptrAt; omega) hl)
       case init => obtain ⟨q, rfl, hq, -⟩ := hs; have : q < 43 := (List.getElem?_eq_some_iff.1 hq).1; exact .inl (byte_of t.1.isLt (by omega) hl)
-      case test | wait => exact .inl (byte_of t.1.isLt (by omega) hl)
+      case test | query | wait => exact .inl (byte_of t.1.isLt (by omega) hl)
       case arrive => exact .inl (byte_of (h.bl_lt t.1.isLt hs.1.1) (by omega) hl)
       case answer => exact .inl (byte_of t.1.isLt (by simp only at hs; unfold respAt; omega) hl)
       case stage => exact .inl (byte_of t.1.isLt (by simp only at hs; unfold scaleAt; omega) hl)
@@ -110,7 +110,7 @@ theorem empties {E : Type} {W : World k d E} (R : W.Right) (hf : W.H.Fed) {e : E
       cases ha
       case cells hn _ _ _ => exact hn hb
       case scale hf _ => exact hf.1 hb
-      case ptrPut | ptr | init | test | wait | arrive | answer | stage | cols | put => exact by_ne (by decide) hb
+      case ptrPut | ptr | init | test | query | wait | arrive | answer | stage | cols | put => exact by_ne (by decide) hb
       all_goals cases hb
     · exact h hb
   · obtain ⟨t, i, x, o, b0, f, D, ha, rfl, hcp⟩ := R.unit he

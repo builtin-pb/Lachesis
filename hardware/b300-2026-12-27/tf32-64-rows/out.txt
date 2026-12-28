@@ -1,0 +1,23 @@
+Sun Dec 27 06:42:50 AM EST 2026
+631eb6a8fca9b2a1542a8664c81659249d6761b58187b5d046ba1169201bd0ed  mhc-layout
+device=NVIDIA B300 SXM6 AC cc=10.3 runtime=13020
+N=24 idesc=04060910 lane=0 D=128 A=shared col=0 cells=1536 bad=0 outside=0 PASS
+N=24 idesc=04060910 lane=0 D=128 A=tmem col=0 cells=1536 bad=0 outside=0 otherHalfMatches=0 compactMatches=384 originalMatches=1536 PASS
+N=24 idesc=04060910 lane=0 D=128 A=tmem col=32 cells=1536 bad=0 outside=0 otherHalfMatches=0 compactMatches=384 originalMatches=0 PASS
+N=24 idesc=04060910 lane=16 D=128 A=shared col=0 cells=1536 bad=0 outside=0 PASS
+N=24 idesc=04060910 lane=16 D=128 A=tmem col=0 cells=1536 bad=0 outside=0 otherHalfMatches=0 compactMatches=384 originalMatches=1536 PASS
+N=24 idesc=04060910 lane=16 D=128 A=tmem col=32 cells=1536 bad=0 outside=0 otherHalfMatches=0 compactMatches=384 originalMatches=0 PASS
+N=24 idesc=04060910 lane=0 D=152 A=shared col=0 cells=1536 bad=0 outside=0 PASS
+N=24 idesc=04060910 lane=0 D=152 A=tmem col=88 cells=1536 bad=0 outside=0 otherHalfMatches=0 compactMatches=384 originalMatches=1536 PASS
+N=24 idesc=04060910 lane=0 D=152 A=tmem col=120 cells=1536 bad=0 outside=0 otherHalfMatches=0 compactMatches=384 originalMatches=0 PASS
+N=24 idesc=04060910 lane=16 D=152 A=shared col=0 cells=1536 bad=0 outside=0 PASS
+N=24 idesc=04060910 lane=16 D=152 A=tmem col=88 cells=1536 bad=0 outside=0 otherHalfMatches=0 compactMatches=384 originalMatches=1536 PASS
+N=24 idesc=04060910 lane=16 D=152 A=tmem col=120 cells=1536 bad=0 outside=0 otherHalfMatches=0 compactMatches=384 originalMatches=0 PASS
+N=32 idesc=04080910 lane=0 D=0 A=shared col=0 cells=2048 bad=0 outside=0 PASS
+N=32 idesc=04080910 lane=0 D=0 A=tmem col=192 cells=2048 bad=0 outside=0 otherHalfMatches=0 compactMatches=512 originalMatches=2048 PASS
+N=32 idesc=04080910 lane=0 D=0 A=tmem col=224 cells=2048 bad=0 outside=0 otherHalfMatches=0 compactMatches=512 originalMatches=0 PASS
+N=32 idesc=04080910 lane=16 D=0 A=shared col=0 cells=2048 bad=0 outside=0 PASS
+N=32 idesc=04080910 lane=16 D=0 A=tmem col=192 cells=2048 bad=0 outside=0 otherHalfMatches=0 compactMatches=512 originalMatches=2048 PASS
+N=32 idesc=04080910 lane=16 D=0 A=tmem col=224 cells=2048 bad=0 outside=0 otherHalfMatches=0 compactMatches=512 originalMatches=0 PASS
+VERDICT PASS
+mhc-layout exit 0

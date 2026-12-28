@@ -9,23 +9,28 @@ namespace Lachesis.TopK
 open Front
 noncomputable section
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 /-- The threads' visits `V` go through `n` places, each once. -/
 structure Cover (n : Nat) (V : Nat → List Nat) : Prop where
   nodup : ∀ q < 1024, (V q).Nodup
   perm : ((List.range 1024).flatMap V).Perm (List.range n)
+omit [Behind] in
 theorem Cover.num {n : Nat} {V : Nat → List Nat} (hV : Cover n V) (P : Nat → Prop) [DecidablePred P] : ((List.range 1024).map fun q => ((V q).filter fun p => P p).length).sum = num n P := by
   unfold TopK.num
   rw [← (hV.perm.filter _).length_eq, List.filter_flatMap, List.length_flatMap]
+omit [Behind] in
 theorem Cover.lt {n : Nat} {V : Nat → List Nat} (hV : Cover n V) {q p : Nat} (hq : q < 1024) (hp : p ∈ V q) : p < n :=
   List.mem_range.1 (hV.perm.subset (List.mem_flatMap.2 ⟨q, List.mem_range.2 hq, hp⟩))
 
 /-- The visits of stage `i` from the `j`-th on; all. -/
 def sg1 (n i q j : Nat) : List Nat := ((List.range (16 - j)).map fun e => 16384 * i + 1024 * (j + e) + q).filter (· < n)
 def vz (s n q : Nat) : List Nat := (List.range s).flatMap fun i => sg1 n i q 0
+omit [Behind] in
 theorem sg1_mem {n i q j p : Nat} : p ∈ sg1 n i q j ↔ p < n ∧ ∃ e < 16 - j, p = 16384 * i + 1024 * (j + e) + q := by
   unfold sg1; simp only [List.mem_filter, List.mem_map, List.mem_range, decide_eq_true_eq]
   exact ⟨fun ⟨⟨e, he, h⟩, h'⟩ => ⟨h', e, he, h.symm⟩, fun ⟨h', e, he, h⟩ => ⟨⟨e, he, h.symm⟩, h'⟩⟩
+omit [Behind] in
 theorem sg1_step {n i q j : Nat} (hj : j < 16) (h : 16384 * i + 1024 * j + q < n) : sg1 n i q j = (16384 * i + 1024 * j + q) :: sg1 n i q (j + 1) := by
   unfold sg1
   rw [show 16 - j = (16 - (j + 1)) + 1 by omega, List.range_succ_eq_map, List.map_cons, List.filter_cons_of_pos (by simpa using h), List.map_map]
@@ -69,6 +74,7 @@ theorem staged1 {L p : Nat} {ps : List Fp} (hM : S3 k d h hρ L r M) (hp : p < 8
   · intro l hl
     obtain ⟨j, hj, rfl⟩ := hw_mem.1 hl; exact ⟨p, hp, j, hj, rfl⟩
 
+omit [Behind] in
 theorem Lw.ldH {a o x n : Nat} {es : List Eff} {K : List Nat → Tree} (ha : a = win k (tb h hρ r q) + (1280 + o)) (h2 : o + 2 ≤ 156416) (h4 : o % 2 = 0) (hv : M.word (polled es) (hw (blk h hρ r) o) = some x) (hr : ∀ l ∈ hw (blk h hρ r) o, rd q l ∧ ∀ y ∈ es, l ∉ y.locs)
     (hK : Lw (eb h hρ r) M rd q Q n es (K [x])) : Lw (eb h hρ r) M rd q Q (n + 1) es (.act (.ld (.sp .shared) 2 1 a) K) := by
   have he : (eb h hρ r q).elems (.sp .shared) 2 1 a = some [hw (blk h hρ r) o] := by
@@ -108,6 +114,7 @@ theorem Lw.vT {E : Nat → Nat → Tree → Tree} {a : Nat → Nat} {g : Nat →
       exact (hX es hP hs).mono (by omega)
 
 omit h hρ in
+omit [Behind] in
 /-- Less may be said of where a run ends. -/
 theorem Lw.imp {e : Nat → Env Reg Loc} {M : Mem} {rd : Nat → Loc → Prop} {q n : Nat} {Q Q' : List Eff → Tree → Prop} (hQ : ∀ es T, Q es T → Q' es T) {es : List Eff} {T : Tree} (h : Lw e M rd q Q n es T) : Lw e M rd q Q' n es T := by
   induction h with
@@ -127,7 +134,7 @@ omit h hρ in
 /-- What a visit logs of a table from `o` on: one more in the word `f p`, if the score counts. -/
 def gc (c o : Nat) (cnd : Nat → Prop) [DecidablePred cnd] (f : Nat → Nat) (p y : Nat) : List Eff := if cnd p then [.tick (wd c (o + 4 * f p)) (.alu (.add 32)) 1 y] else []
 
-omit h hρ in
+omit h hρ [Behind] in
 theorem ticks_gc {c o t : Nat} {cnd : Nat → Prop} [DecidablePred cnd] {f y : Nat → Nat} : ∀ {l : List Nat}, (ticksAt (wd c (o + 4 * t)) (l.flatMap fun p => gc c o cnd f p (y p))).length = (l.filter fun p => cnd p ∧ f p = t).length ∧
     ∀ z ∈ ticksAt (wd c (o + 4 * t)) (l.flatMap fun p => gc c o cnd f p (y p)), z.1 = .alu (.add 32) ∧ z.2.1 = 1
   | [] => ⟨rfl, by intro z hz; cases hz⟩

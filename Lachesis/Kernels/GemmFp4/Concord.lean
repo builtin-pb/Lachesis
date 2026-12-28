@@ -67,7 +67,7 @@ def Handles (ℓ : KLaunch) (issued : Thread ℓ → List (StepOut Loc)) (stop :
 
 /-- No meeting in the prefix is barrier 2. -/
 def Early (t : Thread ℓ) (count : Nat) : Prop :=
-  ∀ m < count, ∀ p, (beats (tape t (wins ℓ t)))[m]? = some p → p.pc ≠ 378 ∧ p.pc ≠ 644
+  ∀ m < count, ∀ p, (beats (tape t (wins ℓ t)))[m]? = some p → p.pc ≠ 366 ∧ p.pc ≠ 647
 
 theorem Early.away {t : Thread ℓ} {rs : List (StepOut Loc)} {m : Nat} {c : Slot} {r : StepOut Loc}
     {x : Flow.Tape ((ℓ.prog text.program).env t) rs}
@@ -77,7 +77,7 @@ theorem Early.away {t : Thread ℓ} {rs : List (StepOut Loc)} {m : Nat} {c : Slo
     (first : ∀ j < m, ∀ c, (tape t (wins ℓ t))[j]? = some c → c.Good x j)
     (v : Valid ((ℓ.prog text.program).env t) (x.st m) r (x.st (m+1)))
     (inc : (x.st (m+1)).meets = (x.st m).meets + 1) :
-    (x.st m).pc ≠ 378 ∧ (x.st m).pc ≠ 644 := by
+    (x.st m).pc ≠ 366 ∧ (x.st m).pc ≠ 647 := by
   have path := follows h a t (wins ℓ t) x
   have here := path.1 m _ before (by simpa only [Nat.zero_add] using first)
   rw [Nat.zero_add] at here
@@ -106,17 +106,15 @@ private theorem no_load {t : Thread ℓ} {rs : List (StepOut Loc)} {n : Nat} {c 
     (at_ : c.At ((ℓ.prog text.program).env t) (x.st n)) : Handle t rs n c := by
   intro pc
   exfalso
-  obtain _|m := n
-  · omega
   have lt := (List.getElem?_eq_some_iff.mp hit).choose
-  have before := List.getElem?_eq_getElem (show m < (tape t (wins ℓ t)).length by omega)
-  have first := fun j (lt : j < m) => prev j (Nat.lt_succ_of_lt lt)
-  obtain ⟨r,row,v,ok,_⟩ := prev m (Nat.lt_succ_self _) _ before
-  obtain ⟨where_,took⟩ := preceding rfl v ok (at_.1.symm ▸ pc)
+  have good {m : Nat} (small : m < n) := prev m small _ (List.getElem?_eq_getElem (show m < (tape t (wins ℓ t)).length by omega))
+  obtain ⟨m,small,r,row,where_,took⟩ := preceding x n le (fun j small r row => by
+    obtain ⟨r',row',_,ok,_⟩ := good small
+    exact Option.some.inj (row'.symm.trans row) ▸ ok) (pc.imp at_.1.trans fun e => by rw [at_.1.trans e]; decide)
   have inc : (x.st (m+1)).meets = (x.st m).meets + 1 := by
     obtain ⟨told,pick,step⟩ := took
     exact (instr_facts (g := none) rfl step).meets
-  have excl := Early.away h a early le before first v inc
+  have excl := Early.away h a early (by omega) (List.getElem?_eq_getElem (by omega)) (fun j less => prev j (less.trans small)) (x.step row) inc
   exact where_.elim excl.1 excl.2
 
 theorem answers (h : Contract ℓ text.program) (a : ℓ.Admits text.program)

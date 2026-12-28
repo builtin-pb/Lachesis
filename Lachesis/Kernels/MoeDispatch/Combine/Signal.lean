@@ -1,7 +1,7 @@
 import Kernels.MoeDispatch.Combine.Grid
 import Kernels.MoeDispatch.Combine.Table
 
-/-! # The alias fence and the following release
+/-! # The system release
 
 The block-zero lane for peer u stores at index r, the sending rank.
 An acquire on the receiver may use a different virtual address. -/
@@ -45,7 +45,7 @@ theorem publish (H : History S C)
     (h : OfText (S.prog.env t) combineText.line Site.combineEnd 0)
     (ok : AllowsParams (S:=S) t.1 allow) (hc : t.1.val/8%6 = 5) (hr : t.1.val%8 = r)
     (hu : u < 8) (p : T.Walk (i+10) (i+10) 27 0 (atSignal r n 0 u z) []) :
-    T.Walk (i+10) (i+23) 40 0 (atSignal r n 0 u z) (signal (S:=S) t.1 C r u i z) := by
+    T.Walk (i+10) (i+22) 39 0 (atSignal r n 0 u z) (signal (S:=S) t.1 C r u i z) := by
   subst r
   let r := t.1.val%8
   let b := C.buffer r u
@@ -65,7 +65,6 @@ theorem publish (H : History S C)
     (by omega) (by omega) ((table H t.1 hc).flag u hu)
   have p := p.alu (ns:=[b+At.combine C.capacity 0,r*4]) (w:=b+o) h rfl rfl rfl rfl rfl
     (by rw [a_add,Nat.add_assoc,flag_offset]; exact Nat.mod_eq_of_lt bound)
-  have p := p.one (out:=⟨[[.fence .aliased]],[]⟩) h rfl rfl (fun _ _ => rfl)
   have p := p.put (xs:=[z]) h rfl rfl
     (show some (ofInt 64 (↑(b+o)+0)) = some (b+o) from
       congrArg some (ofInt_add (by omega) bound)) rfl mem
@@ -83,7 +82,7 @@ theorem say (H : History S C)
     (ok : AllowsParams (S:=S) t.1 allow) (hc : t.1.val/8%6 = 5) (hr : t.1.val%8 = r)
     (hx : x < 16384) (hu : u < 32)
     (p : T.Walk (i+6) (i+6) 23 0 (atSignal r n x u z) []) :
-    T.Walk (i+6) (pollStart x u i) 40 0 (atSignal r n x u z)
+    T.Walk (i+6) (pollStart x u i) 39 0 (atSignal r n x u z)
         (if x = 0 ∧ u < 8 then signal (S:=S) t.1 C r u i z else []) := by
   have p := p.alu (ns:=[x,0]) (w:=ind (x ≠ 0)) h rfl rfl rfl rfl rfl
     (by rw [setp_s32 (by omega) (by decide)]; simp [Cmp.test,ind])

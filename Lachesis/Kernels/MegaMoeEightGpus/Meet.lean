@@ -1,4 +1,5 @@
 import Kernels.MegaMoeEightGpus.Agree
+import Proofs.Kit.Warp.Waits
 
 /-! # When a meeting goes well
 
@@ -68,10 +69,6 @@ theorem meet_core {i i' : Instr Nat} {x : Nat} {ord : Bool} {told : Told} {pick 
     · exact sync_quiet st hs
     · exact hr st hs
 
-/-- The meetings whose lines are the text's. -/
-def meetForm : Instr Nat → Bool
-  | .barWarp _ | .shfl .. | .vote .. | .elect .. | .redux .. | .bar _ _ .sync | .cluArrive _ | .cluWait | .alloc .. | .dealloc .. | .tcLd .. | .tcWait _ | .setmaxnreg | .stmatrix .. => true
-  | _ => false
 theorem meet_forms : ((List.range len).all fun p => (line p).2.mask.isNone || (meetForm (line p).2 && (line p).1.isNone)) = true := by decide +kernel
 
 /-- What a meeting line needs besides: of its operands, and of what its lanes offer. -/

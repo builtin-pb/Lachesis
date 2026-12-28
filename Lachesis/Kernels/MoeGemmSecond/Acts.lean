@@ -40,8 +40,8 @@ def tfullAt (a : Nat) : Nat := 213184 + 8 * a
 def temptyAt (a : Nat) : Nat := 213200 + 8 * a
 def ptrAt : Nat := 213232
 
-/-- The copy's bytes are from the host's numbers. -/
-def Given (k : KLaunch) (d : KDecoded) (l : Loc) : Prop := (∃ i o, l = .heap i o) ∧ (∃ n, k.init d l = .num n) ∧ ∀ j < Mat.out.size k, k.allocLoc 1 (Mat.out.base k + j) ≠ some l
+/-- A source byte in a host allocation disjoint from the output. Padding can be unwritten. -/
+def Given (k : KLaunch) (d : KDecoded) (l : Loc) : Prop := (∃ i o, l = .heap i o) ∧ ((∃ n, k.init d l = .num n) ∨ k.init d l = .leftover) ∧ ∀ j < Mat.out.size k, k.allocLoc 1 (Mat.out.base k + j) ≠ some l
 
 /-- The bytes of the output that one store writes: 64 numbers of each of 16 rows. -/
 def OutBox (k : KLaunch) (x y : Nat) (l : Loc) : Prop :=
@@ -56,6 +56,11 @@ def Moved (k : KLaunch) (a : Mat) (x y c o : Nat) (g s : Fp) : Prop :=
 
 /-! ## Actions -/
 
+/-- Barrier 8 joins the 128 storing lanes. Barrier 0 joins the entire block, with count omitted. -/
+def barId (eight : Bool) : BarId := if eight then 8 else 0
+def barCount (eight : Bool) : Nat := if eight then 128 else 0
+def barSize (eight : Bool) : Nat := if eight then 128 else 256
+
 inductive Act
   /-- An arrival at the pair's barrier (`some`) or the wait, of round `n`. -/
   | clu (arr : Option Wr) (site n : Nat)
@@ -63,7 +68,7 @@ inductive Act
   /-- The election of the lane that the launch says (`Elected`). -/
   | elect (site : Nat)
   | wbar (site : Nat)
-  | bar8 (site : Nat)
+  | bar (site : Nat) (eight : Bool)
   /-- A matrix store of rows at the offsets `o`. -/
   | stmat (site : Nat) (o : Nat → Nat)
   | tcld (site a : Nat)
@@ -72,14 +77,14 @@ inductive Act
   | dealloc (site : Nat)
   | init (o cnt : Nat)
   | fence (f : Fence)
-  | wait (o : Nat) (odd : Bool) (s : Scope)
-  | arrive (c' o tx : Nat) (s : Scope)
+  | wait (o : Nat) (odd : Bool) (rd : Rd) (s : Scope)
+  | arrive (c' o tx : Nat) (wr : Wr) (s : Scope)
   /-- A tile of `n` bytes to `o`, told to the barrier `o'` of block `c'`: the tile of a matrix at a column and a row. -/
   | load (n o c' o' : Nat) (f : Mat × Nat × Nat)
   /-- The stored tile at column `x` and row `y`. -/
   | store (o x y : Nat)
   | commitG
-  | waitRead
+  | waitRead (n : Nat)
   | cp (o col : Nat)
   /-- A product of stage `s` into the accumulator `a`, of the tile's `q`-th 32 numbers of 2,048. -/
   | mma (s a : Nat) (acc : Bool) (q : Nat)
@@ -91,7 +96,7 @@ inductive Act
 namespace Act
 /-- The line of a meeting. -/
 def site : Act → Option Nat
-  | .clu _ p _ | .shfl p .. | .elect p .. | .wbar p | .bar8 p | .stmat p _ | .tcld p _ | .tcwait p | .alloc p | .dealloc p => some p
+  | .clu _ p _ | .shfl p .. | .elect p .. | .wbar p | .bar p _ | .stmat p _ | .tcld p _ | .tcwait p | .alloc p | .dealloc p => some p
   | _ => none
 
 /-- Whether a meeting orders the lanes' memory. -/
@@ -100,7 +105,7 @@ def ord : Act → Bool | .wbar _ => true | _ => false
 /-- What lane `q` of the warp in block `c` offers. -/
 def off (c : Nat) : Act → Nat → Option Nat
   | .shfl _ a _, q => some (a q)
-  | .bar8 _, _ => some 8
+  | .bar _ eight, _ => some (barId eight).val
   | .stmat _ o, q => some (adr c (o q))
   | .tcld _ a, _ => some a
   | .alloc _, _ => some (Nat.pair 512 (adr c ptrAt))
@@ -196,8 +201,8 @@ inductive Did (c w l m : Nat) : Act → Rec → Prop
   | shfl {site a src told} : Did c w l m (.shfl site a src) ⟨met c w m site (a l) false told, []⟩
   | elect {site told} : Did c w l m (.elect site) ⟨met c w m site 0 false told, []⟩
   | wbar {site told} : Did c w l m (.wbar site) ⟨met c w m site 0 true told, []⟩
-  | bar8 {site told u v} : Did c w l m (.bar8 site) ⟨met c w m site 8 false told ++ [[.acc ⟨[.bar c 8], .rmw (.strong (.relaxed, .release) .cta) (.bar (128, none) 0 128 1) none u⟩],
-      [.acc ⟨[.bar c 8], .read (.strong .acquire .cta) (.wait (.past u.phase)) v⟩]], []⟩
+  | bar {site eight told u v} : Did c w l m (.bar site eight) ⟨met c w m site (barId eight).val false told ++ [[.acc ⟨[.bar c (barId eight)], .rmw (.strong (.relaxed, .release) .cta) (.bar (barCount eight, none) 0 (barSize eight) 1) none u⟩],
+      [.acc ⟨[.bar c (barId eight)], .read (.strong .acquire .cta) (.wait (.past u.phase)) v⟩]], []⟩
   | stmat {site o told} {vs : List Nat} (hv : vs.length = 8) : Did c w l m (.stmat site o) ⟨met c w m site (adr c (o l)) false told ++ [((stFps c l o).zip vs).map fun (fp, v) => .acc ⟨fp, .write .weak v⟩], []⟩
   | tcld {site a told} {vs : List Val} (hv : vs.length = 4) : Did c w l m (.tcld site a) ⟨[.issue .tcLd] :: met c w m site a false told, [((ldCells c l a).zip vs).map fun (q, v) => ⟨[q], .read .weak (.feed .tmem) v⟩]⟩
   | tcwait {site told} : Did c w l m (.tcwait site) ⟨met c w m site 0 false told ++ [[.asyncWait (.tc false)]], []⟩
@@ -213,14 +218,14 @@ inductive Did (c w l m : Nat) : Act → Rec → Prop
         if blk then [[.acc ⟨[pairAlloc c], .read .weak (.wait (.freed (1 - c % 2) 0 16)) x⟩]] else []), []⟩
   | init {o cnt} (n : MbCount) (hn : n.1 = cnt) : Did c w l m (.init o cnt) ⟨[[.acc ⟨mb c o, .fresh n⟩]], []⟩
   | fence {f} : Did c w l m (.fence f) ⟨[[.fence f]], []⟩
-  | wait {o odd s v u} : Did c w l m (.wait o odd s) ⟨[[.acc ⟨mb c o, .read (.strong .relaxed s) (.test (.parity odd)) v⟩], [.acc ⟨mb c o, .read (.strong .acquire s) (.wait (.parity odd)) u⟩]], []⟩
-  | arrive {c' o tx s v} : Did c w l m (.arrive c' o tx s) ⟨[[.acc ⟨mb c' o, .rmw (.strong (.relaxed, .release) s) (.mb 1 (tx : Nat)) (some .ret) v⟩]], []⟩
+  | wait {o odd rd s v u} : Did c w l m (.wait o odd rd s) ⟨[[.acc ⟨mb c o, .read (.strong .relaxed s) (.test (.parity odd)) v⟩], [.acc ⟨mb c o, .read (.strong rd s) (.wait (.parity odd)) u⟩]], []⟩
+  | arrive {c' o tx wr s v} : Did c w l m (.arrive c' o tx wr s) ⟨[[.acc ⟨mb c' o, .rmw (.strong (.relaxed, wr) s) (.mb 1 (tx : Nat)) (some .ret) v⟩]], []⟩
   | load {n o c' o' a x y v u} {s g : Fp} (hs : s ≠ [] ∧ ∀ l ∈ s, Given k d l) (hg : ∀ l, l ∈ g ↔ l ∈ by_ c o n) (hf : Moved k a x y c o s g) :
       Did c w l m (.load n o c' o' (a, x, y)) ⟨[[.issue .bulkMb]], [[⟨s, .read .weak (.feed .src) v⟩, ⟨g, .copy 0⟩, .signal (mb c' o') (.mb 0 (-(n : Nat))) u]]⟩
   | store {o x y v} {s g : Fp} (hs : ∀ l, l ∈ s ↔ l ∈ by_ c o 2048) (hg : ∀ l, l ∈ g ↔ OutBox k x y l) (hf : Moved k .out x y c o g s) (hn : g.length = 2048) :
       Did c w l m (.store o x y) ⟨[[.issue .bulkGroup]], [[⟨s, .read .weak (.feed .src) v⟩, ⟨g, .copy 0⟩]]⟩
   | commitG : Did c w l m .commitG ⟨[[.commitGroup true]], []⟩
-  | waitRead : Did c w l m .waitRead ⟨[[.asyncWait (.groupRead 1)]], []⟩
+  | waitRead {n} : Did c w l m (.waitRead n) ⟨[[.asyncWait (.groupRead n)]], []⟩
   | cp {o col} {us : List (List (Access Loc Nat .unit))} (hl : us.length = 8)
       (hu : ∀ h < 2, ∀ q < 4, ∃ v s, us[4 * h + q]? = some (cpUnit (ld c + h) o col q v s) ∧ s ≠ [] ∧ (∀ l ∈ s, l ∈ by_ (ld c + h) o 512) ∧ ∀ p < 512, s[p]? = some (sm (ld c + h) (o + p))) :
       Did c w l m (.cp o col) ⟨[us.map fun _ => .issue (.tcCp true)], us⟩

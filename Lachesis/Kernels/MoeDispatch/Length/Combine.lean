@@ -9,13 +9,13 @@ at most four iterations even when every destination contributes.
 namespace Lachesis.Dispatch.Combine
 open Front
 
-private theorem bar_cap {S : Launches} (t : S.Thread) : barStep (S:=S) t ≤ 53 := by
-  unfold barStep barAt acquireAt pollStart entry
+private theorem check_cap {S : Launches} (t : S.Thread) : checkStep (S:=S) t ≤ 52 := by
+  unfold checkStep checkAt acquireAt pollStart entry
   split_ifs <;> omega
 
 private theorem rows_cap {S : Launches} (t : S.Thread) (a : Routes) :
     rowsStep (S:=S) t a ≤ 101 := by
-  have start := bar_cap (S:=S) t
+  have start := check_cap (S:=S) t
   unfold rowsStep mergeAt endWarp publishStart countStart countDone afterIndex
   split_ifs <;> omega
 
@@ -37,7 +37,7 @@ theorem Plan.end_bound {S : Launches} {C : Calls} {H : History S C} {t : S.Threa
   · have upper := rows_cap (S:=S) t a
     have fold := fold_cap t.2.2.val (rowsStep (S:=S) t a+1) (Routes.compact_valid p.valid).size
     omega
-  have upper := bar_cap (S:=S) t
+  have upper := check_cap (S:=S) t
   omega
 
 end Lachesis.Dispatch.Combine

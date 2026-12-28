@@ -1,0 +1,2261 @@
+--- a/pre.ptx
++++ b/pre.ptx
+@@ -334,67 +334,67 @@
+ 	fma.rn.f32.bf16 	%r94, %rs16, %rs80, %r79;
+ 	shfl.sync.bfly.b32 	%r95, %r94, 1, 31, -1;
+-	add.f32 	%r96, %r95, %r94;
++	add.rn.f32 	%r96, %r95, %r94;
+ 	shfl.sync.bfly.b32 	%r97, %r96, 2, 31, -1;
+-	add.f32 	%r98, %r97, %r96;
++	add.rn.f32 	%r98, %r97, %r96;
+ 	shfl.sync.bfly.b32 	%r99, %r98, 4, 31, -1;
+-	add.f32 	%r100, %r99, %r98;
++	add.rn.f32 	%r100, %r99, %r98;
+ 	shfl.sync.bfly.b32 	%r101, %r100, 8, 31, -1;
+-	add.f32 	%r5, %r101, %r100;
++	add.rn.f32 	%r5, %r101, %r100;
+ 	shfl.sync.bfly.b32 	%r102, %r93, 1, 31, -1;
+-	add.f32 	%r103, %r102, %r93;
++	add.rn.f32 	%r103, %r102, %r93;
+ 	shfl.sync.bfly.b32 	%r104, %r103, 2, 31, -1;
+-	add.f32 	%r105, %r104, %r103;
++	add.rn.f32 	%r105, %r104, %r103;
+ 	shfl.sync.bfly.b32 	%r106, %r105, 4, 31, -1;
+-	add.f32 	%r107, %r106, %r105;
++	add.rn.f32 	%r107, %r106, %r105;
+ 	shfl.sync.bfly.b32 	%r108, %r107, 8, 31, -1;
+-	add.f32 	%r6, %r108, %r107;
++	add.rn.f32 	%r6, %r108, %r107;
+ 	shfl.sync.bfly.b32 	%r109, %r92, 1, 31, -1;
+-	add.f32 	%r110, %r109, %r92;
++	add.rn.f32 	%r110, %r109, %r92;
+ 	shfl.sync.bfly.b32 	%r111, %r110, 2, 31, -1;
+-	add.f32 	%r112, %r111, %r110;
++	add.rn.f32 	%r112, %r111, %r110;
+ 	shfl.sync.bfly.b32 	%r113, %r112, 4, 31, -1;
+-	add.f32 	%r114, %r113, %r112;
++	add.rn.f32 	%r114, %r113, %r112;
+ 	shfl.sync.bfly.b32 	%r115, %r114, 8, 31, -1;
+-	add.f32 	%r7, %r115, %r114;
++	add.rn.f32 	%r7, %r115, %r114;
+ 	shfl.sync.bfly.b32 	%r116, %r91, 1, 31, -1;
+-	add.f32 	%r117, %r116, %r91;
++	add.rn.f32 	%r117, %r116, %r91;
+ 	shfl.sync.bfly.b32 	%r118, %r117, 2, 31, -1;
+-	add.f32 	%r119, %r118, %r117;
++	add.rn.f32 	%r119, %r118, %r117;
+ 	shfl.sync.bfly.b32 	%r120, %r119, 4, 31, -1;
+-	add.f32 	%r121, %r120, %r119;
++	add.rn.f32 	%r121, %r120, %r119;
+ 	shfl.sync.bfly.b32 	%r122, %r121, 8, 31, -1;
+-	add.f32 	%r8, %r122, %r121;
++	add.rn.f32 	%r8, %r122, %r121;
+ 	shfl.sync.bfly.b32 	%r123, %r90, 1, 31, -1;
+-	add.f32 	%r124, %r123, %r90;
++	add.rn.f32 	%r124, %r123, %r90;
+ 	shfl.sync.bfly.b32 	%r125, %r124, 2, 31, -1;
+-	add.f32 	%r126, %r125, %r124;
++	add.rn.f32 	%r126, %r125, %r124;
+ 	shfl.sync.bfly.b32 	%r127, %r126, 4, 31, -1;
+-	add.f32 	%r128, %r127, %r126;
++	add.rn.f32 	%r128, %r127, %r126;
+ 	shfl.sync.bfly.b32 	%r129, %r128, 8, 31, -1;
+-	add.f32 	%r9, %r129, %r128;
++	add.rn.f32 	%r9, %r129, %r128;
+ 	shfl.sync.bfly.b32 	%r130, %r89, 1, 31, -1;
+-	add.f32 	%r131, %r130, %r89;
++	add.rn.f32 	%r131, %r130, %r89;
+ 	shfl.sync.bfly.b32 	%r132, %r131, 2, 31, -1;
+-	add.f32 	%r133, %r132, %r131;
++	add.rn.f32 	%r133, %r132, %r131;
+ 	shfl.sync.bfly.b32 	%r134, %r133, 4, 31, -1;
+-	add.f32 	%r135, %r134, %r133;
++	add.rn.f32 	%r135, %r134, %r133;
+ 	shfl.sync.bfly.b32 	%r136, %r135, 8, 31, -1;
+-	add.f32 	%r10, %r136, %r135;
++	add.rn.f32 	%r10, %r136, %r135;
+ 	shfl.sync.bfly.b32 	%r137, %r88, 1, 31, -1;
+-	add.f32 	%r138, %r88, %r137;
++	add.rn.f32 	%r138, %r88, %r137;
+ 	shfl.sync.bfly.b32 	%r139, %r138, 2, 31, -1;
+-	add.f32 	%r140, %r138, %r139;
++	add.rn.f32 	%r140, %r138, %r139;
+ 	shfl.sync.bfly.b32 	%r141, %r140, 4, 31, -1;
+-	add.f32 	%r142, %r140, %r141;
++	add.rn.f32 	%r142, %r140, %r141;
+ 	shfl.sync.bfly.b32 	%r143, %r142, 8, 31, -1;
+-	add.f32 	%r11, %r142, %r143;
++	add.rn.f32 	%r11, %r142, %r143;
+ 	shfl.sync.bfly.b32 	%r144, %r87, 1, 31, -1;
+-	add.f32 	%r145, %r87, %r144;
++	add.rn.f32 	%r145, %r87, %r144;
+ 	shfl.sync.bfly.b32 	%r146, %r145, 2, 31, -1;
+-	add.f32 	%r147, %r145, %r146;
++	add.rn.f32 	%r147, %r145, %r146;
+ 	shfl.sync.bfly.b32 	%r148, %r147, 4, 31, -1;
+-	add.f32 	%r149, %r147, %r148;
++	add.rn.f32 	%r149, %r147, %r148;
+ 	shfl.sync.bfly.b32 	%r150, %r149, 8, 31, -1;
+-	add.f32 	%r12, %r149, %r150;
++	add.rn.f32 	%r12, %r149, %r150;
+ 	shl.b32 	%r151, %r2, 7;
+ 	cvt.u64.u32 	%rd20, %r151;
+@@ -478,5 +478,5 @@
+ 	sub.s32 	%r180, %r179, %r2;
+ 	shl.b32 	%r181, %r180, 7;
+-	setp.le.s32 	%p19, %r181, %r1;
++	setp.ge.u32 	%p19, %r1, 128;
+ 	@%p19 bra 	$L__BB0_22;
+ 	cvt.u64.u32 	%rd116, %r1;
+@@ -486,5 +486,5 @@
+ 	shl.b64 	%rd120, %rd119, 2;
+ 	add.s64 	%rd121, %rd28, %rd120;
+-	mul.f32 	%r182, %r184, 0f3FB8AA3B;
++	mul.rn.f32 	%r182, %r184, 0f3FB8AA3B;
+ 	setp.neu.f32 	%p20, %r184, 0fFF800000;
+ 	selp.f32 	%r183, %r182, 0f00000000, %p20;
+--- a/kernel.ptx
++++ b/kernel.ptx
+@@ -6,12 +6,9 @@
+ // Based on NVVM 23.0.0
+ //
+-
+ .version 9.4
+ .target sm_103a
+ .address_size 64
+-
+ 	// .globl	kernel_cutlass_kernel_flash_attncuteflash_bwd_sm100FlashAttentionBackwardSm100_object_at__tensor00000o41112101314_tensor00000_o_41011121314_tensor0000o11101213_tensor0000_o_10111213_tenso_0
+ .extern .shared .align 1024 .b8 __dynamic_shmem__0[];
+-
+ .visible .entry kernel_cutlass_kernel_flash_attncuteflash_bwd_sm100FlashAttentionBackwardSm100_object_at__tensor00000o41112101314_tensor00000_o_41011121314_tensor0000o11101213_tensor0000_o_10111213_tenso_0(
+ 	.param .align 4 .b8 kernel_cutlass_kernel_flash_attncuteflash_bwd_sm100FlashAttentionBackwardSm100_object_at__tensor00000o41112101314_tensor00000_o_41011121314_tensor0000o11101213_tensor0000_o_10111213_tenso_0_param_0[16],
+@@ -56,5 +53,7 @@
+ 	.reg .b32 	%r<1794>;
+ 	.reg .b64 	%rd<489>;
+-
++.reg .pred %np<40>;
++.reg .b32 %nr<90>;
++.reg .b16 %ns<4>;
+ 	ld.param.b32 	%r91, [kernel_cutlass_kernel_flash_attncuteflash_bwd_sm100FlashAttentionBackwardSm100_object_at__tensor00000o41112101314_tensor00000_o_41011121314_tensor0000o11101213_tensor0000_o_10111213_tenso_0_param_0];
+ 	ld.param.b32 	%r92, [kernel_cutlass_kernel_flash_attncuteflash_bwd_sm100FlashAttentionBackwardSm100_object_at__tensor00000o41112101314_tensor00000_o_41011121314_tensor0000o11101213_tensor0000_o_10111213_tenso_0_param_2];
+@@ -89,4 +88,5 @@
+ 	mov.u32 	%r95, %ctaid.x;
+ 	and.b32 	%r4, %r95, 1;
++sub.u32 %nr2, 2, %r4;
+ 	setp.ne.b32 	%p1, %r3, 13;
+ 	@%p1 bra 	$L__BB0_3;
+@@ -111,239 +111,71 @@
+ 	add.s32 	%r163, %r172, 344;
+ 	add.s32 	%r5, %r172, 352;
+-	setp.ne.b32 	%p4, %r3, 4;
+-	@%p4 bra 	$L__BB0_5;
+-	mov.b32 	%r97, 1;
+-	mbarrier.init.shared.b64 	[%r163], %r97;
+-	mbarrier.init.shared.b64 	[%r172+336], %r97;
+-	mov.b32 	%r98, 2;
+-	mbarrier.init.shared.b64 	[%r5], %r98;
+-$L__BB0_5:
+ 	add.s32 	%r6, %r172, 296;
+-	setp.ne.b32 	%p5, %r3, 12;
+-	@%p5 bra 	$L__BB0_8;
+-	elect.sync 	%r99|%p6, -1;
+-	not.pred 	%p7, %p6;
+-	@%p7 bra 	$L__BB0_8;
+-	mov.b32 	%r100, 32;
+-	mbarrier.init.shared.b64 	[%r6], %r100;
+-$L__BB0_8:
+ 	add.s32 	%r7, %r172, 64;
+-	fence.mbarrier_init.release.cluster;
+-	setp.ne.b32 	%p8, %r3, 0;
+-	@%p8 bra 	$L__BB0_11;
+-	elect.sync 	%r101|%p9, -1;
+-	not.pred 	%p10, %p9;
+-	@%p10 bra 	$L__BB0_11;
+-	mov.b32 	%r102, 1;
+-	mbarrier.init.shared.b64 	[%r7], %r102;
+-$L__BB0_11:
+-	setp.ne.b32 	%p11, %r3, 0;
+ 	add.s32 	%r174, %r172, 72;
+-	@%p11 bra 	$L__BB0_14;
+-	elect.sync 	%r103|%p12, -1;
+-	not.pred 	%p13, %p12;
+-	@%p13 bra 	$L__BB0_14;
+-	mov.b32 	%r104, 16;
+-	mbarrier.init.shared.b64 	[%r174], %r104;
+-$L__BB0_14:
+ 	add.s32 	%r8, %r172, 80;
+-	setp.ne.b32 	%p14, %r3, 0;
+-	fence.mbarrier_init.release.cluster;
+-	barrier.cluster.arrive.relaxed;
+-	barrier.cluster.wait;
+-	@%p14 bra 	$L__BB0_17;
+-	elect.sync 	%r105|%p15, -1;
+-	not.pred 	%p16, %p15;
+-	@%p16 bra 	$L__BB0_17;
+-	mov.b32 	%r106, 1;
+-	mbarrier.init.shared.b64 	[%r8], %r106;
+-$L__BB0_17:
+-	setp.ne.b32 	%p17, %r3, 0;
+ 	add.s32 	%r308, %r172, 88;
+-	@%p17 bra 	$L__BB0_20;
+-	elect.sync 	%r107|%p18, -1;
+-	not.pred 	%p19, %p18;
+-	@%p19 bra 	$L__BB0_20;
+-	mov.b32 	%r108, 16;
+-	mbarrier.init.shared.b64 	[%r308], %r108;
+-$L__BB0_20:
+ 	add.s32 	%r9, %r172, 112;
+-	setp.ne.b32 	%p20, %r3, 0;
+-	fence.mbarrier_init.release.cluster;
+-	barrier.cluster.arrive.relaxed;
+-	barrier.cluster.wait;
+-	@%p20 bra 	$L__BB0_23;
+-	elect.sync 	%r109|%p21, -1;
+-	not.pred 	%p22, %p21;
+-	@%p22 bra 	$L__BB0_23;
+-	mov.b32 	%r110, 1;
+-	mbarrier.init.shared.b64 	[%r9], %r110;
+-	mbarrier.init.shared.b64 	[%r172+120], %r110;
+-$L__BB0_23:
+-	setp.ne.b32 	%p23, %r3, 0;
+ 	add.s32 	%r10, %r172, 128;
+-	@%p23 bra 	$L__BB0_26;
+-	elect.sync 	%r111|%p24, -1;
+-	not.pred 	%p25, %p24;
+-	@%p25 bra 	$L__BB0_26;
+-	mov.b32 	%r112, 16;
+-	mbarrier.init.shared.b64 	[%r10], %r112;
+-	mbarrier.init.shared.b64 	[%r172+136], %r112;
+-$L__BB0_26:
+ 	add.s32 	%r1570, %r172, 144;
+-	setp.ne.b32 	%p26, %r3, 0;
+-	fence.mbarrier_init.release.cluster;
+-	barrier.cluster.arrive.relaxed;
+-	barrier.cluster.wait;
+-	@%p26 bra 	$L__BB0_29;
+-	elect.sync 	%r113|%p27, -1;
+-	not.pred 	%p28, %p27;
+-	@%p28 bra 	$L__BB0_29;
+-	mov.b32 	%r114, 1;
+-	mbarrier.init.shared.b64 	[%r1570], %r114;
+-$L__BB0_29:
+-	setp.ne.b32 	%p29, %r3, 0;
+ 	add.s32 	%r11, %r172, 152;
+-	@%p29 bra 	$L__BB0_32;
+-	elect.sync 	%r115|%p30, -1;
+-	not.pred 	%p31, %p30;
+-	@%p31 bra 	$L__BB0_32;
+-	mov.b32 	%r116, 8;
+-	mbarrier.init.shared.b64 	[%r11], %r116;
+-$L__BB0_32:
+ 	add.s32 	%r316, %r172, 96;
+-	setp.ne.b32 	%p32, %r3, 0;
+-	fence.mbarrier_init.release.cluster;
+-	barrier.cluster.arrive.relaxed;
+-	barrier.cluster.wait;
+-	@%p32 bra 	$L__BB0_35;
+-	elect.sync 	%r117|%p33, -1;
+-	not.pred 	%p34, %p33;
+-	@%p34 bra 	$L__BB0_35;
+-	mov.b32 	%r118, 16;
+-	mbarrier.init.shared.b64 	[%r316], %r118;
+-$L__BB0_35:
+-	setp.ne.b32 	%p35, %r3, 0;
+ 	add.s32 	%r12, %r172, 104;
+-	@%p35 bra 	$L__BB0_38;
+-	elect.sync 	%r119|%p36, -1;
+-	not.pred 	%p37, %p36;
+-	@%p37 bra 	$L__BB0_38;
+-	mov.b32 	%r120, 1;
+-	mbarrier.init.shared.b64 	[%r12], %r120;
+-$L__BB0_38:
+ 	add.s32 	%r13, %r172, 32;
+-	setp.ne.b32 	%p38, %r3, 0;
+-	fence.mbarrier_init.release.cluster;
+-	barrier.cluster.arrive.relaxed;
+-	barrier.cluster.wait;
+-	@%p38 bra 	$L__BB0_41;
+-	elect.sync 	%r121|%p39, -1;
+-	not.pred 	%p40, %p39;
+-	@%p40 bra 	$L__BB0_41;
+-	mov.b32 	%r122, 1;
+-	mbarrier.init.shared.b64 	[%r13], %r122;
+-$L__BB0_41:
+-	setp.ne.b32 	%p41, %r3, 0;
+ 	add.s32 	%r14, %r172, 40;
+-	@%p41 bra 	$L__BB0_44;
+-	elect.sync 	%r123|%p42, -1;
+-	not.pred 	%p43, %p42;
+-	@%p43 bra 	$L__BB0_44;
+-	mov.b32 	%r124, 8;
+-	mbarrier.init.shared.b64 	[%r14], %r124;
+-$L__BB0_44:
+ 	add.s32 	%r15, %r172, 48;
+-	setp.ne.b32 	%p44, %r3, 0;
+-	@%p44 bra 	$L__BB0_47;
+-	elect.sync 	%r125|%p45, -1;
+-	not.pred 	%p46, %p45;
+-	@%p46 bra 	$L__BB0_47;
+-	mov.b32 	%r126, 1;
+-	mbarrier.init.shared.b64 	[%r15], %r126;
+-$L__BB0_47:
+-	setp.ne.b32 	%p47, %r3, 0;
+ 	add.s32 	%r16, %r172, 56;
+-	@%p47 bra 	$L__BB0_52;
+-	elect.sync 	%r127|%p48, -1;
+-	not.pred 	%p49, %p48;
+-	@%p49 bra 	$L__BB0_50;
+-	mov.b32 	%r128, 8;
+-	mbarrier.init.shared.b64 	[%r16], %r128;
+-$L__BB0_50:
+-	elect.sync 	%r129|%p50, -1;
+-	not.pred 	%p51, %p50;
+-	@%p51 bra 	$L__BB0_52;
+-	mov.b32 	%r130, 1;
+-	mbarrier.init.shared.b64 	[%r172], %r130;
+-$L__BB0_52:
+ 	add.s32 	%r17, %r172, 304;
+-	setp.ne.b32 	%p52, %r3, 0;
+ 	add.s32 	%r18, %r172, 8;
+-	@%p52 bra 	$L__BB0_57;
+-	elect.sync 	%r131|%p53, -1;
+-	not.pred 	%p54, %p53;
+-	@%p54 bra 	$L__BB0_55;
+-	mov.b32 	%r132, 1;
+-	mbarrier.init.shared.b64 	[%r18], %r132;
+-$L__BB0_55:
+-	elect.sync 	%r133|%p55, -1;
+-	not.pred 	%p56, %p55;
+-	@%p56 bra 	$L__BB0_57;
+-	mov.b32 	%r134, 1;
+-	mbarrier.init.shared.b64 	[%r17], %r134;
+-$L__BB0_57:
+ 	add.s32 	%r19, %r172, 320;
+-	setp.ne.b32 	%p57, %r3, 0;
+ 	add.s32 	%r20, %r172, 312;
+-	@%p57 bra 	$L__BB0_62;
+-	elect.sync 	%r135|%p58, -1;
+-	not.pred 	%p59, %p58;
+-	@%p59 bra 	$L__BB0_60;
+-	mov.b32 	%r136, 1;
+-	mbarrier.init.shared.b64 	[%r20], %r136;
+-$L__BB0_60:
+-	elect.sync 	%r137|%p60, -1;
+-	not.pred 	%p61, %p60;
+-	@%p61 bra 	$L__BB0_62;
+-	mov.b32 	%r138, 1;
+-	mbarrier.init.shared.b64 	[%r19], %r138;
+-$L__BB0_62:
+ 	add.s32 	%r21, %r172, 16;
+-	setp.ne.b32 	%p62, %r3, 0;
+ 	add.s32 	%r22, %r172, 328;
+-	@%p62 bra 	$L__BB0_67;
+-	elect.sync 	%r139|%p63, -1;
+-	not.pred 	%p64, %p63;
+-	@%p64 bra 	$L__BB0_65;
+-	mov.b32 	%r140, 1;
+-	mbarrier.init.shared.b64 	[%r22], %r140;
+-$L__BB0_65:
+-	elect.sync 	%r141|%p65, -1;
+-	not.pred 	%p66, %p65;
+-	@%p66 bra 	$L__BB0_67;
+-	mov.b32 	%r142, 1;
+-	mbarrier.init.shared.b64 	[%r21], %r142;
+-$L__BB0_67:
+-	setp.ne.b32 	%p67, %r3, 0;
+ 	add.s32 	%r23, %r172, 24;
+-	@%p67 bra 	$L__BB0_70;
+-	elect.sync 	%r143|%p68, -1;
+-	not.pred 	%p69, %p68;
+-	@%p69 bra 	$L__BB0_70;
+-	mov.b32 	%r144, 1;
+-	mbarrier.init.shared.b64 	[%r23], %r144;
+-$L__BB0_70:
+-	fence.mbarrier_init.release.cluster;
+-	barrier.cluster.arrive.relaxed;
+-	barrier.cluster.wait;
++setp.ne.b32 %np3, %r3, 0;
++@%np3 bra $L_new1;
++elect.sync %nr0|%np0, -1;
++not.pred %np1, %np0;
++@%np1 bra $L_new1;
++mbarrier.init.shared.b64 [%r172+0], %nr2;
++mbarrier.init.shared.b64 [%r172+8], 1;
++mbarrier.init.shared.b64 [%r172+16], %nr2;
++mbarrier.init.shared.b64 [%r172+24], 1;
++mbarrier.init.shared.b64 [%r172+32], 1;
++mbarrier.init.shared.b64 [%r172+40], 8;
++mbarrier.init.shared.b64 [%r172+48], 1;
++mbarrier.init.shared.b64 [%r172+56], 8;
++mbarrier.init.shared.b64 [%r172+64], 1;
++mbarrier.init.shared.b64 [%r172+72], 16;
++mbarrier.init.shared.b64 [%r172+80], 1;
++mbarrier.init.shared.b64 [%r172+88], 16;
++mbarrier.init.shared.b64 [%r172+96], 16;
++mbarrier.init.shared.b64 [%r172+104], 2;
++mbarrier.init.shared.b64 [%r172+112], 1;
++mbarrier.init.shared.b64 [%r172+120], 1;
++mbarrier.init.shared.b64 [%r172+144], 1;
++mbarrier.init.shared.b64 [%r172+152], 8;
++mbarrier.init.shared.b64 [%r172+296], 32;
++mbarrier.init.shared.b64 [%r172+304], %nr2;
++mbarrier.init.shared.b64 [%r172+312], 1;
++mbarrier.init.shared.b64 [%r172+320], %nr2;
++mbarrier.init.shared.b64 [%r172+328], 1;
++mbarrier.init.shared.b64 [%r172+336], 1;
++mbarrier.init.shared.b64 [%r172+344], 2;
++mbarrier.init.shared.b64 [%r172+352], 2;
++$L_new1:
++fence.mbarrier_init.release.cluster;
++barrier.cluster.arrive.relaxed;
++barrier.cluster.wait;
++setp.lt.u32 %np2, %r3, 12;
++@%np2 bra $L_new0;
++setmaxnreg.dec.sync.aligned.u32 104;
++$L_new0:
+ 	setp.eq.b32 	%p70, %r3, 14;
+ 	@%p70 bra 	$L__BB0_73;
+ 	setp.ne.b32 	%p71, %r3, 15;
+ 	@%p71 bra 	$L__BB0_78;
+-	setmaxnreg.dec.sync.aligned.u32 	24;
+ 	bra.uni 	$L__BB0_232;
+ $L__BB0_73:
+-	setmaxnreg.dec.sync.aligned.u32 	104;
+ 	mov.u32 	%r145, %clusterid.x;
+ 	shl.b32 	%r146, %r91, 2;
+@@ -373,33 +205,54 @@
+ 	mov.b32 	%r1725, 0;
+ 	mov.b32 	%r1726, %r1725;
++mapa.shared::cluster.u32 %nr60, %r12, 0;
++mapa.shared::cluster.u32 %nr61, %r12, 1;
++xor.b32 %nr62, %r4, 1;
++mapa.shared::cluster.u32 %nr63, %r12, %nr62;
+ $L__BB0_75:
+-	.pragma "nounroll";
+-	// begin inline asm
+-	{
+-	.reg .pred       P1; 
+-	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r163], %r1725, 10000000; 
+-	@P1 bra.uni DONE; 
+-	bra.uni     LAB_WAIT; 
+-	DONE: 
+-	}
+-	// end inline asm
+-	elect.sync 	%r164|%p76, -1;
+-	not.pred 	%p77, %p76;
+-	@%p77 bra 	$L__BB0_77;
+-	mov.b32 	%r165, 0;
+-	mov.b32 	%r166, 1;
+-	mbarrier.arrive.shared::cluster.b64 _, [%r25], %r166;
+-$L__BB0_77:
+-	xor.b32 	%r1725, %r1725, 1;
+-	add.s32 	%r1726, %r1726, 1;
+-	setp.eq.b32 	%p78, %r1726, %r24;
+-	@%p78 bra 	$L__BB0_232;
+-	bra.uni 	$L__BB0_75;
++.pragma "nounroll";
++{
++.reg .pred P1;
++LAB_WAIT:
++mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r163], %r1725, 10000000;
++@P1 bra DONE;
++bra.uni LAB_WAIT;
++DONE:
++}
++add.s32 %r1726, %r1726, 1;
++setp.eq.b32 %p78, %r1726, %r24;
++elect.sync %nr0|%np0, -1;
++not.pred %np1, %np0;
++@%np1 bra $L_new14;
++fence.release.sync_restrict::shared::cta.cluster;
++mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r25], 1;
++$L_new14:
++@%p78 bra $L_new16;
++elect.sync %nr0|%np0, -1;
++not.pred %np1, %np0;
++@%np1 bra $L_new15;
++mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%nr63], 1;
++$L_new15:
++$L_new16:
++{
++.reg .pred P1;
++LAB_WAIT:
++mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r172+336], %r1725, 10000000;
++@P1 bra DONE;
++bra.uni LAB_WAIT;
++DONE:
++}
++@%p78 bra $L__BB0_232;
++elect.sync %nr0|%np0, -1;
++not.pred %np1, %np0;
++@%np1 bra $L_new17;
++fence.proxy.async.shared::cta;
++mbarrier.arrive.release.cta.shared::cta.b64 _, [%r12], 1;
++$L_new17:
++xor.b32 %r1725, %r1725, 1;
++bra.uni $L__BB0_75;
+ $L__BB0_78:
+ 	setp.ne.b32 	%p79, %r3, 13;
+ 	@%p79 bra 	$L__BB0_154;
+ 	setp.ne.b32 	%p173, %r4, 0;
+-	setmaxnreg.dec.sync.aligned.u32 	104;
+ 	mov.u32 	%r382, %clusterid.x;
+ 	mov.u32 	%r26, %clusterid.y;
+@@ -453,15 +306,14 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r18], %r381, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r18], %r381, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
+-	@%p173 bra 	$L__BB0_82;
+ 	elect.sync 	%r400|%p177, -1;
+ 	not.pred 	%p178, %p177;
+ 	@%p178 bra 	$L__BB0_82;
+-	mov.b32 	%r401, 98304;
++	mov.b32 	%r401, 49152;
+ 	mbarrier.arrive.expect_tx.shared.b64 %rd105, [%r172], %r401;
+ $L__BB0_82:
+@@ -477,5 +329,5 @@
+ 	mov.b16 	%rs19, 0;
+ 	mov.b32 	%r404, 0;
+-	cp.async.bulk.tensor.4d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint.cta_group::2 [%r403+17408], [%rd109, {%r404, %r39, %r28, %r27}], [%r34], %rd110;
++	cp.async.bulk.tensor.4d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint [%r403+17408], [%rd109, {%r404, %r39, %r28, %r27}], [%r172], %rd110;
+ $L__BB0_84:
+ 	elect.sync 	%r405|%p181, -1;
+@@ -490,5 +342,5 @@
+ 	mov.b16 	%rs20, 0;
+ 	mov.b32 	%r407, 64;
+-	cp.async.bulk.tensor.4d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint.cta_group::2 [%r406+33792], [%rd114, {%r407, %r39, %r28, %r27}], [%r34], %rd115;
++	cp.async.bulk.tensor.4d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint [%r406+33792], [%rd114, {%r407, %r39, %r28, %r27}], [%r172], %rd115;
+ $L__BB0_86:
+ 	shl.b32 	%r408, %r38, 4;
+@@ -505,5 +357,5 @@
+ 	mov.b16 	%rs21, 0;
+ 	mov.b32 	%r411, 0;
+-	cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint.cta_group::2 [%r410+1024], [%rd119, {%r411, %r411, %r1727, %r26, %r27}], [%r34], %rd120;
++	cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint [%r410+1024], [%rd119, {%r411, %r411, %r1727, %r26, %r27}], [%r172], %rd120;
+ $L__BB0_88:
+ 	elect.sync 	%r412|%p185, -1;
+@@ -519,5 +371,5 @@
+ 	mov.b32 	%r414, 0;
+ 	mov.b32 	%r415, 64;
+-	cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint.cta_group::2 [%r413+9216], [%rd124, {%r415, %r414, %r1727, %r26, %r27}], [%r34], %rd125;
++	cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint [%r413+9216], [%rd124, {%r415, %r414, %r1727, %r26, %r27}], [%r172], %rd125;
+ $L__BB0_90:
+ 	mov.b32 	%r416, 1;
+@@ -527,5 +379,5 @@
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r14], %r416, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+@@ -558,15 +410,14 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r23], %r424, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r23], %r424, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
+-	@%p191 bra 	$L__BB0_97;
+ 	elect.sync 	%r425|%p192, -1;
+ 	not.pred 	%p193, %p192;
+ 	@%p193 bra 	$L__BB0_97;
+-	mov.b32 	%r426, 131072;
++	mov.b32 	%r426, 65536;
+ 	mbarrier.arrive.expect_tx.shared.b64 %rd130, [%r21], %r426;
+ $L__BB0_97:
+@@ -582,5 +433,5 @@
+ 	mov.b16 	%rs24, 0;
+ 	mov.b32 	%r429, 0;
+-	cp.async.bulk.tensor.4d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint.cta_group::2 [%r428+50176], [%rd134, {%r429, %r39, %r28, %r27}], [%r36], %rd135;
++	cp.async.bulk.tensor.4d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint [%r428+50176], [%rd134, {%r429, %r39, %r28, %r27}], [%r21], %rd135;
+ $L__BB0_99:
+ 	elect.sync 	%r430|%p196, -1;
+@@ -595,5 +446,5 @@
+ 	mov.b16 	%rs25, 0;
+ 	mov.b32 	%r432, 64;
+-	cp.async.bulk.tensor.4d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint.cta_group::2 [%r431+66560], [%rd139, {%r432, %r39, %r28, %r27}], [%r36], %rd140;
++	cp.async.bulk.tensor.4d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint [%r431+66560], [%rd139, {%r432, %r39, %r28, %r27}], [%r21], %rd140;
+ $L__BB0_101:
+ 	elect.sync 	%r433|%p198, -1;
+@@ -608,5 +459,5 @@
+ 	mov.b16 	%rs26, 0;
+ 	mov.b32 	%r435, 0;
+-	cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint.cta_group::2 [%r434+82944], [%rd144, {%r40, %r435, %r35, %r26, %r27}], [%r36], %rd145;
++	cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint [%r434+82944], [%rd144, {%r40, %r435, %r35, %r26, %r27}], [%r21], %rd145;
+ $L__BB0_103:
+ 	elect.sync 	%r436|%p200, -1;
+@@ -621,5 +472,5 @@
+ 	mov.b16 	%rs27, 0;
+ 	mov.b32 	%r438, 0;
+-	cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint.cta_group::2 [%r437+115712], [%rd149, {%r438, %r438, %r1727, %r26, %r27}], [%r36], %rd150;
++	cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint [%r437+115712], [%rd149, {%r438, %r438, %r1727, %r26, %r27}], [%r21], %rd150;
+ $L__BB0_105:
+ 	elect.sync 	%r439|%p202, -1;
+@@ -635,5 +486,5 @@
+ 	mov.b32 	%r441, 0;
+ 	mov.b32 	%r442, 64;
+-	cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint.cta_group::2 [%r440+123904], [%rd154, {%r442, %r441, %r1727, %r26, %r27}], [%r36], %rd155;
++	cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint [%r440+123904], [%rd154, {%r442, %r441, %r1727, %r26, %r27}], [%r21], %rd155;
+ $L__BB0_107:
+ 	mov.b32 	%r443, 1;
+@@ -643,5 +494,5 @@
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r16], %r443, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+@@ -669,20 +520,8 @@
+ $L__BB0_111:
+ 	setp.ne.b32 	%p208, %r4, 0;
+-	mov.b32 	%r451, 1;
+-	// begin inline asm
+-	{
+-	.reg .pred       P1; 
+-	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r22], %r451, 10000000; 
+-	@P1 bra.uni DONE; 
+-	bra.uni     LAB_WAIT; 
+-	DONE: 
+-	}
+-	// end inline asm
+-	@%p208 bra 	$L__BB0_114;
+ 	elect.sync 	%r452|%p209, -1;
+ 	not.pred 	%p210, %p209;
+ 	@%p210 bra 	$L__BB0_114;
+-	mov.b32 	%r453, 65536;
++	mov.b32 	%r453, 32768;
+ 	mbarrier.arrive.expect_tx.shared.b64 %rd160, [%r19], %r453;
+ $L__BB0_114:
+@@ -698,5 +537,5 @@
+ 	mov.b64 	%rd165, 0;
+ 	mov.b16 	%rs30, 0;
+-	cp.async.bulk.tensor.4d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint.cta_group::2 [%r456+148480], [%rd164, {%r40, %r32, %r28, %r27}], [%r455], %rd165;
++	cp.async.bulk.tensor.4d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint [%r456+148480], [%rd164, {%r40, %r32, %r28, %r27}], [%r19], %rd165;
+ $L__BB0_116:
+ 	add.s32 	%r457, %r33, 1;
+@@ -733,15 +572,22 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r20], %r1731, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r20], %r1731, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
+-	@%p214 bra 	$L__BB0_121;
++{
++.reg .pred P1;
++LAB_WAIT:
++mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r17], %r1731, 10000000;
++@P1 bra DONE;
++bra.uni LAB_WAIT;
++DONE:
++}
+ 	elect.sync 	%r461|%p215, -1;
+ 	not.pred 	%p216, %p215;
+ 	@%p216 bra 	$L__BB0_121;
+-	mov.b32 	%r462, 32768;
++	mov.b32 	%r462, 16384;
+ 	mbarrier.arrive.expect_tx.shared.b64 %rd169, [%r17], %r462;
+ $L__BB0_121:
+@@ -754,5 +600,5 @@
+ 	mov.b16 	%rs31, 0;
+ 	mov.b32 	%r465, 0;
+-	cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint.cta_group::2 [%r43], [%rd170, {%r40, %r465, %r464, %r26, %r27}], [%r37], %rd171;
++	cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint [%r43], [%rd170, {%r40, %r465, %r464, %r26, %r27}], [%r17], %rd171;
+ $L__BB0_123:
+ 	setp.ne.b32 	%p219, %r4, 0;
+@@ -762,15 +608,22 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r18], %r1733, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r18], %r1733, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
+-	@%p219 bra 	$L__BB0_126;
++{
++.reg .pred P1;
++LAB_WAIT:
++mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r172], %r1733, 10000000;
++@P1 bra DONE;
++bra.uni LAB_WAIT;
++DONE:
++}
+ 	elect.sync 	%r466|%p220, -1;
+ 	not.pred 	%p221, %p220;
+ 	@%p221 bra 	$L__BB0_126;
+-	mov.b32 	%r467, 32768;
++	mov.b32 	%r467, 16384;
+ 	mbarrier.arrive.expect_tx.shared.b64 %rd172, [%r172], %r467;
+ $L__BB0_126:
+@@ -783,5 +636,5 @@
+ 	mov.b16 	%rs32, 0;
+ 	mov.b32 	%r469, 0;
+-	cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint.cta_group::2 [%r44], [%rd173, {%r469, %r469, %r1727, %r26, %r27}], [%r34], %rd174;
++	cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint [%r44], [%rd173, {%r469, %r469, %r1727, %r26, %r27}], [%r172], %rd174;
+ $L__BB0_128:
+ 	elect.sync 	%r470|%p224, -1;
+@@ -793,5 +646,5 @@
+ 	mov.b32 	%r471, 0;
+ 	mov.b32 	%r472, 64;
+-	cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint.cta_group::2 [%r45], [%rd175, {%r472, %r471, %r1727, %r26, %r27}], [%r34], %rd176;
++	cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint [%r45], [%rd175, {%r472, %r471, %r1727, %r26, %r27}], [%r172], %rd176;
+ $L__BB0_130:
+ 	// begin inline asm
+@@ -800,9 +653,10 @@
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r14], %r1733, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
++fence.proxy.async.shared::cta;
+ 	elect.sync 	%r473|%p226, -1;
+ 	not.pred 	%p227, %p226;
+@@ -827,15 +681,22 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r23], %r1732, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r23], %r1732, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
+-	@%p230 bra 	$L__BB0_137;
++{
++.reg .pred P1;
++LAB_WAIT:
++mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r21], %r1732, 10000000;
++@P1 bra DONE;
++bra.uni LAB_WAIT;
++DONE:
++}
+ 	elect.sync 	%r478|%p231, -1;
+ 	not.pred 	%p232, %p231;
+ 	@%p232 bra 	$L__BB0_137;
+-	mov.b32 	%r479, 65536;
++	mov.b32 	%r479, 32768;
+ 	mbarrier.arrive.expect_tx.shared.b64 %rd181, [%r21], %r479;
+ $L__BB0_137:
+@@ -847,5 +708,5 @@
+ 	mov.b16 	%rs35, 0;
+ 	mov.b32 	%r481, 0;
+-	cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint.cta_group::2 [%r47], [%rd182, {%r40, %r481, %r1730, %r26, %r27}], [%r36], %rd183;
++	cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint [%r47], [%rd182, {%r40, %r481, %r1730, %r26, %r27}], [%r21], %rd183;
+ $L__BB0_139:
+ 	elect.sync 	%r482|%p235, -1;
+@@ -856,5 +717,5 @@
+ 	mov.b16 	%rs36, 0;
+ 	mov.b32 	%r483, 0;
+-	cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint.cta_group::2 [%r48], [%rd184, {%r483, %r483, %r1727, %r26, %r27}], [%r36], %rd185;
++	cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint [%r48], [%rd184, {%r483, %r483, %r1727, %r26, %r27}], [%r21], %rd185;
+ $L__BB0_141:
+ 	elect.sync 	%r484|%p237, -1;
+@@ -866,5 +727,5 @@
+ 	mov.b32 	%r485, 0;
+ 	mov.b32 	%r486, 64;
+-	cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint.cta_group::2 [%r49], [%rd186, {%r486, %r485, %r1727, %r26, %r27}], [%r36], %rd187;
++	cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint [%r49], [%rd186, {%r486, %r485, %r1727, %r26, %r27}], [%r21], %rd187;
+ $L__BB0_143:
+ 	// begin inline asm
+@@ -873,9 +734,10 @@
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r16], %r1732, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
++fence.proxy.async.shared::cta;
+ 	elect.sync 	%r487|%p239, -1;
+ 	not.pred 	%p240, %p239;
+@@ -908,15 +770,22 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r20], %r1731, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r20], %r1731, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
+-	@%p244 bra 	$L__BB0_151;
++{
++.reg .pred P1;
++LAB_WAIT:
++mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r17], %r1731, 10000000;
++@P1 bra DONE;
++bra.uni LAB_WAIT;
++DONE:
++}
+ 	elect.sync 	%r492|%p245, -1;
+ 	not.pred 	%p246, %p245;
+ 	@%p246 bra 	$L__BB0_151;
+-	mov.b32 	%r493, 32768;
++	mov.b32 	%r493, 16384;
+ 	mbarrier.arrive.expect_tx.shared.b64 %rd192, [%r17], %r493;
+ $L__BB0_151:
+@@ -934,6 +803,27 @@
+ 	mov.b16 	%rs39, 0;
+ 	mov.b32 	%r498, 0;
+-	cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint.cta_group::2 [%r495+99328], [%rd196, {%r40, %r498, %r497, %r26, %r27}], [%r37], %rd197;
++	cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint [%r495+99328], [%rd196, {%r40, %r498, %r497, %r26, %r27}], [%r17], %rd197;
+ $L__BB0_153:
++{
++.reg .pred P1;
++LAB_WAIT:
++mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r172], %r1733, 10000000;
++@P1 bra DONE;
++bra.uni LAB_WAIT;
++DONE:
++}
++{
++.reg .pred P1;
++LAB_WAIT:
++mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r21], %r1732, 10000000;
++@P1 bra DONE;
++bra.uni LAB_WAIT;
++DONE:
++}
++elect.sync %nr0|%np0, -1;
++not.pred %np1, %np0;
++@%np1 bra $L_new2;
++mbarrier.arrive.release.cta.shared::cta.b64 _, [%r22], 1;
++$L_new2:
+ 	xor.b32 	%r499, %r1731, 1;
+ 	// begin inline asm
+@@ -941,6 +831,6 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r18], %r1733, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r18], %r1733, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+@@ -952,5 +842,5 @@
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r14], %r1733, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+@@ -961,6 +851,6 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r20], %r499, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r20], %r499, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+@@ -971,6 +861,6 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r23], %r1732, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r23], %r1732, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+@@ -982,5 +872,5 @@
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r16], %r1732, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+@@ -992,8 +882,7 @@
+ 	@%p80 bra 	$L__BB0_232;
+ 	setp.ne.b32 	%p81, %r4, 0;
+-	setmaxnreg.dec.sync.aligned.u32 	104;
+ 	mov.b32 	%r167, 512;
+ 	tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 	[%r172+288], %r167;
+-	bar.sync 	5, 416;
++	barrier.sync 	5, 416;
+ 	ld.shared.b32 	%r51, [%r172+288];
+ 	add.s32 	%r168, %r172, 181248;
+@@ -1003,5 +892,5 @@
+ 	shr.u32 	%r171, %r170, 4;
+ 	and.b32 	%r53, %r171, 16320;
+-	@%p81 bra 	$L__BB0_231;
++	@%p81 bra 	$L_new3;
+ 	mov.b32 	%r173, 0;
+ 	// begin inline asm
+@@ -1009,6 +898,6 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r172], %r173, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r172], %r173, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+@@ -1020,10 +909,11 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r174], %r175, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P1, [%r174], %r175, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
++tcgen05.fence::after_thread_sync;
+ 	add.s32 	%r176, %r172, 17408;
+ 	shr.u32 	%r177, %r176, 4;
+@@ -1094,5 +984,4 @@
+ 	@leader_thread tcgen05.mma.cta_group::2.kind::f16 [tmem_acc], smem_desc_a, smem_desc_b, idesc, 1;
+ 	}
+-
+ 	// end inline asm
+ 	elect.sync 	%r184|%p82, -1;
+@@ -1113,6 +1002,6 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r21], %r186, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r21], %r186, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+@@ -1124,10 +1013,11 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r308], %r187, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P1, [%r308], %r187, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
++tcgen05.fence::after_thread_sync;
+ 	add.s32 	%r188, %r172, 50176;
+ 	shr.u32 	%r189, %r188, 4;
+@@ -1199,5 +1089,4 @@
+ 	@leader_thread tcgen05.mma.cta_group::2.kind::f16 [tmem_acc], smem_desc_a, smem_desc_b, idesc, 1;
+ 	}
+-
+ 	// end inline asm
+ 	elect.sync 	%r197|%p86, -1;
+@@ -1212,10 +1101,11 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r174], %r198, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P1, [%r174], %r198, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
++tcgen05.fence::after_thread_sync;
+ 	add.s32 	%r199, %r172, 82944;
+ 	shr.u32 	%r200, %r199, 4;
+@@ -1267,5 +1157,4 @@
+ 	@leader_thread tcgen05.mma.cta_group::2.kind::f16 [tmem_acc], [tmem_a + 0x38], smem_desc_b, idesc, 1;
+ 	}
+-
+ 	// end inline asm
+ 	elect.sync 	%r203|%p88, -1;
+@@ -1284,6 +1173,6 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r19], %r1741, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r19], %r1741, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+@@ -1336,6 +1225,6 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r172], %r1734, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r172], %r1734, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+@@ -1346,10 +1235,11 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r11], %r1743, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P1, [%r11], %r1743, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
++tcgen05.fence::after_thread_sync;
+ 	mov.b32 	%r227, 0;
+ 	// begin inline asm
+@@ -1410,5 +1300,4 @@
+ 	@leader_thread tcgen05.mma.cta_group::2.kind::f16 [tmem_acc], smem_desc_a, smem_desc_b, idesc, 1;
+ 	}
+-
+ 	// end inline asm
+ 	elect.sync 	%r229|%p94, -1;
+@@ -1428,6 +1317,6 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r17], %r1745, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r17], %r1745, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+@@ -1438,10 +1327,11 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r308], %r1744, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P1, [%r308], %r1744, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
++tcgen05.fence::after_thread_sync;
+ 	mov.b32 	%r234, 256;
+ 	shfl.sync.idx.b32 	%r231, %r234, 0, 31, -1;
+@@ -1491,5 +1381,4 @@
+ 	@leader_thread tcgen05.mma.cta_group::2.kind::f16 [tmem_acc], [tmem_a + 0x38], smem_desc_b, idesc, 1;
+ 	}
+-
+ 	// end inline asm
+ 	elect.sync 	%r236|%p98, -1;
+@@ -1504,10 +1393,11 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r21], %r1735, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r21], %r1735, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
++tcgen05.fence::after_thread_sync;
+ 	mov.b32 	%r239, 0;
+ 	// begin inline asm
+@@ -1568,5 +1458,4 @@
+ 	@leader_thread tcgen05.mma.cta_group::2.kind::f16 [tmem_acc], smem_desc_a, smem_desc_b, idesc, 1;
+ 	}
+-
+ 	// end inline asm
+ 	elect.sync 	%r241|%p100, -1;
+@@ -1580,6 +1469,6 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r316], %r1746, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P1, [%r316], %r1746, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+@@ -1590,10 +1479,11 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r5], %r1742, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r5], %r1742, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
++tcgen05.fence::after_thread_sync;
+ 	mov.b32 	%r1740, 896;
+ 	mov.b32 	%r1737, -16;
+@@ -1728,5 +1618,5 @@
+ 	@%p130 bra 	$L__BB0_196;
+ 	mov.b16 	%rs10, 3;
+-	tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 	[%r12], %rs10;
++	tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 	[%r172+336], %rs10;
+ $L__BB0_196:
+ 	xor.b32 	%r1746, %r1746, 1;
+@@ -1738,10 +1628,11 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r174], %r1744, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P1, [%r174], %r1744, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
++tcgen05.fence::after_thread_sync;
+ 	mov.b32 	%r300, 1;
+ 	// begin inline asm
+@@ -1787,5 +1678,4 @@
+ 	@leader_thread tcgen05.mma.cta_group::2.kind::f16 [tmem_acc], [tmem_a + 0x38], smem_desc_b, idesc, 1;
+ 	}
+-
+ 	// end inline asm
+ 	elect.sync 	%r302|%p131, -1;
+@@ -1802,21 +1692,5 @@
+ 	@%p133 bra 	$L__BB0_166;
+ $L__BB0_199:
+-	elect.sync 	%r303|%p134, -1;
+-	not.pred 	%p135, %p134;
+-	@%p135 bra 	$L__BB0_201;
+-	mov.b16 	%rs12, 3;
+-	tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 	[%r7], %rs12;
+ $L__BB0_201:
+-	mov.b32 	%r304, 1;
+-	// begin inline asm
+-	{
+-	.reg .pred       P1; 
+-	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r10], %r304, 10000000; 
+-	@P1 bra.uni DONE; 
+-	bra.uni     LAB_WAIT; 
+-	DONE: 
+-	}
+-	// end inline asm
+ 	elect.sync 	%r305|%p136, -1;
+ 	not.pred 	%p137, %p136;
+@@ -1825,12 +1699,10 @@
+ 	tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 	[%r9], %rs13;
+ $L__BB0_203:
+-	add.s32 	%r306, %r172, 136;
+-	mov.b32 	%r307, 1;
+ 	// begin inline asm
+ 	{
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r306], %r307, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r17], %r1745, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+@@ -1841,20 +1713,11 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r17], %r1745, 10000000; 
+-	@P1 bra.uni DONE; 
+-	bra.uni     LAB_WAIT; 
+-	DONE: 
+-	}
+-	// end inline asm
+-	// begin inline asm
+-	{
+-	.reg .pred       P1; 
+-	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r308], %r1744, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P1, [%r308], %r1744, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
++tcgen05.fence::after_thread_sync;
+ 	mov.b32 	%r312, 256;
+ 	shfl.sync.idx.b32 	%r309, %r312, 0, 31, -1;
+@@ -1904,5 +1767,4 @@
+ 	@leader_thread tcgen05.mma.cta_group::2.kind::f16 [tmem_acc], [tmem_a + 0x38], smem_desc_b, idesc, 1;
+ 	}
+-
+ 	// end inline asm
+ 	elect.sync 	%r314|%p138, -1;
+@@ -1922,6 +1784,6 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r316], %r1746, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P1, [%r316], %r1746, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+@@ -1932,6 +1794,6 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r5], %r1742, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r5], %r1742, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+@@ -1942,10 +1804,11 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r11], %r1743, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P1, [%r11], %r1743, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
++tcgen05.fence::after_thread_sync;
+ 	add.s32 	%r1749, %r52, 512;
+ 	add.s32 	%r1748, %r53, 512;
+@@ -2080,14 +1943,161 @@
+ 	@%p170 bra 	$L__BB0_229;
+ 	mov.b16 	%rs17, 3;
+-	tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 	[%r12], %rs17;
++	tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 	[%r172+336], %rs17;
+ $L__BB0_229:
+-	elect.sync 	%r373|%p171, -1;
+-	not.pred 	%p172, %p171;
+-	@%p172 bra 	$L__BB0_231;
+-	mov.b16 	%rs18, 3;
+-	tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64 	[%r22], %rs18;
++xor.b32 %nr3, %r1743, 1;
++{
++.reg .pred P1;
++LAB_WAIT:
++mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P1, [%r11], %nr3, 10000000;
++@P1 bra DONE;
++bra.uni LAB_WAIT;
++DONE:
++}
++tcgen05.fence::after_thread_sync;
++bra.uni $L__BB0_231;
++$L_new3:
++add.s32 %nr24, %r172, 0;
++mapa.shared::cluster.u32 %nr20, %nr24, 0;
++add.s32 %nr24, %r172, 16;
++mapa.shared::cluster.u32 %nr21, %nr24, 0;
++add.s32 %nr24, %r172, 304;
++mapa.shared::cluster.u32 %nr22, %nr24, 0;
++add.s32 %nr24, %r172, 320;
++mapa.shared::cluster.u32 %nr23, %nr24, 0;
++shr.s32 %nr30, %r91, 31;
++shr.u32 %nr31, %nr30, 27;
++add.s32 %nr32, %r91, %nr31;
++shr.s32 %nr33, %nr32, 5;
++mov.u32 %nr34, %clusterid.x;
++shl.b32 %nr35, %nr34, 8;
++add.s32 %nr36, %r91, %nr35;
++sub.s32 %nr37, %nr36, %r92;
++shl.b32 %nr38, %nr37, 2;
++shr.s32 %nr39, %nr38, 31;
++shr.u32 %nr40, %nr39, 25;
++add.s32 %nr41, %nr38, %nr40;
++shr.s32 %nr42, %nr41, 7;
++max.s32 %nr43, %nr42, 0;
++not.b32 %nr44, %nr43;
++setp.gt.s32 %np10, %r91, -1;
++shl.b32 %nr45, %nr33, 7;
++shl.b32 %nr46, %r91, 2;
++setp.ne.b32 %np11, %nr46, %nr45;
++and.pred %np12, %np10, %np11;
++selp.b32 %nr47, 1, 0, %np12;
++add.s32 %nr48, %nr33, %nr47;
++add.s32 %nr49, %nr48, %nr44;
++{
++.reg .pred P1;
++LAB_WAIT:
++mbarrier.try_wait.parity.shared.b64 P1, [%r172+0], 0, 10000000;
++@P1 bra DONE;
++bra.uni LAB_WAIT;
++DONE:
++}
++elect.sync %nr0|%np0, -1;
++not.pred %np1, %np0;
++@%np1 bra $L_new6;
++fence.release.sync_restrict::shared::cta.cluster;
++mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%nr20], 1;
++$L_new6:
++{
++.reg .pred P1;
++LAB_WAIT:
++mbarrier.try_wait.parity.shared.b64 P1, [%r172+16], 0, 10000000;
++@P1 bra DONE;
++bra.uni LAB_WAIT;
++DONE:
++}
++elect.sync %nr0|%np0, -1;
++not.pred %np1, %np0;
++@%np1 bra $L_new7;
++fence.release.sync_restrict::shared::cta.cluster;
++mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%nr21], 1;
++$L_new7:
++{
++.reg .pred P1;
++LAB_WAIT:
++mbarrier.try_wait.parity.shared.b64 P1, [%r172+320], 0, 10000000;
++@P1 bra DONE;
++bra.uni LAB_WAIT;
++DONE:
++}
++elect.sync %nr0|%np0, -1;
++not.pred %np1, %np0;
++@%np1 bra $L_new8;
++mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%nr23], 1;
++$L_new8:
++mov.b32 %nr50, 0;
++mov.b32 %nr51, 0;
++setp.lt.s32 %np13, %nr49, 1;
++@%np13 bra $L_new5;
++$L_new4:
++.pragma "nounroll";
++{
++.reg .pred P1;
++LAB_WAIT:
++mbarrier.try_wait.parity.shared.b64 P1, [%r172+304], %nr50, 10000000;
++@P1 bra DONE;
++bra.uni LAB_WAIT;
++DONE:
++}
++elect.sync %nr0|%np0, -1;
++not.pred %np1, %np0;
++@%np1 bra $L_new9;
++mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%nr22], 1;
++$L_new9:
++xor.b32 %nr50, %nr50, 1;
++{
++.reg .pred P1;
++LAB_WAIT:
++mbarrier.try_wait.parity.shared.b64 P1, [%r172+0], %nr50, 10000000;
++@P1 bra DONE;
++bra.uni LAB_WAIT;
++DONE:
++}
++elect.sync %nr0|%np0, -1;
++not.pred %np1, %np0;
++@%np1 bra $L_new10;
++fence.release.sync_restrict::shared::cta.cluster;
++mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%nr20], 1;
++$L_new10:
++{
++.reg .pred P1;
++LAB_WAIT:
++mbarrier.try_wait.parity.shared.b64 P1, [%r172+16], %nr50, 10000000;
++@P1 bra DONE;
++bra.uni LAB_WAIT;
++DONE:
++}
++elect.sync %nr0|%np0, -1;
++not.pred %np1, %np0;
++@%np1 bra $L_new11;
++fence.release.sync_restrict::shared::cta.cluster;
++mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%nr21], 1;
++$L_new11:
++add.s32 %nr51, %nr51, 1;
++setp.ne.b32 %np14, %nr51, %nr49;
++@%np14 bra $L_new4;
++$L_new5:
++{
++.reg .pred P1;
++LAB_WAIT:
++mbarrier.try_wait.parity.shared.b64 P1, [%r172+304], %nr50, 10000000;
++@P1 bra DONE;
++bra.uni LAB_WAIT;
++DONE:
++}
++elect.sync %nr0|%np0, -1;
++not.pred %np1, %np0;
++@%np1 bra $L_new12;
++fence.release.sync_restrict::shared::cta.cluster;
++mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%nr22], 1;
++$L_new12:
+ $L__BB0_231:
+ 	tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned;
+-	bar.sync 	5, 416;
++	barrier.sync 	5, 416;
++tcgen05.fence::after_thread_sync;
++tcgen05.fence::before_thread_sync;
+ 	mov.u32 	%r374, %cluster_ctarank;
+ 	shfl.sync.idx.b32 	%r375, %r374, 0, 31, -1;
+@@ -2096,15 +2106,16 @@
+ 	mov.b32 	%r378, 0;
+ 	mov.b32 	%r379, 1;
+-	mbarrier.arrive.shared::cluster.b64 _, [%r377], %r379;
++	mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%r377], %r379;
+ 	// begin inline asm
+ 	{
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r6], 0, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r6], 0, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
++tcgen05.fence::after_thread_sync;
+ 	mov.b32 	%r380, 512;
+ 	tcgen05.dealloc.cta_group::2.sync.aligned.b32 	%r51, %r380;
+@@ -2114,5 +2125,5 @@
+ 	@%p249 bra 	$L__BB0_279;
+ 	setmaxnreg.inc.sync.aligned.u32 	136;
+-	bar.sync 	5, 416;
++	barrier.sync 	5, 416;
+ 	and.b32 	%r503, %r1, 128;
+ 	shfl.sync.idx.b32 	%r58, %r4, 0, 31, -1;
+@@ -2220,5 +2231,5 @@
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r542], %r1772, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+@@ -2230,10 +2241,11 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r543], %r1771, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P1, [%r543], %r1771, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
++tcgen05.fence::after_thread_sync;
+ 	tcgen05.ld.sync.aligned.32x32b.x32.b32 {%r551, %r552, %r553, %r554, %r555, %r556, %r557, %r558, %r559, %r560, %r561, %r562, %r563, %r564, %r565, %r566, %r567, %r568, %r569, %r570, %r571, %r572, %r573, %r574, %r575, %r576, %r577, %r578, %r579, %r580, %r581, %r582}, [%r549];
+ 	mov.b64 	%rd472, {%r581, %r582};
+@@ -2273,4 +2285,8 @@
+ 	@%p254 bra 	$L__BB0_239;
+ 	tcgen05.wait::ld.sync.aligned;
++tcgen05.fence::before_thread_sync;
++bar.warp.sync -1;
++tcgen05.fence::after_thread_sync;
++tcgen05.fence::before_thread_sync;
+ 	elect.sync 	%r615|%p255, -1;
+ 	not.pred 	%p256, %p255;
+@@ -2278,5 +2294,5 @@
+ 	mov.b32 	%r616, 0;
+ 	mov.b32 	%r617, 1;
+-	mbarrier.arrive.shared::cluster.b64 _, [%r70], %r617;
++	mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r70], %r617;
+ $L__BB0_238:
+ 	xor.b32 	%r1774, %r1774, 1;
+@@ -2755,5 +2771,7 @@
+ 	// end inline asm
+ 	tcgen05.wait::ld.sync.aligned;
+-	bar.sync 	3, 256;
++tcgen05.fence::before_thread_sync;
++	barrier.sync 	3, 256;
++tcgen05.fence::after_thread_sync;
+ 	tcgen05.st.sync.aligned.32x32b.x16.b32 [%r935], {%r831, %r834, %r837, %r840, %r843, %r846, %r849, %r852, %r855, %r858, %r861, %r864, %r867, %r870, %r873, %r876};
+ 	ld.shared.v4.b32 	{%r1033, %r1034, %r1035, %r1036}, [%r60+256];
+@@ -2927,6 +2945,8 @@
+ 	tcgen05.st.sync.aligned.32x32b.x16.b32 [%r936], {%r879, %r882, %r885, %r888, %r891, %r894, %r897, %r900, %r903, %r906, %r909, %r912, %r915, %r918, %r921, %r924};
+ 	tcgen05.wait::st.sync.aligned;
+-	fence.proxy.async.shared::cta;
+-	bar.sync 	3, 256;
++tcgen05.fence::before_thread_sync;
++	barrier.sync 	3, 256;
++tcgen05.fence::after_thread_sync;
++tcgen05.fence::before_thread_sync;
+ 	elect.sync 	%r1129|%p330, -1;
+ 	not.pred 	%p331, %p330;
+@@ -2934,5 +2954,5 @@
+ 	mov.b32 	%r1130, 0;
+ 	mov.b32 	%r1131, 1;
+-	mbarrier.arrive.shared::cluster.b64 _, [%r72], %r1131;
++	mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r72], %r1131;
+ $L__BB0_243:
+ 	and.b32 	%r1132, %r927, 31;
+@@ -2960,5 +2980,5 @@
+ 	LAB_WAIT: 
+ 	mbarrier.try_wait.parity.shared.b64 P1, [%r1134], %r1770, 10000000; 
+-	@P1 bra.uni DONE; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+@@ -2970,10 +2990,11 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r1135], %r1771, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P1, [%r1135], %r1771, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
++tcgen05.fence::after_thread_sync;
+ 	tcgen05.ld.sync.aligned.32x32b.x32.b32 {%r1180, %r1181, %r1182, %r1183, %r1184, %r1185, %r1186, %r1187, %r1188, %r1189, %r1190, %r1191, %r1192, %r1193, %r1194, %r1195, %r1196, %r1197, %r1198, %r1199, %r1200, %r1201, %r1202, %r1203, %r1204, %r1205, %r1206, %r1207, %r1208, %r1209, %r1210, %r1211}, [%r1179];
+ 	mov.b64 	%rd276, {%r1210, %r1211};
+@@ -2994,5 +3015,7 @@
+ 	mov.b64 	%rd291, {%r1180, %r1181};
+ 	tcgen05.wait::ld.sync.aligned;
+-	bar.sync 	3, 256;
++tcgen05.fence::before_thread_sync;
++	barrier.sync 	3, 256;
++tcgen05.fence::after_thread_sync;
+ 	ld.shared.v2.b64 	{%rd292, %rd293}, [%r61];
+ 	ld.shared.v2.b64 	{%rd294, %rd295}, [%r61+16];
+@@ -3115,61 +3138,5 @@
+ 	cvt.rn.bf16x2.f32 %r1790, %r1167, %r1166;
+ 	// end inline asm
+-	add.s32 	%r1168, %r172, 104;
+-	// begin inline asm
+-	{
+-	.reg .pred       P1; 
+-	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r1168], %r1774, 10000000; 
+-	@P1 bra.uni DONE; 
+-	bra.uni     LAB_WAIT; 
+-	DONE: 
+-	}
+-	// end inline asm
+ 	tcgen05.st.sync.aligned.32x32b.x16.b32 [%r1178], {%r1775, %r1776, %r1777, %r1778, %r1779, %r1780, %r1781, %r1782, %r1783, %r1784, %r1785, %r1786, %r1787, %r1788, %r1789, %r1790};
+-	@%p333 bra 	$L__BB0_246;
+-	bra.uni 	$L__BB0_247;
+-$L__BB0_246:
+-	shl.b32 	%r1212, %r1169, 7;
+-	and.b32 	%r1213, %r1212, 16256;
+-	shr.u32 	%r1214, %r1170, 1;
+-	or.b32 	%r1215, %r1214, %r1213;
+-	add.s32 	%r1216, %r172, %r1215;
+-	add.s32 	%r1217, %r1216, 181296;
+-	shr.u32 	%r1218, %r1217, 3;
+-	and.b32 	%r1219, %r1218, 112;
+-	xor.b32 	%r1220, %r1219, %r1217;
+-	add.s32 	%r1221, %r1216, 181280;
+-	shr.u32 	%r1222, %r1221, 3;
+-	and.b32 	%r1223, %r1222, 112;
+-	xor.b32 	%r1224, %r1223, %r1221;
+-	add.s32 	%r1225, %r1216, 181264;
+-	shr.u32 	%r1226, %r1225, 3;
+-	and.b32 	%r1227, %r1226, 112;
+-	xor.b32 	%r1228, %r1227, %r1225;
+-	add.s32 	%r1229, %r1216, 181248;
+-	shr.u32 	%r1230, %r1229, 3;
+-	and.b32 	%r1231, %r1230, 112;
+-	xor.b32 	%r1232, %r1231, %r1229;
+-	st.shared.v4.b32 	[%r1232], {%r1775, %r1776, %r1777, %r1778};
+-	st.shared.v4.b32 	[%r1228], {%r1779, %r1780, %r1781, %r1782};
+-	st.shared.v4.b32 	[%r1224], {%r1783, %r1784, %r1785, %r1786};
+-	st.shared.v4.b32 	[%r1220], {%r1787, %r1788, %r1789, %r1790};
+-	mov.b32 	%r1775, %r1754;
+-	mov.b32 	%r1776, %r1755;
+-	mov.b32 	%r1777, %r1756;
+-	mov.b32 	%r1778, %r1757;
+-	mov.b32 	%r1779, %r1758;
+-	mov.b32 	%r1780, %r1759;
+-	mov.b32 	%r1781, %r1760;
+-	mov.b32 	%r1782, %r1761;
+-	mov.b32 	%r1783, %r1762;
+-	mov.b32 	%r1784, %r1763;
+-	mov.b32 	%r1785, %r1764;
+-	mov.b32 	%r1786, %r1765;
+-	mov.b32 	%r1787, %r1766;
+-	mov.b32 	%r1788, %r1767;
+-	mov.b32 	%r1789, %r1768;
+-	mov.b32 	%r1790, %r1769;
+-$L__BB0_247:
+ 	setp.ne.b32 	%p334, %r62, 0;
+ 	mov.u32 	%r1265, %tid.x;
+@@ -3202,5 +3169,5 @@
+ 	mov.b64 	%rd371, {%r1276, %r1277};
+ 	tcgen05.wait::ld.sync.aligned;
+-	bar.sync 	3, 256;
++	barrier.sync 	3, 256;
+ 	ld.shared.v2.b64 	{%rd372, %rd373}, [%r61+256];
+ 	ld.shared.v2.b64 	{%rd374, %rd375}, [%r61+272];
+@@ -3324,4 +3291,45 @@
+ 	// end inline asm
+ 	tcgen05.st.sync.aligned.32x32b.x16.b32 [%r1274], {%r1754, %r1755, %r1756, %r1757, %r1758, %r1759, %r1760, %r1761, %r1762, %r1763, %r1764, %r1765, %r1766, %r1767, %r1768, %r1769};
++	add.s32 	%r1168, %r172, 104;
++	// begin inline asm
++	{
++	.reg .pred       P1; 
++	LAB_WAIT: 
++	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r1168], %r1774, 10000000; 
++	@P1 bra DONE; 
++	bra.uni     LAB_WAIT; 
++	DONE: 
++	}
++fence.proxy.async.shared::cta;
++	// end inline asm
++	@%p333 bra 	$L__BB0_246;
++	bra.uni 	$L__BB0_247;
++$L__BB0_246:
++	shl.b32 	%r1212, %r1169, 7;
++	and.b32 	%r1213, %r1212, 16256;
++	shr.u32 	%r1214, %r1170, 1;
++	or.b32 	%r1215, %r1214, %r1213;
++	add.s32 	%r1216, %r172, %r1215;
++	add.s32 	%r1217, %r1216, 181296;
++	shr.u32 	%r1218, %r1217, 3;
++	and.b32 	%r1219, %r1218, 112;
++	xor.b32 	%r1220, %r1219, %r1217;
++	add.s32 	%r1221, %r1216, 181280;
++	shr.u32 	%r1222, %r1221, 3;
++	and.b32 	%r1223, %r1222, 112;
++	xor.b32 	%r1224, %r1223, %r1221;
++	add.s32 	%r1225, %r1216, 181264;
++	shr.u32 	%r1226, %r1225, 3;
++	and.b32 	%r1227, %r1226, 112;
++	xor.b32 	%r1228, %r1227, %r1225;
++	add.s32 	%r1229, %r1216, 181248;
++	shr.u32 	%r1230, %r1229, 3;
++	and.b32 	%r1231, %r1230, 112;
++	xor.b32 	%r1232, %r1231, %r1229;
++	st.shared.v4.b32 	[%r1232], {%r1775, %r1776, %r1777, %r1778};
++	st.shared.v4.b32 	[%r1228], {%r1779, %r1780, %r1781, %r1782};
++	st.shared.v4.b32 	[%r1224], {%r1783, %r1784, %r1785, %r1786};
++	st.shared.v4.b32 	[%r1220], {%r1787, %r1788, %r1789, %r1790};
++$L__BB0_247:
+ 	@%p334 bra 	$L__BB0_248;
+ 	bra.uni 	$L__BB0_249;
+@@ -3370,4 +3378,8 @@
+ $L__BB0_249:
+ 	tcgen05.wait::st.sync.aligned;
++tcgen05.fence::before_thread_sync;
++bar.warp.sync -1;
++tcgen05.fence::after_thread_sync;
++tcgen05.fence::before_thread_sync;
+ 	elect.sync 	%r1329|%p335, -1;
+ 	not.pred 	%p336, %p335;
+@@ -3375,5 +3387,5 @@
+ 	mov.b32 	%r1330, 0;
+ 	mov.b32 	%r1331, 1;
+-	mbarrier.arrive.shared::cluster.b64 _, [%r73], %r1331;
++	mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r73], %r1331;
+ $L__BB0_251:
+ 	and.b32 	%r1332, %r1265, 31;
+@@ -3404,6 +3416,5 @@
+ 	st.shared.v4.b32 	[%r1345], {%r1762, %r1763, %r1764, %r1765};
+ 	st.shared.v4.b32 	[%r1341], {%r1766, %r1767, %r1768, %r1769};
+-	fence.proxy.async.shared::cta;
+-	bar.sync 	3, 256;
++	barrier.sync 	3, 256;
+ 	@%p337 bra 	$L__BB0_253;
+ 	mov.b32 	%r1354, 1;
+@@ -3420,5 +3431,7 @@
+ 	mov.b32 	%r1365, 0;
+ 	mov.b32 	%r1362, 16384;
+-	mbarrier.arrive.expect_tx.shared::cluster.b64 _, [%r74], %r1362;
++fence.proxy.async.shared::cta;
++mbarrier.arrive.release.cta.shared::cta.b64 _, [%r163], 1;
++mbarrier.arrive.expect_tx.relaxed.cluster.shared::cluster.b64 _, [%r74], %r1362;
+ 	xor.b32 	%r1357, %r62, 1;
+ 	// begin inline asm
+@@ -3449,5 +3462,5 @@
+ 	mov.b32 	%r1369, 0;
+ 	mov.b32 	%r1370, 1;
+-	mbarrier.arrive.shared::cluster.b64 _, [%r1368], %r1370;
++	mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r1368], %r1370;
+ $L__BB0_258:
+ 	mov.u32 	%r76, %tid.x;
+@@ -3470,10 +3483,20 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r1371], %r1372, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r1371], %r1372, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
++tcgen05.fence::after_thread_sync;
++{
++.reg .pred P1;
++LAB_WAIT:
++mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r22], 0, 10000000;
++@P1 bra DONE;
++bra.uni LAB_WAIT;
++DONE:
++}
++fence.proxy.async.shared::cta;
+ 	tcgen05.ld.sync.aligned.32x32b.x32.b32 {%r1382, %r1383, %r1384, %r1385, %r1386, %r1387, %r1388, %r1389, %r1390, %r1391, %r1392, %r1393, %r1394, %r1395, %r1396, %r1397, %r1398, %r1399, %r1400, %r1401, %r1402, %r1403, %r1404, %r1405, %r1406, %r1407, %r1408, %r1409, %r1410, %r1411, %r1412, %r1413}, [%r1381];
+ 	tcgen05.wait::ld.sync.aligned;
+@@ -3491,5 +3514,5 @@
+ 	fence.proxy.async.shared::cta;
+ 	add.s32 	%r1534, %r1374, 1;
+-	bar.sync 	%r1534, 128;
++	barrier.sync 	%r1534, 128;
+ 	@%p342 bra 	$L__BB0_262;
+ 	elect.sync 	%r1416|%p343, -1;
+@@ -3504,5 +3527,4 @@
+ 	cp.async.bulk.wait_group.read 	0;
+ 	// begin inline asm
+-	bar.arrive %r1534, 160;
+ 	// end inline asm
+ $L__BB0_262:
+@@ -3513,5 +3535,5 @@
+ 	setp.ne.b32 	%p345, %r77, 0;
+ 	fence.proxy.async.shared::cta;
+-	bar.sync 	%r1534, 160;
++	barrier.sync 	%r1534, 128;
+ 	tcgen05.ld.sync.aligned.32x32b.x32.b32 {%r1422, %r1423, %r1424, %r1425, %r1426, %r1427, %r1428, %r1429, %r1430, %r1431, %r1432, %r1433, %r1434, %r1435, %r1436, %r1437, %r1438, %r1439, %r1440, %r1441, %r1442, %r1443, %r1444, %r1445, %r1446, %r1447, %r1448, %r1449, %r1450, %r1451, %r1452, %r1453}, [%r1421];
+ 	tcgen05.wait::ld.sync.aligned;
+@@ -3525,5 +3547,5 @@
+ 	st.shared.v4.b32 	[%r78+64512], {%r1450, %r1451, %r1452, %r1453};
+ 	fence.proxy.async.shared::cta;
+-	bar.sync 	%r1534, 128;
++	barrier.sync 	%r1534, 128;
+ 	@%p345 bra 	$L__BB0_266;
+ 	elect.sync 	%r1454|%p346, -1;
+@@ -3537,18 +3559,8 @@
+ $L__BB0_265:
+ 	// begin inline asm
+-	bar.arrive %r1534, 160;
+ 	// end inline asm
+ $L__BB0_266:
+-	fence.proxy.async.shared::cta;
+-	bar.sync 	%r1534, 160;
++	barrier.sync 	%r1534, 128;
+ 	bar.warp.sync 	-1;
+-	elect.sync 	%r1457|%p348, -1;
+-	not.pred 	%p349, %p348;
+-	@%p349 bra 	$L__BB0_268;
+-	add.s32 	%r1458, %r172, 128;
+-	mapa.shared::cluster.u32 	%r1459, %r1458, 0;
+-	mov.b32 	%r1460, 0;
+-	mov.b32 	%r1461, 1;
+-	mbarrier.arrive.shared::cluster.b64 _, [%r1459], %r1461;
+ $L__BB0_268:
+ 	add.s32 	%r1532, %r1376, 17408;
+@@ -3561,10 +3573,11 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r1462], %r1463, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 P1, [%r1462], %r1463, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
++tcgen05.fence::after_thread_sync;
+ 	tcgen05.ld.sync.aligned.32x32b.x32.b32 {%r1464, %r1465, %r1466, %r1467, %r1468, %r1469, %r1470, %r1471, %r1472, %r1473, %r1474, %r1475, %r1476, %r1477, %r1478, %r1479, %r1480, %r1481, %r1482, %r1483, %r1484, %r1485, %r1486, %r1487, %r1488, %r1489, %r1490, %r1491, %r1492, %r1493, %r1494, %r1495}, [%r79];
+ 	tcgen05.wait::ld.sync.aligned;
+@@ -3578,5 +3591,5 @@
+ 	st.shared.v4.b32 	[%r78+31744], {%r1492, %r1493, %r1494, %r1495};
+ 	fence.proxy.async.shared::cta;
+-	bar.sync 	%r1534, 128;
++	barrier.sync 	%r1534, 128;
+ 	@%p350 bra 	$L__BB0_272;
+ 	elect.sync 	%r1496|%p351, -1;
+@@ -3591,5 +3604,4 @@
+ 	cp.async.bulk.wait_group.read 	0;
+ 	// begin inline asm
+-	bar.arrive %r1534, 160;
+ 	// end inline asm
+ $L__BB0_272:
+@@ -3597,5 +3609,5 @@
+ 	setp.ne.b32 	%p353, %r77, 0;
+ 	fence.proxy.async.shared::cta;
+-	bar.sync 	%r1534, 160;
++	barrier.sync 	%r1534, 128;
+ 	tcgen05.ld.sync.aligned.32x32b.x32.b32 {%r1499, %r1500, %r1501, %r1502, %r1503, %r1504, %r1505, %r1506, %r1507, %r1508, %r1509, %r1510, %r1511, %r1512, %r1513, %r1514, %r1515, %r1516, %r1517, %r1518, %r1519, %r1520, %r1521, %r1522, %r1523, %r1524, %r1525, %r1526, %r1527, %r1528, %r1529, %r1530}, [%r1498];
+ 	tcgen05.wait::ld.sync.aligned;
+@@ -3609,5 +3621,5 @@
+ 	st.shared.v4.b32 	[%r78+31744], {%r1527, %r1528, %r1529, %r1530};
+ 	fence.proxy.async.shared::cta;
+-	bar.sync 	%r1534, 128;
++	barrier.sync 	%r1534, 128;
+ 	@%p353 bra 	$L__BB0_276;
+ 	elect.sync 	%r1531|%p354, -1;
+@@ -3620,22 +3632,15 @@
+ 	// end inline asm
+ $L__BB0_275:
++cp.async.bulk.commit_group;
++cp.async.bulk.wait_group.read 0;
+ 	// begin inline asm
+-	bar.arrive %r1534, 160;
+ 	// end inline asm
+ $L__BB0_276:
+-	fence.proxy.async.shared::cta;
+-	bar.sync 	%r1534, 160;
++	barrier.sync 	%r1534, 128;
+ 	bar.warp.sync 	-1;
+-	elect.sync 	%r1535|%p356, -1;
+-	not.pred 	%p357, %p356;
+-	@%p357 bra 	$L__BB0_278;
+-	add.s32 	%r1536, %r172, 136;
+-	mapa.shared::cluster.u32 	%r1537, %r1536, 0;
+-	mov.b32 	%r1538, 0;
+-	mov.b32 	%r1539, 1;
+-	mbarrier.arrive.shared::cluster.b64 _, [%r1537], %r1539;
+ $L__BB0_278:
++tcgen05.fence::before_thread_sync;
+ 	// begin inline asm
+-	bar.arrive 5, 416;
++	barrier.arrive 5, 416;
+ 	// end inline asm
+ $L__BB0_279:
+@@ -3643,5 +3648,5 @@
+ 	@%p358 bra 	$L__BB0_320;
+ 	setmaxnreg.inc.sync.aligned.u32 	136;
+-	bar.sync 	5, 416;
++	barrier.sync 	5, 416;
+ 	shr.s32 	%r1540, %r2, 31;
+ 	shr.u32 	%r1541, %r1540, 30;
+@@ -3707,10 +3712,11 @@
+ 	.reg .pred       P1; 
+ 	LAB_WAIT: 
+-	mbarrier.try_wait.parity.shared.b64 P1, [%r1570], %r1793, 10000000; 
+-	@P1 bra.uni DONE; 
++	mbarrier.try_wait.parity.relaxed.cluster.shared::cta.b64 P1, [%r1570], %r1793, 10000000; 
++	@P1 bra DONE; 
+ 	bra.uni     LAB_WAIT; 
+ 	DONE: 
+ 	}
+ 	// end inline asm
++tcgen05.fence::after_thread_sync;
+ 	tcgen05.ld.sync.aligned.32x32b.x32.b32 {%r1571, %r1572, %r1573, %r1574, %r1575, %r1576, %r1577, %r1578, %r1579, %r1580, %r1581, %r1582, %r1583, %r1584, %r1585, %r1586, %r1587, %r1588, %r1589, %r1590, %r1591, %r1592, %r1593, %r1594, %r1595, %r1596, %r1597, %r1598, %r1599, %r1600, %r1601, %r1602}, [%r86];
+ 	mov.b64 	%rd26, {%r1601, %r1602};
+@@ -3748,5 +3754,8 @@
+ 	mov.b64 	%rd27, {%r1603, %r1604};
+ 	tcgen05.wait::ld.sync.aligned;
++tcgen05.fence::before_thread_sync;
+ 	bar.warp.sync 	-1;
++tcgen05.fence::after_thread_sync;
++tcgen05.fence::before_thread_sync;
+ 	elect.sync 	%r1635|%p363, -1;
+ 	not.pred 	%p364, %p363;
+@@ -3754,5 +3763,5 @@
+ 	mov.b32 	%r1636, 0;
+ 	mov.b32 	%r1637, 1;
+-	mbarrier.arrive.shared::cluster.b64 _, [%r88], %r1637;
++	mbarrier.arrive.relaxed.cluster.shared::cluster.b64 _, [%r88], %r1637;
+ $L__BB0_284:
+ 	setp.gt.s32 	%p365, %r84, 0;
+@@ -3771,5 +3780,5 @@
+ 	st.shared.v4.b32 	[%r85+217088], {%r1644, %r1645, %r1646, %r1647};
+ 	fence.proxy.async.shared::cta;
+-	bar.sync 	4, 128;
++	barrier.sync 	4, 128;
+ 	mul.wide.s32 	%rd448, %r87, 4;
+ 	add.s64 	%rd449, %rd447, %rd448;
+@@ -3785,7 +3794,8 @@
+ 	cp.async.bulk.commit_group;
+ 	cp.async.bulk.wait_group.read 	3;
++fence.proxy.async.shared::cta;
+ $L__BB0_288:
+ 	setp.ne.b32 	%p369, %r80, 0;
+-	bar.sync 	4, 128;
++	barrier.sync 	4, 128;
+ 	mov.b64 	{%r1650, %r1651}, %rd15;
+ 	mov.b64 	{%r1652, %r1653}, %rd16;
+@@ -3795,5 +3805,5 @@
+ 	st.shared.v4.b32 	[%r85+221184], {%r1654, %r1655, %r1656, %r1657};
+ 	fence.proxy.async.shared::cta;
+-	bar.sync 	4, 128;
++	barrier.sync 	4, 128;
+ 	@%p369 bra 	$L__BB0_292;
+ 	elect.sync 	%r1658|%p370, -1;
+@@ -3808,7 +3818,8 @@
+ 	cp.async.bulk.commit_group;
+ 	cp.async.bulk.wait_group.read 	3;
++fence.proxy.async.shared::cta;
+ $L__BB0_292:
+ 	setp.ne.b32 	%p372, %r80, 0;
+-	bar.sync 	4, 128;
++	barrier.sync 	4, 128;
+ 	mov.b64 	{%r1660, %r1661}, %rd19;
+ 	mov.b64 	{%r1662, %r1663}, %rd20;
+@@ -3818,5 +3829,5 @@
+ 	st.shared.v4.b32 	[%r85+225280], {%r1664, %r1665, %r1666, %r1667};
+ 	fence.proxy.async.shared::cta;
+-	bar.sync 	4, 128;
++	barrier.sync 	4, 128;
+ 	@%p372 bra 	$L__BB0_296;
+ 	elect.sync 	%r1668|%p373, -1;
+@@ -3831,7 +3842,8 @@
+ 	cp.async.bulk.commit_group;
+ 	cp.async.bulk.wait_group.read 	3;
++fence.proxy.async.shared::cta;
+ $L__BB0_296:
+ 	setp.ne.b32 	%p375, %r80, 0;
+-	bar.sync 	4, 128;
++	barrier.sync 	4, 128;
+ 	mov.b64 	{%r1670, %r1671}, %rd23;
+ 	mov.b64 	{%r1672, %r1673}, %rd24;
+@@ -3841,5 +3853,5 @@
+ 	st.shared.v4.b32 	[%r85+229376], {%r1674, %r1675, %r1676, %r1677};
+ 	fence.proxy.async.shared::cta;
+-	bar.sync 	4, 128;
++	barrier.sync 	4, 128;
+ 	@%p375 bra 	$L__BB0_300;
+ 	elect.sync 	%r1678|%p376, -1;
+@@ -3854,7 +3866,8 @@
+ 	cp.async.bulk.commit_group;
+ 	cp.async.bulk.wait_group.read 	3;
++fence.proxy.async.shared::cta;
+ $L__BB0_300:
+ 	setp.ne.b32 	%p378, %r80, 0;
+-	bar.sync 	4, 128;
++	barrier.sync 	4, 128;
+ 	mov.b64 	{%r1680, %r1681}, %rd27;
+ 	mov.b64 	{%r1682, %r1683}, %rd28;
+@@ -3864,5 +3877,5 @@
+ 	st.shared.v4.b32 	[%r85+217088], {%r1684, %r1685, %r1686, %r1687};
+ 	fence.proxy.async.shared::cta;
+-	bar.sync 	4, 128;
++	barrier.sync 	4, 128;
+ 	@%p378 bra 	$L__BB0_304;
+ 	elect.sync 	%r1688|%p379, -1;
+@@ -3877,7 +3890,8 @@
+ 	cp.async.bulk.commit_group;
+ 	cp.async.bulk.wait_group.read 	3;
++fence.proxy.async.shared::cta;
+ $L__BB0_304:
+ 	setp.ne.b32 	%p381, %r80, 0;
+-	bar.sync 	4, 128;
++	barrier.sync 	4, 128;
+ 	mov.b64 	{%r1691, %r1692}, %rd31;
+ 	mov.b64 	{%r1693, %r1694}, %rd32;
+@@ -3887,5 +3901,5 @@
+ 	st.shared.v4.b32 	[%r85+221184], {%r1695, %r1696, %r1697, %r1698};
+ 	fence.proxy.async.shared::cta;
+-	bar.sync 	4, 128;
++	barrier.sync 	4, 128;
+ 	@%p381 bra 	$L__BB0_308;
+ 	elect.sync 	%r1699|%p382, -1;
+@@ -3900,6 +3914,7 @@
+ 	cp.async.bulk.commit_group;
+ 	cp.async.bulk.wait_group.read 	3;
++fence.proxy.async.shared::cta;
+ $L__BB0_308:
+-	bar.sync 	4, 128;
++	barrier.sync 	4, 128;
+ 	mov.b64 	{%r1702, %r1703}, %rd35;
+ 	mov.b64 	{%r1704, %r1705}, %rd36;
+@@ -3909,5 +3924,5 @@
+ 	st.shared.v4.b32 	[%r85+225280], {%r1706, %r1707, %r1708, %r1709};
+ 	fence.proxy.async.shared::cta;
+-	bar.sync 	4, 128;
++	barrier.sync 	4, 128;
+ 	@%p381 bra 	$L__BB0_312;
+ 	elect.sync 	%r1710|%p384, -1;
+@@ -3922,6 +3937,7 @@
+ 	cp.async.bulk.commit_group;
+ 	cp.async.bulk.wait_group.read 	3;
++fence.proxy.async.shared::cta;
+ $L__BB0_312:
+-	bar.sync 	4, 128;
++	barrier.sync 	4, 128;
+ 	mov.b64 	{%r1713, %r1714}, %rd39;
+ 	mov.b64 	{%r1715, %r1716}, %rd40;
+@@ -3931,5 +3947,5 @@
+ 	st.shared.v4.b32 	[%r85+229376], {%r1717, %r1718, %r1719, %r1720};
+ 	fence.proxy.async.shared::cta;
+-	bar.sync 	4, 128;
++	barrier.sync 	4, 128;
+ 	@%p381 bra 	$L__BB0_316;
+ 	elect.sync 	%r1721|%p386, -1;
+@@ -3944,6 +3960,7 @@
+ 	cp.async.bulk.commit_group;
+ 	cp.async.bulk.wait_group.read 	3;
++fence.proxy.async.shared::cta;
+ $L__BB0_316:
+-	bar.sync 	4, 128;
++	barrier.sync 	4, 128;
+ 	add.s32 	%r1792, %r1792, 1;
+ 	setp.ne.b32 	%p388, %r1792, 0;
+@@ -3956,11 +3973,10 @@
+ 	cp.async.bulk.wait_group.read 	0;
+ $L__BB0_319:
+-	bar.sync 	4, 128;
++	barrier.sync 	4, 128;
+ 	cp.async.bulk.wait_group.read 	0;
+ 	// begin inline asm
+-	bar.arrive 5, 416;
++	barrier.arrive 5, 416;
+ 	// end inline asm
+ $L__BB0_320:
+ 	ret;
+-
+ }
+--- a/postq.ptx
++++ b/postq.ptx
+@@ -99,68 +99,68 @@
+ 	ld.global.v2.b64 	{%rd97, %rd98}, [%rd34+31744];
+ 	mov.b64 	%rd99, {%r69, %r69};
+-	mul.f32x2 	%rd100, %rd99, %rd35;
+-	mul.f32x2 	%rd101, %rd99, %rd36;
+-	mul.f32x2 	%rd102, %rd99, %rd37;
+-	mul.f32x2 	%rd103, %rd99, %rd38;
+-	mul.f32x2 	%rd104, %rd99, %rd39;
+-	mul.f32x2 	%rd105, %rd99, %rd40;
+-	mul.f32x2 	%rd106, %rd99, %rd41;
+-	mul.f32x2 	%rd107, %rd99, %rd42;
+-	mul.f32x2 	%rd108, %rd99, %rd43;
+-	mul.f32x2 	%rd109, %rd99, %rd44;
+-	mul.f32x2 	%rd110, %rd99, %rd45;
+-	mul.f32x2 	%rd111, %rd99, %rd46;
+-	mul.f32x2 	%rd112, %rd99, %rd47;
+-	mul.f32x2 	%rd113, %rd99, %rd48;
+-	mul.f32x2 	%rd114, %rd99, %rd49;
+-	mul.f32x2 	%rd115, %rd99, %rd50;
+-	mul.f32x2 	%rd116, %rd99, %rd51;
+-	mul.f32x2 	%rd117, %rd99, %rd52;
+-	mul.f32x2 	%rd118, %rd99, %rd53;
+-	mul.f32x2 	%rd119, %rd99, %rd54;
+-	mul.f32x2 	%rd120, %rd99, %rd55;
+-	mul.f32x2 	%rd121, %rd99, %rd56;
+-	mul.f32x2 	%rd122, %rd99, %rd57;
+-	mul.f32x2 	%rd123, %rd99, %rd58;
+-	mul.f32x2 	%rd124, %rd99, %rd59;
+-	mul.f32x2 	%rd125, %rd99, %rd60;
+-	mul.f32x2 	%rd126, %rd99, %rd61;
+-	mul.f32x2 	%rd127, %rd99, %rd62;
+-	mul.f32x2 	%rd128, %rd99, %rd63;
+-	mul.f32x2 	%rd129, %rd99, %rd64;
+-	mul.f32x2 	%rd130, %rd99, %rd65;
+-	mul.f32x2 	%rd131, %rd99, %rd66;
+-	mul.f32x2 	%rd132, %rd99, %rd67;
+-	mul.f32x2 	%rd133, %rd99, %rd68;
+-	mul.f32x2 	%rd134, %rd99, %rd69;
+-	mul.f32x2 	%rd135, %rd99, %rd70;
+-	mul.f32x2 	%rd136, %rd99, %rd71;
+-	mul.f32x2 	%rd137, %rd99, %rd72;
+-	mul.f32x2 	%rd138, %rd99, %rd73;
+-	mul.f32x2 	%rd139, %rd99, %rd74;
+-	mul.f32x2 	%rd140, %rd99, %rd75;
+-	mul.f32x2 	%rd141, %rd99, %rd76;
+-	mul.f32x2 	%rd142, %rd99, %rd77;
+-	mul.f32x2 	%rd143, %rd99, %rd78;
+-	mul.f32x2 	%rd144, %rd99, %rd79;
+-	mul.f32x2 	%rd145, %rd99, %rd80;
+-	mul.f32x2 	%rd146, %rd99, %rd81;
+-	mul.f32x2 	%rd147, %rd99, %rd82;
+-	mul.f32x2 	%rd148, %rd99, %rd83;
+-	mul.f32x2 	%rd149, %rd99, %rd84;
+-	mul.f32x2 	%rd150, %rd99, %rd85;
+-	mul.f32x2 	%rd151, %rd99, %rd86;
+-	mul.f32x2 	%rd152, %rd99, %rd87;
+-	mul.f32x2 	%rd153, %rd99, %rd88;
+-	mul.f32x2 	%rd154, %rd99, %rd89;
+-	mul.f32x2 	%rd155, %rd99, %rd90;
+-	mul.f32x2 	%rd156, %rd99, %rd91;
+-	mul.f32x2 	%rd157, %rd99, %rd92;
+-	mul.f32x2 	%rd158, %rd99, %rd93;
+-	mul.f32x2 	%rd159, %rd99, %rd94;
+-	mul.f32x2 	%rd160, %rd99, %rd95;
+-	mul.f32x2 	%rd161, %rd99, %rd96;
+-	mul.f32x2 	%rd162, %rd99, %rd97;
+-	mul.f32x2 	%rd163, %rd99, %rd98;
++	mul.rn.f32x2 	%rd100, %rd99, %rd35;
++	mul.rn.f32x2 	%rd101, %rd99, %rd36;
++	mul.rn.f32x2 	%rd102, %rd99, %rd37;
++	mul.rn.f32x2 	%rd103, %rd99, %rd38;
++	mul.rn.f32x2 	%rd104, %rd99, %rd39;
++	mul.rn.f32x2 	%rd105, %rd99, %rd40;
++	mul.rn.f32x2 	%rd106, %rd99, %rd41;
++	mul.rn.f32x2 	%rd107, %rd99, %rd42;
++	mul.rn.f32x2 	%rd108, %rd99, %rd43;
++	mul.rn.f32x2 	%rd109, %rd99, %rd44;
++	mul.rn.f32x2 	%rd110, %rd99, %rd45;
++	mul.rn.f32x2 	%rd111, %rd99, %rd46;
++	mul.rn.f32x2 	%rd112, %rd99, %rd47;
++	mul.rn.f32x2 	%rd113, %rd99, %rd48;
++	mul.rn.f32x2 	%rd114, %rd99, %rd49;
++	mul.rn.f32x2 	%rd115, %rd99, %rd50;
++	mul.rn.f32x2 	%rd116, %rd99, %rd51;
++	mul.rn.f32x2 	%rd117, %rd99, %rd52;
++	mul.rn.f32x2 	%rd118, %rd99, %rd53;
++	mul.rn.f32x2 	%rd119, %rd99, %rd54;
++	mul.rn.f32x2 	%rd120, %rd99, %rd55;
++	mul.rn.f32x2 	%rd121, %rd99, %rd56;
++	mul.rn.f32x2 	%rd122, %rd99, %rd57;
++	mul.rn.f32x2 	%rd123, %rd99, %rd58;
++	mul.rn.f32x2 	%rd124, %rd99, %rd59;
++	mul.rn.f32x2 	%rd125, %rd99, %rd60;
++	mul.rn.f32x2 	%rd126, %rd99, %rd61;
++	mul.rn.f32x2 	%rd127, %rd99, %rd62;
++	mul.rn.f32x2 	%rd128, %rd99, %rd63;
++	mul.rn.f32x2 	%rd129, %rd99, %rd64;
++	mul.rn.f32x2 	%rd130, %rd99, %rd65;
++	mul.rn.f32x2 	%rd131, %rd99, %rd66;
++	mul.rn.f32x2 	%rd132, %rd99, %rd67;
++	mul.rn.f32x2 	%rd133, %rd99, %rd68;
++	mul.rn.f32x2 	%rd134, %rd99, %rd69;
++	mul.rn.f32x2 	%rd135, %rd99, %rd70;
++	mul.rn.f32x2 	%rd136, %rd99, %rd71;
++	mul.rn.f32x2 	%rd137, %rd99, %rd72;
++	mul.rn.f32x2 	%rd138, %rd99, %rd73;
++	mul.rn.f32x2 	%rd139, %rd99, %rd74;
++	mul.rn.f32x2 	%rd140, %rd99, %rd75;
++	mul.rn.f32x2 	%rd141, %rd99, %rd76;
++	mul.rn.f32x2 	%rd142, %rd99, %rd77;
++	mul.rn.f32x2 	%rd143, %rd99, %rd78;
++	mul.rn.f32x2 	%rd144, %rd99, %rd79;
++	mul.rn.f32x2 	%rd145, %rd99, %rd80;
++	mul.rn.f32x2 	%rd146, %rd99, %rd81;
++	mul.rn.f32x2 	%rd147, %rd99, %rd82;
++	mul.rn.f32x2 	%rd148, %rd99, %rd83;
++	mul.rn.f32x2 	%rd149, %rd99, %rd84;
++	mul.rn.f32x2 	%rd150, %rd99, %rd85;
++	mul.rn.f32x2 	%rd151, %rd99, %rd86;
++	mul.rn.f32x2 	%rd152, %rd99, %rd87;
++	mul.rn.f32x2 	%rd153, %rd99, %rd88;
++	mul.rn.f32x2 	%rd154, %rd99, %rd89;
++	mul.rn.f32x2 	%rd155, %rd99, %rd90;
++	mul.rn.f32x2 	%rd156, %rd99, %rd91;
++	mul.rn.f32x2 	%rd157, %rd99, %rd92;
++	mul.rn.f32x2 	%rd158, %rd99, %rd93;
++	mul.rn.f32x2 	%rd159, %rd99, %rd94;
++	mul.rn.f32x2 	%rd160, %rd99, %rd95;
++	mul.rn.f32x2 	%rd161, %rd99, %rd96;
++	mul.rn.f32x2 	%rd162, %rd99, %rd97;
++	mul.rn.f32x2 	%rd163, %rd99, %rd98;
+ 	mov.b64 	{%r84, %r85}, %rd163;
+ 	cvt.rn.bf16x2.f32 	%r86, %r85, %r84;
+--- a/postkv.ptx
++++ b/postkv.ptx
+@@ -90,68 +90,68 @@
+ 	ld.global.v2.b64 	{%rd93, %rd94}, [%rd30+63488];
+ 	mov.b64 	%rd95, {%r69, %r69};
+-	mul.f32x2 	%rd96, %rd95, %rd31;
+-	mul.f32x2 	%rd97, %rd95, %rd32;
+-	mul.f32x2 	%rd98, %rd95, %rd33;
+-	mul.f32x2 	%rd99, %rd95, %rd34;
+-	mul.f32x2 	%rd100, %rd95, %rd35;
+-	mul.f32x2 	%rd101, %rd95, %rd36;
+-	mul.f32x2 	%rd102, %rd95, %rd37;
+-	mul.f32x2 	%rd103, %rd95, %rd38;
+-	mul.f32x2 	%rd104, %rd95, %rd39;
+-	mul.f32x2 	%rd105, %rd95, %rd40;
+-	mul.f32x2 	%rd106, %rd95, %rd41;
+-	mul.f32x2 	%rd107, %rd95, %rd42;
+-	mul.f32x2 	%rd108, %rd95, %rd43;
+-	mul.f32x2 	%rd109, %rd95, %rd44;
+-	mul.f32x2 	%rd110, %rd95, %rd45;
+-	mul.f32x2 	%rd111, %rd95, %rd46;
+-	mul.f32x2 	%rd112, %rd95, %rd47;
+-	mul.f32x2 	%rd113, %rd95, %rd48;
+-	mul.f32x2 	%rd114, %rd95, %rd49;
+-	mul.f32x2 	%rd115, %rd95, %rd50;
+-	mul.f32x2 	%rd116, %rd95, %rd51;
+-	mul.f32x2 	%rd117, %rd95, %rd52;
+-	mul.f32x2 	%rd118, %rd95, %rd53;
+-	mul.f32x2 	%rd119, %rd95, %rd54;
+-	mul.f32x2 	%rd120, %rd95, %rd55;
+-	mul.f32x2 	%rd121, %rd95, %rd56;
+-	mul.f32x2 	%rd122, %rd95, %rd57;
+-	mul.f32x2 	%rd123, %rd95, %rd58;
+-	mul.f32x2 	%rd124, %rd95, %rd59;
+-	mul.f32x2 	%rd125, %rd95, %rd60;
+-	mul.f32x2 	%rd126, %rd95, %rd61;
+-	mul.f32x2 	%rd127, %rd95, %rd62;
+-	mul.f32x2 	%rd128, %rd95, %rd63;
+-	mul.f32x2 	%rd129, %rd95, %rd64;
+-	mul.f32x2 	%rd130, %rd95, %rd65;
+-	mul.f32x2 	%rd131, %rd95, %rd66;
+-	mul.f32x2 	%rd132, %rd95, %rd67;
+-	mul.f32x2 	%rd133, %rd95, %rd68;
+-	mul.f32x2 	%rd134, %rd95, %rd69;
+-	mul.f32x2 	%rd135, %rd95, %rd70;
+-	mul.f32x2 	%rd136, %rd95, %rd71;
+-	mul.f32x2 	%rd137, %rd95, %rd72;
+-	mul.f32x2 	%rd138, %rd95, %rd73;
+-	mul.f32x2 	%rd139, %rd95, %rd74;
+-	mul.f32x2 	%rd140, %rd95, %rd75;
+-	mul.f32x2 	%rd141, %rd95, %rd76;
+-	mul.f32x2 	%rd142, %rd95, %rd77;
+-	mul.f32x2 	%rd143, %rd95, %rd78;
+-	mul.f32x2 	%rd144, %rd95, %rd79;
+-	mul.f32x2 	%rd145, %rd95, %rd80;
+-	mul.f32x2 	%rd146, %rd95, %rd81;
+-	mul.f32x2 	%rd147, %rd95, %rd82;
+-	mul.f32x2 	%rd148, %rd95, %rd83;
+-	mul.f32x2 	%rd149, %rd95, %rd84;
+-	mul.f32x2 	%rd150, %rd95, %rd85;
+-	mul.f32x2 	%rd151, %rd95, %rd86;
+-	mul.f32x2 	%rd152, %rd95, %rd87;
+-	mul.f32x2 	%rd153, %rd95, %rd88;
+-	mul.f32x2 	%rd154, %rd95, %rd89;
+-	mul.f32x2 	%rd155, %rd95, %rd90;
+-	mul.f32x2 	%rd156, %rd95, %rd91;
+-	mul.f32x2 	%rd157, %rd95, %rd92;
+-	mul.f32x2 	%rd158, %rd95, %rd93;
+-	mul.f32x2 	%rd159, %rd95, %rd94;
++	mul.rn.f32x2 	%rd96, %rd95, %rd31;
++	mul.rn.f32x2 	%rd97, %rd95, %rd32;
++	mul.rn.f32x2 	%rd98, %rd95, %rd33;
++	mul.rn.f32x2 	%rd99, %rd95, %rd34;
++	mul.rn.f32x2 	%rd100, %rd95, %rd35;
++	mul.rn.f32x2 	%rd101, %rd95, %rd36;
++	mul.rn.f32x2 	%rd102, %rd95, %rd37;
++	mul.rn.f32x2 	%rd103, %rd95, %rd38;
++	mul.rn.f32x2 	%rd104, %rd95, %rd39;
++	mul.rn.f32x2 	%rd105, %rd95, %rd40;
++	mul.rn.f32x2 	%rd106, %rd95, %rd41;
++	mul.rn.f32x2 	%rd107, %rd95, %rd42;
++	mul.rn.f32x2 	%rd108, %rd95, %rd43;
++	mul.rn.f32x2 	%rd109, %rd95, %rd44;
++	mul.rn.f32x2 	%rd110, %rd95, %rd45;
++	mul.rn.f32x2 	%rd111, %rd95, %rd46;
++	mul.rn.f32x2 	%rd112, %rd95, %rd47;
++	mul.rn.f32x2 	%rd113, %rd95, %rd48;
++	mul.rn.f32x2 	%rd114, %rd95, %rd49;
++	mul.rn.f32x2 	%rd115, %rd95, %rd50;
++	mul.rn.f32x2 	%rd116, %rd95, %rd51;
++	mul.rn.f32x2 	%rd117, %rd95, %rd52;
++	mul.rn.f32x2 	%rd118, %rd95, %rd53;
++	mul.rn.f32x2 	%rd119, %rd95, %rd54;
++	mul.rn.f32x2 	%rd120, %rd95, %rd55;
++	mul.rn.f32x2 	%rd121, %rd95, %rd56;
++	mul.rn.f32x2 	%rd122, %rd95, %rd57;
++	mul.rn.f32x2 	%rd123, %rd95, %rd58;
++	mul.rn.f32x2 	%rd124, %rd95, %rd59;
++	mul.rn.f32x2 	%rd125, %rd95, %rd60;
++	mul.rn.f32x2 	%rd126, %rd95, %rd61;
++	mul.rn.f32x2 	%rd127, %rd95, %rd62;
++	mul.rn.f32x2 	%rd128, %rd95, %rd63;
++	mul.rn.f32x2 	%rd129, %rd95, %rd64;
++	mul.rn.f32x2 	%rd130, %rd95, %rd65;
++	mul.rn.f32x2 	%rd131, %rd95, %rd66;
++	mul.rn.f32x2 	%rd132, %rd95, %rd67;
++	mul.rn.f32x2 	%rd133, %rd95, %rd68;
++	mul.rn.f32x2 	%rd134, %rd95, %rd69;
++	mul.rn.f32x2 	%rd135, %rd95, %rd70;
++	mul.rn.f32x2 	%rd136, %rd95, %rd71;
++	mul.rn.f32x2 	%rd137, %rd95, %rd72;
++	mul.rn.f32x2 	%rd138, %rd95, %rd73;
++	mul.rn.f32x2 	%rd139, %rd95, %rd74;
++	mul.rn.f32x2 	%rd140, %rd95, %rd75;
++	mul.rn.f32x2 	%rd141, %rd95, %rd76;
++	mul.rn.f32x2 	%rd142, %rd95, %rd77;
++	mul.rn.f32x2 	%rd143, %rd95, %rd78;
++	mul.rn.f32x2 	%rd144, %rd95, %rd79;
++	mul.rn.f32x2 	%rd145, %rd95, %rd80;
++	mul.rn.f32x2 	%rd146, %rd95, %rd81;
++	mul.rn.f32x2 	%rd147, %rd95, %rd82;
++	mul.rn.f32x2 	%rd148, %rd95, %rd83;
++	mul.rn.f32x2 	%rd149, %rd95, %rd84;
++	mul.rn.f32x2 	%rd150, %rd95, %rd85;
++	mul.rn.f32x2 	%rd151, %rd95, %rd86;
++	mul.rn.f32x2 	%rd152, %rd95, %rd87;
++	mul.rn.f32x2 	%rd153, %rd95, %rd88;
++	mul.rn.f32x2 	%rd154, %rd95, %rd89;
++	mul.rn.f32x2 	%rd155, %rd95, %rd90;
++	mul.rn.f32x2 	%rd156, %rd95, %rd91;
++	mul.rn.f32x2 	%rd157, %rd95, %rd92;
++	mul.rn.f32x2 	%rd158, %rd95, %rd93;
++	mul.rn.f32x2 	%rd159, %rd95, %rd94;
+ 	mov.b64 	{%r79, %r80}, %rd159;
+ 	cvt.rn.bf16x2.f32 	%r81, %r80, %r79;

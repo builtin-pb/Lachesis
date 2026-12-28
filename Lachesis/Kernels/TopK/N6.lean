@@ -7,6 +7,7 @@ namespace Lachesis.TopK
 open Front
 noncomputable section
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 section
 variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k)
@@ -18,7 +19,7 @@ theorem prb_sum_row {F L N B n b0 rm bz : Nat} {H : Nat → Nat → Nat} {M : Me
     (next : ∀ M' Ts', Grp k d h hρ L M' → (∀ R < 8, ∀ t < 2048, Holds4 M' (blk h hρ R) (148096 + 4 * t) (sm8 fun R => H R t)) → (∀ l, (∀ r < 8, ¬XsT k d h hρ 148096 r l) → (M l).plain → M' l = M l) →
       (∀ r < 8, ∀ q < 1024, Ts' r q = ((T11446 (t := tb h hρ r q) F L (st L r) (ln L r) b0 rm (sg L r) bz).next []).next []) → Row h hρ (N + 1) (B + 14) false n M' Ts') :
     Row h hρ (N + 1) (B + 14) false (n + 1) M Ts :=
-  sum_row h hρ (o := 148096) (s1 := 4397) (s2 := 4434) (s := 4441) (End := fun r q => T11446 (t := tb h hρ r q) F L (st L r) (ln L r) b0 rm (sg L r) bz) (U := fun r q => prU (t := tb h hρ r q) F L (st L r) (ln L r) b0 rm (sg L r) bz)
+  sum_row h hρ (o := 148096) (s1 := 4453) (s2 := 4490) (s := 4497) (End := fun r q => T11446 (t := tb h hρ r q) F L (st L r) (ln L r) b0 rm (sg L r) bz) (U := fun r q => prU (t := tb h hρ r q) F L (st L r) (ln L r) b0 rm (sg L r) bz)
     (by omega) (.inr (by omega)) hL2 (by omega) hb hM hH (fun _ _ _ _ => T11446_arr) (fun r hr q hq => by rw [hT r hr q hq]; exact (prb_sum h hρ hr hq).1) (fun r hr q hq => (prb_sum h hρ hr hq).2) next
 
 /-- **A round's sum.** -/
@@ -27,7 +28,7 @@ theorem rs_sum_row {F m L N B n b0 pb nl i p rm : Nat} {c1 c2 : Nat → Nat} {bz
     (next : ∀ M' Ts', Grp k d h hρ L M' → (∀ R < 8, ∀ t < 2048, Holds4 M' (blk h hρ R) (528 + 4 * t) (sm8 fun R => H R t)) → (∀ l, (∀ r < 8, ¬XsT k d h hρ 528 r l) → (M l).plain → M' l = M l) →
       (∀ r < 8, ∀ q < 1024, Ts' r q = ((rsS (tb h hρ r q) F m (rsc r q (st L r) (ln L r) b0 (bz r q) pb (sg L r) (bs r q) nl) i p rm (c1 r) (c2 r)).next []).next []) → Row h hρ (N + 1) (B + 14) false n M' Ts') :
     Row h hρ (N + 1) (B + 14) false (n + 1) M Ts :=
-  sum_row h hρ (o := 528) (s1 := 7831) (s2 := 7839) (s := 7846) (End := fun r q => rsS (tb h hρ r q) F m (rsc r q (st L r) (ln L r) b0 (bz r q) pb (sg L r) (bs r q) nl) i p rm (c1 r) (c2 r)) (U := fun r q => rsU (tb h hρ r q) F m (rsc r q (st L r) (ln L r) b0 (bz r q) pb (sg L r) (bs r q) nl) i p rm (c1 r) (c2 r))
+  sum_row h hρ (o := 528) (s1 := 7788) (s2 := 7796) (s := 7803) (End := fun r q => rsS (tb h hρ r q) F m (rsc r q (st L r) (ln L r) b0 (bz r q) pb (sg L r) (bs r q) nl) i p rm (c1 r) (c2 r)) (U := fun r q => rsU (tb h hρ r q) F m (rsc r q (st L r) (ln L r) b0 (bz r q) pb (sg L r) (bs r q) nl) i p rm (c1 r) (c2 r))
     (by omega) (.inl (by omega)) hL2 (by omega) hb hM hH (fun _ _ _ _ => rsS_arr) (fun r hr q hq => by rw [hT r hr q hq]; exact (rs_sum h hρ hr hq).1) (fun r hr q hq => (rs_sum h hρ hr hq).2) next
 
 theorem fr6 {r o : Nat} (hr : r < 8) (h1 : 528 ≤ o) (h2 : o + 8192 ≤ 156416) (h3 : o % 8 = 0) : Fr2 (blk h hρ r) o (Rd6 k d h hρ r) (O6 k d h hρ r) where
@@ -52,11 +53,11 @@ theorem last_row {F m L N B n b0 pb i p rm x pv rm' : Nat} {c1 c2 : Nat → Nat}
     (hM : Grp k d h hρ L M) (hH : ∀ R < 8, ∀ t < 2048, Holds4 M (blk h hρ R) (528 + 4 * t) (H t))
     (hst : ∀ r < 8, ∀ q < 1024, Stay (eb h hρ r q) (mem0 k d) (Given k) (fun l => Shr (blk h hρ r) l ∨ Y6 k d h hρ r l) (G (q / 32)) [] (Ts r q))
     (hT : ∀ r < 8, ∀ q < 1024, Ts r q = ((rsS (tb h hρ r q) F m (rsc r q (st L r) (ln L r) b0 (bz r q) pb (sg L r) (bs r q) 1) i p rm (c1 r) (c2 r)).next []).next [])
-    (next : ∀ M' Ts', En k d h hρ L pv rm' M' → (∀ r < 8, ∀ q < 1024, Ts' r q = ((T15759 (t := tb h hρ r q) F (st L r) rm' (nA k d ρ L pv r) (tE k d ρ L pv rm' r)).next []).next []) → Row h hρ (N + 6) (B + 220) false n M' Ts') :
-    Row h hρ (N + 6) (B + 220) false (n + 1) M Ts := by
+    (next : ∀ M' Ts', En k d h hρ L pv rm' M' → (∀ r < 8, ∀ q < 1024, Ts' r q = ((T15759 (t := tb h hρ r q) F (st L r) rm' (nA k d ρ L pv r) (tE k d ρ L pv rm' r)).next []).next []) → Row h hρ (N + 6) (B + 348) false n M' Ts') :
+    Row h hρ (N + 6) (B + 348) false (n + 1) M Ts := by
   refine own_row h hρ (fun r M' T' => Sn k d h hρ L r pv rm' M' ∧ ∀ q < 1024, T' q = T15759 (t := tb h hρ r q) F (st L r) rm' (nA k d ρ L pv r) (tE k d ρ L pv rm' r)) hM hst (fun r hr => ?_)
-    (fun r hr M' T' hF => ⟨8935, fun q hq => by rw [hF.2 q hq]; exact arrX⟩) fun Ms Ts' M' hFn h1 h2 Ts'' hT'' => ?_
-  · refine rnd2 h hρ (B := B + 211) (m := N + 3) (x := x) (cf := fun q => rsc r q (st L r) (ln L r) b0 (bz r q) pb (sg L r) (bs r q) 1) hr (fr6 h hρ hr (by omega) (by omega) (by omega)) (hM.o6 h hρ hr) hs hrm hx hbin (hH r hr) (hT r hr) fun M1 T1 hp1 hs1 hG hT1 => ?_
+    (fun r hr M' T' hF => ⟨8892, fun q hq => by rw [hF.2 q hq]; exact arrX⟩) fun Ms Ts' M' hFn h1 h2 Ts'' hT'' => ?_
+  · refine rnd2 h hρ (B := B + 339) (m := N + 3) (x := x) (cf := fun q => rsc r q (st L r) (ln L r) b0 (bz r q) pb (sg L r) (bs r q) 1) hr (fr6 h hρ hr (by omega) (by omega) (by omega)) (hM.o6 h hρ hr) hs hrm hx hbin (hH r hr) (hT r hr) fun M1 T1 hp1 hs1 hG hT1 => ?_
     refine Cta.end409 h hρ (B := B) (N := N) (x := x) (c := fun q => rsc r q (st L r) (ln L r) b0 (bz r q) pb (sg L r) (bs r q) 1) (s := st L r) hF hr hL2 (fun q hq => ⟨hpb, rfl, rfl, rfl, rfl, hi, hpv r hr q hq⟩) (by split at hi <;> omega) hx hs hrm hbin hG ((hM.s3 h hρ hr).off2 h hρ hr hL2.2 hp1 hs1) hpv2 hrm' hrm2 ?_ hp1
       (fun o ho => ⟨.inl ⟨o, ho, rfl⟩, rd6_sr h hρ hr o⟩) (fun R hR l hl => .inr ⟨R, hR, hl⟩) hT1 fun M' T' hp _ hS hT' => ⟨hp, hS, hT'⟩
     have : nA k d ρ L pv r ≤ pre (nA k d ρ L pv) 8 := by have h1 := pre_succ (f := nA k d ρ L pv) (n := r); have := pre_mono (f := nA k d ρ L pv) (show r + 1 ≤ 8 by omega); omega

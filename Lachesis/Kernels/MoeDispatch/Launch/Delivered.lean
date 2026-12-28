@@ -53,13 +53,14 @@ theorem Sanitize.Plan.sent (p : Sanitize.Plan P r m v) (live : v < 8*m)
       (by interval_cases b <;> rfl))
 
 theorem Stage.Plan.sent (p : Stage.Plan P r m x u d) (staged : d = false)
-    (live : Stage.used x m p.count) (ha : a < if u < 128 then 4 else 3) (hb : b < 4) :
-    ∃ e, H.X.ev e = .own t (t,Stage.readAt (Stage.after (entry t.1.val) x u) u a+2) 0
-      (.acc ⟨heapBytes t.1.val r (At.contributions C.capacity+(x*rowBytes+16*u+4096*a)+4*b) 4,
+    (live : Stage.used x m p.count) (active : u < 224) (ha : a < 4) (hb : b < 4) :
+    ∃ e, H.X.ev e = .own t (t,entry t.1.val+65+a) 0
+      (.acc ⟨heapBytes t.1.val r (At.contributions C.capacity+(x*rowBytes+16*u+3584*a)+4*b) 4,
         .write .weak ((p.vs a).get b % 2^32)⟩) := by
   refine History.Prefix.precedes_exit pa ended p.walk ?_
-    (fun cut => History.Prefix.write4 cut (p.staged_write staged live ha) hb (by interval_cases b <;> rfl))
-  simp only [Stage.last,staged,Bool.false_eq_true,ite_false,ite_eq_left live,Stage.readAt]
-  split at ha <;> split <;> omega
+    (fun cut => History.Prefix.write4 cut (p.staged_write staged live active ha) hb (by interval_cases b <;> rfl))
+  simp only [Stage.last,Stage.tailAt,Stage.joinAt,staged,Bool.false_eq_true,ite_false,
+    ite_eq_left live,ite_eq_left active]
+  split <;> omega
 
 end Lachesis.Dispatch

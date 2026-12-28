@@ -4,7 +4,7 @@ import Proofs.Kit.Sym
 
 /-! # What a thread issues, whatever it has read
 
-Register 854 holds the place of the output's map wherever a line reads it, also in a thread that has failed and goes on; so every record that a thread issues has its accesses where `Low` says.
+Register 1027 holds the place of the output's map wherever a line reads it, also in a thread that has failed and goes on; so every record that a thread issues has its accesses where `Low` says.
 -/
 
 namespace Lachesis.MoeGemmSecond
@@ -12,19 +12,19 @@ open Front Flow
 
 /-- The registers that hold a number the text gives them, by line. -/
 def need (p : Nat) : List Nat :=
-  (if 7 ≤ p ∧ p < 1536 then [10] else []) ++ (if p = 1067 ∨ p = 1068 then [851] else []) ++ (if p = 1068 ∨ p = 1069 then [852] else []) ++ (if p = 1069 then [853] else []) ++ if 1070 ≤ p ∧ p ≤ 1524 then [854] else []
-def held : Nat → Nat | 10 | 851 => 2621440 | 852 => 1 | _ => 2621440 + 4398046511104
+  (if 7 ≤ p ∧ p < 1750 then [10] else []) ++ (if p = 1231 ∨ p = 1232 then [1024] else []) ++ (if p = 1232 ∨ p = 1233 then [1025] else []) ++ (if p = 1233 then [1026] else []) ++ if 1234 ≤ p ∧ p ≤ 1726 then [1027] else []
+def held : Nat → Nat | 10 | 1024 => 2621440 | 1025 => 1 | _ => 2621440 + 4398046511104
 /-- The lines that give them. -/
-def gives : Nat → Option Nat | 6 => some 10 | 1066 => some 851 | 1067 => some 852 | 1068 => some 853 | 1069 => some 854 | _ => none
+def gives : Nat → Option Nat | 6 => some 10 | 1230 => some 1024 | 1231 => some 1025 | 1232 => some 1026 | 1233 => some 1027 | _ => none
 noncomputable def keeps (p q : Nat) : Bool := (need q).all fun r => (need p).contains r && !((Instr.dsts (line p).2).contains r) || (q == p + 1 && gives p == some r)
-theorem keeps_all : ∀ p < 1536, keeps p (p + 1) = true ∧ ∀ q, (line p).2 = .bra q → keeps p q = true := by
-  have : (List.range 1536).all (fun p => keeps p (p + 1) && match (line p).2 with | .bra q => keeps p q | _ => true) = true := by decide +kernel
+theorem keeps_all : ∀ p < 1750, keeps p (p + 1) = true ∧ ∀ q, (line p).2 = .bra q → keeps p q = true := by
+  have : (List.range 1750).all (fun p => keeps p (p + 1) && match (line p).2 with | .bra q => keeps p q | _ => true) = true := by decide +kernel
   intro p hp
   have := List.all_eq_true.1 this p (List.mem_range.2 hp)
   rw [Bool.and_eq_true] at this
   exact ⟨this.1, fun q e => by have := this.2; rw [e] at this; exact this⟩
-theorem outs_need : ∀ p < 1536, outs (line p).2 = true → 854 ∈ need p := by
-  have : (List.range 1536).all (fun p => !(outs (line p).2) || (need p).contains 854) = true := by decide +kernel
+theorem outs_need : ∀ p < 1750, outs (line p).2 = true → 1027 ∈ need p := by
+  have : (List.range 1750).all (fun p => !(outs (line p).2) || (need p).contains 1027) = true := by decide +kernel
   intro p hp h
   have := List.all_eq_true.1 this p (List.mem_range.2 hp)
   rw [h] at this; simpa using this
@@ -38,7 +38,7 @@ structure Keep (s : State) : Prop where
 /-- The five lines have a step, and give what they should. -/
 theorem gives_step (h : Setup k d) (hk : Keep s) {x : Nat} (hg : gives s.pc = some x) :
     (∃ r z, Valid (env k d t) s r z) ∧ ∀ r z, Valid (env k d t) s r z → z = (s.set x (held x)).adv := by
-  have one {o : AluOp} {as : List (Src Reg)} {ns : List Nat} (hp : Nat.blt s.pc 1536 = true) (hl : line s.pc = (none, .alu o x as)) (hs : as.mapM (s.val (env k d t)) = some ns) (ha : as.length = o.arity) (hu : o.unspec ns = none) (hv : o.apply ns = held x) :
+  have one {o : AluOp} {as : List (Src Reg)} {ns : List Nat} (hp : Nat.blt s.pc 1750 = true) (hl : line s.pc = (none, .alu o x as)) (hs : as.mapM (s.val (env k d t)) = some ns) (ha : as.length = o.arity) (hu : o.unspec ns = none) (hv : o.apply ns = held x) :
       (∃ r z, Valid (env k d t) s r z) ∧ ∀ r z, Valid (env k d t) s r z → z = (s.set x (held x)).adv := by
     have hc : (env k d t).code[s.pc]? = some (none, .alu o x as) := by rw [h.code t hp, hl]
     refine ⟨(show Can (env k d t) s (.alu o x as) from ⟨.all, .all (held x), ⟨[], []⟩, _, by simp [Instr.step, hs, ha, guard, (gives_apply hu).2 hv.symm]; rfl⟩).valid hc rfl, fun r z hv' => ?_⟩
@@ -51,23 +51,23 @@ theorem gives_step (h : Setup k d) (hk : Keep s) {x : Nat} (hg : gives s.pc = so
   · exact one (o := .mov) (as := [.imm 2621440]) (ns := [2621440]) (by rw [hp]; rfl) (by rw [hp]; rfl) rfl rfl rfl rfl
   · have := hk.regs 10 (by rw [hp]; decide)
     exact one (o := .sub 64) (as := [.reg 10, .imm 0]) (ns := [2621440, 0]) (by rw [hp]; rfl) (by rw [hp]; rfl) (by simp [TState.val, this, held]) rfl rfl rfl
-  · have := hk.regs 851 (by rw [hp]; decide)
-    exact one (o := .setp .lt 64 false) (as := [.reg 851, .imm 16777216]) (ns := [2621440, 16777216]) (by rw [hp]; rfl) (by rw [hp]; rfl) (by simp [TState.val, this, held]) rfl rfl rfl
-  · have := hk.regs 851 (by rw [hp]; decide)
-    exact one (o := .add 64) (as := [.reg 851, .imm 4398046511104]) (ns := [2621440, 4398046511104]) (by rw [hp]; rfl) (by rw [hp]; rfl) (by simp [TState.val, this, held]) rfl rfl rfl
-  · have h1 := hk.regs 853 (by rw [hp]; decide); have h2 := hk.regs 852 (by rw [hp]; decide)
-    exact one (o := .selp) (as := [.reg 853, .imm 18446744073709551615, .reg 852]) (ns := [2621440 + 4398046511104, 18446744073709551615, 1]) (by rw [hp]; rfl) (by rw [hp]; rfl) (by simp [TState.val, h1, h2, held]) rfl rfl rfl
+  · have := hk.regs 1024 (by rw [hp]; decide)
+    exact one (o := .setp .lt 64 false) (as := [.reg 1024, .imm 16777216]) (ns := [2621440, 16777216]) (by rw [hp]; rfl) (by rw [hp]; rfl) (by simp [TState.val, this, held]) rfl rfl rfl
+  · have := hk.regs 1024 (by rw [hp]; decide)
+    exact one (o := .add 64) (as := [.reg 1024, .imm 4398046511104]) (ns := [2621440, 4398046511104]) (by rw [hp]; rfl) (by rw [hp]; rfl) (by simp [TState.val, this, held]) rfl rfl rfl
+  · have h1 := hk.regs 1026 (by rw [hp]; decide); have h2 := hk.regs 1025 (by rw [hp]; decide)
+    exact one (o := .selp) (as := [.reg 1026, .imm 18446744073709551615, .reg 1025]) (ns := [2621440 + 4398046511104, 18446744073709551615, 1]) (by rw [hp]; rfl) (by rw [hp]; rfl) (by simp [TState.val, h1, h2, held]) rfl rfl rfl
 
-theorem line_at (h : Setup k d) {g : Guard Reg} {i : Instr Reg} (hc : (env k d t).code[s.pc]? = some (g, i)) : s.pc < 1536 ∧ line s.pc = (g, i) := by
-  have hp : s.pc < 1536 := by
+theorem line_at (h : Setup k d) {g : Guard Reg} {i : Instr Reg} (hc : (env k d t).code[s.pc]? = some (g, i)) : s.pc < 1750 ∧ line s.pc = (g, i) := by
+  have hp : s.pc < 1750 := by
     have := (List.getElem?_eq_some_iff.1 hc).1
     change _ < d.body.length at this
     rw [h.dec.body] at this; simpa using this
   exact ⟨hp, Option.some.inj ((h.code t (i := s.pc) (Nat.ble_eq_true_of_le hp)).symm.trans hc)⟩
 
 /-- A line passed keeps them, if it changes its own registers alone. -/
-theorem Keep.pass (hk : Keep s) (hp : s.pc < 1536) (hx : gives s.pc = none ∨ ∃ x, gives s.pc = some x ∧ z.regs x = some (held x)) (hr : ∀ x ∉ Instr.dsts (line s.pc).2, z.regs x = s.regs x)
-    (hq : z.pc = s.pc + 1 ∨ (line s.pc).2 = .bra z.pc ∨ z.pc = 1536) : Keep z := by
+theorem Keep.pass (hk : Keep s) (hp : s.pc < 1750) (hx : gives s.pc = none ∨ ∃ x, gives s.pc = some x ∧ z.regs x = some (held x)) (hr : ∀ x ∉ Instr.dsts (line s.pc).2, z.regs x = s.regs x)
+    (hq : z.pc = s.pc + 1 ∨ (line s.pc).2 = .bra z.pc ∨ z.pc = 1750) : Keep z := by
   refine ⟨fun x hm => ?_⟩
   have key (hc : keeps s.pc z.pc = true) : z.regs x = some (held x) := by
     have := List.all_eq_true.1 hc x hm
@@ -84,20 +84,20 @@ theorem Keep.pass (hk : Keep s) (hp : s.pc < 1536) (hx : gives s.pc = none ∨ �
   · exact key ((keeps_all _ hp).2 _ hq)
   · rw [hq] at hm; cases hm
 
-theorem need_dsts : ∀ p < 1536, ∀ r ∈ need p, r ∉ Instr.dsts (line p).2 := by
-  have : (List.range 1536).all (fun p => (need p).all fun r => !(Instr.dsts (line p).2).contains r) = true := by decide +kernel
+theorem need_dsts : ∀ p < 1750, ∀ r ∈ need p, r ∉ Instr.dsts (line p).2 := by
+  have : (List.range 1750).all (fun p => (need p).all fun r => !(Instr.dsts (line p).2).contains r) = true := by decide +kernel
   intro p hp r hr hd
   have := List.all_eq_true.1 (List.all_eq_true.1 this p (List.mem_range.2 hp)) r hr
   rw [List.contains_iff_mem.2 hd] at this; cases this
-theorem no_brx : ∀ p < 1536, ∀ x ts, (line p).2 ≠ .brx x ts := by
-  have : (List.range 1536).all (fun p => match (line p).2 with | .brx .. => false | _ => true) = true := by decide +kernel
+theorem no_brx : ∀ p < 1750, ∀ x ts, (line p).2 ≠ .brx x ts := by
+  have : (List.range 1750).all (fun p => match (line p).2 with | .brx .. => false | _ => true) = true := by decide +kernel
   intro p hp x ts e
   have := List.all_eq_true.1 this p (List.mem_range.2 hp)
   rw [e] at this; cases this
 
-theorem codeLen (h : Setup k d) : (env k d t).code.length = 1536 := by change d.body.length = _; rw [h.dec.body]; simp
+theorem codeLen (h : Setup k d) : (env k d t).code.length = 1750 := by change d.body.length = _; rw [h.dec.body]; simp
 
-theorem next_cases (h : Setup k d) {g : Guard Reg} {i : Instr Reg} {q : Nat} (hp : s.pc < 1536) (hl : line s.pc = (g, i)) (hn : Warp.nextPc (env k d t) s g i = some q) : q = s.pc + 1 ∨ (line s.pc).2 = .bra q ∨ q = 1536 := by
+theorem next_cases (h : Setup k d) {g : Guard Reg} {i : Instr Reg} {q : Nat} (hp : s.pc < 1750) (hl : line s.pc = (g, i)) (hn : Warp.nextPc (env k d t) s g i = some q) : q = s.pc + 1 ∨ (line s.pc).2 = .bra q ∨ q = 1750 := by
   unfold Warp.nextPc at hn
   split at hn
   · cases hn; exact .inr (.inl (by rw [hl]))
@@ -157,7 +157,7 @@ theorem fails_pc {ev : Env Reg Loc} {i : Instr Reg} (hi : kind i = true) (hq : i
   case tcWait => exact meet h fun _ e => by cases e; rfl
   all_goals first | (cases hi; done) | (cases hq; done)
 
-theorem valid_pc (h : Setup k d) (hv : Valid (env k d t) s r z) : z.pc = s.pc + 1 ∨ (line s.pc).2 = .bra z.pc ∨ z.pc = 1536 := by
+theorem valid_pc (h : Setup k d) (hv : Valid (env k d t) s r z) : z.pc = s.pc + 1 ∨ (line s.pc).2 = .bra z.pc ∨ z.pc = 1750 := by
   obtain ⟨g, i, hc, F⟩ := Warp.stepFacts hv
   obtain ⟨hp, hl⟩ := line_at h hc
   have next := fun hf => next_cases h hp hl (F.pc hf)
@@ -209,9 +209,9 @@ theorem issued_at (h : Setup k d) {rs : List Rec} : ∀ {s : State}, Keep s → 
   | cons r0 rs ih =>
     rintro s hk ⟨z, s1, hv, hl⟩ i r hi
     have good {s0 q b} (hk : Keep s0) (hv : Valid (env k d t) s0 q b) : ∃ μ, Warp.Fp (Low k) (env k d t) s0 μ q := foot h hv fun ho => by
-      have hp : s0.pc < 1536 := by
+      have hp : s0.pc < 1750 := by
         obtain ⟨g, i, hc, -⟩ := Warp.stepFacts hv; exact (line_at h hc).1
-      exact hk.regs 854 (outs_need _ hp ho)
+      exact hk.regs 1027 (outs_need _ hp ho)
     cases i with
     | zero =>
       obtain rfl : r0 = r := by simpa using hi
@@ -234,7 +234,7 @@ theorem run_foot (h : Setup k d) {rs : List Rec} : ∀ {s z : State}, Keep s →
     cases i with
     | zero =>
       obtain rfl : r0 = r := by simpa using hi
-      exact ⟨s, foot h hv fun ho => hk.regs 854 (outs_need _ (by obtain ⟨g, i, hc, -⟩ := Warp.stepFacts hv; exact (line_at h hc).1) ho)⟩
+      exact ⟨s, foot h hv fun ho => hk.regs 1027 (outs_need _ (by obtain ⟨g, i, hc, -⟩ := Warp.stepFacts hv; exact (line_at h hc).1) ho)⟩
     | succ i => exact ih (hk.valid h hv) hl (by simpa using hi)
 end
 end Lachesis.MoeGemmSecond

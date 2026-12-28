@@ -1,4 +1,4 @@
-import Lean
+import Lean.Elab.Command
 
 /-! # Equations with a normal form
 

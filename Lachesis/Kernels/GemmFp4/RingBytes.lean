@@ -12,7 +12,7 @@ local notation "Eₜ" => Prog.env (ℓ.prog text.program) t
 
 /-- The buffer that a load fills at stage `g`, and its length. -/
 def slab (g : Nat) : Nat → Nat × Nat
-  | 257 => (bufA g,16384) | 266 => (bufB g,16384) | 279 => (bufSA g,2048) | 291 => (bufSB g,2048) | _ => (bufSB g + 2048,2048)
+  | 244 => (bufA g,16384) | 253 => (bufB g,16384) | 266 => (bufSA g,2048) | 278 => (bufSB g,2048) | _ => (bufSB g + 2048,2048)
 
 theorem slab_spans {g : Nat} (hj : j < (slab g q).2) : Spans g ((slab g q).1 + j) 1 := by
   unfold slab at *; unfold Spans; split at hj <;> dsimp only at * <;> omega
@@ -20,16 +20,16 @@ theorem slab_spans {g : Nat} (hj : j < (slab g q).2) : Spans g ((slab g q).1 + j
 /-- Each byte of a stage is one load's. -/
 theorem slab_cover {g : Nat} (at_ : Spans g o 1) : ∃ q ∈ ships, ∃ j < (slab g q).2, o = (slab g q).1 + j := by
   rcases at_ with ⟨a,b⟩ | ⟨a,b⟩ | ⟨a,b⟩ | ⟨a,b⟩
-  · exact ⟨257,by decide,o - bufA g,by simp only [slab]; omega,by simp only [slab]; omega⟩
-  · exact ⟨266,by decide,o - bufB g,by simp only [slab]; omega,by simp only [slab]; omega⟩
-  · exact ⟨279,by decide,o - bufSA g,by simp only [slab]; omega,by simp only [slab]; omega⟩
+  · exact ⟨244,by decide,o - bufA g,by simp only [slab]; omega,by simp only [slab]; omega⟩
+  · exact ⟨253,by decide,o - bufB g,by simp only [slab]; omega,by simp only [slab]; omega⟩
+  · exact ⟨266,by decide,o - bufSA g,by simp only [slab]; omega,by simp only [slab]; omega⟩
   · by_cases h : o < bufSB g + 2048
-    · exact ⟨291,by decide,o - bufSB g,by simp only [slab]; omega,by simp only [slab]; omega⟩
-    · exact ⟨301,by decide,o - (bufSB g + 2048),by simp only [slab]; omega,by simp only [slab]; omega⟩
+    · exact ⟨278,by decide,o - bufSB g,by simp only [slab]; omega,by simp only [slab]; omega⟩
+    · exact ⟨288,by decide,o - (bufSB g + 2048),by simp only [slab]; omega,by simp only [slab]; omega⟩
 
 theorem slab_one {g q q' j j' : Nat} (hg : g < 5) (hq : q ∈ ships) (hq' : q' ∈ ships) (hj : j < (slab g q).2) (hj' : j' < (slab g q').2)
     (e : (slab g q).1 + j = (slab g q').1 + j') : q = q' := by
-  have all : ∀ q ∈ ships, q = 257 ∨ q = 266 ∨ q = 279 ∨ q = 291 ∨ q = 301 := by decide
+  have all : ∀ q ∈ ships, q = 244 ∨ q = 253 ∨ q = 266 ∨ q = 278 ∨ q = 288 := by decide
   rcases all q hq with rfl | rfl | rfl | rfl | rfl <;> rcases all q' hq' with rfl | rfl | rfl | rfl | rfl <;> first
     | rfl
     | (exfalso; simp only [slab,bufA,bufB,bufSA,bufSB] at hj hj' e; omega)
@@ -42,10 +42,10 @@ noncomputable def brought (ℓ : KLaunch) (z h n q j : Nat) : Option Nat :=
   let row := tileOf ℓ z (n / steps ℓ) % high ℓ
   let col := tileOf ℓ z (n / steps ℓ) / high ℓ % wide ℓ
   match q with
-  | 257 => numberAt (tensor ℓ text.program 2) (M ℓ) (K ℓ) (128 * k) (256 * row + 128 * h) j
-  | 266 => numberAt (tensor ℓ text.program 4) (GemmFp4.N ℓ) (K ℓ) (128 * k) (256 * col + 128 * h) j
-  | 279 => factorAt (tensor ℓ text.program 6) (M ℓ) (K ℓ) (4 * k) (2 * row + h) j
-  | 291 => factorAt (tensor ℓ text.program 8) (GemmFp4.N ℓ) (K ℓ) (4 * k) (2 * col) j
+  | 244 => numberAt (tensor ℓ text.program 2) (M ℓ) (K ℓ) (128 * k) (256 * row + 128 * h) j
+  | 253 => numberAt (tensor ℓ text.program 4) (GemmFp4.N ℓ) (K ℓ) (128 * k) (256 * col + 128 * h) j
+  | 266 => factorAt (tensor ℓ text.program 6) (M ℓ) (K ℓ) (4 * k) (2 * row + h) j
+  | 278 => factorAt (tensor ℓ text.program 8) (GemmFp4.N ℓ) (K ℓ) (4 * k) (2 * col) j
   | _ => factorAt (tensor ℓ text.program 8) (GemmFp4.N ℓ) (K ℓ) (4 * k) (2 * col + 1) j
 
 theorem tile_lt (h : Contract ℓ text.program) (t : Thread ℓ) (n : Nat) : 256 * (tileOf ℓ (pair t) n % high ℓ) + 256 ≤ 2^31 ∧ 256 * (tileOf ℓ (pair t) n / high ℓ % wide ℓ) + 256 ≤ 2^31 := by
@@ -61,17 +61,17 @@ theorem step_small (h : Contract ℓ text.program) {k : Nat} (hk : k < steps ℓ
   have := h.small.1; unfold steps tiles at hk; omega
 
 /-- The call of a load, with the tensor's byte for each place of its buffer. -/
-theorem load_lays (h : Contract ℓ text.program) (hq : q ∈ ships) {y : Nat → Nat} : ∃ a tile m, callAt t (inStep ℓ N q) y = load (rank t) (N % 5) (slab (N % 5) q).1 a tile ∧
+theorem load_lays (h : Contract ℓ text.program) (hq : q ∈ ships) {y : Nat → Nat} : ∃ cast a tile m, callAt t (inStep ℓ N q) y = load cast (rank t) (N % 5) (slab (N % 5) q).1 a tile ∧
     (Eₜ).tmap a = some m ∧
-    Lays m (tile.map (toInt 32)) (place (rank t) (slab (N % 5) q).1) (slab (N % 5) q).2 (brought ℓ (pair t) (1 - rank t) N q) := by
+    Lays m (tile.map (toInt 32)) (place (rank t) (slab (N % 5) q).1) (slab (N % 5) q).2 (brought ℓ (pair t) (rank t) N q) := by
   have maps := h.maps'
   have pos := steps_pos h
   have hk : N % steps ℓ < steps ℓ := Nat.mod_lt _ pos
   have ks := step_small h hk
   have ts := tile_lt h t (N / steps ℓ)
   have rk := rank_lt t
-  suffices ∃ a tile m, callAt t (inStep ℓ N q) y = load (rank t) ((N / steps ℓ * steps ℓ + N % steps ℓ) % 5) (slab ((N / steps ℓ * steps ℓ + N % steps ℓ) % 5) q).1 a tile ∧
-      (Eₜ).tmap a = some m ∧ Lays m (tile.map (toInt 32)) (place (rank t) (slab (N % 5) q).1) (slab (N % 5) q).2 (brought ℓ (pair t) (1 - rank t) N q) by
+  suffices ∃ cast a tile m, callAt t (inStep ℓ N q) y = load cast (rank t) ((N / steps ℓ * steps ℓ + N % steps ℓ) % 5) (slab ((N / steps ℓ * steps ℓ + N % steps ℓ) % 5) q).1 a tile ∧
+      (Eₜ).tmap a = some m ∧ Lays m (tile.map (toInt 32)) (place (rank t) (slab (N % 5) q).1) (slab (N % 5) q).2 (brought ℓ (pair t) (rank t) N q) by
     rwa [Nat.div_add_mod'] at this
   -- the maps' elements are 4-bit numbers, so a box whose first coordinate is `256·k` begins at byte `128·k` (`Tmap.pack`)
   have num {b rows y dst : Nat} (hy : y < 2^31) (al : dst % 1024 = 0) : Lays (numbers b rows (K ℓ)) ([256 * (N % steps ℓ),y].map (toInt 32))
@@ -82,13 +82,13 @@ theorem load_lays (h : Contract ℓ text.program) (hq : q ∈ ships) {y : Nat �
       (place (rank t) dst) 2048 (factorAt b rows (K ℓ) (4 * (N % steps ℓ)) z) := by
     rw [List.map_cons,List.map_cons,List.map_cons,List.map_nil,toInt_small (show 0 < 2^31 by decide),toInt_small (by omega),toInt_small hz]
     exact (factors_lays (by unfold place; omega)).congr fun _ => factor_at
-  have all : ∀ q ∈ ships, q = 257 ∨ q = 266 ∨ q = 279 ∨ q = 291 ∨ q = 301 := by decide
+  have all : ∀ q ∈ ships, q = 244 ∨ q = 253 ∨ q = 266 ∨ q = 278 ∨ q = 288 := by decide
   rcases all q hq with rfl | rfl | rfl | rfl | rfl
-  · exact ⟨_,_,_,rfl,maps.1,(num (by dsimp only [inStep]; omega) (by simp only [slab,bufA]; omega))⟩
-  · exact ⟨_,_,_,rfl,maps.2.1,(num (by dsimp only [inStep]; omega) (by simp only [slab,bufB]; omega))⟩
-  · exact ⟨_,_,_,rfl,maps.2.2.1,(fac (by dsimp only [inStep]; omega) (by simp only [slab,bufSA]; omega))⟩
-  · exact ⟨_,_,_,rfl,maps.2.2.2.1,(fac (by dsimp only [inStep]; omega) (by simp only [slab,bufSB]; omega))⟩
-  · exact ⟨_,_,_,rfl,maps.2.2.2.1,(fac (by dsimp only [inStep]; omega) (by simp only [slab,bufSB]; omega))⟩
+  · exact ⟨_,_,_,_,rfl,maps.1,(num (by dsimp only [inStep]; omega) (by simp only [slab,bufA]; omega))⟩
+  · exact ⟨_,_,_,_,rfl,maps.2.1,(num (by dsimp only [inStep]; omega) (by simp only [slab,bufB]; omega))⟩
+  · exact ⟨_,_,_,_,rfl,maps.2.2.1,(fac (by dsimp only [inStep]; omega) (by simp only [slab,bufSA]; omega))⟩
+  · exact ⟨_,_,_,_,rfl,maps.2.2.2.1,(fac (by dsimp only [inStep]; omega) (by simp only [slab,bufSB]; omega))⟩
+  · exact ⟨_,_,_,_,rfl,maps.2.2.2.1,(fac (by dsimp only [inStep]; omega) (by simp only [slab,bufSB]; omega))⟩
 
 theorem numberAt_in {base rows K x y j : Nat} (e : numberAt base rows K x y j = some g) : base ≤ g ∧ g < base + rows * (K / 2) := by
   unfold numberAt at e

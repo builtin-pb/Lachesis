@@ -12,7 +12,7 @@ In a model split over eight GPUs (tensor parallel 8) every layer ends with sums:
 * `kernel.ptx`, **the sum**: the ranks wait for each other, block by block. Then each rank takes an eighth of the numbers, adds them over all eight workspaces by one instruction, `multimem.ld_reduce`, and stores the sums into all eight by another, `multimem.st`: both name the *multicast address*, which stands for the same place in every workspace. Then the ranks wait for each other again;
 * `copy.ptx` once more, **the copy out**: from the workspace to a new tensor.
 
-The workspace is used by every call, and nothing in the host orders one rank's launches with another's. So the first wait must hand every rank's copy to all the others; the second one all sums, and besides it must keep the *next* call's copy in from overwriting a number that a slow peer has yet to add. A wait is counted in one word of each rank for each block: every rank adds one to it, its owner takes eight away and goes on when nothing is owed. A count tells no names: a fast peer's arrival at the next wait may stand in for a slow peer's at this one. That all this is enough is what there is to prove.
+The workspace is used by every call, and nothing in the host orders one rank's launches with another's. So the first wait must hand every rank's copy to all the others; the second one all sums, and besides it must keep the *next* call's copy in from overwriting a number that a slow peer has yet to add. Both waits are counted in one word of each rank: every other rank adds one to it before the sum and all eight add one after it, a rank goes on once enough have come, and at the end it takes fifteen away. (Its 32 blocks first meet in a second word, its own.) A count tells no names: a fast peer's arrival at the next wait may stand in for a slow peer's at this one. That all this is enough is what there is to prove.
 
 So the program is **any number of calls, one after another, each with its own size**: 24 launches a call. `Contract` is what the host gives, `sample` three calls. `host.md` names the host's line for each clause, and the calls left out: sizes that 32 does not divide, and other launches between the calls. What the contract does not name is free: the numbers in the tensors and the workspaces, where each process has mapped each memory, and the order of the ranks. Each rank uses ordinary stream launches throughout.
 -/
@@ -93,7 +93,7 @@ structure Contract (S : Launches) (ds : List KDecoded) : Prop where
   sums : ∀ j n, C.sizes[j]? = some n → ∀ r < 8, ∃ g, S.launches[reduce j r]? = some g ∧ ds[1]? = some g.d ∧ Launch C (reduce j r) j r n g ∧ Sum C r n g.ℓ
   copiesOut : ∀ j n, C.sizes[j]? = some n → ∀ r < 8, ∃ g, S.launches[copyOut j r]? = some g ∧ ds[0]? = some g.d ∧ Launch C (copyOut j r) j r n g ∧
     Copy n (C.place (C.output j r)) (C.work r r) g.ℓ
-  /-- Every block of a sum has words of its own. -/
+  /-- There are places for a sum's 32 blocks, though this sum uses two. -/
   slots : 32 ≤ C.slots
   aligned : (∀ r q, 1024 ∣ C.work r q ∧ 1024 ∣ C.words r q) ∧ (∀ r, 1024 ∣ C.group r) ∧ ∀ m, 32 ∣ C.place m
   /-- A rank's tensors are its own, and a call's output is not its input. A later call may use either again. -/

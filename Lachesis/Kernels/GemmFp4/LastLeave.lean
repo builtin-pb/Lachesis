@@ -58,7 +58,7 @@ theorem Paused.made (w : C.Paused t c k) : Made t (wins ℓ t) c.spot := by
 include a h
 
 private theorem leader_edit (zero : kind u = 0) (lane : u.2.val = 0)
-    (line : pc = 872 ∨ pc = 881)
+    (line : pc = 875 ∨ pc = 888)
     (slot : (tape u (wins ℓ u))[m]? = some d) (op : d.op.isSome) (spot : d.spot = farewell u pc)
     (le : m ≤ C.stop u) (more : m = C.stop u → ∀ j, C.Paused u d j → 2 < j) :
     ∃ e x, C.H.ev e = .own u (u,m) 2 (.acc ⟨[.alloc (2 * pair u) 2],.rmw .weak (leaveOp pc (rank u)) none x⟩) := by
@@ -82,7 +82,7 @@ private theorem leader_edit (zero : kind u = 0) (lane : u.2.val = 0)
   exact ⟨e,x,he⟩
 
 private theorem First.peer (first : C.First t c k) (zero : kind t = 0)
-    (spot : c.spot = farewell t pc) (line : pc = 872 ∨ pc = 881)
+    (spot : c.spot = farewell t pc) (line : pc = 875 ∨ pc = 888)
     (stage : k = if t.2.val = 0 then 3 else 2)
     (same : pair u = pair t) (uz : kind u = 0) (lane : u.2.val = 0)
     (slot : (tape u (wins ℓ u))[m]? = some d) (op : d.op.isSome) (site : d.spot = farewell u pc) :
@@ -90,7 +90,7 @@ private theorem First.peer (first : C.First t c k) (zero : kind t = 0)
   have lt : ∀ j, j ≤ 2 → time u d.spot j < time t c.spot k := by
     intro j le
     rw [spot,site,show farewell u pc = farewell t pc by simp [farewell,same]]
-    apply time_same (.inl (uz.trans zero.symm))
+    apply time_same (.inr ⟨by omega,by omega⟩)
     have lead : t.2.val % 32 = 0 ↔ t.2.val = 0 := ⟨first_lane zero,fun e => by rw [e]⟩
     rcases line with rfl|rfl <;> simp [tick,farewell,lane,lead,stage] <;> split_ifs <;> omega
   rw [← same]
@@ -100,7 +100,7 @@ private theorem First.peer (first : C.First t c k) (zero : kind t = 0)
 
 
 theorem First.no_leave (first : C.First t c k) (zero : kind t = 0)
-    (spot : c.spot = farewell t pc) (line : pc = 872 ∨ pc = 881) : False := by
+    (spot : c.spot = farewell t pc) (line : pc = 875 ∨ pc = 888) : False := by
   obtain ⟨b,j,y,w,ev,blocks,r,s,z,row,hit,clock,v,site,took,kept⟩ := first.wait
   have met : c.meets = true := by
     have op : c.op ≠ none := by
@@ -120,15 +120,15 @@ theorem First.no_leave (first : C.First t c k) (zero : kind t = 0)
     (by rcases line with rfl|rfl; exact .inr (.inl rfl); exact .inr (.inr rfl))
   obtain ⟨f,yf,ef⟩ := first.peer a h zero spot line stage same uz lane slot op du
   obtain ⟨n,q,x,eq,prior⟩ : ∃ n q x, C.H.ev q = .own u (u,n) 2 (.acc
-      ⟨[.alloc (2 * pair t) 2],.rmw .weak (.relinquish (rank u)) none x⟩) ∧ (pc = 881 → n < m) := by
+      ⟨[.alloc (2 * pair t) 2],.rmw .weak (.relinquish (rank u)) none x⟩) ∧ (pc = 888 → n < m) := by
     rcases line with rfl|rfl
     · exact ⟨_,_,_,ef,by omega⟩
-    obtain ⟨n,qd,qs,qo,qp⟩ := at_tensor (p := farewell u 872) uz (.inr (.inl rfl))
+    obtain ⟨n,qd,qs,qo,qp⟩ := at_tensor (p := farewell u 875) uz (.inr (.inl rfl))
     have earlier := (sorted_index (tape_sorted u _) qs slot).1.mp
       (by rw [qp,du]; simp [Spot.lt_def,farewell])
     have lt := earlier.trans_le (first.reached a h slot (j := 0) (by
-      rw [spot,du,show farewell u 881 = farewell t 881 by simp [farewell,same]]
-      apply time_same (.inl (uz.trans zero.symm))
+      rw [spot,du,show farewell u 888 = farewell t 888 by simp [farewell,same]]
+      apply time_same (.inr ⟨by omega,by omega⟩)
       simp [tick,farewell,stage]; split_ifs <;> omega))
     obtain ⟨q,x,e⟩ := leader_edit (C := C) a h uz lane (.inl rfl) qs qo qp lt.le (fun bad => (lt.ne bad).elim)
     rw [same] at e

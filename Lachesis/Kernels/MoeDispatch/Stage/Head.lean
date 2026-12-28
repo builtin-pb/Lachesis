@@ -3,8 +3,8 @@ import Kernels.MoeDispatch.Sanitize.Head
 
 /-! # After the grid wait each stage thread selects the current bank
 
-Only thread zero of block zero writes the next phase. The copy loop is
-bypassed on direct calls.
+The direct call has no staged rows and skips the count load.
+A staged call always reads its block's count.
 -/
 
 namespace Lachesis.Dispatch.Stage
@@ -12,7 +12,7 @@ open Front Lachesis.Flow
 
 variable {S : Launches} {C : Calls} {t : S.Thread}
     {T : Track (S.prog.env t) (Follows (S := S) t.1 (fun _ => True))}
-    {i j x u : Nat}
+    {i x u : Nat}
 
 def regs (C : Calls) (call r x u : Nat) (phase : VectorRead) : Regs :=
   let m := C.slots call
@@ -20,24 +20,24 @@ def regs (C : Calls) (call r x u : Nat) (phase : VectorRead) : Regs :=
   let b := C.buffer r r
   let dst := b+At.contributions C.capacity
   let src := if d then dst else C.tensor call r 5
-  [(2,256),(3,dst),(4,src),(5,7168),(7,m),(9,b+At.received 0 0),
+  [(1,256),(2,u),(3,dst),(4,src),(5,7168),(7,m),(9,b+At.received 0 0),
     (10,rowBytes),(11,rowBytes),(12,0),(13,if d then 0 else 8*m),(14,0),(15,r),
-    (20,8*bank (phase.get 0)),(21,x),(22,u)]
+    (21,8*bank (phase.get 0)),(22,x)]
 
 def ready (C : Calls) (call r x u : Nat) : Regs :=
-  [(2,256),(3,C.buffer r r+At.contributions C.capacity),(4,C.tensor call r 5),
-    (5,7168),(10,rowBytes),(11,rowBytes),(14,0),(15,r),(22,u),(27,x),(28,x/C.slots call)]
+  [(1,256),(2,u),(3,C.buffer r r+At.contributions C.capacity),(4,C.tensor call r 5),
+    (5,7168),(10,rowBytes),(11,rowBytes),(13,8*C.slots call),(14,0),(15,r),(26,x),(27,x/C.slots call)]
 
 set_option maxRecDepth 10000
 set_option maxHeartbeats 2500000
 
 theorem head (H : History S C) (hk : t.1.val/8%6 = 4)
     (hx : x < max (if C.direct (t.1.val/48) (t.1.val%8) then 0 else 8*C.slots (t.1.val/48)) 1)
-    (hu : u < 256) (p : T.Walk i i 0 0 (initial [x,u,256]) []) :
+    (p : T.Walk i i 0 0 (initial [x,256,u]) []) :
     let call := t.1.val/48
     let r := t.1.val%8
-    ∃ first phase, T.Walk i (after i x u) (if C.direct call r then 301 else 29) 0
-      (regs C call r x u phase) (beginGrid (S := S) t.1 r i first phase ++ update t.1.val r i x u phase) := by
+    ∃ phase, T.Walk i (i+23) (if C.direct call r then 315 else 23) 0
+      (regs C call r x u phase) (beginGrid (S := S) t.1 r i phase) := by
   let r := t.1.val%8
   let callId := t.1.val/48
   let m := C.slots callId
@@ -86,8 +86,8 @@ theorem head (H : History S C) (hk : t.1.val/8%6 = 4)
     (.inr rfl) rfl rfl rfl rfl (by rw [call]; rfl) trivial
   have p := p.loadScalar (idx := 12) (x := 15) (n := 4) (v := r) H h rfl rfl hd
     (.inl rfl) rfl rfl rfl rfl (by rw [call]; rfl) trivial
+  have p := p.alu (ns := [b]) (w := b) h rfl rfl rfl rfl rfl rfl
   have p := p.one (pc := Site.stageGrid) (out := ⟨[[.asyncWait .grid]],[]⟩) h rfl rfl (fun _ _ => rfl)
-  obtain ⟨first,p⟩ := p.launchDependents h rfl rfl
   obtain ⟨a,c,p⟩ := p.read1 h rfl rfl
     (show some (ofInt 64 (↑b + 0)) = some (b+0) from congrArg some (ofInt_add (by omega) (by omega)))
     (H.elems_heap t (.inl rfl) g (k := 4) (u := 1) (o := 0) (by decide)
@@ -102,52 +102,26 @@ theorem head (H : History S C) (hk : t.1.val/8%6 = 4)
   have p := p.alu (ns := [y,31]) (w := (2^32-1)*w) h rfl rfl rfl rfl rfl (bank_shr v)
   have p := p.alu (ns := [(2^32-1)*w,8]) (w := 8*w) h rfl rfl rfl rfl rfl (bank_and v)
   have p := p.alu (ns := [x]) (w := x) h rfl rfl rfl rfl rfl rfl
-  have p := p.alu (ns := [u]) (w := u) h rfl rfl rfl rfl rfl rfl
-  have bound : x ||| u < 2^31 := Nat.or_lt_two_pow (by omega) (by omega)
-  have p := p.alu (ns := [x,u]) (w := x ||| u) h rfl rfl rfl rfl rfl
-    (Nat.mod_eq_of_lt (by omega))
-  have p := p.alu (ns := [x ||| u,0]) (w := ind (x ||| u ≠ 0)) h rfl rfl rfl rfl rfl
-    (test_nonzero bound)
-  have p := p.branch (w := ind (x ||| u ≠ 0)) h rfl rfl rfl
-  have start : T.Walk i (if x = 0 ∧ u = 0 then i+27 else i+25) 27 0
-      (regs C callId r x u phase) (beginGrid (S := S) t.1 r i first phase ++ update t.1.val r i x u phase) := by
-    by_cases yes : x = 0 ∧ u = 0
-    · rw [ite_eq_left (ind_zero (not_not.mpr (Nat.or_eq_zero_iff.mpr yes)))] at p
-      have p := p.alu (ns := [v,1]) (w := (v+1)%2^32) h rfl rfl rfl rfl rfl rfl
-      have p := p.put (xs := [(v+1)%2^32]) h rfl rfl
-        (show some (ofInt 64 (↑b + 0)) = some (b+0) from congrArg some (ofInt_add (by omega) (by omega)))
-        rfl (H.elems_heap t (.inl rfl) g (k := 4) (u := 1) (o := 0) (by decide)
-          (by change (b+0) % (4*1) = 0; omega) (by omega))
-      simp only [update,ite_eq_left yes]
-      exact p.keep _ (by repeat' first | refine ⟨rfl,?_⟩ | trivial)
-    · have no : x ||| u ≠ 0 := fun he => yes (Nat.or_eq_zero_iff.mp he)
-      rw [ite_eq_right (ind_ne.mpr no)] at p
-      simp only [update,ite_eq_right yes,List.append_nil]
-      exact p.keep _ (by repeat' first | refine ⟨rfl,?_⟩ | trivial)
   have hit : (n ≤ x) ↔ d = true := by
     by_cases hd : d = true
     · simp [n,hd]
     · have hn' : n = 8*m := ite_eq_right hd
       exact iff_of_false (by omega) hd
-  have p := start.alu (ns := [x,n]) (w := ind (d = true)) h rfl rfl rfl rfl rfl
+  have p := p.alu (ns := [x,n]) (w := ind (d = true)) h rfl rfl rfl rfl rfl
     (by rw [a_geu,Nat.mod_eq_of_lt (by omega : x < 2^32),Nat.mod_eq_of_lt (by omega : n < 2^32)]
         simp only [hit])
   have p := p.branch (w := ind (d = true)) h rfl rfl rfl
-  refine ⟨first,phase,?_⟩
-  rw [show (if ind (d = true) = 0 then 29 else 301) = (if d then 301 else 29) by cases d <;> rfl] at p
-  unfold after
-  split <;> rename_i hh
-  · rw [ite_eq_left hh] at p; exact p.keep _ (by repeat' first | refine ⟨rfl,?_⟩ | trivial)
-  · rw [ite_eq_right hh] at p; exact p.keep _ (by repeat' first | refine ⟨rfl,?_⟩ | trivial)
+  rw [show (if ind (d = true) = 0 then 23 else 315) = (if d then 315 else 23) by cases d <;> rfl] at p
+  exact ⟨phase,p.keep _ (by repeat' first | refine ⟨rfl,?_⟩ | trivial)⟩
 
 theorem count (H : History S C) (hk : t.1.val/8%6 = 4)
     (staged : C.direct (t.1.val/48) (t.1.val%8) = false)
     (hx : x < 8*C.slots (t.1.val/48)) {phase : VectorRead}
-    (p : T.Walk j j 29 0 (regs C (t.1.val/48) (t.1.val%8) x u phase) []) :
+    (p : T.Walk (i+23) (i+23) 23 0 (regs C (t.1.val/48) (t.1.val%8) x u phase) []) :
     let m := C.slots (t.1.val/48)
-    ∃ cnt, T.Walk j (j+13) (if used x m cnt then 42 else 301) 0
+    ∃ cnt, T.Walk (i+23) (i+36) (if used x m cnt then 36 else Site.stageBarrier) 0
       (ready C (t.1.val/48) (t.1.val%8) x u)
-      (test t.1.val (t.1.val%8) j m x phase cnt) := by
+      (test t.1.val (t.1.val%8) i m x phase cnt) := by
   let r := t.1.val%8
   let m := C.slots (t.1.val/48)
   let b := C.buffer r r
@@ -166,6 +140,8 @@ theorem count (H : History S C) (hk : t.1.val/8%6 = 4)
   have al : 128 ∣ b := H.contract.valid.buffer_aligned hr _
   have room := control_room C.capacity
   simp only [regs,staged,Bool.false_eq_true,ite_false] at p
+  have p := p.alu (ns := [8*w]) (w := 8*w) h rfl rfl rfl rfl rfl (by rw [a_cvt]; omega)
+  have p := p.alu (ns := [b+At.received 0 0]) (w := b+At.received 0 0) h rfl rfl rfl rfl rfl rfl
   have p := p.alu (ns := [0,x]) (w := x) h rfl rfl rfl rfl rfl (by rw [a_add]; omega)
   have p := p.alu (ns := [x,m]) (w := x/m) h rfl rfl rfl rfl (div_test sm mp) (signed_div hv sm)
   have p := p.alu (ns := [x/m,m]) (w := x/m*m) h rfl rfl rfl rfl rfl
@@ -173,9 +149,7 @@ theorem count (H : History S C) (hk : t.1.val/8%6 = 4)
   have p := p.alu (ns := [x,x/m*m]) (w := x%m) h rfl rfl rfl rfl rfl (ticket_sub hv)
   have p := p.alu (ns := [x/m]) (w := x/m) h rfl rfl rfl rfl rfl
     (by change ofInt 64 (toInt 32 (x/m)) = _; rw [positive32 (by omega)]; exact ofInt_nat (by omega))
-  have p := p.alu (ns := [8*w]) (w := 8*w) h rfl rfl rfl rfl rfl (by rw [a_cvt]; omega)
   have p := p.alu (ns := [x/m,8*w]) (w := x/m+8*w) h rfl rfl rfl rfl rfl (by rw [a_add]; exact Nat.mod_eq_of_lt (by omega))
-  have p := p.alu (ns := [b+At.received 0 0]) (w := b+At.received 0 0) h rfl rfl rfl rfl rfl rfl
   have p := p.alu (ns := [x/m+8*w,2]) (w := (x/m+8*w)*4) h rfl rfl rfl rfl rfl
     (by rw [a_shl (P := 4) rfl]; omega)
   let off := At.received w (x/m)

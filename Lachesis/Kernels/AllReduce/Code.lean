@@ -9,7 +9,7 @@ namespace Lachesis.AllReduce
 open Front Flow
 
 namespace Site
-abbrev pushEnd : Nat := 665
+abbrev pushEnd : Nat := 695
 abbrev normEnd : Nat := 423
 abbrev pushGrid : Nat := 11
 abbrev publish : Nat := 15

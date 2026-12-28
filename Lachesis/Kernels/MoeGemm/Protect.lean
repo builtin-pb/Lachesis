@@ -4,21 +4,9 @@ import Kernels.MoeGemm.World
 /-! # The bytes of shared and of global memory are used well -/
 
 namespace Lachesis.MoeGemm
-open Front Exec Exec.Ring Flow
+open Front Exec GemmListener.Ring Flow
 
 variable {k : KLaunch} {d : KDecoded}
-
-theorem number_of {E : Type} {G : Exec (ids (Thread k) Nat Nat Loc) E} (ha : G.Admitted) {r : E} (hr : G.Reads r) (h : ∀ w l, G.rf w l r → ∃ n, G.wv w = .num n) : ∃ n, G.rv r = .num n :=
-  (ha.wf.rv_wf r hr).number fun w l hw => by obtain ⟨n, hn⟩ := h w l hw; rw [hn]; rfl
-
-/-- What a read whose places are all fed returns. -/
-theorem fed_value {E : Type} {G : Exec (ids (Thread k) Nat Nat Loc) E} (ha : G.Admitted) {r : E} (hr : G.Reads r) (ho : G.obj r = false) (hf : ∀ l, G.In r l → G.FedAt l) : ∃ n, G.rv r = .num n := by
-  refine number_of ha hr fun w l hrf => ?_
-  obtain ⟨hw, hr', hwl, hrl⟩ := ha.wf.rf_wf w l r hrf
-  rcases hf l hrl hr' (by rintro ⟨_, _, h⟩; simp [Exec.Reads, acc?, h] at hr) ho hrl hw hwl with hnum | hc | ⟨x, hx, hxl, hwx, hne, hc⟩
-  · exact hnum
-  · exact absurd hc (ha.not_cause_rf hrf)
-  · exact (ha.no_read_overwritten hrf hx hxl (by rintro rfl; exact ha.wf.co_irrefl _ hwx) hne hc hwx).elim
 
 theorem Rg.big {b s p : Nat} (h : Rg b s p) : 8192 ≤ p := by
   obtain ⟨-, h2, h3, -⟩ := h
@@ -77,9 +65,9 @@ theorem load_num {fp : Fp} {q : E} (he : H.ev e = .unit i0 ⟨fp, .copy q⟩) (D
   obtain ⟨s, v, hq, hg⟩ := W.copy_src he D hx
   have : H.wv e = H.rv q := by simp [Exec.wv, he, acc?]
   rw [this]
-  refine number_of W.ha (by simp [Exec.Reads, acc?, hq, Op.reads]) fun w l hrf => ?_
+  refine (W.ha.wf.rv_wf q (by simp [Exec.Reads, acc?, hq, Op.reads])).number fun w l hrf => ?_
   obtain ⟨hw, -, hwl, hrl⟩ := W.ha.wf.rf_wf _ _ _ hrf
-  exact W.given_src (hg l (by simpa [Exec.In, Exec.fp, hq] using hrl)) hw hwl
+  rcases W.given_src (hg l (by simpa [Exec.In, Exec.fp, hq] using hrl)) hw hwl with ⟨_, hn⟩ | hn <;> rw [hn] <;> rfl
 
 theorem Stg.data (h : Stg k d runs P ts H c g β κ e) : H.Data e ∧ (H.Writes e → ∃ n, H.wv e = .num n) ∧ (H.Reads e → κ = 1 ∨ κ = 3) ∧ (H.Writes e → κ = 0 ∨ κ = 2) := by
   cases h with
@@ -100,7 +88,7 @@ theorem by_inj {c c' o o' n : Nat} (hn : 0 < n) (h : by_ c o n = by_ c' o' n) : 
   have a := sm_by h1; have b := sm_by h2; omega
 
 /-- A lane's stores of a matrix store, by their number. -/
-theorem mat_index {rc : Rec} {fp : Fp} (hs : Seen k d runs P ts t i x rc) (hj : (rc.own[2]?).bind (·[j]?) = some (.acc ⟨fp, .write .weak n⟩)) : j < 8 ∧ ∃ r b, b < 2 ∧ x.n = 64 * r + 8 + 6 * b ∧ fp = by_ t.1 (4096 * (r % 2) + cellAt (wp t) (ln t) b j) 2 := by
+theorem mat_index {rc : Rec} {fp : Fp} (hs : Seen k d runs P ts t i x rc) (hj : (rc.own[2]?).bind (·[j]?) = some (.acc ⟨fp, .write .weak n⟩)) : j < 8 ∧ ∃ r b, b < 2 ∧ x.n = 64 * r + 9 + 6 * b ∧ fp = by_ t.1 (4096 * (r % 2) + cellAt (wp t) (ln t) b j) 2 := by
   have hd := hs.is
   unfold Is at hd
   generalize hx : x.act = a at hd
@@ -200,15 +188,24 @@ theorem Buf.inj (h : Buf k d runs P ts H c r p 0 a) (h' : Buf k d runs P ts H c 
 variable {done : Prop} (hX : (k.prog d).Executes runs H) (hL : done → Done k d runs F' z)
 include hX hL
 
-/-- What a load, a commit or a product does in another block is within that block's life. -/
-theorem life_use (hd : done) {b1 : Access Loc E .unit} (D : Doo t x i 0 (.issue c') i0) (hw : wp t = 1) (hl : Lead t) (hcm : c'.committed = true) (hx : x.ph = 1 ∧ x.n < 64 * (56 * o + 55) + 20) (hit : o < its k t.1) (hc : t.1.val = ld c) (hc' : c < 148)
-    (he : H.ev e = .unit i0 b1) (ho : b1.op.obj = false) : H.InLifetime c e := by
-  have h1 := W.past_big (k := k) (d := d) t.1
+/-- A remote read of a stage completes at EMPTY before the destination loader's wait and the closing meeting. -/
+theorem life_use (hd : done) {fp : Fp} {v : Val} (D : Doo t x i 0 (.issue c') i0) (hw : wp t = 1) (hl : Lead t) (hcm : c'.committed = true)
+    (hx : x.ph = 1 ∧ x.n < 64 * g + 19) (hg : g < 56 * its k c) (hc : t.1.val = ld c) (hc' : c < 148)
+    (he : H.ev e = .unit i0 ⟨fp, .read .weak (.feed .src) v⟩) : H.InLifetime c e := by
+  have h1 := W.past_big t.1
   refine W.life (hL hd) hX (by rw [hc, ld_idem]) hc' D (by unfold Entry.at_ Entry.key; rw [hx.1]; omega) (.inr (by simp [issueOf, he])) fun u x' i' w b hu Db => ?_
-  exact W.last_work Db D hw hl (by rw [hc]; unfold ld; omega) hcm hx hit he ho (by rw [hc, hu, ld_idem])
+  obtain ⟨v', hv, hv2, hv3⟩ := W.copier c hc'
+  obtain ⟨q, hq, hqb⟩ := W.last_wait Db (u := v') (by rw [hv, hu]) (w' := .empty c (g % 8)) (m := g / 8 + 1)
+    (Nat.mod_lt _ (by decide)) hv (fun _ => hv3) ⟨hv2, by rw [hv]; omega⟩ (by simp only [Wd.step, Wd.skew]; rw [hv]; have := W.past_big c; omega)
+  obtain ⟨t', xa, ia, i1, a, va, hca, hwa, hla, hph, hn, -, Da, ha, haq, -⟩ := W.heard_empty (j := g / 8) hq (by omega)
+  obtain rfl : t' = t := W.lead_ext hla hl (by omega) (by omega)
+  have hcb : H.CompletedBy e a := Issued.reported ⟨by simp [issueOf, he], by simp [asyncOp, D.ev]⟩
+    (by simp [Exec.obj, acc?, he, Op.obj]) hcm (W.po D.ev Da.ev (.inl ((W.idx D Da).2 (lt_at hx.1 hph (by omega)))))
+    (by simp [asyncOp, Da.ev]) (by simp [issueOf, ha])
+  exact .inr (.head (.inl (.inr (.inr (.inl ⟨hcb, by simp [Exec.Writes, acc?, he, Op.writes]⟩)))) (haq.trans hqb))
 
 /-- A stage's or a store buffer's byte. -/
-theorem protect_shared (hc : c < 148) (hp : p < 212992) : H.Protected (sm c p) done := by
+theorem protect_shared (hc : c < 148) (hp : p < 212992) : H.Protected' (sm c p) done := by
   have hs := (W.sp_sm c p)
   refine .of_plain (T := fun e => H.In e (sm c p) ∧ ((p < 8192 ∧ ∃ r < 8 * its k c, ∃ κ < 2, Buf k d runs P ts H c r p κ e) ∨ ∃ g < 56 * its k c, ∃ β, (β = 2 ∨ β = 3 ∨ β = 5 ∨ β = 6) ∧ ∃ κ < 4, Stg k d runs P ts H c g β κ e ∧ Rg β (g % 8) p)) W.ha ?_ ?_ ?_ ?_ ?_ ?_ ?_
   · intro e hi _ hl
@@ -275,6 +272,6 @@ theorem protect_shared (hc : c < 148) (hp : p < 212992) : H.Protected (sm c p) d
       | load D hc => exact own D hc
       | turn D hc => exact own D hc
       | @use t x i i0 _ a' _ _ D ha hc' hw hl hn h4 he =>
-        exact W.life_use hX hL hd D hw hl ha.2.1 (o := g / 56) ⟨hn.1, by omega⟩ (by rw [W.its_ld (c := t.1) (o := c) (by rw [hc', ld_idem])]; omega) hc' hc he rfl
+        exact W.life_use hX hL hd D hw hl ha.2.1 (g := g) ⟨hn.1, by omega⟩ hg hc' hc he
 end Play
 end Lachesis.MoeGemm

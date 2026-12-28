@@ -279,13 +279,15 @@ theorem phase_sound {C K : Nat} {After : Mem → (Nat → Tree) → Prop} {u : N
       refine (Finset.sum_le_sum_of_subset (t := Finset.range 1024) fun y hy => ?_).trans (le_trans (le_of_eq ?_) h6)
       · obtain ⟨t, _, rfl⟩ := Finset.mem_image.1 hy; exact Finset.mem_range.2 (W.set.tid t)
       · simp [Finset.sum, Finset.range, Multiset.range]
-  obtain ⟨es, ex, Tr', m', fin, hQ, hlin, hL, hlast⟩ := H.block (C := C) (fun q hq => by have := St.few (th W.set c q) rfl; rwa [th_val W.set hq] at this) (e' := e') heq (rd' := _) (fun q hq l hB hl => by
+  obtain ⟨es, ex, Tr', m', fin0, hQ, hlin0, hL, hlast0⟩ := H.block (C := C) (fun q hq => by have := St.few (th W.set c q) rfl; rwa [th_val W.set hq] at this) (e' := e') heq (rd' := _) (fun q hq l hB hl => by
     obtain ⟨h1, h2, h3, h4, h5⟩ := hl
     refine ⟨hclear l hB h1 h2, h3, h4, fun t' hc hne => ?_⟩
     obtain ⟨q', hq', rfl⟩ := thr hc
     show ¬(R (th W.set c q').2.val l ∨ ¬Z l)
     rw [th_val W.set hq']
     exact not_or.2 ⟨h5 q' hq' fun h => hne (by rw [h]), not_not.2 (hop l hB h1).2⟩) (cp := cp) (fun q hq => by have := hcp q hq; rwa [heq q hq] at this) hbd hrun fun q hq => by rw [hTr q hq]
+  obtain ⟨fin, hfin, hbrings⟩ := brings_fin runs G n c b σ fin0
+  have hlin : Linear M es fin := fun fp v h1 h2 => by rw [hfin fp h1]; exact hlin0 fp v h1 h2
   obtain ⟨hcomp, hown, hput, hsrc, hbeg, hexp⟩ := P.fits es fin Tr' hQ hlin
   obtain ⟨M', hN, hnext⟩ := P.next es fin Tr' hQ hlin
   have hG : Good M Inp (D c) (σ = 0 ∧ b ≤ 1) es := ⟨hcomp, fun q hq fp v hy => ⟨(hput q hq fp v hy).1, fun h => (hput q hq fp v hy).2 (hf.2 h.1) (by rw [hu (hf.2 h.1)]; exact h.2)⟩, hsrc⟩
@@ -317,9 +319,9 @@ theorem phase_sound {C K : Nat} {After : Mem → (Nat → Tree) → Prop} {u : N
         | gone _ _ _ hs _ => exact (hs hp).elim
     refine ⟨fun q hq => ?_, ?_⟩
     · obtain ⟨j, hb, hSt, hx⟩ := live q hq; exact ⟨j, hb, hSt⟩
-    · refine Hyp.Whole.mem (H := H) (xs := xs) ⟨hG, hxs, fun q hq => ?_, hlast fun q hq => ?_, hbeg', fun q hq fp tx hy l hl hB => ?_, hTd⟩ hN
+    · have hlast := hlast0 fun q hq => by obtain ⟨j, -, -, h⟩ := live q hq; exact h
+      refine Hyp.Whole.mem (H := H) (xs := xs) ⟨hG, hxs, fun q hq => ?_, fun fp v0 h1 h2 => by rw [hfin fp h1]; exact hlast fp v0 h1 h2, hbrings, hbeg', fun q hq fp tx hy l hl hB => ?_, hTd⟩ hN
       · obtain ⟨j, hb, hSt, -⟩ := live q hq; exact ⟨hb.bars, j, hSt.log, hSt.pol⟩
-      · obtain ⟨j, -, -, h⟩ := live q hq; exact h
       · have := (hop l hB (hexp q hq fp tx hy l hl)).1; exact ⟨hB, this.away, this.others⟩
   have stays (hp : ¬((∃ (t : Thread k) (i : Nat), rw_ k t.1 = rw_ k c ∧ i ≤ n t ∧ σ < cr (runs t) i) ∨ Stall runs n)) : Stays k runs n c σ :=
     ⟨fun h => hp (.inr h), fun t i h1 h2 => by by_contra hn; exact hp (.inl ⟨t, i, h1, h2, by omega⟩)⟩

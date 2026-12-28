@@ -3,8 +3,8 @@ import Kernels.GemmFp4.BarWait
 
 /-! # The uses of the CTA's barriers, by places
 
-Barrier 2 is used once, by the epilogue's warps (line 644) and the MMA warp (378); barrier 1 by the epilogue's 128 threads:
-twice a strip (819 and 834) and once in the tail (873). `visit` lists a thread's uses in order; whoever sits at a barrier has
+Barrier 2 is used once, by the epilogue's warps (line 647) and the MMA warp (366); barrier 1 by the epilogue's 128 threads:
+twice a strip (823 and 837) and once in the tail (876). `visit` lists a thread's uses in order; whoever sits at a barrier has
 them all on its tape, and no other call is of a barrier. -/
 namespace Lachesis.GemmFp4
 open Front Static Warp
@@ -24,8 +24,8 @@ def Sits (one : Bool) (t : Thread ℓ) : Prop := if one then kind t < 4 else kin
 /-- A thread's `n`-th use of a barrier, and how many there are. -/
 def uses (one : Bool) (t : Thread ℓ) : Nat := if one then 16 * turns ℓ (pair t) + 1 else 1
 def visit (one : Bool) (t : Thread ℓ) (n : Nat) : Spot :=
-  if one then if n < 16 * turns ℓ (pair t) then ⟨1,n/16,1,n%16/2,if n%2 = 0 then 819 else 834⟩ else farewell t 873
-  else ⟨0,0,0,0,if kind t = 4 then 378 else 644⟩
+  if one then if n < 16 * turns ℓ (pair t) then ⟨1,n/16,1,n%16/2,if n%2 = 0 then 823 else 837⟩ else farewell t 876
+  else ⟨0,0,0,0,if kind t = 4 then 366 else 647⟩
 
 open Stall
 
@@ -37,7 +37,7 @@ theorem visit_iff (line : p.pc ∈ barLines) : Made t win p ↔ ∃ one, Sits on
   constructor
   · intro made
     simp only [barLines,List.mem_cons,List.not_mem_nil,or_false] at line
-    have step {i k d : Nat} (hi : i < turns ℓ (pair t)) (hk : k < 8) (kd : kind t < 4) (hd : d < 2) (at_ : p = ⟨1,i,1,k,if d = 0 then 819 else 834⟩) :
+    have step {i k d : Nat} (hi : i < turns ℓ (pair t)) (hk : k < 8) (kd : kind t < 4) (hd : d < 2) (at_ : p = ⟨1,i,1,k,if d = 0 then 823 else 837⟩) :
         ∃ one, Sits one t ∧ ∃ n < uses one t, p = visit one t n := by
       refine ⟨true,kd,16*i+2*k+d,show _ < 16 * turns ℓ (pair t) + 1 by omega,?_⟩
       rw [at_,visit,ite_eq_left rfl,ite_eq_left (show 16*i+2*k+d < 16 * turns ℓ (pair t) by omega),show (16*i+2*k+d)/16 = i by omega,

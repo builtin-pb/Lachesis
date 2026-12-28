@@ -39,8 +39,8 @@ theorem announced {j s r : Nat} (hn : 6*j+5 = n) (hj : j < C.count) (hs : s < 8)
   obtain ⟨v,idx,hx,rfl⟩ := Combines.lane σ.H hj hr hs
   have hv : v.1.val/8 = n := by unfold launch at idx; omega
   obtain ⟨_,P,_,pa,⟨p⟩,seen⟩ := B v (by omega)
-  have pos : entry v.1.val+14+18+1 < Combine.barAt v.2.1.val v.2.2.val (entry v.1.val+14) := by
-    simp only [Combine.barAt,Combine.acquireAt,Combine.pollStart,hx,hr,show v.2.2.val < 32 by omega,
+  have pos : entry v.1.val+14+17+1 < Combine.checkAt v.2.1.val v.2.2.val (entry v.1.val+14) := by
+    simp only [Combine.checkAt,Combine.acquireAt,Combine.pollStart,hx,hr,show v.2.2.val < 32 by omega,
       true_and,ite_true]
     omega
   rcases ρ.peers v hv with done|⟨b,wait,vt⟩
@@ -55,8 +55,8 @@ theorem announced {j s r : Nat} (hn : 6*j+5 = n) (hj : j < C.count) (hs : s < 8)
   obtain ⟨_,_,_,name,_⟩ := σ.hx.upTo
   obtain ⟨m,_,rfl,_⟩ := Prog.own_name name ev
   have hi := seen wait ev
-  have lt : entry v.1.val+14+18 < m := by
-    by_cases short : m < Combine.barAt v.2.1.val v.2.2.val (entry v.1.val+14)
+  have lt : entry v.1.val+14+17 < m := by
+    by_cases short : m < Combine.checkAt v.2.1.val v.2.2.val (entry v.1.val+14)
     · obtain ⟨_,eq,_⟩ := p.pending ev wait hi short
       rw [Combine.pollStart,ite_eq_left ⟨hx,hr⟩] at eq
       omega
@@ -68,7 +68,7 @@ theorem combine_front (D : Exchange.Side σ.H 0) (K : Clock σ.H)
     (A : Combines σ.H) (cov : Covered σ.H 1 (Announced σ.H))
     (here : t.1.val/8 = n) (phase : t.1.val/8%6 = 5)
     (wait : σ.X.WaitsAt σ.D b) (hb : σ.X.ev b = .own t (t,i) k y) :
-    Combine.barAt t.2.1.val t.2.2.val (entry t.1.val+14) ≤ i := by
+    Combine.checkAt t.2.1.val t.2.2.val (entry t.1.val+14) ≤ i := by
   by_contra! lt
   obtain ⟨_,P,_,pa,⟨p⟩,seen⟩ := B t phase
   obtain ⟨hs,rfl,rfl,rfl⟩ := p.pending hb wait (seen wait hb) lt
@@ -79,7 +79,7 @@ theorem combine_front (D : Exchange.Side σ.H 0) (K : Clock σ.H)
     unfold Combine.pollStart
     split <;> omega
   obtain ⟨e,ev⟩ := prior_event wait hb (seen wait hb) early (p.phase hs)
-  have value := K.phase (i:=2*(t.1.val/48)+1) hr (.inl (by rwa [combine])) ev
+  have value := K.phase (j:=t.1.val/48) (s:=5) hr idx (by decide) (by decide) ev
     (past pa ev (by omega) p.waited)
   rw [reply,value,Val.loaded,Nat.mod_eq_of_lt (tag_lt _ _)] at hb
   obtain ⟨w,hw⟩ := ρ.announced B (by omega) (σ.H.contract.bound t.1) hs hr

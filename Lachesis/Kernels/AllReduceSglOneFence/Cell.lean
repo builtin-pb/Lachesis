@@ -2,12 +2,12 @@ import Kernels.AllReduceSglOneFence.Order
 
 /-! # Which bytes of the memories each action uses
 
-A round of a sum uses one tile, 16 bytes at the same place in all eight workspaces (memories 0 to 7); a wait uses the block's word in one rank's words (8 to 15); a copy uses 32 bytes of its own rank's workspace, and of a tensor. -/
+A round of a sum uses one tile, 16 bytes at the same place in all eight workspaces (memories 0 to 7); an arrival or a wait uses one of the two words of a rank (8 to 15); a copy uses 32 bytes of its own rank's workspace, and of a tensor. -/
 
 namespace Lachesis.AllReduceSglOneFence
 open Front Flow Exec
 
-/-- Bytes of a memory; and the word of rank `q` for block `c`. -/
+/-- Bytes of a memory; and word `c` of rank `q`. -/
 def bytes (m off k : Nat) : List (Option Nat × Loc) := (List.range k).map fun i => (none, .heap m (off + i))
 def cell (q c : Nat) : List (Option Nat × Loc) := bytes (8 + q) (128 * c + 4) 4
 
@@ -18,7 +18,7 @@ theorem mem_bytes {m off k n b : Nat} : ((none, .heap n b) : Option Nat × Loc) 
   · rintro ⟨rfl, h1, h2⟩; exact ⟨b - off, by omega, rfl, by omega⟩
 
 namespace Hist
-open Host (sender mode post base stop isSum Takes Arrives wordOf)
+open Host (isSum Sends Looks)
 variable {S : Launches} {h : Hist S} {t u : S.Thread} {e e' : h.E} {a b k n m : Nat} {x y : Ev (Option Nat × Loc)}
 
 /-- The memory behind an allocation, or behind one of the multicast address's eight parts. -/
@@ -49,21 +49,13 @@ theorem memory_target (H : Host S) (t : S.Thread) : S.launches[t.1].memory (Host
   · exact (memory_work H t.1 _ (by omega)).1
   · exact memory_out _ _
 
-/-- An add to a word, a take from it or a look at it. -/
-def IsWord (p t : S.Thread) (a k : Nat) (x : Ev (Option Nat × Loc)) : Prop := ∃ j < 2, Arrives t ∧
-  ((∃ v, p = sender t j ∧ a = post t j ∧ k = 0 ∧ x = .acc ⟨wordOf t, .rmw (.strong (.relaxed, mode j) .sys) (.atom (.alu (.add 32)) [1] 4) none v⟩) ∨
-  p = t ∧ Takes t ∧ ((∃ v, a = base j + 2 ∧ k = 0 ∧ x = .acc ⟨wordOf t, .rmw (.strong (.acquire, .relaxed) .sys) (.atom (.alu (.add 32)) [4294967288] 4) (some .ret) v⟩) ∨
-    a = base j + 3 ∧ ((∃ v, k = 0 ∧ x = .acc ⟨wordOf t, .read (.strong .acquire .sys) (.test owed) v⟩) ∨ ∃ v, k = 1 ∧ x = .acc ⟨wordOf t, .read (.strong .acquire .sys) (.wait owed) v⟩)))
+/-- An add to word `c` of rank `q`, or a look at it. -/
+def IsWord (t : S.Thread) (a k q c : Nat) (x : Ev (Option Nat × Loc)) : Prop :=
+  (∃ ord v w, Sends t a q c ord v ∧ k = 0 ∧ x = .acc ⟨word t.1 q c, .rmw (.strong (.relaxed, ord) (reach c)) (.atom (.alu (.add 32)) [v] 4) none w⟩) ∨
+  q = t.1.val % 8 ∧ ∃ θ, Looks t a c θ ∧ ((∃ w, k = 0 ∧ x = .acc ⟨word t.1 q c, .read (.strong .acquire (reach c)) (.test (short θ)) w⟩) ∨ ∃ w, k = 1 ∧ x = .acc ⟨word t.1 q c, .read (.strong .acquire (reach c)) (.wait (short θ)) w⟩)
 
-theorem _root_.Lachesis.AllReduceSglOneFence.Host.Takes.arrives (T : Takes t) : Arrives t := ⟨T.1, by rw [T.2]; omega⟩
-
-theorem fp_slot {u : S.Thread} (he : h.At e t a k x) (eq : t.1 = u.1) (hx : x.fp = wordOf u) (A : Arrives u) : h.X.fp e = cell u.2.2 u.2.1 := by
-  unfold wordOf word at hx
-  rw [← congrArg Fin.val eq] at hx
-  rw [fp_mem he hx, (memory_work h.toHost t.1 _ A.2).2.1]; rfl
-
-theorem fp_word (he : h.At e t a k x) (hx : x.fp = wordOf t) (A : Arrives t) : h.X.fp e = cell t.2.2 t.2.1 := by
-  rw [fp_mem he hx, (memory_work h.toHost t.1 _ A.2).2.1]; rfl
+theorem fp_word {q c : Nat} (he : h.At e t a k x) (hx : x.fp = word t.1 q c) (hq : q < 8) : h.X.fp e = cell q c := by
+  rw [fp_mem he hx, (memory_work h.toHost t.1 _ hq).2.1]; rfl
 
 /-- The access at byte `b`, of those that split allocation `i` from `off` on into pieces of `w` bytes: a load, or a store. -/
 def Loads (t : S.Thread) (i w off b : Nat) (v : Nat → Val) (x : Ev (Option Nat × Loc)) : Prop := x = .acc ⟨mem t.1 i w (off + (b - off) / w * w), .read .weak .ret (v ((b - off) / w))⟩
@@ -72,9 +64,9 @@ def Puts (t : S.Thread) (i w off b : Nat) (v : Nat → Nat) (x : Ev (Option Nat 
 /-- **What an action does at a byte of a memory**, where the thread's answers are `o`. -/
 inductive Uses (H : Host S) (t : S.Thread) (o : Nat → Answer) (a k : Nat) (x : Ev (Option Nat × Loc)) (m b : Nat) : Prop
   | tile (i : Nat) : isSum t → i < H.rounds t → m < 8 → H.tile t i ≤ b → b < H.tile t i + 16 → k = 0 →
-      (a = 400 + 2 * i ∧ Loads t (18 + m) 2 (H.tile t i) b (fun j => (o (400 + 2 * i)).1.own (8 * m + j)) x ∨
-        a = 401 + 2 * i ∧ Puts t (18 + m) 4 (H.tile t i) b (fun j => bits (sums (o (400 + 2 * i))) (32 * j) 32) x) → Uses H t o a k x m b
-  | word {u : S.Thread} : IsWord t u a k x → m = 8 + u.2.2 → 128 * u.2.1 + 4 ≤ b → b < 128 * u.2.1 + 8 → Uses H t o a k x m b
+      (a = H.ld t i ∧ Loads t (18 + m) 2 (H.tile t i) b (fun j => (o (H.ld t i)).1.own (8 * m + j)) x ∨
+        a = H.st t i ∧ Puts t (18 + m) 4 (H.tile t i) b (fun j => bits (sums (o (H.ld t i))) (32 * j) 32) x) → Uses H t o a k x m b
+  | word {q c : Nat} : IsWord t a k q c x → q < 8 → m = 8 + q → 128 * c + 4 ≤ b → b < 128 * c + 8 → Uses H t o a k x m b
   | copy : ¬isSum t → Host.number t < H.size t.1 / 32 → 32 * Host.number t ≤ b → b < 32 * Host.number t + 32 → k = 0 →
       (a = 12 ∧ m = from_ H t ∧ Loads t (Host.source t) 8 (32 * Host.number t) b (o 12).1.own x ∨
         a = 13 ∧ m = to_ H t ∧ Puts t (Host.target t) 8 (32 * Host.number t) b (fun j => ((o 12).1.own j).loaded 8 ((o 12).2.num j) % 2 ^ 64) x) → Uses H t o a k x m b
@@ -99,8 +91,9 @@ theorem At.uses (he : h.At e t a k x) (hl : h.X.In e (none, .heap m b)) : Uses h
     · obtain ⟨_, hl, e1⟩ := List.mem_map.1 hl
       obtain ⟨_, -, rfl⟩ := List.mem_map.1 hl
       exact not_heap (by simp) e1
-  have wd : x.fp = wordOf t → Arrives t → m = 8 + t.2.2 ∧ 128 * t.2.1 + 4 ≤ b ∧ b < 128 * t.2.1 + 8 := fun hf A => by
-    rw [In, fp_word he hf A, cell, mem_bytes] at hl; omega
+  have wd : ∀ {q c}, IsWord t a k q c x → x.fp = word t.1 q c → q < 8 → Uses h.toHost t (h.o t) a k x m b := fun {q c} w hf hq => by
+    rw [In, fp_word he hf hq, cell, mem_bytes] at hl
+    exact .word w hq hl.1 hl.2.1 (by omega)
   have hm : ∀ {i w off}, x.fp = mem t.1 i w off → m = S.launches[t.1].memory i ∧ off ≤ b ∧ b < off + w := fun hf => by
     rwa [In, fp_mem he hf, mem_bytes] at hl
   have mt : (S.prog.env t).meet full = fun n => (some t.1.val, .meet t.2.1.val (t.2.2.val / 32) full n) := funext fun n => TopkMask.History.meet _ _ _
@@ -113,20 +106,14 @@ theorem At.uses (he : h.At e t a k x) (hl : h.X.In e (none, .heap m b)) : Uses h
   | param =>
     simp [arg, one] at hs'; subst st; simp at hx; subst x
     exact (no (.inr (.inr ⟨_, _, _, rfl⟩))).elim
-  | @arrive j u hk A eq =>
-    rcases k with _ | k <;> simp [arrive, add, one] at hs
+  | add d =>
+    rcases k with _ | k <;> simp [add, one] at hs
     subst st; simp at hx; subst x
-    rw [In, fp_slot he ((congrArg Sigma.fst eq).trans (Host.sender_launch u j)) rfl A, cell, mem_bytes] at hl
-    exact .word (u := u) ⟨_, hk, A, .inl ⟨_, eq, rfl, rfl, rfl⟩⟩ hl.1 hl.2.1 (by omega)
-  | take hk T =>
-    rcases k with _ | k <;> simp [take, add, one] at hs
-    subst st; simp at hx; subst x
-    have := wd rfl T.arrives
-    exact .word (u := t) ⟨_, hk, T.arrives, .inr ⟨rfl, T, .inl ⟨_, rfl, rfl, rfl⟩⟩⟩ this.1 this.2.1 this.2.2
-  | look hk T =>
-    rcases k with _ | _ | k <;> simp [look] at hs <;> subst st <;> simp at hx <;> subst x <;> have := wd rfl T.arrives
-    · exact .word (u := t) ⟨_, hk, T.arrives, .inr ⟨rfl, T, .inr ⟨rfl, .inl ⟨_, rfl, rfl⟩⟩⟩⟩ this.1 this.2.1 this.2.2
-    · exact .word (u := t) ⟨_, hk, T.arrives, .inr ⟨rfl, T, .inr ⟨rfl, .inr ⟨_, rfl, rfl⟩⟩⟩⟩ this.1 this.2.1 this.2.2
+    exact wd (.inl ⟨_, _, _, d, rfl, rfl⟩) rfl d.isSum.2.1
+  | look d =>
+    rcases k with _ | _ | k <;> simp [look] at hs <;> subst st <;> simp at hx <;> subst x
+    · exact wd (.inr ⟨rfl, _, d, .inl ⟨_, rfl, rfl⟩⟩) rfl (by omega)
+    · exact wd (.inr ⟨rfl, _, d, .inr ⟨_, rfl, rfl⟩⟩) rfl (by omega)
   | @gather i s hi =>
     rcases k with _ | k <;> simp only [gather_eq, List.getElem?_cons_zero, List.getElem?_cons_succ, List.getElem?_nil, Option.some.injEq, reduceCtorEq] at hs
     subst st

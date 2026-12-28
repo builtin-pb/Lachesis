@@ -15,7 +15,7 @@ set_option maxHeartbeats 2200000
 
 theorem flag (H : History S C) (hk : t.1.val/8%6 = 1) (hr : t.1.val%8 = r)
     (ha : Send.Open (S:=S) t.1 allow) (arg : Send.Table C j r (S.launches[t.1].ℓ.arg 1))
-    (hu : u < 32) (p : T.Walk i i 642 m (Send.args n r u) []) :
+    (hu : u < 32) (p : T.Walk i i 780 m (Send.args n r u) []) :
     ∃ a : Flag, T.Walk i (acquireAt i u+1) Site.sendExit m []
       (a.records (S:=S) t.1 C i r u) := by
   have h := H.kernel_text t hk
@@ -24,13 +24,14 @@ theorem flag (H : History S C) (hk : t.1.val/8%6 = 1) (hr : t.1.val%8 = r)
   let d := C.buffer r u
   obtain ⟨bound,mem,-⟩ := control H t (.inl rfl) hr hr' 0 rfl (by decide)
   have p := p.alu (ns := [u,8]) (w := ind (8 ≤ u)) h rfl rfl rfl rfl rfl (beyond hu)
-  have p := Send.fetch (x := 424) (o := 10288) (k := 8) H hk ha p rfl rfl rfl (.inr rfl) rfl
+  have p := Send.fetch (x := 524) (o := 10288) (k := 8) H hk ha p rfl rfl rfl (.inr rfl) rfl
     (by decide) arg.localBase
   have p := p.alu (ns := [b]) (w := b) h rfl rfl rfl rfl rfl rfl
   obtain ⟨a,c,p⟩ := p.read1 h rfl rfl
     (show some (ofInt 64 (↑b+0)) = some (b+0) from congrArg some (ofInt_add (by omega) bound)) mem
   let phase : VectorRead := ⟨a,c⟩
-  let v := phase.get 0
+  let v := (phase.get 0+4294967295)%2^32
+  have p := p.alu (ns := [phase.get 0,4294967295]) (w := v) h rfl rfl rfl rfl rfl rfl
   have p := p.one (out := ⟨[[.fence (.thread .release .sys)]],[]⟩) h rfl rfl (fun _ _ => rfl)
   have p := p.branch (w := ind (8 ≤ u)) h rfl rfl rfl
   by_cases yes : u < 8
@@ -50,7 +51,7 @@ theorem flag (H : History S C) (hk : t.1.val/8%6 = 1) (hr : t.1.val%8 = r)
     (by rw [a_add]; unfold base; omega)
   have p := p.alu (ns := [r,4]) (w := r*4) h rfl rfl rfl rfl rfl (wideSigned (by omega) (by decide))
   have p := p.alu (ns := [u]) (w := u) h rfl rfl rfl rfl rfl rfl
-  have p := Send.fetch (x := 432) (o := 8240+8*u) (k := 8) H hk ha p rfl rfl
+  have p := Send.fetch (x := 533) (o := 8240+8*u) (k := 8) H hk ha p rfl rfl
     (show some (ofInt 64 (↑base+0)) = some base from
       congrArg some (ofInt_add (by omega) (by unfold base; omega)))
     (.inr rfl) (by omega) (by omega) (arg.flag u yes)
@@ -69,7 +70,7 @@ theorem flag (H : History S C) (hk : t.1.val/8%6 = 1) (hr : t.1.val%8 = r)
     (by unfold At.dispatch; omega) (by unfold At.dispatch; omega)
   have p := p.alu (ns := [r,8]) (w := r*8) h rfl rfl rfl rfl rfl (wideSigned (by omega) (by decide))
   have p := p.alu (ns := [524288,r*8]) (w := 524288+8*r) h rfl rfl rfl rfl rfl (by rw [a_add]; omega)
-  have p := Send.fetch (x := 437) (o := 8240+8*r) (k := 8) H hk ha p rfl rfl
+  have p := Send.fetch (x := 538) (o := 8240+8*r) (k := 8) H hk ha p rfl rfl
     (show some (ofInt 64 (↑(524288+8*r)+8240)) = some (524288+(8240+8*r)) from
       congrArg some (ofInt_add (by omega) (by omega)))
     (.inr rfl) (by omega) (by omega) (arg.flag r hr')
@@ -77,7 +78,7 @@ theorem flag (H : History S C) (hk : t.1.val/8%6 = 1) (hr : t.1.val%8 = r)
   have p := p.alu (ns := [b+At.dispatch 0,u*4]) (w := b+At.dispatch u) h rfl rfl rfl rfl rfl
     (by rw [a_add,show b+At.dispatch 0+u*4 = b+At.dispatch u by unfold At.dispatch; omega]
         exact Nat.mod_eq_of_lt bound)
-  obtain ⟨s,x,y,p⟩ := p.poll (pc := Site.sendSpin) (d := 440) (g := 426) (a := 439) (phase := v)
+  obtain ⟨s,x,y,p⟩ := p.poll (pc := Site.sendSpin) (d := 541) (g := 527) (a := 540) (phase := v)
     h rfl rfl (show some (ofInt 64 (↑(b+At.dispatch u)+0)) = some (b+At.dispatch u) from
       congrArg some (ofInt_add (by omega) bound)) mem (by decide) rfl
   have p := p.alu (ns := [u,32]) (w := u+32) h rfl rfl rfl rfl rfl (Nat.mod_eq_of_lt (by omega))

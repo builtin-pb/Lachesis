@@ -39,12 +39,12 @@ theorem load_life {inst : Instr Nat} (ev : X.ev e = .unit g b) (mem : X.In e l)
     have list := List.mem_of_getElem? hu
     simp only [List.mem_cons,List.not_mem_nil,or_false] at list
     rcases list with rfl|rfl <;> cases List.mem_singleton.mp visit <;> contradiction
-  | @load k n dst a' total tileMap tile f hk big pay brings into placed box =>
+  | @load k n dst a' total tileMap tile f cast hk big pay brings into placed box =>
     obtain ⟨ls,ld,lf,x,y,rfl,hs,dest,_⟩ := h.box_record hk into placed box run
     have i1 : i < 1 := (List.getElem?_eq_some_iff.mp hu).1
     obtain rfl : i = 0 := by omega
     obtain rfl := (Option.some.inj hu).symm
-    have near : l.home / 2 = pair t := by
+    have here : l.home = t.1.val := by
       have onDisk : l ∈ ld ++ lf := by
         simp only [List.mem_append,List.mem_cons,List.not_mem_nil,or_false] at visit
         rcases visit with (rfl|rfl|rfl)|rest
@@ -58,24 +58,17 @@ theorem load_life {inst : Instr Nat} (ev : X.ev e = .unit g b) (mem : X.In e l)
         cases List.mem_singleton.mp rest
         exact List.mem_append_right _ loc
       obtain ⟨_,_,rfl⟩ := (dest l).mp onDisk
-      have := rank_lt t
-      rw [Loc.home,other];omega
-    have real : Word.Real ℓ (.full (pair t) k) := ⟨big,hk⟩
-    have due := (brings_due (z := pair t) (g := k) (rank_lt t) brings).1
-    have lt := (loader_waits h due pay d.made).1
+      rfl
+    have real : Word.Real ℓ (.full t.1.val k) := ⟨big,hk⟩
+    have due := (brings_due (u := t.1.val) (g := k) brings).1
     obtain ⟨sg,g',ns,ng',issue,sig⟩ := d.signal named cover (op := .bulkMb) (i := 0) (j := 2)
-      (ls := bytes (2 * pair t) (full' k) 8) (upd := .mb 0 (-(total : Int))) (val := y) rfl rfl
+      (ls := bytes t.1.val (full' k) 8) (upd := .mb 0 (-(total : Int))) (val := y) rfl rfl
     have same := inj (ng'.trans ng.symm)
     subst g'
-    have ar := d.arr (X := X) (name := name) real due pay ns
-    have ar' : (ledger (fun t => (runs t).length) X name).arr
-        (.full (pair t) ((5*n+k)%5)) ((5*n+k)/5) ((Word.full (pair t) k).position (rank t,p.pc)) sg := by
-      rw [show (5*n+k)%5 = k by omega,show (5*n+k)/5 = n by omega]
-      exact ar
     have issued : X.issueOf e = some g := by rw [issueOf,ev]
     have comp : X.CompletedBy e sg := ⟨data,.inl ⟨⟨g,issued,by rw [issueOf,sig]⟩,by rw [obj,acc?,sig];rfl⟩⟩
     rw [location_home hx]
-    obtain ⟨w,exit,home,path⟩ := landed a h hr hx ad named inj done ar' lt near comp one
-    exact ⟨d.started a h hr hx ad (pay.late due) issue issued near,w,exit,home,.inr path⟩
+    obtain ⟨w,exit,home,path⟩ := paid_exit a h hr hx ad named inj done (d.arr (X := X) (name := name) real due pay ns)
+    exact ⟨d.started a h hr hx ad (pay.late due) issue issued (by rw [here]; rfl),w,exit,home.trans here.symm,.inr ((completed comp one).trans path)⟩
 
 end Lachesis.GemmFp4

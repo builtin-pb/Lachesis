@@ -6,11 +6,13 @@ namespace Lachesis.TopK
 open Front
 noncomputable section
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 section
 variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) {M : Mem} {rd : Nat → Loc → Prop} {Q : List Eff → Tree → Prop} {r q : Nat}
 include h hρ
 
+omit [Behind] in
 /-- An atomic at a word behind the staged scores is there, or nowhere. -/
 theorem atom_any {R : Loc → Prop} {op : AtomOp} {o v : Nat} (ho : 1280 + o < 2 ^ 24) (h4 : o % 4 = 0) (hR : o + 4 ≤ 156416 → ∀ l ∈ wd (blk h hρ r) o, R l) : (Act.atom op (win k (tb h hρ r q) + (1280 + o)) v).into (eb h hρ r q) R := by
   by_cases h2 : o + 4 ≤ 156416
@@ -26,6 +28,7 @@ theorem atom_any {R : Loc → Prop} {op : AtomOp} {o v : Nat} (ho : 1280 + o < 2
     rw [h5] at h3; simp [guard] at h3
 
 omit h hρ in
+omit [Behind] in
 /-- The probe's address of the key difference `x`. -/
 theorem pb_adr {w x : Nat} (hw : w + 1280 + 2 ^ 24 ≤ 2 ^ 32) (hx : x < 2 ^ 32) : dis 32 ((AluOp.add 32).apply [w + 1280, (AluOp.and 32).apply [(AluOp.shr 32 false).apply [x, 9], 8388604]]) 148096 = w + (1280 + (148096 + 4 * (x / 2048 % 2 ^ 21))) := by
   have e : (AluOp.and 32).apply [(AluOp.shr 32 false).apply [x, 9], 8388604] = 4 * (x / 2048 % 2 ^ 21) := by
@@ -34,21 +37,21 @@ theorem pb_adr {w x : Nat} (hw : w + 1280 + 2 ^ 24 ≤ 2 ^ 32) (hx : x < 2 ^ 32)
   exact (disp (j := 148096) (by omega)).trans (by omega)
 
 /-- The sub-bin of the score at place `p` of the block, in the probed bin `b`. -/
-def sb1 (k : KLaunch) (d : KDecoded) (ρ L r b p : Nat) : Nat := (ek (val k d ρ L (st L r + p)) - bs b) / 2048
+noncomputable def sb1 (k : KLaunch) (d : KDecoded) (ρ L r b p : Nat) : Nat := (ek (val k d ρ L (st L r + p)) - bs b) / 2048
 
 /-- PROBE1's turn at a score. -/
 theorem Lw.pbE {L b p n j : Nat} {es : List Eff} {X : Tree} (hr : r < 8) (hb : b < 1024) (hp : probed b) (hh : ∀ t < 2048, ∃ x < 2 ^ 32, Holds4 M (blk h hρ r) (148096 + 4 * t) x)
     (hX : ∀ x < 2 ^ 32, Lw (eb h hρ r) M rd q Q n (es ++ gc (blk h hρ r) 148096 (fun p => kb k d ρ L r p = b) (sb1 k d ρ L r b) p x) X) :
-    Lw (eb h hρ r) M rd q Q (n + 2) es (TopK.pbE (win k (tb h hρ r q) + 1280) b (bs b) j (val k d ρ L (TopK.st L r + p)) X) := by
+    Lw (eb h hρ r) M rd q Q (n + 4) es (TopK.pbE (win k (tb h hρ r q) + 1280) b (bs b) j (val k d ρ L (TopK.st L r + p)) X) := by
   have hw := win_r h hρ (q := q) hr
   have hv := val_lt (k := k) (d := d) (ρ := ρ) (L := L) (p := TopK.st L r + p)
   have hk : kb k d ρ L r p = sbn (val k d ρ L (TopK.st L r + p)) := kb_sbn
   simp only [gc, sb1, hk] at hX
   generalize val k d ρ L (TopK.st L r + p) = u at *
-  refine .pick (AluOp.gives_total _ (by decide) _) fun y hy => ?_
+  refine Lw.kS ?_
   have hsl := sbn_lt hv
   beta_reduce
-  rw [List.getD_cons_zero, scB_16 hv hy, k16_eq hv, a_ne, Nat.mod_eq_of_lt (show sbn u < 2 ^ 32 by omega), Nat.mod_eq_of_lt (show b < 2 ^ 32 by omega), ind_iff (show ¬b = sbn u ↔ ¬sbn u = b from not_congr eq_comm)]
+  rw [bS_16 hv, k16_eq hv, a_ne, Nat.mod_eq_of_lt (show sbn u < 2 ^ 32 by omega), Nat.mod_eq_of_lt (show b < 2 ^ 32 by omega)]
   refine Lw.br' (fun hc => ?_) fun hc => ?_
   · have hc := not_not.1 (ind_eq.1 hc)
     obtain ⟨g1, g2⟩ := bs_in hv hc hp
@@ -68,11 +71,10 @@ theorem Free.pbK {M1 : Mem} {I1 R A : Loc → Prop} {L b p r' j : Nat} {X : Tree
   have hw := win_r h hρ (q := q) hr
   have hv := val_lt (k := k) (d := d) (ρ := ρ) (L := L) (p := TopK.st L r + p)
   generalize val k d ρ L (TopK.st L r + p) = u at *
-  refine .inr (.inl ⟨trivial, fun ys hys => ?_⟩)
-  obtain ⟨y, rfl, hy⟩ : ∃ y, ys = [y] ∧ cvS.gives [(AluOp.shl 32).apply [u, 16]] y = true := hys.2
+  refine Free.kS ?_
   have hsl := sbn_lt hv
   beta_reduce
-  rw [List.getD_cons_zero, scB_16 hv hy, k16_eq hv, a_ne, Nat.mod_eq_of_lt (show sbn u < 2 ^ 32 by omega), Nat.mod_eq_of_lt (show b < 2 ^ 32 by omega), ind_iff (show ¬b = sbn u ↔ ¬sbn u = b from not_congr eq_comm)]
+  rw [bS_16 hv, k16_eq hv, a_ne, Nat.mod_eq_of_lt (show sbn u < 2 ^ 32 by omega), Nat.mod_eq_of_lt (show b < 2 ^ 32 by omega)]
   refine Free.br' (fun hc => ?_) fun _ => hX
   have hc := not_not.1 (ind_eq.1 hc)
   obtain ⟨g1, g2⟩ := bs_in hv hc hp
@@ -83,15 +85,16 @@ theorem Free.pbA {M1 : Mem} {I1 R A : Loc → Prop} {z b1 bz r' j u : Nat} {X : 
     Free (eb h hρ r q) M1 I1 R A [] (0 + 1024 * 0) r' (TopK.pbE z b1 bz j u X) := by
   have hw := win_r h hρ (q := q) hr
   subst hz
-  refine .inr (.inl ⟨trivial, fun ys _ => Free.br' (fun _ => ?_) fun _ => hX⟩)
+  refine Free.kS (Free.br' (fun _ => ?_) fun _ => hX)
   rw [pb_adr (by omega) (by rw [a_sub]; unfold ofInt; omega)]
   exact .inr (.inl ⟨atom_any h hρ (by omega) (by omega) fun ho l hl => ⟨by obtain ⟨j, hj, rfl⟩ := wd_mem.1 hl; exact hA _ (by omega) (by omega), by simp⟩, fun _ _ => hX⟩)
 
-omit h hρ in
+omit h hρ [Behind] in
 set_option maxRecDepth 100000 in
 theorem T11367_eq {t : Thread k} {F m L s n b0 rm bz g i : Nat} : T11367 (t := t) F (T10934 (t := t) F m) L s n b0 rm bz g i = br ((AluOp.setp Cmp.ne 32 false).apply [(AluOp.add 32).apply [i, 1], g]) (T11372 (t := t) F L s n b0 rm g bz)
     (T10934 (t := t) F m L s n b0 rm bz g ((AluOp.add 32).apply [i, 1])) := rfl
 
+omit [Behind] in
 /-- The start of stage `i`'s places, where thread `q` begins; and how many scores there are from there. -/
 theorem stage_adr {n i : Nat} (hr : r < 8) (hq : q < 1024) (hi : i < 4) (hn : n < 2 ^ 32) (hin : 16384 * i ≤ n) : win k (tb h hρ r q) + (1280 + (17024 + 2 * (16384 * i + q))) = (AluOp.add 32).apply [(AluOp.add 32).apply [win k (tb h hρ r q) + 1280, (AluOp.shl 32).apply [i, 15]], v1342 k (tb h hρ r q)] + 17024 ∧
     n - 16384 * i = (AluOp.sub 32).apply [n, (AluOp.shl 32).apply [i, 14]] := by
@@ -124,8 +127,8 @@ structure Pc3 (k : KLaunch) (d : KDecoded) (h : Setup k d) {ρ : Nat} (hρ : ρ 
 
 theorem prb1 {F L B n b b0 : Nat} {Fin : Mem → (Nat → Tree) → Prop} {M : Mem} {Ts : Nat → Tree} {rdU : Loc → Prop} (hrU : ∀ o, rdU (sr (blk h hρ r) o)) (hF : 5 ≤ F) (hr : r < 8) (hL2 : 16384 < L ∧ L ≤ 2 ^ 19) (hb0 : b0 < 1024) (hp : probed b0) (hM : Rc3 k d h hρ L r b0 148096 M) {s rm : Nat}
     (hT : ∀ q < 1024, ∃ y, cvB.gives [bh b0] y = true ∧ Ts q = prB (t := tb h hρ r q) F L s (ln L r) b0 rm (bs' y) (sg L r))
-    (next : ∀ M Ts, Pc3 k d h hρ L r b0 M → (∀ q < 1024, Ts q = (T11372 (t := tb h hρ r q) F L s (ln L r) b0 rm (sg L r) (bs b0)).next []) → Cta (eb h hρ r) (mem0 k d) (Given k) rdU (X3 k d h hρ r) (Dl k (blk h hρ r)) false (B + 200) Fin n (b + 1) M Ts) :
-    Cta (eb h hρ r) (mem0 k d) (Given k) rdU (X3 k d h hρ r) (Dl k (blk h hρ r)) false (B + 200) Fin (n + 1) b M Ts := by
+    (next : ∀ M Ts, Pc3 k d h hρ L r b0 M → (∀ q < 1024, Ts q = (T11372 (t := tb h hρ r q) F L s (ln L r) b0 rm (sg L r) (bs b0)).next []) → Cta (eb h hρ r) (mem0 k d) (Given k) rdU (X3 k d h hρ r) (Dl k (blk h hρ r)) false (B + 328) Fin n (b + 1) M Ts) :
+    Cta (eb h hρ r) (mem0 k d) (Given k) rdU (X3 k d h hρ r) (Dl k (blk h hρ r)) false (B + 328) Fin (n + 1) b M Ts := by
   have h4 := sg_le (r := r) hL2.2
   have hn := ln_le (r := r) hL2.2
   have hsg : sg L r = (ln L r + 16383) / 16384 := rfl
@@ -157,14 +160,14 @@ theorem prb1 {F L B n b b0 : Nat} {Fin : Mem → (Nat → Tree) → Prop} {M : M
     exact Free.pbK h hρ hr hb0 hp (fun t ht l hl => ⟨t, ht, hl⟩) hX
   · rw [hT' q hq]
     have := Lw.vloop h hρ (M := M) (rd := rd') (Q := fun es T => Vs (gc (blk h hρ r) 148096 (fun p => kb k d ρ L r p = b0) (sb1 k d ρ L r b0)) (vz (sg L r) (ln L r) q) es ∧ T = T11372 (t := tb h hρ r q) F L s (ln L r) b0 rm (sg L r) (bs b0)) (lp := prl k d h hρ r q F L s b0 rm (bs b0))
-      (g := gc (blk h hρ r) 148096 (fun p => kb k d ρ L r p = b0) (sb1 k d ρ L r b0)) (E := fun _ => TopK.pbE (win k (tb h hρ r q) + 1280) b0 (bs b0)) (Pd := fun es => ∀ x ∈ es, ∀ l ∈ x.locs, ¬Ixs k d h hρ L r l) (c0 := 2) (n0 := 0) hq hL2 (fun m i hi => prl_eq h hρ hr hq hL2 hi) hM.toS3 (fun es p x _ hP y hy => (List.mem_append.1 hy).elim (hP y) fun hy l hl => ?_)
+      (g := gc (blk h hρ r) 148096 (fun p => kb k d ρ L r p = b0) (sb1 k d ρ L r b0)) (E := fun _ => TopK.pbE (win k (tb h hρ r q) + 1280) b0 (bs b0)) (Pd := fun es => ∀ x ∈ es, ∀ l ∈ x.locs, ¬Ixs k d h hρ L r l) (c0 := 4) (n0 := 0) hq hL2 (fun m i hi => prl_eq h hρ hr hq hL2 hi) hM.toS3 (fun es p x _ hP y hy => (List.mem_append.1 hy).elim (hP y) fun hy l hl => ?_)
       (fun l hl => ⟨hrd l (hix hl).1 (fun h => by cases h) fun t ht hl' => ?_, fun es hP x hx hl' => hP x hx l hl' hl⟩) (fun i hi j hj hlt n' es X _ hX => Lw.pbE h hρ hr hb0 hp (fun t ht => ⟨0, by decide, hM.zero t ht⟩) hX) (fun es _ hs => .stop ⟨hs, rfl⟩ hTe.1) (sg L r - 1) 0 [] [] F (by omega) (by omega) (by simp) Vs.nil rfl
     · exact this.mono (by omega)
     · unfold gc at hy; split at hy
       · rw [List.mem_singleton.1 hy] at hl; rintro ⟨p', h1, j, h2, rfl⟩; exact hoff h1 h2 hl
       · cases hy
     · obtain ⟨p, h1, j, h2, rfl⟩ := hl; exact hoff h1 h2 hl'
-  · refine .inr ⟨⟨4372, fun q hq => by rw [hP q hq]; exact ⟨_, rfl⟩⟩, fun Ts'' hT'' => next M' Ts'' ⟨hM.toS3.next h hρ hpl (fun l hl => hs l fun t ht hl' => hl (wd_x3 h hρ (by omega) hl')) fun p hp j hj => hs _ fun t _ => hoff hp hj, hh⟩ fun q hq => by rw [hT'' q hq, hP q hq]⟩
+  · refine .inr ⟨⟨4428, fun q hq => by rw [hP q hq]; exact ⟨_, rfl⟩⟩, fun Ts'' hT'' => next M' Ts'' ⟨hM.toS3.next h hρ hpl (fun l hl => hs l fun t ht hl' => hl (wd_x3 h hρ (by omega) hl')) fun p hp j hj => hs _ fun t _ => hoff hp hj, hh⟩ fun q hq => by rw [hT'' q hq, hP q hq]⟩
 end
 end
 end Lachesis.TopK

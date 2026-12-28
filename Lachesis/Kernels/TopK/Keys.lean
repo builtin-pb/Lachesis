@@ -64,8 +64,8 @@ theorem ky_bit {x i : Nat} (hi : i < 32) : (ky x).testBit i = if i < 16 then (i 
   split <;> rfl
 
 def half (n : Nat) : Option Nat := f16.round .rn false false (f32.ex false n)
-theorem cv_lanes (r : Nat) : cvF.lanes (cvI r) = some (f16, [half (AluOp.apply (.shl 32) [r, 16]), half (AluOp.apply (.and 32) [r, 4294901760])]) := by
-  simp only [cvI, AluOp.lanes, List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append, List.flatMap_cons, List.flatMap_nil, List.append_nil, show List.range 1 = [0] from rfl, List.map_cons, List.map_nil, Nat.zero_mul, Nat.pow_zero, Nat.div_one]
+theorem cv_lanes (a b : Nat) : cvF.lanes [b, a] = some (f16, [half a, half b]) := by
+  simp only [AluOp.lanes, List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append, List.flatMap_cons, List.flatMap_nil, List.append_nil, show List.range 1 = [0] from rfl, List.map_cons, List.map_nil, Nat.zero_mul, Nat.pow_zero, Nat.div_one]
   rfl
 
 theorem and_high (r m : Nat) : r &&& (2 ^ m - 1) * 2 ^ 16 = r % 2 ^ (16 + m) / 2 ^ 16 * 2 ^ 16 := by
@@ -102,10 +102,10 @@ theorem nan1_mod (x : Nat) : nan1 (x % 65536) = nan1 x := by unfold nan1; rw [sh
 /-- What `min.NaN` makes of the half that a number rounds to, `none` for a NaN. -/
 def fixed (e : Option Nat) : Nat := match e with | some v => nan1 v | none => 32767
 /-- What the conversion of two scores gives: both halves, or, where one is a NaN, what `min.NaN` makes of each. -/
-theorem cv_form {r x : Nat} {e0 e1 : Option Nat} (hx : cvF.gives (cvI r) x = true) (h0 : half (AluOp.apply (.shl 32) [r, 16]) = e0) (h1 : half (AluOp.apply (.and 32) [r, 4294901760]) = e1) :
+theorem cv_form {a b x : Nat} {e0 e1 : Option Nat} (hx : cvF.gives [b, a] x = true) (h0 : half a = e0) (h1 : half b = e1) :
     (∃ v w, e0 = some v ∧ e1 = some w ∧ x = v + 65536 * w) ∨ (e0 = none ∨ e1 = none) ∧ nan1 x = fixed e0 ∧ nan1 (x / 65536) = fixed e1 := by
-  have hap : cvF.apply (cvI r) = match cvF.lanes (cvI r) with | some (f, es) => es.foldr (fun e acc => e.getD (f.canon * 2 ^ f.low) + 2 ^ f.bits * acc) 0 | none => 0 := rfl
-  have hu : cvF.unspec (cvI r) = match cvF.lanes (cvI r) with
+  have hap : cvF.apply [b, a] = match cvF.lanes [b, a] with | some (f, es) => es.foldr (fun e acc => e.getD (f.canon * 2 ^ f.low) + 2 ^ f.bits * acc) 0 | none => 0 := rfl
+  have hu : cvF.unspec [b, a] = match cvF.lanes [b, a] with
     | some (f, es) => if es.all (·.isSome) then none else some fun n =>
       decide (n < 2 ^ (f.bits * es.length)) && es.zipIdx.all fun (e, i) =>
         let b := bits n (i * f.bits) f.bits

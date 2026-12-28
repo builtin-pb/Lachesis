@@ -1,6 +1,5 @@
 import Kernels.FA4Causal.Contract
 import Proofs.Kit.Value.Final
-import Mathlib
 
 /-!
 # What the kernel computes

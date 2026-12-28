@@ -1,5 +1,4 @@
 import Kernels.MegaMoe.Contract
-import Lean
 
 /-! # The decoded text, line by line
 

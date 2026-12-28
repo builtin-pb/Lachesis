@@ -315,10 +315,10 @@ theorem mmaReads {ss : List (Side L)} {ss' : List (Side L')} (hs : List.Forall�
   rcases rel_get hs h with ⟨h1, h2⟩ | ⟨c, c', h1, h2, hc⟩ <;> rw [h1, h2]
   · rfl
   simp only [Option.bind_some]
-  have own : (((e.map f pr).span x.a tmemLanes (x.kind.k * x.kind.bits / 32)).bind fun l => l.mapM c'.tm).map
-      (·, AsyncOperand.tmem) = (((e.span x.a tmemLanes (x.kind.k * x.kind.bits / 32)).bind fun l => l.mapM c.tm).map
+  have own (ts : List Nat) : ((ts.mapM ((e.map f pr).locate (.sp .tmem) 1)).bind fun l => l.mapM c'.tm).map
+      (·, AsyncOperand.tmem) = (((ts.mapM (e.locate (.sp .tmem) 1)).bind fun l => l.mapM c.tm).map
       (·, AsyncOperand.tmem)).map (Prod.map (List.map f) id) := by
-    rw [span, bind_renamed (mapM_tm hc)]
+    rw [cells hc]
     simp only [Option.map_map]; rfl
   have acc : ((e.map f pr).mmaCells x c'.tm ss.length h).map (fun ds => if ds.isEmpty then [] else [(ds, AsyncOperand.acc)]) =
       ((e.mmaCells x c.tm ss.length h).map fun ds => if ds.isEmpty then [] else [(ds, AsyncOperand.acc)]).map
@@ -330,7 +330,7 @@ theorem mmaReads {ss : List (Side L)} {ss' : List (Side L')} (hs : List.Forall�
   have none' : (pure [] : Option (List (List L' × AsyncOperand))) = Option.map (List.map (Prod.map (List.map f) id)) (pure []) := rfl
   cases x.aTmem <;> cases x.accumulate <;> cases x.scales <;>
     simp only [ite_true, ite_false, Bool.false_eq_true] <;>
-    refine bind_via (by first | exact own | exact shared c c' hc ..) fun as => bind_via (mapM_rel (fun c c' hc => shared c c' hc ..) hs) fun bs =>
+    refine bind_via (by first | exact own _ | exact shared c c' hc ..) fun as => bind_via (mapM_rel (fun c c' hc => shared c c' hc ..) hs) fun bs =>
       bind_via (by first | exact acc | exact none') fun cs => ?_
   all_goals first
     | exact bind_via none' fun fs => by simp

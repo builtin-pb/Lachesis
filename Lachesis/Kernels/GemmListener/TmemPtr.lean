@@ -47,7 +47,7 @@ theorem put_first (R : W.Right) (D : W.Do t i x 0 (.acc ⟨by_ c ptrAt 4, .read 
   -- before what the first lane does behind the allocation
   have put {u : Thread k} {i j : Nat} {x : Entry} {b : Access Loc Empty .thread} {a : E} (A : W.Do u i x j (.acc b) a) (hu : u.1.val = c) (hw : wp u = 0) (h0 : ln u = 0) (hlt : grantAt.lt x) (hb : tcEv (.acc b) = false) : ∃ a', W.Put c a' ∧ W.H.BasePath a' a := by
     obtain ⟨i1, q, _, ⟨n, rfl⟩, Q⟩ := A.earlier R (x' := grantAt) (j' := if rk k u.1 % 2 = 0 then 6 else 3) (S := fun y => ∃ n, y = .acc ⟨by_ u.1 ptrAt 4, .write .weak n⟩) (in_before (by unfold before; rw [ite_eq_left hw, hw]; exact .head _)) (fun h => by cases h) hlt fun hp hf h => by
-      change Did k d u.1 (wp u) (ln u) 791 (m0 0) .alloc _ _ _ _ at h
+      change Did k d u.1 (wp u) (ln u) 818 (m0 0) .alloc _ _ _ _ at h
       cases h with
       | allocLane hl => exact (hl h0).elim
       | allocEven _ hc => rw [ite_eq_left hc]; exact ⟨0, _, rfl, _, rfl⟩
@@ -62,7 +62,7 @@ theorem put_first (R : W.Right) (D : W.Do t i x 0 (.acc ⟨by_ c ptrAt 4, .read 
     obtain ⟨n, m, a, b, A, hb, hp⟩ := h g (Fin.ext (hg1.trans hc.symm)) hg2
     obtain ⟨a', h1, h2⟩ := put A hg1 hg2 hg3 (lt_line rfl rfl (by decide)) hb
     exact ⟨a', h1, (h2.trans hp).trans (do_path R Q D (.inl (by rw [hx', hw]; exact lt_line rfl rfl (by decide))))⟩
-  · have hlt : (op 1049 (m0 (wp t)) (.barSync 6 160)).lt x := by rw [hx']; exact lt_line rfl rfl (Nat.lt_succ_self _)
+  · have hlt : (op 1094 (m0 (wp t)) (.barSync 6 160)).lt x := by rw [hx']; exact lt_line rfl rfl (Nat.lt_succ_self _)
     obtain ⟨i1, q, b, Q, hb, n, m, a, b', A, hb', hp⟩ := six R D hw hlt (hg1.trans hc.symm) ⟨hg2, hg3⟩
     obtain ⟨a', h1, h2⟩ := put A hg1 hg2 hg3 (lt_line rfl rfl (by decide)) hb'
     exact ⟨a', h1, (h2.trans hp).trans (do_path R Q D (.inl hlt) hb)⟩

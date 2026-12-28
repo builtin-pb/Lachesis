@@ -39,8 +39,8 @@ theorem Right.prev_fence (R : W.Right) {f : Fence} (D : W.Do t i x j y e) (h : O
     ∃ (n m : Nat) (b : E), n < i ∧ W.Do t n ⟨v', j', i', m, .fence f, false⟩ 0 (.fence f) b := by
   obtain ⟨n, m, r, h1, h2⟩ := R.over D h hlt
   obtain ⟨b, Db⟩ := h2.fence rfl; exact ⟨n, m, b, h1, Db⟩
-theorem Right.prev_come (R : W.Right) (D : W.Do t i x j y e) (hx : 0 < x.v ∨ 0 = x.v ∧ (0 < x.j ∨ 0 = x.j ∧ 359 < x.i)) :
-    ∃ (n m : Nat) (v : Val) (b : E), n < i ∧ W.Do t n ⟨0, 0, 359, m, .clu false, false⟩ 2 (.acc ⟨[.cround (clu t) 0], .read (.strong .acquire .cluster) (.wait (.reached 1024)) v⟩) b := by
+theorem Right.prev_come (R : W.Right) (D : W.Do t i x j y e) (hx : 0 < x.v ∨ 0 = x.v ∧ (0 < x.j ∨ 0 = x.j ∧ 362 < x.i)) :
+    ∃ (n m : Nat) (v : Val) (b : E), n < i ∧ W.Do t n ⟨0, 0, 362, m, .clu false, false⟩ 2 (.acc ⟨[.cround (clu t) 0], .read (.strong .acquire .cluster) (.wait (.reached 1024)) v⟩) b := by
   obtain ⟨n, m, r, h1, h2⟩ := R.over D on_come hx
   obtain ⟨_, hd⟩ := h2.did
   have h0 := h2.ptr
@@ -96,10 +96,10 @@ theorem Right.set_once (R : W.Right) {u : Thread k} {i1 i2 : Nat} {x1 x2 : Entry
   exact R.only D1 D2 (mb_self _ _) (.inl ⟨_, _, ho, rfl⟩) (mb_self _ _) (.inl ⟨_, _, ho, rfl⟩)
 
 /-- **What a lane sets up in the opening is there for all that the cluster does behind its barrier.** -/
-theorem Right.set_before (R : W.Right) {c w o q : Nat} {xz : Entry} (hc : c < k.nctas) (hw : w < 8) (v0 : xz.v = 0) (j0 : xz.j = 0) (hi : xz.i < 248) (ha : xz.act = .init o q) (hm : ∀ a V, xz ∈ acts k c w (chosen k c w) (chosen k c w) a V)
-    (D : W.Do t i x j y e) (hx : 0 < x.v ∨ 0 = x.v ∧ (0 < x.j ∨ 0 = x.j ∧ 359 < x.i)) (hcl : bl k t.1 0 = bl k c 0) :
+theorem Right.set_before (R : W.Right) {c w o q : Nat} {xz : Entry} (hc : c < k.nctas) (hw : w < 8) (v0 : xz.v = 0) (j0 : xz.j = 0) (hi : xz.i < 251) (ha : xz.act = .init o q) (hm : ∀ a V, xz ∈ acts k c w (chosen k c w) (chosen k c w) a V)
+    (D : W.Do t i x j y e) (hx : 0 < x.v ∨ 0 = x.v ∧ (0 < x.j ∨ 0 = x.j ∧ 362 < x.i)) (hcl : bl k t.1 0 = bl k c 0) :
     ∃ (z : E) (u : Thread k) (iz : Nat) (n : MbCount), u.1.val = c ∧ W.Do u iz xz 0 (.acc ⟨mb u.1 o, .fresh n⟩) z ∧ n.1 = q ∧
-      ∃ (ib m : Nat) (v : Val) (b : E), ib < i ∧ W.Do t ib ⟨0, 0, 359, m, .clu false, false⟩ 2 (.acc ⟨[.cround (clu t) 0], .read (.strong .acquire .cluster) (.wait (.reached 1024)) v⟩) b ∧ W.H.BaseCause z b := by
+      ∃ (ib m : Nat) (v : Val) (b : E), ib < i ∧ W.Do t ib ⟨0, 0, 362, m, .clu false, false⟩ 2 (.acc ⟨[.cround (clu t) 0], .read (.strong .acquire .cluster) (.wait (.reached 1024)) v⟩) b ∧ W.H.BaseCause z b := by
   obtain ⟨u, u1, u2, u3⟩ := W.set.thread hc hw (chosen_lt c w)
   have hu : clu u = clu t := by unfold clu; rw [u1, hcl]
   obtain ⟨ib, m, v, b, hlt, Db⟩ := R.prev_come D hx
@@ -113,7 +113,7 @@ theorem Right.set_before (R : W.Right) {c w o q : Nat} {xz : Entry} (hc : c < k.
       obtain ⟨_, hd⟩ := h3.did; exact hd.round h3.ptr h2
     · cases h3
     · cases h3
-  obtain ⟨av, aj, ai⟩ : xa.v = 0 ∧ xa.j = 0 ∧ xa.i = 249 := by
+  obtain ⟨av, aj, ai⟩ : xa.v = 0 ∧ xa.j = 0 ∧ xa.i = 252 := by
     have := R.stand Da; unfold Stand at this; rw [xa0] at this; simpa using this
   obtain ⟨iz, rz, hz, Oz⟩ := R.past (x' := xz) Da (by unfold prog el; rw [u1, u2, u3]; exact hm _ _) (fun _ => by unfold el; rw [u1, u2, u3]) (by unfold Entry.lt; omega)
   obtain ⟨n, z, hn, Dz⟩ : ∃ (n : MbCount) (z : E), n.1 = q ∧ W.Do u iz xz 0 (.acc ⟨mb u.1 o, .fresh n⟩) z := by
@@ -149,7 +149,7 @@ theorem Right.set_before (R : W.Right) {c w o q : Nat} {xz : Entry} (hc : c < k.
 /-- **A barrier is set up before anyone in the cluster comes to its first square.** -/
 theorem Right.set_up (R : W.Right) {w : Wd} (hw : w.Ok k) (hb : ∀ c i, w ≠ .bar c i) (D : W.Do t i x j y e) (hx : 0 < x.v) (hc : bl k t.1 0 = bl k w.blk 0) :
     ∃ (z : E) (u : Thread k) (iz : Nat) (xz : Entry) (n : MbCount) (o : Nat), o < 352 ∧ w.place = mb w.blk o ∧ u.1.val = w.blk ∧ W.Do u iz xz 0 (.acc ⟨mb u.1 o, .fresh n⟩) z ∧ n.1 = w.count k ∧
-      ∃ (ib m : Nat) (v : Val) (b : E), ib < i ∧ W.Do t ib ⟨0, 0, 359, m, .clu false, false⟩ 2 (.acc ⟨[.cround (clu t) 0], .read (.strong .acquire .cluster) (.wait (.reached 1024)) v⟩) b ∧ W.H.BaseCause z b := by
+      ∃ (ib m : Nat) (v : Val) (b : E), ib < i ∧ W.Do t ib ⟨0, 0, 362, m, .clu false, false⟩ 2 (.acc ⟨[.cround (clu t) 0], .read (.strong .acquire .cluster) (.wait (.reached 1024)) v⟩) b ∧ W.H.BaseCause z b := by
   obtain ⟨w', o, xz, hw', hp, ho, v0, j0, hi, ha, hm⟩ := on_init hw hb
   have hcb : w.blk < k.nctas := by cases w <;> simp only [Wd.Ok, Wd.blk] at hw ⊢ <;> omega
   obtain ⟨z, u, iz, n, h1, h2, h3, h4⟩ := R.set_before hcb hw' v0 j0 hi ha (fun _ _ => hm _ _ _) D (.inl hx) hc

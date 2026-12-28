@@ -9,7 +9,7 @@ An elected lane also has a ticket before it reaches the first map.
 namespace Lachesis.Dispatch.Send.Plan
 open Front
 variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread}
-    {P : H.Prefix t (fun _ => True)} {j r n z u : Nat}
+    {P : H.Prefix t (Router.PairSupplied (S:=S) t.1)} {j r n z u : Nat}
     (p : Plan P j r n z u)
 
 theorem offer_le {m : Nat} (hm : m < 4) : p.offerAt m ≤ p.offerAt 3 := by

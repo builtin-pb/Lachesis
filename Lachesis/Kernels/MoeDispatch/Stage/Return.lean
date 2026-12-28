@@ -27,12 +27,10 @@ theorem Exchange.Fences.return_exit {u : S.Thread}
     ∃ z k f, H.X.ev f = .own u z k .exit := by
   obtain ⟨_,_,poll,_⟩ := heard
   obtain ⟨a,ha,_⟩ := F.answer hq hr poll
-  obtain ⟨f,t,_,_,ev,past,po⟩ := U.combine ha
-  obtain ⟨v,_,_,at_,he⟩ := F.posts ha
-  obtain rfl : t = v := by simpa [thOf,ev,he] using po_thread po
+  obtain ⟨t,_,_,at_,ev⟩ := F.posts ha
   rw [Exchange.combine] at at_
   unfold launch at at_ owner
-  exact H.grid_exit (t := t) (by simp [thOf,ev]) past (by omega) (by omega)
+  exact H.grid_exit (t := t) (by simp [thOf,ev]) (U.combine ha) (by omega) (by omega)
 
 include U K W plansE plansT counts in
 theorem Stage.return_store (hj : j < C.count) (hq : q < 8) (hr : r < 8)
@@ -64,21 +62,20 @@ theorem Stage.return_store (hj : j < C.count) (hq : q < 8) (hr : r < 8)
     rw [← val,← Nat.add_assoc,← Nat.add_assoc]
     exact History.put_word hq hb ev
   | false =>
-    obtain ⟨t,idx,g,hg,where_⟩ := H.contract.stage_lane hj hq dir hv
+    obtain ⟨t,idx,active,g,hg,where_⟩ := H.contract.stage_lane hj hq dir hv
     have end_ := U.return_exit hq hr heard (.inr idx)
     have hk : t.1.val/8%6 = 4 := by unfold launch at idx; omega
     have ct : t.1.val/48 = j := by unfold launch at idx; omega
     have rt : t.1.val%8 = q := by unfold launch at idx; omega
-    have tid := (H.stage_dims t hk).2
     have row : t.2.1.val = r*C.slots j+s := by
       unfold rowBytes v at where_
-      split at hg <;> omega
+      omega
     obtain ⟨P,pa⟩ := plansT t hk
     obtain ⟨p⟩ := Stage.trace P hk
     rw [ct,rt,dir] at p
     have used := counts.copy K hq pa end_ hr idx p row hs
-    obtain ⟨f,ev⟩ := p.sent pa end_ rfl used hg hw
-    have val := p.origin W plansE hq idx dir pa used hg hw ev b hb
+    obtain ⟨f,ev⟩ := p.sent pa end_ rfl used active hg hw
+    have val := p.origin W plansE hq idx dir pa used active hg hw ev b hb
     rw [where_] at val ev
     refine ⟨f,not_init_own ev,(H.own_launch ev).trans idx,?_⟩
     rw [← val,← Nat.add_assoc,← Nat.add_assoc]

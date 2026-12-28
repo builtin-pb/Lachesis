@@ -1,0 +1,67 @@
+Run by us, December 27, 11:49 EST, one B300 (GPU 3, shared with a quiet neighbour), through the board; command of run-me-soak.md; exit 0.
+kernel-a2p.cubin: OK
+kernel-shipped.cubin: OK
+postkv-shipped.cubin: OK
+postq-shipped.cubin: OK
+pre-shipped.cubin: OK
+postkv-edited.cubin: OK
+postq-edited.cubin: OK
+pre-edited.cubin: OK
+soak: OK
+../soak.cpp: OK
+../repo/hardware/b300-2026-12-27/paired-transposed-a/reference.hpp: OK
+device=NVIDIA B300 SXM6 AC sm=103 driver=13050
+loading pre-shipped.cubin
+loading kernel-shipped.cubin
+loading postq-shipped.cubin
+loading postkv-shipped.cubin
+loading pre-edited.cubin
+loading kernel-a2p.cubin
+loading postq-edited.cubin
+loading postkv-edited.cubin
+controls PASS (two possible orders distinguished, flipped BF16 byte and impossible FP32 sum rejected)
+case B=2 QH=64 H=8 M=992 N=1019 seed=1488635 calls/text=1000
+same pointers Q=14f03d201000 K=14f03f201000 V=14f03f601000 G=1000f601000 dQ=10015601000 dK=14f03fc01000 dV=10018a01000
+pairs=100 changed words shipped=0 a2p=0
+pairs=200 changed words shipped=0 a2p=0
+pairs=300 changed words shipped=0 a2p=0
+pairs=400 changed words shipped=0 a2p=0
+pairs=500 changed words shipped=0 a2p=0
+pairs=600 changed words shipped=0 a2p=0
+pairs=700 changed words shipped=0 a2p=0
+pairs=800 changed words shipped=0 a2p=0
+pairs=900 changed words shipped=0 a2p=0
+pairs=1000 changed words shipped=3 a2p=5
+words/call dQ=16252928 dK=2086912 dV=2086912 calls-with-differences shipped=1 a2p=4
+parts dQ flat=15713455 b=1 row=926 head=9 feature=47 accWord=9615079 shipped=bc649c3d,3c99ad35,bc1414e6,3b8aa8ca a2p=bc649c3d,3c99ad35,bc1414e6,3b8aa8ca same=1 base=b514c000/b352 baseOrder=1302
+  possible fp32=b514c000 bf16=b352 value=-4.8894435167312622e-08 order=1302
+  possible fp32=b5150000 bf16=b353 value=-4.9127265810966492e-08 order=0123
+  possible fp32=b5154000 bf16=b353 value=-4.9127265810966492e-08 order=0213
+  possible fp32=b5158000 bf16=b353 value=-4.9127265810966492e-08 order=0231
+parts dQ flat=15746557 b=1 row=930 head=11 feature=125 accWord=9625389 shipped=bd066bae,3bf789cc,bcbaf1e7,3d466fd5 a2p=bd066bae,3bf789cc,bcbaf1e7,3d466fd5 same=1 base=39be3600/3806 baseOrder=1320
+  possible fp32=39be3600 bf16=3806 value=3.1948089599609375e-05 order=1320
+  possible fp32=39be3640 bf16=3807 value=3.2186508178710938e-05 order=0231
+  possible fp32=39be3680 bf16=3807 value=3.2186508178710938e-05 order=0123
+parts dQ flat=16049325 b=1 row=967 head=9 feature=45 accWord=9639541 shipped=3d3063c7,3d3ab013,bda60fa0,bc529e86 a2p=3d3063c7,3d3ab013,bda60fa0,bc529e86 same=1 base=bbad9838/b9f5 baseOrder=0231
+  possible fp32=bbad9838 bf16=b9f5 value=-0.0004673004150390625 order=0231
+  possible fp32=bbad983c bf16=b9f5 value=-0.0004673004150390625 order=0123
+  possible fp32=bbad9840 bf16=b9f6 value=-0.000469207763671875 order=0132
+focus shipped count=999 fp32=b514c000 bf16=b352 value=-4.8894435167312622e-08 order=1302
+focus shipped count=1 fp32=b5150000 bf16=b353 value=-4.9127265810966492e-08 order=0123
+focus a2p count=999 fp32=b514c000 bf16=b352 value=-4.8894435167312622e-08 order=1302
+focus a2p count=1 fp32=b5150000 bf16=b353 value=-4.9127265810966492e-08 order=0123
+historical gap=2^-32 possible=b352/b353 ulps=1 orders=1302/0123
+historical gap=2^-32 possible=b352/b353 ulps=1 orders=1302/0213
+historical gap=2^-32 possible=b352/b353 ulps=1 orders=1302/0231
+historical gap matching pairs=3
+diff a2p call=903 dQ flat=15746557 b=1 row=930 head=11 feature=125 accWord=9625389 base=39be3600/3806 3.1948089599609375e-05 got=39be3680/3807 3.2186508178710938e-05 ulps=1 abs=2.384185791015625e-07 baseOrder=1320 gotOrder=0123 ownOrder=0123 common=1
+diff a2p call=906 dQ flat=15746557 b=1 row=930 head=11 feature=125 accWord=9625389 base=39be3600/3806 3.1948089599609375e-05 got=39be3680/3807 3.2186508178710938e-05 ulps=1 abs=2.384185791015625e-07 baseOrder=1320 gotOrder=0123 ownOrder=0123 common=1
+diff a2p call=907 dQ flat=15746557 b=1 row=930 head=11 feature=125 accWord=9625389 base=39be3600/3806 3.1948089599609375e-05 got=39be3680/3807 3.2186508178710938e-05 ulps=1 abs=2.384185791015625e-07 baseOrder=1320 gotOrder=0123 ownOrder=0123 common=1
+diff a2p call=907 dQ flat=16049325 b=1 row=967 head=9 feature=45 accWord=9639541 base=bbad9838/b9f5 -0.0004673004150390625 got=bbad9840/b9f6 -0.000469207763671875 ulps=1 abs=1.9073486328125e-06 baseOrder=0231 gotOrder=0132 ownOrder=0132 common=1
+diff a2p call=919 dQ flat=15713455 b=1 row=926 head=9 feature=47 accWord=9615079 base=b514c000/b352 -4.8894435167312622e-08 got=b5150000/b353 -4.9127265810966492e-08 ulps=1 abs=2.3283064365386963e-10 baseOrder=1302 gotOrder=0123 ownOrder=0123 common=1
+diff shipped call=935 dQ flat=15713455 b=1 row=926 head=9 feature=47 accWord=9615079 base=b514c000/b352 -4.8894435167312622e-08 got=b5150000/b353 -4.9127265810966492e-08 ulps=1 abs=2.3283064365386963e-10 baseOrder=1302 gotOrder=0123 ownOrder=0123 common=1
+diff shipped call=935 dQ flat=15746557 b=1 row=930 head=11 feature=125 accWord=9625389 base=39be3600/3806 3.1948089599609375e-05 got=39be3680/3807 3.2186508178710938e-05 ulps=1 abs=2.384185791015625e-07 baseOrder=1320 gotOrder=0123 ownOrder=0123 common=1
+diff shipped call=935 dQ flat=16049325 b=1 row=967 head=9 feature=45 accWord=9639541 base=bbad9838/b9f5 -0.0004673004150390625 got=bbad9840/b9f6 -0.000469207763671875 ulps=1 abs=1.9073486328125e-06 baseOrder=0231 gotOrder=0132 ownOrder=0132 common=1
+observed differences=8 unexplained=0
+PASS
+exit 0

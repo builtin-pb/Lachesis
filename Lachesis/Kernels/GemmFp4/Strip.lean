@@ -7,7 +7,7 @@ open Front Static Flow
 /-- The lines that need the turn's step: the load of a strip and its store. No leg but the epilogue's strips has them. -/
 def Legs.strips (r : Role) (g : Legs) : Bool :=
   ([g.head,g.before,g.after,g.last,g.tail] ++ if r.w < 4 then [] else [g.more,g.early,g.final]).all fun l =>
-    l.log.all fun a => a.pc != 734 && a.pc != 830
+    l.log.all fun a => a.pc != 738 && a.pc != 834
 
 set_option maxRecDepth 100000 in
 theorem Role.Ok.strips {r : Role} (ok : r.Ok) : r.legs.strips r = true := by
@@ -15,7 +15,7 @@ theorem Role.Ok.strips {r : Role} (ok : r.Ok) : r.legs.strips r = true := by
 
 variable {ℓ : KLaunch} {t : Thread ℓ} {win : Bool}
 
-theorem strip_at (h : Contract ℓ text.program) {c : Slot} (hc : c ∈ tape t win) (line : c.spot.pc = 734 ∨ c.spot.pc = 830) :
+theorem strip_at (h : Contract ℓ text.program) {c : Slot} (hc : c ∈ tape t win) (line : c.spot.pc = 738 ∨ c.spot.pc = 834) :
     t.2.val < 128 ∧ stepAt (role t true) ℓ c.spot < 8 := by
   have none' := (Contract.kind_role t win).strips
   simp only [Legs.strips,List.all_eq_true,Bool.and_eq_true,bne_iff_ne] at none'
@@ -45,7 +45,7 @@ variable {d : KDecoded} {s z : State} {r : StepOut Loc}
 theorem strip_line {p i k : Nat} {f : Nat → Nat} {sh : TcShape} {pk : Bool}
     {ds : List Reg} {u : Src Reg} {o g : Nat}
     (e : call ℓ (rank t) t.2.val (pair t) i k f p = .tcLd sh pk ds u o g) :
-    p = 734 ∧ sh = .s32x32b ∧ pk = false ∧ ds.length = 32 ∧
+    p = 738 ∧ sh = .s32x32b ∧ pk = false ∧ ds.length = 32 ∧
     u = .imm (2097152 * (t.2.val / 32) + (208 * (i % 2) + 32 * strip i k)) ∧
     o = 0 ∧ g = 0 := by
   revert e

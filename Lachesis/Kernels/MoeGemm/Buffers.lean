@@ -7,7 +7,7 @@ In a round the four warps that store write a buffer of 4,096 bytes, and the lane
 -/
 
 namespace Lachesis.MoeGemm
-open Front Exec Exec.Ring Flow
+open Front Exec GemmListener.Ring Flow
 
 /-- Where in the buffer lane `l` of warp `w` stores its `j`-th two bytes of half `h`. -/
 def cellAt (w l h j : Nat) : Nat := 1024 * h + rowAt w (8 * (j / 2) + 2 * (l % 4) + j % 2) + 2 * (l / 4)
@@ -61,8 +61,8 @@ variable {k : KLaunch} {d : KDecoded} {pre runs : Thread k → List Rec} {E : Ty
 /-- Event `e` is, in round `r`, a use of block `c`'s store buffer: 0 a lane's store of two bytes, 1 the read of a half that is sent. -/
 inductive Buf (k : KLaunch) (d : KDecoded) (runs P : Thread k → List Rec) (ts : Thread k → List (Option Entry)) (H : Exec (ids (Thread k) Nat Nat Loc) E) (c r p : Nat) : Nat → E → Prop
   | mat {t x i e n rc h j} (D : Do k d runs P ts H t x i 2 (.acc ⟨by_ c (4096 * (r % 2) + cellAt (wp t) (ln t) h j) 2, .write .weak n⟩) e) (hs : Seen k d runs P ts t i x rc) (hj : (rc.own[2]?).bind (·[j]?) = some (.acc ⟨by_ c (4096 * (r % 2) + cellAt (wp t) (ln t) h j) 2, .write .weak n⟩))
-      (hc : t.1.val = c) (hw : 3 < wp t) (hn : x.ph = 1 ∧ x.n = 64 * r + 8 + 6 * h) (hb : h < 2 ∧ j < 8) (hp : 4096 * (r % 2) + cellAt (wp t) (ln t) h j ≤ p ∧ p < 4096 * (r % 2) + cellAt (wp t) (ln t) h j + 2) : Buf k d runs P ts H c r p 0 e
-  | send {t x i i0 e fp v h} (D : Do k d runs P ts H t x i 0 (.issue .bulkGroup) i0) (hc : t.1.val = c) (hw : wp t = 4) (hl : Lead t) (hn : x.ph = 1 ∧ x.n = 64 * r + 18 + h) (he : H.ev e = .unit i0 ⟨fp, .read .weak (.feed .src) v⟩) (hf : ∀ l, l ∈ fp ↔ l ∈ by_ c (4096 * (r % 2) + 2048 * h) 2048)
+      (hc : t.1.val = c) (hw : 3 < wp t) (hn : x.ph = 1 ∧ x.n = 64 * r + 9 + 6 * h) (hb : h < 2 ∧ j < 8) (hp : 4096 * (r % 2) + cellAt (wp t) (ln t) h j ≤ p ∧ p < 4096 * (r % 2) + cellAt (wp t) (ln t) h j + 2) : Buf k d runs P ts H c r p 0 e
+  | send {t x i i0 e fp v h} (D : Do k d runs P ts H t x i 0 (.issue .bulkGroup) i0) (hc : t.1.val = c) (hw : wp t = 4) (hl : Lead t) (hn : x.ph = 1 ∧ x.n = 64 * r + 19 + h) (he : H.ev e = .unit i0 ⟨fp, .read .weak (.feed .src) v⟩) (hf : ∀ l, l ∈ fp ↔ l ∈ by_ c (4096 * (r % 2) + 2048 * h) 2048)
       (hp : h < 2 ∧ 4096 * (r % 2) + 2048 * h ≤ p ∧ p < 4096 * (r % 2) + 2048 * h + 2048) : Buf k d runs P ts H c r p 1 e
 
 variable (W : Play k d pre runs H P Q ts F' z) {t u : Thread k} {i i' j j' k' c o m n p g κ κ' : Nat} {x x' : Entry} {r r' : Nat} {e e' a b q f i0 i1 : E} {y y' : Ev Loc}
@@ -87,17 +87,17 @@ theorem index_eq {rc : Rec} (hs : Seen k d runs P ts t i x rc) (h1 : H.ev e = .o
   simp only [ownAt, W.in_runs hs.rec_, Option.bind_some] at c c'
   exact ⟨j, j', c, c', fun h => inj (b.trans (h ▸ b'.symm))⟩
 
-theorem fence_filled (D : Doo t x i j y e) (hw : 3 < wp t) (hg : r < 8 * its k t.1) (hx : x.ph = 1 ∧ 64 * r + 15 < x.n) : ∃ i' x' f, i' < i ∧ x'.ph = 1 ∧ x'.n = 64 * r + 15 ∧ Doo t x' i' 0 (.fence (.proxy (.sp .shared))) f := by
-  obtain ⟨i', f, hi, hf⟩ := W.fence_ D (x' := ⟨1, 64 * r + 15, 5 + (if wp t = 4 then 12 else 11) * r + 9, .fence (.proxy (.sp .shared))⟩) (in3 k _ _ _ hw hg (by unfold step3; simp)) rfl (lt_at rfl hx.1 hx.2)
+theorem fence_filled (D : Doo t x i j y e) (hw : 3 < wp t) (hg : r < 8 * its k t.1) (hx : x.ph = 1 ∧ 64 * r + 16 < x.n) : ∃ i' x' f, i' < i ∧ x'.ph = 1 ∧ x'.n = 64 * r + 16 ∧ Doo t x' i' 0 (.fence (.proxy (.sp .shared))) f := by
+  obtain ⟨i', f, hi, hf⟩ := W.fence_ D (x' := ⟨1, 64 * r + 16, 5 + (if wp t = 4 then 12 else 11) * r + 9, .fence (.proxy (.sp .shared))⟩) (in3 k _ _ _ hw hg (by unfold step3; simp)) rfl (lt_at rfl hx.1 hx.2)
   exact ⟨i', _, f, hi, rfl, rfl, hf⟩
-theorem fence_sent (D : Doo t x i j y e) (hw : wp t = 4) (hg : r < 8 * its k t.1) (hx : x.ph = 1 ∧ 64 * r + 3 < x.n) : ∃ i' x' f, i' < i ∧ x'.ph = 1 ∧ x'.n = 64 * r + 3 ∧ Doo t x' i' 0 (.fence (.proxy (.sp .shared))) f := by
-  obtain ⟨i', f, hi, hf⟩ := W.fence_ D (x' := ⟨1, 64 * r + 3, 5 + (if wp t = 4 then 12 else 11) * r, .fence (.proxy (.sp .shared))⟩) (in3 k _ _ _ (by omega) hg (by unfold step3; simp [hw])) rfl (lt_at rfl hx.1 hx.2)
+theorem fence_sent (D : Doo t x i j y e) (hw : wp t = 4) (hg : r < 8 * its k t.1) (hx : x.ph = 1 ∧ 64 * r + 4 < x.n) : ∃ i' x' f, i' < i ∧ x'.ph = 1 ∧ x'.n = 64 * r + 4 ∧ Doo t x' i' 0 (.fence (.proxy (.sp .shared))) f := by
+  obtain ⟨i', f, hi, hf⟩ := W.fence_ D (x' := ⟨1, 64 * r + 4, 5 + (if wp t = 4 then 12 else 11) * r, .fence (.proxy (.sp .shared))⟩) (in3 k _ _ _ (by omega) hg (by unfold step3; simp [hw])) rfl (lt_at rfl hx.1 hx.2)
   exact ⟨i', _, f, hi, rfl, rfl, hf⟩
-theorem wait_sent (D : Doo t x i j y e) (hw : wp t = 4) (hg : r < 8 * its k t.1) (hx : x.ph = 1 ∧ 64 * r + 2 < x.n) : ∃ i' x' f, i' < i ∧ x'.ph = 1 ∧ x'.n = 64 * r + 2 ∧ Doo t x' i' 0 (.asyncWait (.groupRead 1)) f := by
-  obtain ⟨i', f, hi, hf⟩ := W.earlier D (x' := ⟨1, 64 * r + 2, 5 + (if wp t = 4 then 12 else 11) * r, .waitRead⟩) (in3 k _ _ _ (by omega) hg (by unfold step3; simp [hw])) (lt_at rfl hx.1 hx.2) (j' := 0) (p := 0) (y' := .asyncWait (.groupRead 1)) (fun r' h => by unfold Is at h; cases h; rfl)
+theorem wait_sent (D : Doo t x i j y e) (hw : wp t = 4) (hg : r < 8 * its k t.1) (hx : x.ph = 1 ∧ 64 * r + 3 < x.n) : ∃ i' x' f, i' < i ∧ x'.ph = 1 ∧ x'.n = 64 * r + 3 ∧ Doo t x' i' 0 (.asyncWait (.groupRead 1)) f := by
+  obtain ⟨i', f, hi, hf⟩ := W.earlier D (x' := ⟨1, 64 * r + 3, 5 + (if wp t = 4 then 12 else 11) * r, .waitRead 1⟩) (in3 k _ _ _ (by omega) hg (by unfold step3; simp [hw])) (lt_at rfl hx.1 hx.2) (j' := 0) (p := 0) (y' := .asyncWait (.groupRead 1)) (fun r' h => by unfold Is at h; cases h; rfl)
   exact ⟨i', _, f, hi, rfl, rfl, hf⟩
-theorem group_sent (D : Doo t x i j y e) (hw : wp t = 4) (hl : Lead t) (hg : r < 8 * its k t.1) (hx : x.ph = 1 ∧ 64 * r + 20 < x.n) : ∃ i' x' f, i' < i ∧ x'.ph = 1 ∧ x'.n = 64 * r + 20 ∧ Doo t x' i' 0 (.commitGroup true) f := by
-  obtain ⟨i', f, hi, hf⟩ := W.earlier D (x' := ⟨1, 64 * r + 20, 5 + (if wp t = 4 then 12 else 11) * r + 11, .commitG⟩) (in3 k t.1 (wp t) (ln t = Elected k t.1 (wp t)) (by omega) hg (by have hl' : ln t = Elected k t.1 (wp t) := hl; unfold step3 MoeGemm.only; simp only [hw] at hl' ⊢; simp [hl'])) (lt_at rfl hx.1 hx.2) (j' := 0) (p := 0) (y' := .commitGroup true) (fun r' h => by unfold Is at h; cases h; rfl)
+theorem group_sent (D : Doo t x i j y e) (hw : wp t = 4) (hl : Lead t) (hg : r < 8 * its k t.1) (hx : x.ph = 1 ∧ 64 * r + 21 < x.n) : ∃ i' x' f, i' < i ∧ x'.ph = 1 ∧ x'.n = 64 * r + 21 ∧ Doo t x' i' 0 (.commitGroup true) f := by
+  obtain ⟨i', f, hi, hf⟩ := W.earlier D (x' := ⟨1, 64 * r + 21, 5 + (if wp t = 4 then 12 else 11) * r + 11, .commitG⟩) (in3 k t.1 (wp t) (ln t = Elected k t.1 (wp t)) (by omega) hg (by have hl' : ln t = Elected k t.1 (wp t) := hl; unfold step3 MoeGemm.only; simp only [hw] at hl' ⊢; simp [hl'])) (lt_at rfl hx.1 hx.2) (j' := 0) (p := 0) (y' := .commitGroup true) (fun r' h => by unfold Is at h; cases h; rfl)
   exact ⟨i', _, f, hi, rfl, rfl, hf⟩
 
 omit W in
@@ -125,7 +125,7 @@ theorem Buf.lt (h : Buf k d runs P ts H c r p κ a) (h' : Buf k d runs P ts H c 
       obtain ⟨x2, i2, y2, a', h1, h2, D2, h3, hpa⟩ := W.eight_heard (N := 2 * r + 1) D' (Fin.ext (hc.trans hc'.symm)) hw (by omega) (past_at hn'.1 (by unfold eightAt; omega)) (by rw [hc']; omega) rfl
       unfold eightAt at h2
       obtain ⟨jf, xf, f, hj, h4, h5, Df⟩ := W.fence_filled D2 hw (r := r) (by rw [hc]; omega) ⟨h1, by omega⟩
-      exact la.cross lb ne Df.ev ((W.cta_own Df.ev).trans hc) (BasePath.reach (W.path D Df (.inl ((W.idx D Df).2 (lt_at hn.1 h4 (by omega)))) rfl rfl)) (((W.path Df D2 (.inl hj) rfl h3).trans hpa).trans (IssueEdge.base ⟨by simp [Exec.obj, acc?, he', Op.obj], by simp [issueOf, he']⟩))
+      exact la.cross lb ne Df.ev ((W.cta_own Df.ev).trans hc) (BasePath.reach (W.path D Df (.inl ((W.idx D Df).2 (lt_at hn.1 h4 (by omega)))) rfl rfl)) (BasePath.along (((W.path Df D2 (.inl hj) rfl h3).trans hpa).trans (IssueEdge.base ⟨by simp [Exec.obj, acc?, he', Op.obj], by simp [issueOf, he']⟩)) a)
   | @send t _ _ ia _ _ _ _ D hc hw hl hn he hf hp =>
     cases h' with
     | send => omega
@@ -141,6 +141,6 @@ theorem Buf.lt (h : Buf k d runs P ts H c r p κ a) (h' : Buf k d runs P ts H c 
         refine ⟨by simp [Exec.obj, acc?, he, Op.obj], .inr ⟨ia, .bulkGroup, ⟨by simp [issueOf, he], by simp [asyncOp, D.ev]⟩, ?_⟩⟩
         simp only [TrackedByArm, Ds.ev]
         exact ⟨.inl trivial, ⟨c1, W.po D.ev Dc1.ev (.inl ((W.idx D Dc1).2 (lt_at hn.1 h11 (by omega)))), ⟨_, _, _, Dc1.ev⟩, c2, W.po Dc1.ev Dc2.ev (.inl hj1), ⟨_, _, _, Dc2.ev⟩, W.po Dc2.ev Ds.ev (.inl hj2)⟩, by simp [Exec.operand?, acc?, he, Op.operand?]⟩
-      exact la.cross lb ne Df.ev ((W.cta_own Df.ev).trans hc) (hcb.reach.path (W.path Ds Df (.inl hjs) rfl rfl)) ((W.path Df D2 (.inl hj) rfl h3).trans hpa)
+      exact la.cross lb ne Df.ev ((W.cta_own Df.ev).trans hc) (hcb.reach.path (W.path Ds Df (.inl hjs) rfl rfl)) (BasePath.along ((W.path Df D2 (.inl hj) rfl h3).trans hpa) a)
 end Play
 end Lachesis.MoeGemm

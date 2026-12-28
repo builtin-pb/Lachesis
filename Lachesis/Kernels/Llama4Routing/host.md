@@ -34,7 +34,9 @@ Files: `L` = `csrc/fused_moe/trtllm_backend/trtllm_fused_moe_routing_llama4.cu`,
 
 # The text
 
-nvcc 13.0's output of the kernel by the command below, with one edit, `E-bound-store.patch` here. Places and tiles are found from loaded counts and from atomics' answers, and nothing bounded them; our model lets a store at a loaded place supply that very load, by way of other threads (D-NTA), so the shipped text is not safe in it. The edited kernel reckons the arrays' lengths from its own parameters, as the host does (U:102-135), and stores no tile and no token beyond them; a tile's padding begins no earlier than the tile. In a run where the counts are the host's these tests change nothing, but at the end of the range: with one expert, tiles of one place and nearly 2^31 tokens the shipped loop over an expert's tiles would step past 2^31, and here it ends.
+nvcc 13.0's output of the kernel by the command below, with one edit, `E-bound-store.patch` here. Places and tiles are found from loaded counts and from atomics' answers, and nothing bounded them; our model lets a store at a loaded place supply that very load, by way of other threads (D-NTA), so the shipped text is not safe in it. The edited kernel reckons the arrays' lengths from its own parameters, as the host does (U:102-135). It stores no tile beyond them, a tile's padding begins no earlier than the tile, and a place past the last one is held to the last. In a run where the counts are the host's this changes nothing, but at the end of the range: with one expert, tiles of one place and nearly 2^31 tokens the shipped loop over an expert's tiles would step past 2^31, and here, unsigned, it ends.
+
+The patch also makes the kernel cheaper: it reckons the tiles by a shift where the tile is a power of two, and leaves out the division of a token's number by `top_k`, which this instance of the template fixes at 1, as the host checks (L:538).
 
 **The command**, with nvcc 13.0.88, `FI` the source of FlashInfer at the commit above with `E-bound-store.patch` applied, `CU` CUTLASS 0383f97e16's `include`, and spdlog's `include` and FlashInfer's downloaded `trtllm-gen` headers on the path:
 
@@ -44,6 +46,16 @@ nvcc -ptx -std=c++17 -use_fast_math -DFLASHINFER_ENABLE_{F16,BF16,FP8_E4M3,FP8_E
 
 `tu.cu` includes the kernel's header and names its instance; of the module the one entry is kept, with what it declares. `sm_100a` runs on a B200; a B300 takes another text.
 
-**Whose build.** vLLM's image does not compile this kernel: `docker/Dockerfile:942` runs `flashinfer download-kernels`, which takes the newest prebuilt wheel not above PyTorch's CUDA (`flashinfer/__main__.py:121-137`), here `cu130`, built with CUDA 13.0.1 (`ci/cuda-versions.json:23`), whose nvcc is this text's. This kernel's module, `fused_moe_trtllm_sm100`, is in it (`flashinfer/aot.py:1014`, `flashinfer/jit/fused_moe.py:495, 540-550`), and FlashInfer loads it before it would compile anything (`flashinfer/jit/core.py:580-614`). This is read from the sources; the wheel itself was not opened. Only without a matching wheel does the nvcc of the machine compile, 13.2 in vLLM's image. The same edited source has 1,863 statements by 13.0.88, 1,849 by 13.2.78, 1,851 by 13.3.73 and 1,806 by 13.4.59, with the same barriers, shuffles, atomics and fences in the same order; the proof is of the first.
+**Whose build.** vLLM's image does not compile this kernel: `docker/Dockerfile:942` runs `flashinfer download-kernels`, which takes the newest prebuilt wheel not above PyTorch's CUDA (`flashinfer/__main__.py:121-137`), here `cu130`, built with CUDA 13.0.1 (`ci/cuda-versions.json:23`), whose nvcc is this text's. This kernel's module, `fused_moe_trtllm_sm100`, is in it (`flashinfer/aot.py:1014`, `flashinfer/jit/fused_moe.py:495, 540-550`), and FlashInfer loads it before it would compile anything (`flashinfer/jit/core.py:580-614`). This is read from the sources; the wheel itself was not opened. Only without a matching wheel does the nvcc of the machine compile, 13.2 in vLLM's image. The same edited source has 2,033 statements by 13.0.88, 2,008 by 13.2.78, 2,034 by 13.3.73 and 2,008 by 13.4.59, with the same barriers, shuffles, atomics and fences in the same order; the proof is of the first.
 
-**Time.** What the edit costs is not known: to be measured on this text.
+**Time.** This kernel's own time, not a served model's, on a B300 with nothing else running, against the library's build: the mean of 3 to 5 processes, with the least and the greatest.
+
+| Load | As shipped, µs | The edits alone | The whole text |
+|---|---:|---:|---:|
+| 1000 tokens | 5.8 | +2.1 % (+2.1 to +2.1) | −10.3 % (−10.3 to −10.3) |
+| 8192 tokens | 4.9 | +1.2 % (+0.9 to +1.3) | −13.1 % (−13.1 to −13.1) |
+| 2097152 tokens | 15.5 | +0.9 % (+0.8 to +1.0) | −3.6 % (−4.0 to −3.4) |
+
+**The gain is not the bound's.** It comes from leaving out the division by `top_k`, which is always 1 here; the shipped source can have it alone, by one line. The edits' own cost is against a shipped kernel without that division.
+
+

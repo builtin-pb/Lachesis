@@ -32,7 +32,7 @@ inductive Acc (G : Exec (ids (Thread ℓ) Nat Nat Loc) E) (runs : Thread ℓ →
   | sum {t : Thread ℓ} {i k j n q : Nat} {e : E} {y : Access Loc E .unit} (at_ : sums[j]? = some n) (work : Work G runs nm t i k n q (sumOp i j) e y)
       (two : q < 2) (home : u = 2 * pair t + q) (col : 208 * (i % 2) ≤ b ∧ b < 208 * (i % 2) + 256)
       (op : (∃ w : Nat, y.op = .write .weak w) ∨ ¬(j = 0 ∧ k = 0) ∧ ∃ w, y.op = .read .weak (.feed .acc) w) : Acc G runs nm u a b (2*i+1) e
-  | load {t : Thread ℓ} {i k m : Nat} {r : StepOut Loc} {e g : E} {y : Val} (low : kind t < 4) (home : t.1.val = u) (did : Did runs t ⟨1,i,1,k,734⟩ m r) (few : k < 8)
+  | load {t : Thread ℓ} {i k m : Nat} {r : StepOut Loc} {e g : E} {y : Val} (low : kind t < 4) (home : t.1.val = u) (did : Did runs t ⟨1,i,1,k,738⟩ m r) (few : k < 8)
       (issue : G.ev g = .own t (t,m) 0 (.issue .tcLd)) (ev : G.ev e = .unit g ⟨[.cell u a b],.read .weak (.feed .tmem) y⟩)
       (col : 208 * (i % 2) + 32 * strip i k ≤ b ∧ b < 208 * (i % 2) + 32 * strip i k + 32) : Acc G runs nm u a b (2*i+2) e
   | fill {t : Thread ℓ} {i k q n x : Nat} {e : E} {y : Access Loc E .unit} (at_ : fills[q]? = some n) (work : Work G runs nm t i k n x (.tcCp true) e y)
@@ -52,7 +52,7 @@ theorem replicate_at {A : Type} {x : A} {n q : Nat} (h : q < n) : (([List.replic
 include h in
 theorem cell_line {z : Access Loc Nat .unit} (d : Did runs t p m r)
     (hit : (r.unit[i]?).bind (·[j]?) = some z) (mv : moves z.op) (mem : Loc.cell u a b ∈ z.fp) :
-    p.pc ∈ feeds ∨ p.pc = 734 := by
+    p.pc ∈ feeds ∨ p.pc = 738 := by
   obtain ⟨us,hu,hb⟩ := Option.bind_eq_some_iff.mp (id hit)
   have list := List.mem_of_getElem? hu
   rcases d.unit_line h list with pay|work|out|load
@@ -64,7 +64,7 @@ theorem cell_line {z : Access Loc Nat .unit} (d : Did runs t p m r)
   · exact .inl work
   · obtain ⟨s,v,run⟩ := d.took
     unfold callAt call at run
-    simp only [out,show ¬830 < 189 by decide,show ¬830 < 378 by decide,show ¬830 < 643 by decide,ite_false] at run
+    simp only [out,show ¬834 < 179 by decide,show ¬834 < 366 by decide,show ¬834 < 646 by decide,ite_false] at run
     rcases store_local h (Nat.mod_lt _ (by decide)) run us list z (List.mem_of_getElem? hb) mem with
       ⟨_,_,bad,_⟩|⟨_,bad,_⟩ <;> cases bad
   exact .inr load

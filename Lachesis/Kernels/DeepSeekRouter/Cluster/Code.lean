@@ -68,9 +68,9 @@ theorem launch_code (H : History g S a b) (ht : t.1.val = 1) :
     exact ⟨rfl,rfl⟩
 
 theorem text (H : History g S a b) (ht : t.1.val = 1) :
-    OfText (S.prog.env t) cluster.line 2228 (window t) := by
+    OfText (S.prog.env t) cluster.line 2254 (window t) := by
   refine ⟨fun {pc} hp => ?_,?_⟩
-  · have h : pc < 2228 := Nat.blt_eq.mp hp
+  · have h : pc < 2254 := Nat.blt_eq.mp hp
     rw [(launch_code H ht).1,cluster.body,List.getElem?_append_left (by simpa)]
     simp [h]
   · have he : S.launches[t.1].ℓ.clusters.rank (rank t) = rank t := by

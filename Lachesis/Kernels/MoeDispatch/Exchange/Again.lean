@@ -9,10 +9,9 @@ open Front Exec
 variable {S : Launches} {C : Calls} {H : History S C}
     {j r : Nat} {w : H.E}
 
-theorem Clock.leaves (K : Clock H) (hr : r < 8) (hw : K.tick (2*j+1) r w) :
+theorem Clock.leaves (K : Clock H) (hr : r < 8) (hw : K.tick j r w) :
     Dispatch.leaves H.X j r 0 (tag C.before (2*j+1)) := by
   obtain ⟨ww,ni,fw,kw⟩ := K.post hr hw
-  rw [stage_at] at kw
   intro b hb
   have nth := AllReduce.globalBytes.get (m:=r) (off:=0) hb
   refine ⟨w,⟨ww,b,by rw [fw]; exact nth,by rw [K.advance hr hw]; rfl⟩,
@@ -25,7 +24,7 @@ theorem Clock.leaves (K : Clock H) (hr : r < 8) (hw : K.tick (2*j+1) r w) :
   obtain ⟨i,he⟩ := K.writes hr (List.mem_of_getElem? nth) wr init hit
   have ke := (K.post hr he).2.2.2
   have before := bound.resolve_left init
-  have le : i ≤ 2*j+1 := by unfold updater launch at ke; omega
+  have le : i ≤ j := by unfold launch at ke; omega
   rcases le.eq_or_lt with eq|lt
   · subst i
     exact H.ok.wf.co_irrefl _ ((K.once he hw) ▸ co)
@@ -38,7 +37,7 @@ theorem again (F : Flags H) (K : Clock H)
     ∀ w ∈ ready C.capacity (C.before+j+1), Dispatch.leaves H.X j r w.1 w.2 := by
   intro w mem
   rcases List.mem_cons.mp mem with rfl|tail
-  · obtain ⟨e,he⟩ := K.finished (i:=2*j+1) (by omega) hr (fun t _ => finished t)
+  · obtain ⟨e,he⟩ := K.finished (i:=j) hj hr (fun t _ => finished t)
     have eq : tag C.before (2*j+1) = 2*(C.before+j+1)%2^32 := by unfold tag; omega
     exact eq ▸ K.leaves hr he
   obtain ⟨s,hs,m⟩ := List.mem_flatMap.mp tail

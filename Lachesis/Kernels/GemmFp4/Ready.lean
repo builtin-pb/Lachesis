@@ -87,7 +87,7 @@ theorem First.last_arrival (first : C.First t c k) (spot : c.spot = grantAt)
   obtain rfl := Option.some.inj (slot'.symm.trans slot)
   have early : time u grantAt 8 < time t c.spot k := by
     rw [spot]
-    apply time_same (.inl (uz.trans zero.symm))
+    apply time_same (.inr ⟨by omega,by omega⟩)
     have ne := mt (first_lane zero) lane
     simp [tick,lead,ne,low.not_gt]; split_ifs <;> omega
   obtain ⟨r,s,z,_,clock,took,live,done⟩ := first.started a h slot op site' early

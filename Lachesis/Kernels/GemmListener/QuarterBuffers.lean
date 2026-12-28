@@ -79,7 +79,7 @@ theorem next (hq : q < 4) (h : v < v') : ∃ v1 q1 v2 q2, q1 < 4 ∧ q2 < 4 ∧ 
   · exact ⟨v, 3, v + 1, 0, by decide, by decide, by omega, by omega, .inr ⟨rfl, by decide⟩, .inl (by omega), (Nat.lt_or_eq_of_le (show v + 1 ≤ v' from h)).imp_right fun h => ⟨h, by decide⟩⟩
   · exact ⟨v + 1, 0, v + 1, 1, by decide, by decide, by omega, by omega, .inl (by omega), .inr ⟨rfl, by decide⟩, (Nat.lt_or_eq_of_le (show v + 1 ≤ v' from h)).imp_right fun h => ⟨h, by decide⟩⟩
 
-theorem lines : ∀ q < 4, putL q + 4 < barL q ∧ barL q < cpL q ∧ scL q + 8 ≤ putL q ∧ putL q + 4 < 1804 ∧ 1324 < scL q ∧ scL q + 8 < 1804 := by decide
+theorem lines : ∀ q < 4, putL q + 4 < barL q ∧ barL q < cpL q ∧ scL q + 8 ≤ putL q ∧ putL q + 4 < 1851 ∧ 1369 < scL q ∧ scL q + 8 < 1851 := by decide
 
 /-- A copy's bytes lie in its buffer. -/
 theorem pairs_fst {o X Y Z : Nat} (h : l ∈ (outPairs k c o X Y Z).map (·.1)) : ∃ p, l = sm c p ∧ o ≤ p ∧ p < o + 8192 := by

@@ -12,7 +12,8 @@ variable {ℓ : KLaunch} {E : Type} {X : Exec (ids (Thread ℓ) Nat Nat Loc) E}
 
 /-- What a seat of a word waited for before it pays lap `n`: the lap of another word. -/
 def Word.awaits (x : Seat) (n : Nat) : Word → Word × Nat
-  | .full z g => (.empty (2*z+x.1) g,n) | .empty u g => (.full (u/2) g,n+1)
+  | .full u g => if x.2 = 616 then (.full (u+1) g,n+1) else (.empty u g,n)
+  | .empty u g => (.full (2*(u/2)) g,n+1)
   | .accFull u => (.accEmpty (u/2),n) | .accEmpty z => (.accFull (2*z+x.1),n+1) | .paired u => (.paired u,n)
 
 variable (a : ℓ.Admits text.program) (h : Contract ℓ text.program)
@@ -31,9 +32,10 @@ theorem Window.pulled
   have made : Made t (wins ℓ t) c.spot := ⟨_,List.mem_of_getElem? slot,op,rfl⟩
   obtain ⟨real',p',asks,made',lt⟩ : (w.awaits x n).1.Real ℓ ∧ ∃ p', Asks ℓ (w.awaits x n).1 (w.awaits x n).2 t p' ∧ Made t (wins ℓ t) p' ∧ p' < c.spot := by
     cases w with
-    | full z g =>
-      have two : x.1 < 2 := by rcases due_full due with ⟨_,_⟩ | ⟨_,_⟩ <;> omega
-      exact ⟨⟨by have := real.1; omega,real.2⟩,_,(loader_waits h due pay made).2⟩
+    | full u g =>
+      rcases due_full due with ⟨no,_⟩ | ⟨even,rfl⟩
+      · simp only [Word.awaits,ite_eq_right no]; exact ⟨real,_,(loader_waits h due no pay made).2⟩
+      · exact ⟨⟨by have := real.1; omega,real.2⟩,_,(relay_waits h even pay made).2⟩
     | empty u g => exact ⟨⟨by have := real.1; omega,real.2⟩,_,(mma_waits h pay made).2⟩
     | accFull u => exact ⟨by have : u < 2 * crowd ℓ := real; change u/2 < crowd ℓ; omega,_,(filler_waits pay made).2⟩
     | accEmpty z =>
@@ -48,37 +50,49 @@ theorem Window.reuse (post : (ledger stop X name).arr w (n+1) m e)
     (early : (ledger stop X name).Earlier X e) :
     ∃ q, (ledger stop X name).wait w (n+1) q ∧ X.Before q e := by
   obtain ⟨_,x,due,rfl,_,_,_,_,_,_,_,pay,_⟩ := id post
-  have via {y : Seat} {j : Nat} {u : Word}
-      (first : ∃ q, (ledger stop X name).wait u (j+1) q ∧ X.Before q e)
-      (hy : y ∈ GemmFp4.due u) (cycle : ∀ i, u ≠ .paired i)
-      (eq : u.awaits y j = (w,n+1)) :
-      ∃ q, (ledger stop X name).wait w (n+1) q ∧ X.Before q e := by
+  /- From a wait to the one that a payer of the lap before it had passed. -/
+  have back {u : Word} {j : Nat} (y : Seat) (first : ∃ q, (ledger stop X name).wait u (j+1) q ∧ X.Before q e)
+      (hy : y ∈ GemmFp4.due u) (cycle : ∀ i, u ≠ .paired i) :
+      ∃ q, (ledger stop X name).wait (u.awaits y j).1 (u.awaits y j).2 q ∧ X.Before q e := by
     obtain ⟨q,test,prior⟩ := first
     obtain ⟨b,arr,earlier,_⟩ := early _ _ _ test prior j (Nat.lt_succ_self j) _ (Word.position_lt hy)
     obtain ⟨p,ask,lt⟩ := hx.pulled a h hr ad named limit arr hy cycle
-    rw [eq] at ask
     exact ⟨p,ask,lt.trans (earlier.trans prior)⟩
+  have pulled := hx.pulled a h hr ad named limit post due
   cases w with
-  | full z g =>
-    refine via (u := .empty (2*z+x.1) g) (j := n) (y := (0,611))
-      (hx.pulled a h hr ad named limit post due nofun) (by simp [GemmFp4.due]) nofun ?_
-    simp [Word.awaits]
-    rcases due_full due with ⟨_,_⟩ | ⟨_,_⟩ <;> omega
+  | full u g =>
+    have loads (u : Nat) : (u%2,232) ∈ GemmFp4.due (.full u g) := by simp [GemmFp4.due]
+    /- Round the ring from the wait for the stage to be free, in either CTA. -/
+    have round {v : Nat} (same : v / 2 = u / 2) (even : u % 2 = 0)
+        (free : ∃ q, (ledger stop X name).wait (.empty v g) (n+1) q ∧ X.Before q e) :
+        ∃ q, (ledger stop X name).wait (.full u g) (n+1) q ∧ X.Before q e := by
+      have := back (0,602) free (by simp [GemmFp4.due]) nofun
+      rwa [Word.awaits,show 2*(v/2) = u by omega] at this
+    rcases due_full due with ⟨no,_⟩ | ⟨even,rfl⟩
+    · have free := pulled nofun
+      simp only [Word.awaits,ite_eq_right no] at free
+      rcases Nat.mod_two_eq_zero_or_one u with e0 | e0
+      · exact round rfl e0 free
+      have first := back (0,602) free (by simp [GemmFp4.due]) nofun
+      have := back (u := .full (2*(u/2)) g) (1,616) first (by simp [GemmFp4.due]) nofun
+      simpa [Word.awaits,show 2*(u/2)+1 = u by omega] using this
+    · have := back (u := .full (u+1) g) ((u+1)%2,232) (pulled nofun) (loads _) nofun
+      exact round (v := u+1) (by omega) even (by simpa [Word.awaits] using this)
   | empty u g =>
-    refine via (u := .full (u/2) g) (j := n+1) (y := (u%2,257))
-      (hx.pulled a h hr ad named limit post due nofun)
-      ((by decide : ∀ q < 2, (q,257) ∈ GemmFp4.due (.full 0 0)) _ (Nat.mod_lt _ (by decide))) nofun ?_
-    simp [Word.awaits,Nat.div_add_mod]
+    have first := pulled nofun
+    rcases Nat.mod_two_eq_zero_or_one u with e0 | e0
+    · have := back (u := .full (2*(u/2)) g) (0,232) first (by simp [GemmFp4.due]) nofun
+      simpa [Word.awaits,show 2*(u/2) = u by omega] using this
+    have told := back (u := .full (2*(u/2)) g) (1,616) first (by simp [GemmFp4.due]) nofun
+    simp only [Word.awaits,ite_true,show 2*(u/2)+1 = u by omega] at told
+    simpa [Word.awaits] using back (u := .full u g) (u%2,232) told (by simp [GemmFp4.due]) nofun
   | accFull u =>
-    refine via (u := .accEmpty (u/2)) (j := n) (y := (u%2,0))
-      (hx.pulled a h hr ad named limit post due nofun)
-      (Finset.mem_product.mpr ⟨Finset.mem_range.mpr (by omega),by simp⟩) nofun ?_
-    simp [Word.awaits,Nat.div_add_mod]
+    have := back (u := .accEmpty (u/2)) (u%2,0) (pulled nofun) (Finset.mem_product.mpr ⟨Finset.mem_range.mpr (by omega),by simp⟩) nofun
+    simpa [Word.awaits,Nat.div_add_mod] using this
   | accEmpty z =>
-    refine via (u := .accFull (2*z+x.1)) (j := n+1) (y := (0,628))
-      (hx.pulled a h hr ad named limit post due nofun) (by simp [GemmFp4.due]) nofun ?_
     have two : x.1 < 2 := by simpa using (Finset.mem_product.mp due).1
-    simp [Word.awaits]; omega
+    have := back (u := .accFull (2*z+x.1)) (0,631) (pulled nofun) (by simp [GemmFp4.due]) nofun
+    simpa [Word.awaits,show (2*z+x.1)/2 = z by omega] using this
   | paired u => obtain ⟨bad,_⟩ := pay; cases bad
 
 end Lachesis.GemmFp4

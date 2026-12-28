@@ -15,8 +15,8 @@ theorem safe (h : Setup k d) : (k.prog d).Safe :=
 
 /-- Registers that every line that writes them gives one number: the places of the maps, and the counts of barrier 8. -/
 def fixedRegs : List (Nat × Nat) :=
-  [(862, 128), (902, 128), (945, 128), (987, 128), (1030, 128), (1072, 128), (1115, 128), (1158, 128), (800, 4398049132544), (799, 4398049132544), (798, 1), (797, 2621440), (110, 4398048346112), (109, 4398048346112), (108, 1), (107, 1835008), (106, 4398048083968), (105, 4398048083968), (104, 1), (103, 1572864),
-    (102, 4398048870400), (101, 4398048870400), (100, 1), (99, 2359296), (98, 4398048608256), (97, 4398048608256), (96, 1), (95, 2097152), (10, 2621440), (9, 2359296), (8, 2097152), (7, 1835008), (6, 1572864)]
+  [(1129, 128), (1169, 128), (1212, 128), (1254, 128), (1297, 128), (1339, 128), (1382, 128), (1425, 128), (1029, 4398049132544), (1028, 4398049132544), (1027, 1), (1026, 2621440), (143, 4398048346112), (142, 4398048346112), (141, 1), (140, 1835008), (139, 4398048083968), (138, 4398048083968), (137, 1), (136, 1572864),
+    (135, 4398048870400), (134, 4398048870400), (133, 1), (132, 2359296), (131, 4398048608256), (130, 4398048608256), (129, 1), (128, 2097152), (10, 2621440), (9, 2359296), (8, 2097152), (7, 1835008), (6, 1572864)]
 
 theorem fixed_ok (h : Setup k d) : Exist.PlacedMaps.mapsAt fixedRegs ([Mat.tokens, .weights, .tokenScales, .weightScales, .out].map Mat.place) d = true := by
   unfold Exist.PlacedMaps.mapsAt
@@ -31,16 +31,13 @@ theorem maps_ok (h : Setup k d) : Exist.PlacedMaps (k.prog d) :=
     change k.maps.lookup _ = _ at this
     rw [this]; rfl
 
-/-- Each barrier's count is a register that holds 128. -/
-theorem bar_regs : ∀ p < 1465, ∀ b x f, (line p).2 = .bar b x f → (∃ r, x = .reg r ∧ fixedRegs.lookup r = some 128) ∧ f = .sync := by
-  have : (List.range 1465).all (fun p => match (line p).2 with | .bar _ (.reg r) f => (fixedRegs.lookup r == some 128) && (f matches .sync) | .bar .. => false | _ => true) = true := by decide +kernel
+/-- Barrier 0 names the whole CTA and barrier 8 takes its count from a register holding 128. -/
+theorem bar_regs : ∀ p < 1753, ∀ b x f, (line p).2 = .bar b x f → (x = .imm 0 ∨ ∃ r, x = .reg r ∧ fixedRegs.lookup r = some 128) ∧ f = .sync := by
+  have : (List.range 1753).all (fun p => match (line p).2 with | .bar _ (.imm n) f => (n == 0) && (f matches .sync) | .bar _ (.reg r) f => (fixedRegs.lookup r == some 128) && (f matches .sync) | .bar .. => false | _ => true) = true := by decide +kernel
   intro p hp b x f e
   have h := List.all_eq_true.1 this p (List.mem_range.2 hp)
   rw [e] at h
-  cases x <;> simp at h
-  rename_i r
-  cases f <;> simp at h
-  exact ⟨⟨r, rfl, h⟩, rfl⟩
+  cases x <;> cases f <;> simp at h ⊢ <;> exact h
 
 theorem low_free : ∀ r < 4, fixedRegs.lookup r = none := by decide
 
@@ -56,13 +53,14 @@ theorem fixed_run (h : Setup k d) {t : Thread k} {s : State} {rs : List Rec} {r 
 
 theorem counts_ok (h : Setup k d) : Exist.Counts (k.prog d) := by
   intro t u j g b x f _ hc s z rs us _ hj hpc hr hr' hg hg' a a' ha ha'
-  have hj' : j < 1465 := by
+  have hj' : j < 1753 := by
     have := (List.getElem?_eq_some_iff.1 hc).1
     change _ < d.body.length at this
     rw [h.dec.body] at this; simpa using this
   have hl : line j = (g, .bar b x f) := Option.some.inj ((h.code t (Nat.ble_eq_true_of_le hj')).symm.trans hc)
-  obtain ⟨⟨r, rfl, hr0⟩, -⟩ := bar_regs j hj' b x f (by rw [hl])
-  rw [fixed_run h hr hr0 ha, fixed_run h hr' hr0 ha']
+  obtain ⟨rfl | ⟨r, rfl, hr0⟩, -⟩ := bar_regs j hj' b x f (by rw [hl])
+  · simp [TState.val] at ha ha'; rw [← ha, ← ha']
+  · rw [fixed_run h hr hr0 ha, fixed_run h hr' hr0 ha']
 
 theorem realizable (h : Setup k d) (hd : decodeKernelText text = .ok d) : Realizable (k.prog d) := by
   refine Exist.realizable_of_safe (Exist.fit_of_tiled hd ?_ ?_ (counts_ok h) ?_ ?_ (maps_ok h)) (safe h)

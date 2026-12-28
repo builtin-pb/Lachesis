@@ -28,8 +28,8 @@ theorem dispatch_stop (D : σ.H.Sends) (hk : t.1.val/8%6 = 1) (w : σ.Waiting t 
   subst u
   obtain ⟨_,_,_,hn,_⟩ := σ.hx.upTo
   obtain ⟨i,_,rfl,_⟩ := Prog.own_name hn ev
-  have cut := σ.wait_seen (D.path t) checks_none (D.aligned t hk) w.1 ev
-  obtain ⟨j,hj⟩ := σ.wait_own (D.path t) checks_none (D.aligned t hk) w.1 ev
+  have cut := σ.wait_seen (D.path t) checks_pair (D.aligned t hk) w.1 ev
+  obtain ⟨j,hj⟩ := σ.wait_own (D.path t) checks_pair (D.aligned t hk) w.1 ev
   obtain ⟨st,hs,hx⟩ := Option.bind_eq_some_iff.mp hj
   have bl : Plan.Blocks ((D.path t).recd i) k := by
     have block := w.1.2.1

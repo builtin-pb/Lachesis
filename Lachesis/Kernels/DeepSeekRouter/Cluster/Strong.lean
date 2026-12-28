@@ -17,7 +17,7 @@ variable {g : Gate} {S : Launches} {A B : Launched} {t : S.Thread}
 
 theorem tileAt_bound (t : S.Thread) (k : KLaunch) (d : Contribution) :
     tileAt t k d ≤ 512 := by
-  have h : readAt t k d ≤ 88 := by
+  have h : readAt t k d ≤ 90 := by
     unfold readAt Contribution.arrived Contribution.afterAtom
     split_ifs <;> omega
   have := (peer_bounds k (readAt t k d) 8).2
@@ -26,10 +26,10 @@ theorem tileAt_bound (t : S.Thread) (k : KLaunch) (d : Contribution) :
 
 theorem preciseTiles (H : History g S A B) (ht : t.1.val = 1)
     (ok : s.Exact t V) (good : s.Good t A.ℓ allow)
-    (p : Segment T (tileAt t A.ℓ d) (tileAt t A.ℓ d) 1070 11 3
-      ((830,rank t)::s.regs t A.ℓ d) []) :
+    (p : Segment T (tileAt t A.ℓ d) (tileAt t A.ℓ d) 1086 11 3
+      ((851,rank t)::s.regs t A.ℓ d) []) :
     ∃ j ys, TileFacts t A.ℓ (upTo A.ℓ V.expert (tid t)) (count A.ℓ V.expert (tid t)) ys ∧ j+128 ≤ 2^26 ∧
-      Segment T (tileAt t A.ℓ d) j 1532 11 3 (s.regs t A.ℓ d) ys := by
+      Segment T (tileAt t A.ℓ d) j 1554 11 3 (s.regs t A.ℓ d) ys := by
   have e := (limits H ht).2
   have hc : partialSum (s.hist A.ℓ) 8 ≤ 2048 := by
     rw [ok.count H ht]
@@ -45,12 +45,12 @@ theorem preciseTiles (H : History g S A B) (ht : t.1.val = 1)
 
 theorem strong (H : History g S A B) (ht : t.1.val = 1)
     (ad : Meetings (S := S) t allow) (ok : s.Exact t V) (good : s.Good t A.ℓ allow)
-    (p : Segment T (d.arrived t A.ℓ) (tileAt t A.ℓ d) 1070 11 3
-      ((830,rank t)::s.regs t A.ℓ d) (s.events t A.ℓ d)) :
+    (p : Segment T (d.arrived t A.ℓ) (tileAt t A.ℓ d) 1086 11 3
+      ((851,rank t)::s.regs t A.ℓ d) (s.events t A.ℓ d)) :
     ∃ (j : Nat) (ys : Events) (z : Suffix), TileFacts t A.ℓ (upTo A.ℓ V.expert (tid t))
       (count A.ℓ V.expert (tid t)) ys ∧ j+128 ≤ 2^26 ∧
       z.Good t A.ℓ d allow ∧
-      Segment T (tileAt t A.ℓ d) j 1532 11 3 (s.regs t A.ℓ d) ys ∧
+      Segment T (tileAt t A.ℓ d) j 1554 11 3 (s.regs t A.ℓ d) ys ∧
       T.Walk j (endAt t A.ℓ d j) (S.prog.env t).code.length (counterMeet t + 3) []
         (z.events t A.ℓ d s j) := by
   obtain ⟨j,ys,done,time,q⟩ := preciseTiles H ht ok good p.resume

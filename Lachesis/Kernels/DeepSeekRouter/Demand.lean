@@ -29,7 +29,7 @@ def Values.peer (V : Values k) (t : S.Thread) (n : Nat) :=
 structure Demand (V : Values k) (t : S.Thread) (r : Record) : Prop extends Intake (S := S) t r where
   shared : ∀ (i : Nat) (a : Region) (c p : Nat) (v : Val), (r.own[0]?).bind (·[i]?) =
     some (Ev.acc ⟨a.word c p,.read .weak .ret v⟩) → v = .num (V.contents a c p)
-  shot : ∀ n < 5, ∀ x u, r = exchange (S:=S) t (5+n) (1006+4*n) x
+  shot : ∀ n < 5, ∀ x u, r = exchange (S:=S) t (5+n) (1017+4*n) x
       (source .up (tid t) (2^n) 0) u →
     ∃ z, u.ins (source .up (tid t) (2^n) 0) = some z ∧ z.arg = V.peer t n
 
@@ -70,8 +70,8 @@ theorem acquire (t : S.Thread) (m p n : Nat) (u : Told) :
   quiet (Intake.wait _ _ _ _ _) (wait_named _ _ _ _ _) (.inr (.inr ⟨_,rfl⟩))
 
 theorem offer (V : Values k) (t : S.Thread) (n : Nat) (x : Nat) :
-    Demand V t (Dispatch.ballot (S:=S) t (5+n) (1006+4*n) x (offers (1006+4*n) (V.peer t n))) := by
-  have h := Named.ballot (S:=S) t (5+n) (1006+4*n) x (offers (1006+4*n) (V.peer t n))
+    Demand V t (Dispatch.ballot (S:=S) t (5+n) (1017+4*n) x (offers (1017+4*n) (V.peer t n))) := by
+  have h := Named.ballot (S:=S) t (5+n) (1017+4*n) x (offers (1017+4*n) (V.peer t n))
   refine ⟨Intake.later h.first (by omega),?_,?_⟩
   · intro i a c p v hit
     rw [h.stages.1,Option.bind_some] at hit

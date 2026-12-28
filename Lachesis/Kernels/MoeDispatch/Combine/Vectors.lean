@@ -45,8 +45,7 @@ theorem Hit.read {f : Told} (h : Hit H t i k e (readVec (heapVec t.1.val q off 4
 theorem loop_access {d : Rows} {vs : Nat → Vector} {st : Nat} {f : Bool}
     (hc : t.1.val/8%6 = 5) (hx : t.2.1.val < C.rows (t.1.val/48) (t.1.val%8))
     (hd : d.Valid (C.slots (t.1.val/48)))
-    (bar : H.barAt t (barAt t.2.1.val t.2.2.val (entry t.1.val+14)))
-    (later : barAt t.2.1.val t.2.2.val (entry t.1.val+14) < i)
+    (after : st ≤ i → 0 < H.barIndex t i)
     (hit : Hit H t i k e r)
     (mem : (i,r) ∈ activity t.1.val t.2.1.val C (t.1.val/48) (t.1.val%8)
       d t.2.2.val st vs f) : Access H t i k e := by
@@ -62,9 +61,11 @@ theorem loop_access {d : Rows} {vs : Nat → Vector} {st : Nat} {f : Bool}
       rcases List.mem_cons.mp hread with ptr|load
       · obtain ⟨_,rfl⟩ := Prod.mk.inj ptr
         exact hit.shared.elim
-      obtain ⟨_,rfl⟩ := Prod.mk.inj (List.mem_singleton.mp load)
+      obtain ⟨rfl,rfl⟩ := Prod.mk.inj (List.mem_singleton.mp load)
       obtain ⟨stage,w,hw,ev⟩ := hit.read
-      exact .pull peer ticket hv hw hx stage bar later ev
+      refine .pull peer ticket hv hw hx stage (after ?_) ev
+      unfold readAt startLoop
+      split_ifs <;> omega
     · obtain ⟨_,rfl⟩ := Prod.mk.inj (List.mem_singleton.mp save)
       obtain ⟨stage,w,hw,y,ev⟩ := hit.store
       exact .output hv hw hx stage ev

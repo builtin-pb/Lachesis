@@ -106,7 +106,7 @@ theorem Hyp.Whole.arm {l : Loc} {fp : Fp} {tx t : Nat} (hM : M l = .mb fp 1) (hl
       · exact .inr (.inl h)
       · exact .inr (.inr h)
       · exact (hno t ht s dst h).elim
-    · obtain ⟨i2, j, rd, cp, sg, v1, v2, hi2, k1, k2, k3, e1, e2, e3, e4, e5, hBd, hBm, hl1, hl2⟩ := F.copy ht hcp
+    · obtain ⟨i2, j, rd, cp, sg, v1, v2, hi2, k1, k2, k3, e1, e2, e3, e4, e5, hBd, hBm, hl1, hl2, -⟩ := F.copy ht hcp
       have hsO : Of G sg (th H.ru.world.set c t) i2 := .inr ⟨j, _, _, _, e4, e1⟩
       have hsw := (sig_facts e4).1
       have hsf := (sig_facts e4).2.2.1

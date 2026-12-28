@@ -45,7 +45,7 @@ theorem bounded (full : S.prog.Executes H.runs H.X) (D : H.Sends)
     split_ifs <;> omega
   obtain ⟨p⟩ := Stage.trace P hk
   apply (P.upper p.walk).trans
-  unfold Stage.last Stage.after entry
+  unfold Stage.last Stage.tailAt Stage.joinAt entry
   split_ifs <;> omega
 
 end Lachesis.Dispatch.History

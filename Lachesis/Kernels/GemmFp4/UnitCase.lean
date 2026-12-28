@@ -36,7 +36,7 @@ theorem Gives.directed (h : Contract ℓ text.program) (g : Gives t p i)
     exact .inr ⟨_,_,_,_,_,rfl,(Word.bounds real).2⟩
   | load hi big pay brings into placed box =>
     obtain ⟨ls,ld,lf,_,_,rfl,hs,dst,_⟩ := h.box_record hi into placed box run
-    have size := (Word.bounds (w := .full (pair t) _) (ℓ := ℓ) ⟨big,hi⟩).2
+    have size := (Word.bounds (w := .full t.1.val _) (ℓ := ℓ) ⟨big,hi⟩).2
     have soft : ∀ l ∈ ld ++ lf, Soft l := by
       intro l hl
       obtain ⟨j,_,rfl⟩ := (dst l).mp hl
@@ -111,13 +111,13 @@ theorem directed (h : Contract ℓ text.program) (made : Made t (wins ℓ t) p)
     have lt : j < 4 := (List.getElem?_eq_some_iff.mp hj).1
     rw [sum_call hj] at run
     exact (multiply_kind h (Nat.mod_lt _ (by decide)) lt (by omega) (by omega) run).directed
-  by_cases out : p.pc = 830
+  by_cases out : p.pc = 834
   · unfold callAt call at run
-    simp only [out,show ¬830 < 189 by decide,show ¬830 < 378 by decide, show ¬830 < 643 by decide,ite_false] at run
+    simp only [out,show ¬834 < 179 by decide,show ¬834 < 366 by decide, show ¬834 < 646 by decide,ite_false] at run
     exact (store_kind h (Nat.mod_lt _ (by decide)) run).directed
-  by_cases read : p.pc = 734
+  by_cases read : p.pc = 738
   · unfold callAt call at run
-    simp only [read,show ¬734 < 189 by decide,show ¬734 < 378 by decide, show ¬734 < 643 by decide,ite_false] at run
+    simp only [read,show ¬738 < 179 by decide,show ¬738 < 366 by decide, show ¬738 < 646 by decide,ite_false] at run
     exact fun u hu b hb => .inl (load_kind run u hu b hb)
   suffices solo (callAt t p (data s)) by simp [Directed,solo_no_unit this run]
   unfold callAt

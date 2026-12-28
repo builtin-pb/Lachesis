@@ -10,29 +10,12 @@ namespace Lachesis.Dispatch.Meet
 open Front Warp
 
 variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread}
-    {sites : Sites} {cap : Nat → Prop}
-
-theorem unrestricted (present : ∀ t, H.Present t)
-    (P : H.Prefix t (fun _ => True))
-    (down : ∀ i j, i ≤ j → cap j → cap i)
-    (plans : ∀ u : S.Thread, u.1.val = t.1.val →
-      ∀ Q : H.Prefix u (fun _ => True), Scheduled sites cap Q)
-    (hc : cap (P.state P.cut).meets) : P.cut = (H.runs t).length := by
-  classical
-  let path := fun u => Classical.choice (H.of_issued u (fun _ => True))
-  let A := Function.update path t P
-  have h := full (sites := sites) (allow := fun _ _ => True) A present
-    (fun _ => checks_none) (fun u => (A u).agrees_none) t.1.val down
-    (fun u hu => plans u hu (A u)) _ t rfl rfl
-  rw [show A t = P from Function.update_self ..] at h
-  exact h hc
-
-variable {P : H.Prefix t (fun _ => True)}
+    {P : H.Prefix t (fun _ => True)} {sites : Sites}
 
 theorem cut_offer (present : H.Present t) (short : P.cut < (H.runs t).length) :
     ¬Exited (S.prog.env t) (P.state P.cut) ∧
     ∃ l o a, MeetR (P.recd P.cut) l o a := by
-  obtain ⟨l,o,a,hr⟩ := first_refusal present checks_none P.agrees_none short
+  obtain ⟨l,o,a,hr⟩ := first_refusal present checks_none.guard P.agrees_none short
   have hit : MeetR (refused l o a) l o a := ⟨0,0,rfl⟩
   obtain ⟨z,hz⟩ := P.suffix
   rw [List.drop_eq_getElem_cons short,(List.getElem?_eq_some_iff.mp hr).2] at hz
@@ -74,4 +57,4 @@ theorem segment {rs : Actions} {n m pc : Nat} {b : Flow.Regs}
   exact bound (P := P) (fun x _ h => P.running _ (h.trans_le hi)) lo
 
 end Lachesis.Dispatch.Meet
-#print axioms Lachesis.Dispatch.Meet.unrestricted
+#print axioms Lachesis.Dispatch.Meet.cut_offer

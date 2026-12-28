@@ -14,8 +14,8 @@ theorem beyond {u : Thread k} {i j : Nat} {y : Entry} {y' : Ev Loc} {e : E} (D :
   obtain rfl := thread_ext (congrArg Fin.val h1) h2 h3; exact ⟨_, _, _, _, _, D, h⟩
 
 /-- Where the entries stand that give a stage back: a commit, or a listener's arrival. -/
-theorem empty_at {u : Thread k} {j' g p c : Nat} {y : Entry} (hs : (Wd.empty c (g % 8)).Seat (g / 8) p u y) (hk : Kind k u.1 (wp u) (W.sq (clu u)) y)
-    (hg : v * steps k + j' = g) (hj : j' < steps k) : y.v = v + 1 ∧ y.j = j' + 1 ∧ (wp u = 0 ∧ y.i = 961 ∧ rk k u.1 = 2 * p ∧ p < 2 ∨ wp u = 3 ∧ y.lead = true ∧ 1881 < y.i ∧ rk k u.1 % 2 = rk k c % 2 ∧ p = 2 + rk k u.1 / 2) := by
+theorem empty_at {u : Thread k} {j' g p c : Nat} {y : Entry} (hs : (Wd.empty c (g % 8)).Seat (g / 8) p u y) (hk : Kind k u.1 (wp u) (ln u) (el u) (W.sq (clu u)) y)
+    (hg : v * steps k + j' = g) (hj : j' < steps k) : y.v = v + 1 ∧ y.j = j' + 1 ∧ (wp u = 0 ∧ y.i = 1005 ∧ rk k u.1 = 2 * p ∧ p < 2 ∨ wp u = 3 ∧ ln u = el u ∧ 1907 < y.i ∧ rk k u.1 % 2 = rk k c % 2 ∧ p = 2 + rk k u.1 / 2) := by
   obtain ⟨-, hv, hj0, hs, h⟩ := hs
   have at_ (h : y.j ≤ steps k) : y.v = v + 1 ∧ y.j = j' + 1 := by
     obtain ⟨h4, h5⟩ := step_inj (S := steps k) (v := y.v - 1) (j := y.j - 1) (v' := v) (j' := j') (by omega) hj (by omega)
@@ -23,33 +23,39 @@ theorem empty_at {u : Thread k} {j' g p c : Nat} {y : Entry} (hs : (Wd.empty c (
   rcases h with ⟨h0, ha, h1, h2⟩ | ⟨h0, ⟨_, _, ha⟩, h1, h2⟩
   · obtain ⟨-, -, h3, h4⟩ := at_empty hk ha (Nat.mod_lt _ (by decide))
     exact ⟨(at_ h3).1, (at_ h3).2, .inl ⟨h0, h4, h1, h2⟩⟩
-  · obtain ⟨-, hl, -, j, h3, h4, h5⟩ := at_hear hk ha (Nat.mod_lt _ (by decide))
+  · obtain ⟨-, hl, -, -, j, h3, h4, h5⟩ := at_hear hk ha (Nat.mod_lt _ (by decide))
     exact ⟨(at_ (by omega)).1, (at_ (by omega)).2, .inr ⟨h0, hl, h5, h1, h2⟩⟩
 
 theorem lt_j {x y : Entry} (hv : x.v = y.v) (hj : x.j < y.j) : x.lt y := .inr ⟨hv, .inl hj⟩
 
 include R in
 /-- All have read answer `v`. -/
-theorem read_all {b : Thread k} (hb : rk k b.1 = 0) (hc : clu b = clu t) (hf : ∀ p < 928, ∃ a, W.bars.arr (.back b.1 (v % 2)) (v / 2) p a) (ht : wp t = 2 ∨ wp t = 1 ∧ rk k t.1 = 0 ∨ wp t = 0 ∨ 4 ≤ wp t ∨ wp t = 3) :
-    ∃ i y j y' e, W.Do t i y j y' e ∧ y.v = v + 1 ∧ y.v ≤ W.sq (clu t) ∧ (wp t = 2 ∧ y.j = steps k + 1 ∧ y.i = 536 ∨ wp t = 1 ∧ y.j = 0 ∧ y.i = 760 ∨ wp t = 0 ∧ y.j = 0 ∧ y.i = 845 ∨ 4 ≤ wp t ∧ y.j = 0 ∧ y.i = 1115 ∨ wp t = 3 ∧ y.j = steps k + 1 ∧ y.i = 1943) := by
+theorem read_all {b : Thread k} (hb : rk k b.1 = 0) (hc : clu b = clu t) (hf : ∀ p < 802, ∃ a, W.bars.arr (.back b.1 (v % 2)) (v / 2) p a) (ht : wp t = 2 ∨ wp t = 1 ∧ rk k t.1 = 0 ∨ wp t = 0 ∨ 4 ≤ wp t ∨ wp t = 3 ∧ ln t = el t ∧ rk k t.1 % 2 = 1) :
+    ∃ i y j y' e, W.Do t i y j y' e ∧ y.v = v + 1 ∧ y.v ≤ W.sq (clu t) ∧ (wp t = 2 ∧ y.j = steps k + 1 ∧ y.i = 563 ∨ wp t = 1 ∧ y.j = 0 ∧ y.i = 787 ∨ wp t = 0 ∧ y.j = 0 ∧ y.i = 872 ∨ 4 ≤ wp t ∧ y.j = 0 ∧ y.i = 1160 ∨ wp t = 3 ∧ y.j = steps k + 1 ∧ y.i = 1949) := by
   have w8 (u : Thread k) : wp u < 8 := W.set.wp_lt u
-  have hlt : Wd.readAt (rk k t.1) (wp t) (ln t) < 928 := by
+  have hlt : Wd.readAt (rk k t.1) (wp t) (ln t) < 802 := by
     have := W.set.rk_lt t.1; have := w8 t; have : ln t < 32 := Nat.mod_lt _ (by decide)
-    unfold Wd.readAt; split <;> omega
+    unfold Wd.readAt; split_ifs <;> omega
   obtain ⟨a, ha⟩ := hf _ hlt
   obtain ⟨u, y, i, j, y', e, D, ⟨hn, h0, hv, hp, wr, sc, hy⟩, hm, hk⟩ := arr_do R ha
   obtain ⟨h1, h2⟩ := at_back hk hy (Nat.mod_lt _ (by decide))
   have hu : clu u = clu t := by
     have : bl k b.1 0 = b.1 := by have := own_bl W b; rwa [hb] at this
     exact hn.trans (by rw [← hc]; rfl)
-  obtain ⟨h3, h4, h5⟩ := seat_inj (Nat.mod_lt _ (by decide)) (Nat.mod_lt _ (by decide)) (W.set.rk_lt t.1) (W.set.rk_lt u.1) (w8 t) (w8 u) (by omega) (by omega) hp
-  obtain rfl := thread_ext (congrArg Fin.val (same_block W hu h3.symm)) h4.symm h5.symm
+  have ⟨t1, t3⟩ : (wp t = 1 → rk k t.1 = 0) ∧ (wp t = 3 → ln t = el t ∧ rk k t.1 % 2 = 1) := by rcases ht with h | h | h | h | h <;> constructor <;> intro <;> omega
+  have ⟨u1, u3⟩ : (wp u = 1 → rk k u.1 = 0) ∧ (wp u = 3 → ln u = el u ∧ rk k u.1 % 2 = 1) := by rcases h2 with h | h | h | h | h <;> constructor <;> intro <;> omega
+  obtain ⟨h3, h4, h5⟩ := seat_inj (Nat.mod_lt _ (by decide)) (Nat.mod_lt _ (by decide)) (W.set.rk_lt t.1) (W.set.rk_lt u.1) (w8 t) (w8 u) t1 u1 (fun h => (t3 h).2) (fun h => (u3 h).2) hp
+  have hb := same_block W hu h3.symm
+  obtain rfl := thread_ext (congrArg Fin.val hb) h4.symm (by
+    by_cases hw : wp t = 3
+    · rw [(t3 hw).1, (u3 (h4 ▸ hw)).1, el, el, hb, h4]
+    · exact (h5 hw).symm)
   have h6 : y.v = v + 1 := by clear h2 ht; omega
-  exact ⟨i, y, j, y', e, D, h6, h1, h2.imp_right (.imp_left (.imp_right And.right))⟩
+  exact ⟨i, y, j, y', e, D, h6, h1, h2.imp_right (.imp (.imp_right And.right) (.imp_right (.imp_right (.imp_right fun h => h.2.2))))⟩
 
 include R in
 /-- **When a phase is full, whoever waited for the one before has gone on.** -/
-theorem stay_gone {w : Wd} {m : Nat} (h : Stay k t.1 (wp t) (W.sq (clu t)) x w m) (hd : Does t x) (hf : W.bars.Filled w m) : W.Beyond t x := by
+theorem stay_gone {w : Wd} {m : Nat} (h : Stay k t.1 (wp t) (ln t) (el t) (W.sq (clu t)) x w m) (hd : Does t x) (hf : W.bars.Filled w m) : W.Beyond t x := by
   have hS := W.set.steps_pos
   have ln32 (u : Thread k) : ln u < 32 := Nat.mod_lt _ (by decide)
   have r4 := W.set.rk_lt t.1
@@ -85,7 +91,7 @@ theorem stay_gone {w : Wd} {m : Nat} (h : Stay k t.1 (wp t) (W.sq (clu t)) x w m
     · obtain ⟨h1, h2, h3⟩ := at_ans hk ha (Nat.mod_lt _ (by decide))
       obtain ⟨m, hz⟩ := (mem_ask (k := k) (c := u.1) (w := wp u) (l := ln u) (W := el u) (a := W.ans (clu u)) (v := v + 2) hw1 hr).2.2.1
       rw [show (v + 2) % 2 = v % 2 by omega, show (v + 2) / 2 = v / 2 + 1 by omega] at hz
-      have hall := fun p (hp : p < 928) => waited_for R D (mem hz (by omega)) nofun rfl (lt_line (by dsimp only; omega) h2.symm (by dsimp only; omega)) (w := .back u.1 (v % 2)) rfl
+      have hall := fun p (hp : p < 802) => waited_for R D (mem hz (by omega)) nofun rfl (lt_line (by dsimp only; omega) h2.symm (by dsimp only; omega)) (w := .back u.1 (v % 2)) rfl
         (fun D => ⟨⟨u.1.isLt, hr, Nat.mod_lt _ (by decide)⟩, u, _, _, _, _, _, _, D, rfl, hw1, Nat.succ_ne_zero _, by dsimp only; rw [ite_eq_right (by decide)]; omega⟩) (n := v / 2) (p := p) (Nat.lt_succ_self _) hp
       obtain ⟨i, y, j, y', e, D, h1, h2, h3⟩ := read_all R (t := t) hr hu hall (by omega)
       exact ⟨i, y, j, y', e, D, lt_line (by omega) (by omega) (by omega)⟩
@@ -100,12 +106,12 @@ theorem stay_gone {w : Wd} {m : Nat} (h : Stay k t.1 (wp t) (W.sq (clu t)) x w m
       rw [hg', show (g + 8) % 8 = g % 8 by omega, show (g + 8) / 8 = g / 8 + 1 by omega] at hz
       -- the block's own multiplying warp or its own listener gave the stage back
       obtain ⟨a, ha⟩ := waited_for R D (mem hz (by omega)) nofun rfl (lt_line (by dsimp only; omega) h3.symm (by dsimp only; omega)) (w := .empty u.1 (g % 8)) rfl
-        (fun D => ⟨⟨u.1.isLt, Nat.mod_lt _ (by decide)⟩, u, _, _, _, _, _, _, D, rfl, hw1, Nat.succ_ne_zero _, by rw [ite_eq_left (Nat.succ_ne_zero _)]; simp only [Nat.add_sub_cancel]; omega⟩) (n := g / 8) (p := (if wp t = 0 then 0 else 2) + rk k t.1 / 2) (Nat.lt_succ_self _) (by change _ < 4; split <;> omega)
+        (fun D => ⟨⟨u.1.isLt, Nat.mod_lt _ (by decide)⟩, u, _, _, _, _, _, _, D, rfl, hw1, Nat.succ_ne_zero _, by rw [ite_eq_left (Nat.succ_ne_zero _)]; simp only [Nat.add_sub_cancel]; omega⟩) (n := g / 8) (p := (if wp t = 0 then 0 else 2) + rk k t.1 / 2) (Nat.lt_succ_self _) (by change _ < 2 + 2 * (rk k u.1 % 2); rw [hr1]; dsimp only [Wd.blk]; split <;> omega)
       obtain ⟨u', z, i, j, y', e, D, hs', hy, hk⟩ := arr_do R ha
       obtain ⟨h5, h6, h7⟩ := empty_at hs' hk hg hj
       have hn := hs'.1
       rw [hub] at h7
-      rcases h.2.2 with ⟨hw, hr, hx⟩ | ⟨hw, hl, hx⟩
+      rcases h.2.2 with ⟨hw, hr, hx⟩ | ⟨hw, hl, -, hx⟩
       · rw [ite_eq_left hw] at h7
         rcases h7 with ⟨hw2, h7, hr2, -⟩ | ⟨-, -, -, -, hr2⟩
         swap; · omega
@@ -117,23 +123,27 @@ theorem stay_gone {w : Wd} {m : Nat} (h : Stay k t.1 (wp t) (W.sq (clu t)) x w m
         rcases h7 with ⟨-, -, -, h7⟩ | ⟨hw2, hl2, h7, hr2, hr3⟩
         · omega
         have hub' := same_block W (u := u') (t := t) (hn.trans hu) (by omega)
-        exact beyond D (lt_line (by omega) (by omega) (by omega)) hub' (hw2.trans hw.symm) (by rw [(R.mem D).2 hl2, hd hl, el, el, hub', hw, hw2])
+        exact beyond D (lt_line (by omega) (by omega) (by omega)) hub' (hw2.trans hw.symm) (by rw [hl2, hl, el, el, hub', hw, hw2])
     · cases hp
     · omega
   | @empty v j0 hw hv hj h =>
     generalize hg : v * steps k + j0 = g at *
-    -- the block's own listener has heard the block's own copy of the columns
-    obtain ⟨u, y, i, j, y', e, D, hs', hy, hk⟩ := arr (p := 2 + rk k t.1 / 2) (by change _ < 4; omega)
+    -- the block's own multiplying warp, or its listener, has heard the block's own copy of the columns
+    obtain ⟨u, y, i, j, y', e, D, hs', hy, hk⟩ := arr (p := 2 * (rk k t.1 % 2) + rk k t.1 / 2) (by change _ < 2 + 2 * (rk k t.1 % 2); omega)
     obtain ⟨h5, h6, h7⟩ := empty_at hs' hk hg hj
     have hu := hs'.1
-    rcases h7 with ⟨-, -, -, h7⟩ | ⟨hw1, hl, h7, hr2, hr3⟩
-    · omega
     have hub := same_block W (u := u) (t := t) hu (by omega)
-    obtain ⟨m, hz⟩ := (mem_hear (k := k) (c := u.1) (w := wp u) (l := ln u) (W := el u) (a := W.ans (clu u)) (v := v) hw1 hj).1
-    rw [hg] at hz
+    obtain ⟨hw1, l, m, hl, hz⟩ : (wp u = 0 ∧ rk k u.1 % 2 = 0 ∨ wp u = 3) ∧ ∃ l m, l < y.i ∧ (⟨v + 1, j0 + 1, l, m, .wait (fullAt (g % 8)) (odd (g / 8 + 1)) .acquire .cta, false⟩ : Entry) ∈ visit k u.1 (wp u) (ln u) (el u) (W.ans (clu u)) v := by
+      rw [← hg]
+      rcases h7 with ⟨hw, h7, hr, -⟩ | ⟨hw, hl, h7, hr, hr3⟩
+      · have hr : rk k u.1 % 2 = 0 := by omega
+        obtain ⟨m, hz⟩ := ((mem_mult (k := k) (c := u.1) (w := wp u) (l := ln u) (W := el u) (a := W.ans (clu u)) (v := v) hw hr).2.2.2 j0 hj).1.2
+        exact ⟨.inl ⟨hw, hr⟩, _, m, by omega, hz⟩
+      · obtain ⟨m, hz⟩ := (mem_hear (k := k) (c := u.1) (w := wp u) (l := ln u) (W := el u) (a := W.ans (clu u)) (v := v) ⟨hw, by omega, hl⟩ hj).1
+        exact ⟨.inr hw, _, m, by omega, hz⟩
     have hvu : v < W.sq (clu u) := by rw [show clu u = clu t from hu]; exact hv
-    obtain ⟨a, ha⟩ := waited_for R D (mem hz hvu) (fun _ => (R.mem D).2 hl) rfl (lt_line h5.symm h6.symm (by dsimp only; omega)) (w := .full u.1 (g % 8)) rfl
-      (fun D => ⟨⟨u.1.isLt, Nat.mod_lt _ (by decide)⟩, u, _, _, _, _, _, _, D, rfl, Nat.succ_ne_zero _, by simp only [Nat.add_sub_cancel]; omega, .inr hw1⟩) (n := g / 8) (p := 2 - rk k u.1 % 2 + 2) (Nat.lt_succ_self _) (by change _ < 2 - _ + 3; omega)
+    obtain ⟨a, ha⟩ := waited_for R D (mem hz hvu) nofun rfl (lt_line h5.symm h6.symm (by dsimp only; omega)) (w := .full u.1 (g % 8)) rfl
+      (fun D => ⟨⟨u.1.isLt, Nat.mod_lt _ (by decide)⟩, u, _, _, _, _, _, _, D, rfl, Nat.succ_ne_zero _, by simp only [Nat.add_sub_cancel]; omega, hw1⟩) (n := g / 8) (p := 2 - rk k u.1 % 2 + 2) (Nat.lt_succ_self _) (by change _ < 2 - _ + 3; omega)
     obtain ⟨u', z, i, j, y', e, D, ⟨hn, h0, hj1, hs, ⟨hp, -⟩ | ⟨hp, -⟩ | ⟨q, hp, hw2, ⟨_, _, _, _, _, _, ha⟩, hsrc⟩⟩, hy, hk⟩ := arr_do R ha
     · omega
     · omega
@@ -185,7 +195,7 @@ theorem stay_gone {w : Wd} {m : Nat} (h : Stay k t.1 (wp t) (W.sq (clu t)) x w m
     · rw [hcu] at h1; omega
   | @emptied i hw hi h =>
     generalize hg : W.sq (clu t) * steps k + i = g at *
-    obtain ⟨u, y, _, _, _, _, D, ⟨hu, h0, hj, hs, ⟨-, ha, -⟩ | ⟨-, -, -, hp⟩⟩, hy, hk⟩ := arr (p := 0) (by change 0 < 4; omega)
+    obtain ⟨u, y, _, _, _, _, D, ⟨hu, h0, hj, hs, ⟨-, ha, -⟩ | ⟨-, -, -, hp⟩⟩, hy, hk⟩ := arr (p := 0) (by change 0 < 2 + _; omega)
     swap; · omega
     obtain ⟨h1, h2, h3, -⟩ := at_empty hk ha (Nat.mod_lt _ (by decide))
     rw [show clu u = clu t from hu] at h1

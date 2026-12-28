@@ -3,7 +3,7 @@ import Proofs.Kit.Warp.Sites
 
 /-! # Where a step's accesses lie, whatever the registers hold
 
-No access but a meeting's own is at a meeting's word, and nothing writes what `Fixed` names: the text's only writes outside shared memory go through the output's map, whose place register 800 holds from its line on.
+No access but a meeting's own is at a meeting's word, and nothing writes what `Fixed` names: the text's only writes outside shared memory go through the output's map, whose place register 1029 holds from its line on.
 -/
 
 namespace Lachesis.MoeGemm
@@ -105,9 +105,9 @@ theorem placed_low (h : Setup k d) (wr : Bool) (l : Loc) (hl : Warp.Placed (cut 
 /-- The lines of the text by the way their accesses are seen to lie where they do. -/
 def kind : Instr Reg → Bool
   | .ld .. | .commit .. | .prefetchMap .. | .mma .. | .tcCp .. | .alloc .. | .dealloc .. | .cpBulk .cluster (.sp .global) .. => true
-  | .cpBulk (.sp .global) (.sp .shared) (.reg 800) _ (.tile [[_, _]]) none none false => true
+  | .cpBulk (.sp .global) (.sp .shared) (.reg 1029) _ (.tile [[_, _]]) none none false => true
   | i => easy i
-theorem kinds : ∀ p < 1465, kind (line p).2 = true := by decide +kernel
+theorem kinds : ∀ p < 1753, kind (line p).2 = true := by decide +kernel
 
 /-! ## The two blocks of a pair -/
 
@@ -204,10 +204,10 @@ theorem mmaReads_low (h : Setup k d) {ss : List (Side Loc)} (hs : (env k d t).si
     · obtain rfl := List.mem_singleton.1 hp; exact mmaCells_low h hs hc hds _ l hl
   split at hm <;> obtain ⟨as, has, hm⟩ := Option.bind_eq_some_iff.1 hm <;> obtain ⟨bs, hbs, hm⟩ := Option.bind_eq_some_iff.1 hm <;> split at hm <;> obtain ⟨cs, hcs, hm⟩ := Option.bind_eq_some_iff.1 hm
   · obtain ⟨sl, hsl, rfl⟩ := Option.map_eq_some_iff.1 has
-    unfold Env.span at hsl; exact last (tm hsl) (fun p hp => let ⟨_, _, e⟩ := mapM_mem hbs p hp; src e) (acc hcs) hm
+    exact last (tm hsl) (fun p hp => let ⟨_, _, e⟩ := mapM_mem hbs p hp; src e) (acc hcs) hm
   · obtain ⟨sl, hsl, rfl⟩ := Option.map_eq_some_iff.1 has
     cases hcs
-    unfold Env.span at hsl; exact last (tm hsl) (fun p hp => let ⟨_, _, e⟩ := mapM_mem hbs p hp; src e) (by simp) hm
+    exact last (tm hsl) (fun p hp => let ⟨_, _, e⟩ := mapM_mem hbs p hp; src e) (by simp) hm
   · exact last (src has) (fun p hp => let ⟨_, _, e⟩ := mapM_mem hbs p hp; src e) (acc hcs) hm
   · cases hcs
     exact last (src has) (fun p hp => let ⟨_, _, e⟩ := mapM_mem hbs p hp; src e) (by simp) hm
@@ -273,7 +273,7 @@ theorem copies_out (h : Setup k d) {cx cy : Src Reg} {dst src : Nat} {ps : List 
   obtain ⟨⟨cs, j⟩, -, hr⟩ := mapM_mem hqs' row hr
   exact tile_out h hr _ hg n rfl
 
-theorem foot_step (h : Setup k d) {i : Instr Reg} (hk : kind i = true) {told : Told} {pick : Pick} (hs : Instr.step (env k d t) s told pick i = some (r, z)) (ho : outs i = true → s.regs 800 = some Mat.out.place) : Warp.Fp (Low k) (env k d t) s (i.maskAt (env k d t) s) r := by
+theorem foot_step (h : Setup k d) {i : Instr Reg} (hk : kind i = true) {told : Told} {pick : Pick} (hs : Instr.step (env k d t) s told pick i = some (r, z)) (ho : outs i = true → s.regs 1029 = some Mat.out.place) : Warp.Fp (Low k) (env k d t) s (i.maskAt (env k d t) s) r := by
   by_cases he : easy i = true
   · rw [← step_cut he] at hs
     exact (Warp.instr_fp rfl hs).mono rfl rfl (placed_low h)
@@ -422,13 +422,13 @@ theorem foot_step (h : Setup k d) {i : Instr Reg} (hk : kind i = true) {told : T
         rcases hd with ⟨_, _, _, _, -, rfl, hm⟩ | ⟨hd, -⟩
         · exact bytes_low h rfl hm _ l hl
         · obtain ⟨_, _, -, hn⟩ := hd l hl; exact locate_low h rfl hn _
-    · obtain ⟨rfl, rfl, rfl, cx, cy, rfl, rfl, rfl, rfl⟩ : dw = .sp .global ∧ sw = .sp .shared ∧ dst = .reg 800 ∧ ∃ cx cy, sz = .tile [[cx, cy]] ∧ mb = none ∧ cm = none ∧ g = false := by
+    · obtain ⟨rfl, rfl, rfl, cx, cy, rfl, rfl, rfl, rfl⟩ : dw = .sp .global ∧ sw = .sp .shared ∧ dst = .reg 1029 ∧ ∃ cx cy, sz = .tile [[cx, cy]] ∧ mb = none ∧ cm = none ∧ g = false := by
         unfold kind at hk; split at hk <;> simp_all [easy]
       obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 hu
       obtain ⟨dv, av, _, _, lm, hdv, -, h1, h2, hlm, -, hx⟩ := bulk_unit hs hj
       cases h1; cases h2
       have hdv : dv = Mat.out.place := by
-        have : s.regs 800 = some dv := hdv
+        have : s.regs 1029 = some dv := hdv
         rw [ho rfl] at this; exact (Option.some.inj this).symm
       subst hdv
       have hmap := h.tmap t .out
@@ -457,11 +457,11 @@ theorem foot_step (h : Setup k d) {i : Instr Reg} (hk : kind i = true) {told : T
       · exact place hld _ l hl
       · exact place hlf _ l hl
 
-theorem foot (h : Setup k d) (hv : Valid (env k d t) s r z) (ho : outs (line s.pc).2 = true → s.regs 800 = some Mat.out.place) : ∃ μ, Warp.Fp (Low k) (env k d t) s μ r := by
+theorem foot (h : Setup k d) (hv : Valid (env k d t) s r z) (ho : outs (line s.pc).2 = true → s.regs 1029 = some Mat.out.place) : ∃ μ, Warp.Fp (Low k) (env k d t) s μ r := by
   unfold Valid at hv
   split at hv
   next g i hc =>
-    have hp : s.pc < 1465 := by
+    have hp : s.pc < 1753 := by
       have := (List.getElem?_eq_some_iff.1 hc).1
       change _ < d.body.length at this
       rw [h.dec.body] at this; simpa using this

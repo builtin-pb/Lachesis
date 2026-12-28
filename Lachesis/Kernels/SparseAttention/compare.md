@@ -6,12 +6,12 @@
 
 Random cases used 1, 2, 148, 301 or 3,072 tokens, 32 heads padded to 64 or 64 real heads, counts 0, 1, 63, 64, 65 or 2,048, repeats, negative and oversized indices and skipped groups.
 
-Kernel medians (µs) cover 21 alternating pairs with 64 heads and 2,048 valid slots.
+**Time.** This kernel's own time, not a served model's, on a B300 with nothing else running, against the library's build: the mean of 5 processes, with the least and the greatest.
 
-|Tokens|Shipped|Edited|
-|---:|---:|---:|
-|1|46.688|46.848|
-|148|47.904|48.288|
-|3,072|825.664|830.048|
+| Load | As shipped, µs | With the edits |
+|---|---:|---:|
+| 1 row | 41.8 | +0.2 % (+0.1 to +0.3) |
+| 148 rows | 43.9 | +0.3 % (+0.3 to +0.4) |
+| 3072 rows | 885.6 | +0.6 % (+0.6 to +0.7) |
 
 This run on one shared GPU used constructed inputs without a vLLM process. It cannot establish general equivalence or end-to-end performance.

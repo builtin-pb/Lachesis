@@ -6,10 +6,11 @@ namespace Lachesis.TopK
 open Front
 noncomputable section
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 /-- How many of the block's scores are in the 2,048 keys from `lo` on, and above them; and its two lists of them. -/
-def eN (k : KLaunch) (d : KDecoded) (ρ L lo r : Nat) : Nat := num (ln L r) fun p => lo ≤ kp k d ρ L r p ∧ kp k d ρ L r p ≤ lo + 2047
-def aN (k : KLaunch) (d : KDecoded) (ρ L lo r : Nat) : Nat := num (ln L r) fun p => lo + 2047 < kp k d ρ L r p
+noncomputable def eN (k : KLaunch) (d : KDecoded) (ρ L lo r : Nat) : Nat := num (ln L r) fun p => lo ≤ kp k d ρ L r p ∧ kp k d ρ L r p ≤ lo + 2047
+noncomputable def aN (k : KLaunch) (d : KDecoded) (ρ L lo r : Nat) : Nat := num (ln L r) fun p => lo + 2047 < kp k d ρ L r p
 /-- The front list `I` and the back list `J` of a block, whole. -/
 structure Bk (k : KLaunch) (d : KDecoded) (c ρ L lo r : Nat) (I J : Nat → Nat) (M : Mem) : Prop where
   front : ∀ i < aN k d ρ L lo r, I i < ln L r ∧ Holds4 M c (148096 + 4 * i) (I i)
@@ -51,7 +52,7 @@ section
 variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k)
 include h hρ
 
-omit h hρ in
+omit h hρ [Behind] in
 theorem nmR_ne : nmR ≠ srVar.name ∧ nmR ≠ nmO ∧ nmK ≠ srVar.name ∧ nmK ≠ nmO ∧ nmR ≠ nmK := by
   have nn := namesK; simp only [List.nodup_cons, List.mem_cons, not_or] at nn
   exact ⟨nn.2.2.2.1.2.2.2.2.2.1, nn.2.2.2.1.1, nn.1.2.2.2.2.2.2.2.2.1, nn.1.2.2.2.1, fun e => nn.1.2.2.1 e.symm⟩
@@ -67,7 +68,7 @@ theorem flags_row {F m L N B n b0 bz p rm x lo pv rm' : Nat} {H : Nat → Nat} {
     Row h hρ (N + 4) (B + 9) false (n + 1) M Ts := by
   have hle (r : Nat) : eN k d ρ L lo r ≤ 65536 ∧ aN k d ρ L lo r ≤ 65536 := by have := ln_le (r := r) hL2.2; exact ⟨(num_le _ _).trans this, (num_le _ _).trans this⟩
   refine on_row h hρ nmR_ne.1 nmR_ne.2.1 (fun r M' T' => (∀ l, (∀ i, 384 ≤ i → i < 528 → l ≠ sr (blk h hρ r) i) → (∀ R < 8, l ∉ wv (blk h hρ R) nmR (4 * r)) → M' l = M l) ∧ (∀ R < 8, HoldsV M' (blk h hρ R) nmR (4 * r) (fl1 (eN k d ρ L lo r) (aN k d ρ L lo r))) ∧
-      ∀ q < 1024, T' q = ls0 (tb h hρ r q) F (ln L r) (sg L r) ⟨st L r, obase k (tb h hρ r q), sbase k ρ, rm', eN k d ρ L lo r, aN k d ρ L lo r, pv⟩) hst (fun r hr => ?_) (fun r hr M' T' hF => ⟨7946, fun q hq => by rw [hF.2.2 q hq]; exact ls0_arr _ _ _ _⟩) fun Ms Ts' M' hFn h1 h2 Ts'' hT'' => ?_
+      ∀ q < 1024, T' q = ls0 (tb h hρ r q) F (ln L r) (sg L r) ⟨st L r, obase k (tb h hρ r q), sbase k ρ, rm', eN k d ρ L lo r, aN k d ρ L lo r, pv⟩) hst (fun r hr => ?_) (fun r hr M' T' hF => ⟨7903, fun q hq => by rw [hF.2.2 q hq]; exact ls0_arr _ _ _ _⟩) fun Ms Ts' M' hFn h1 h2 Ts'' hT'' => ?_
   · have rs (o : Nat) : Rdn (d := d) h hρ nmR r (sr (blk h hρ r) o) := rdn_own h hρ hr (Ne.symm nmR_ne.1) o
     refine rnd2 h hρ (B := B) (m := N + 1) (x := x) (cf := fun q => rsc r q (st L r) (ln L r) b0 bz 1 (sg L r) (bsA (tb h hρ r q) (st L r)) (nlP L)) hr ⟨fun i h1 _ => ⟨.inl ⟨i, by omega, rfl⟩, rs i⟩, fun t _ l hl => by obtain ⟨_, _, rfl⟩ := wd_mem.1 hl; exact rs _, by omega, by omega, by omega⟩ (hM.on h hρ nmR_ne.1 hr) hs hrm hx hbin (hH r hr) (hT r hr) fun M1 T1 hp1 hs1 hG hT1 => ?_
     refine Cta.flags h hρ (B := B + 3) (x := x) (cf := fun q => rsc r q (st L r) (ln L r) b0 bz 1 (sg L r) (bsA (tb h hρ r q) (st L r)) (nlP L)) (ob := fun q => obase k (tb h hρ r q)) (sb := fun _ => sbase k ρ) hr rfl (fun _ _ => ⟨rfl, (nlP_eq (by omega)).trans (ind_eq.2 (by omega))⟩) (by have := hle r; omega) hx hs hrm hbin hG hp1 (fun R hR l hl => .inr (.inr ⟨R, hR, hl⟩)) (fun o _ => rs o) hT1 fun M' T' hp hs' hf hT' => ⟨hp, fun l g1 g2 => (hs' l g2).trans (hs1 l g1), hf, fun q hq => ?_⟩

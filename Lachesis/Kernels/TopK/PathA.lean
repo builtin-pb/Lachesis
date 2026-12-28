@@ -93,8 +93,7 @@ include h
 
 theorem told_len (t : Thread k) {as : List Nat} (ha : Act.told (env k d t) (mem0 k d) (Given k) (.ld (.sp .global) 4 1 (dis 64 (v21 k t) 0)) as) : as = [length k (rw_ k t.1)] := by
   obtain ⟨fps, g1, g2, g3⟩ := h.load_len t rfl
-  have := ha.2 fps g1 g3
-  rw [g2] at this; exact (Option.some.inj this).symm
+  exact ha.2 fps g1 g3 _ g2
 
 theorem outw_mine {ρ i : Nat} (hρ : ρ < rows k) (hi : i < 2048) : ∀ l ∈ outw k ρ i, Mine k ρ l := fun l hl => by
   obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hl

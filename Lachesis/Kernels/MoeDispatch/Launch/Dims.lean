@@ -98,8 +98,8 @@ theorem stage_dims (hk : t.1.val/8%6 = 4) :
   H.dims t hk
 
 theorem stage_regs (hk : t.1.val/8%6 = 4) (r : Nat) :
-    (S.prog.env t).start.regs r = [t.2.1.val, t.2.2.val, 256][r]? := by
-  have regs : S.launches[t.1].d.sregs = [.ctaid .x, .tid .x, .ntid .x] := by
+    (S.prog.env t).start.regs r = [t.2.1.val, 256, t.2.2.val][r]? := by
+  have regs : S.launches[t.1].d.sregs = [.ctaid .x, .ntid .x, .tid .x] := by
     rw [H.contract.call, hk]
     rfl
   rw [initial, ← List.getElem?_map, regs]

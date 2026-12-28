@@ -1,0 +1,95 @@
+Use the patched CUB header first. D-UNF (S:11662–11667) requires the JIT flag and the inline additions.
+E-bound-store (D-NTA) confines prediction and draft stores to their allocations even for arbitrary read replies.
+See host.md for the ABI, the guards and the compiled entries.
+
+--- a/python/sglang/kernels/ops/speculative/multi_cta_verify_sampling.py
++++ b/python/sglang/kernels/ops/speculative/multi_cta_verify_sampling.py
+@@ -62,6 +62,7 @@
+         "multi_cta_verify_sampling",
+         vec_size,
+         deterministic,
++        extra_cuda_cflags=["-fmad=false"],
+         cuda_files=["speculative/multi_cta_verify_sampling.cuh"],
+         cuda_wrappers=[
+             ("tree", f"MultiCtaVerifyTree<{vec_size}, {deterministic_cpp}>::run"),
+--- a/cccl/cub/warp/specializations/warp_reduce_shfl.cuh
++++ b/cccl/cub/warp/specializations/warp_reduce_shfl.cuh
+@@ -208,7 +208,7 @@
+       "  .reg .f32 r0;"
+       "  .reg .pred p;"
+       "  shfl.sync.down.b32 r0|p, %1, %2, %3, %5;"
+-      "  @p add.f32 r0, r0, %4;"
++      "  @p add.rn.f32 r0, r0, %4;"
+       "  mov.f32 %0, r0;"
+       "}"
+       : "=f"(output)
+--- a/python/sglang/kernels/jit/csrc/speculative/multi_cta_verify_sampling.cuh
++++ b/python/sglang/kernels/jit/csrc/speculative/multi_cta_verify_sampling.cuh
+@@ -60,7 +60,7 @@
+   DType prob_acc = 0.0;
+   uint32_t cur_prob_offset = bx * num_draft_tokens * d;
+   DType coin = uniform_samples[bx * num_draft_tokens];
+-  IdType2 last_accepted_retrive_idx = retrive_index[bx * num_draft_tokens];
++  uint32_t last_accepted_retrive_idx = bx * num_draft_tokens;
+   accept_index[bx * num_speculative_tokens] = last_accepted_retrive_idx;
+   uint32_t num_accepted_tokens = 0;
+   IdType2 cur_index = 0;
+@@ -68,7 +68,7 @@
+   for (uint32_t j = 1; j < num_speculative_tokens; ++j) {
+     cur_index = retrive_next_token[bx * num_draft_tokens + cur_index];
+     while (cur_index != -1) {
+-      IdType2 draft_index = retrive_index[bx * num_draft_tokens + cur_index];
++      uint32_t draft_index = bx * num_draft_tokens + static_cast<uint32_t>(cur_index);
+       IdType2 draft_token_id = candidates[bx * num_draft_tokens + cur_index];
+       DType target_prob_single = target_probs[cur_prob_offset + draft_token_id];
+       prob_acc += target_prob_single;
+@@ -79,13 +79,18 @@
+         prob_acc = 0.;
+         cur_prob_offset = (bx * num_draft_tokens + cur_index) * d;
+         coin = uniform_samples[bx * num_draft_tokens + cur_index];
+-        predicts[last_accepted_retrive_idx] = draft_token_id;
++        if (last_accepted_retrive_idx < batch_size * num_draft_tokens) {
++          predicts[last_accepted_retrive_idx] = draft_token_id;
++        }
+         ++num_accepted_tokens;
+         accept_index[bx * num_speculative_tokens + num_accepted_tokens] = draft_index;
+         last_accepted_retrive_idx = draft_index;
+         break;
+       } else {
+-        draft_probs[cur_prob_offset + draft_token_id] = target_probs[cur_prob_offset + draft_token_id];
++        const uint64_t cell = cur_prob_offset + static_cast<uint64_t>(draft_token_id);
++        if (cell < batch_size * num_draft_tokens * d) {
++          draft_probs[cell] = target_prob_single;
++        }
+         cur_index = retrive_next_sibling[bx * num_draft_tokens + cur_index];
+       }
+     }
+@@ -187,7 +192,8 @@
+     uint32_t batch_size,
+     uint32_t num_speculative_tokens,
+     uint32_t d,
+-    uint32_t nchunks) {
++    uint32_t nchunks,
++    uint32_t prediction_count) {
+   extern __shared__ __align__(alignof(TreeTempStorage)) uint8_t smem_final[];
+   auto& temp_storage = reinterpret_cast<TreeTempStorage&>(smem_final);
+   __shared__ DType s_u, s_aggregate;
+@@ -264,7 +270,7 @@
+       sampled_id = temp_storage.last_valid_id;
+     }
+   }
+-  if (tx == 0) {
++  if (tx == 0 && static_cast<uint64_t>(last_accepted_retrive_idx) < prediction_count) {
+     predicts[last_accepted_retrive_idx] = sampled_id;
+   }
+ }
+@@ -393,7 +399,8 @@
+             bs,
+             spec,
+             d,
+-            n_chunks);
++            n_chunks,
++            bs * draft);
+   }
+ };
+ 

@@ -1,5 +1,4 @@
 import Kernels.AllReduce.Contract
-import Mathlib
 
 /-!
 # What the calls compute and how far the results lie from the exact sum and norm

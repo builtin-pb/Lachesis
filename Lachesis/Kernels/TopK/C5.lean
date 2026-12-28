@@ -1,4 +1,5 @@
 import Kernels.TopK.C4
+import Kernels.TopK.Kz
 
 /-! # A long row's third phase: each block counts its staged scores -/
 
@@ -15,8 +16,8 @@ def cb (e K : Nat) : Nat := if e = 0 then cl K else ch K
 /-- The vectors of a stage of `m` scores that thread `q` visits, from the `j`-th: a word holds two scores, and `E e j u K` is the turn of the `e`-th, of the word `u` and the pair's key `K`. -/
 def v8G (E : Nat → Nat → Nat → Nat → Tree → Tree) (a0 q m : Nat) (X : Tree) : Nat → Nat → Tree
   | 0, _ => X
-  | n + 1, j => br (ind (m ≤ 2 * q + 2048 * j)) (.act (.ld (.sp .shared) 4 1 (a0 + 4096 * j)) fun u => .act (.pick cvF (cvI (u.getD 0 0))) fun x =>
-      E 0 j (u.getD 0 0) (ky (x.getD 0 0)) (br (ind (m ≤ 2 * q + 2048 * j + 1)) (E 1 j (u.getD 0 0) (ky (x.getD 0 0)) (v8G E a0 q m X n (j + 1))) (v8G E a0 q m X n (j + 1)))) X
+  | n + 1, j => br (ind (m ≤ 2 * q + 2048 * j)) (.act (.ld (.sp .shared) 4 1 (a0 + 4096 * j)) fun u => kT (u.getD 0 0) fun K =>
+      E 0 j (u.getD 0 0) (K) (br (ind (m ≤ 2 * q + 2048 * j + 1)) (E 1 j (u.getD 0 0) (K) (v8G E a0 q m X n (j + 1))) (v8G E a0 q m X n (j + 1)))) X
 /-- Its turn in the count. -/
 def hT (z : Nat) (e _j _u K : Nat) (X : Tree) : Tree := .act (.atom (.alu (.add 32)) (z + (528 + 4 * cb e K)) 1) fun _ => X
 abbrev v8T (z a0 q m : Nat) (X : Tree) : Nat → Nat → Tree := v8G (hT z) a0 q m X
@@ -32,8 +33,8 @@ theorem cl_adr {z K : Nat} (hz : z + 156416 ≤ 2 ^ 32) (hK : K < 2 ^ 32) : dis 
     exact (disp (j := 528) (by omega)).trans (by omega)
 /-- One vector, as the text says it. -/
 def vS (r1 r2 r3 off m m1 a : Nat) (X Y : Tree) : Tree :=
-  br (AluOp.apply (.setp .ge 32 false) [r1, m]) (.act (.ld (.sp .shared) 4 1 (dis 32 a off)) fun u => .act (.pick cvF (cvI (u.getD 0 0))) fun x => .act (.atom (.alu (.add 32)) (dis 32 (AluOp.apply (.add 32) [r2, AluOp.apply (.and 32) [AluOp.apply (.shr 32 false) [ky (x.getD 0 0), 4], 4092]]) 528) 1) fun _ =>
-    br (AluOp.apply (.setp .ge 32 false) [r1, m1]) (.act (.atom (.alu (.add 32)) (dis 32 (AluOp.apply (.add 32) [r3, AluOp.apply (.and 32) [AluOp.apply (.shr 32 false) [ky (x.getD 0 0), 20], 4092]]) 528) 1) fun _ => X) X) Y
+  br (AluOp.apply (.setp .ge 32 false) [r1, m]) (.act (.ld (.sp .shared) 4 1 (dis 32 a off)) fun u => kT (u.getD 0 0) fun K => .act (.atom (.alu (.add 32)) (dis 32 (AluOp.apply (.add 32) [r2, AluOp.apply (.and 32) [AluOp.apply (.shr 32 false) [K, 4], 4092]]) 528) 1) fun _ =>
+    br (AluOp.apply (.setp .ge 32 false) [r1, m1]) (.act (.atom (.alu (.add 32)) (dis 32 (AluOp.apply (.add 32) [r3, AluOp.apply (.and 32) [AluOp.apply (.shr 32 false) [K, 20], 4092]]) 528) 1) fun _ => X) X) Y
 
 section
 variable {t : Thread k}
@@ -74,8 +75,8 @@ theorem vS_eq {q r1 z a0 a m m1 off j n : Nat} {X Y : Tree} (hr1 : r1 = 2 * q + 
   unfold vS
   rw [v8T, v8G, ho, a_geu, a_geu, Nat.mod_eq_of_lt (show m < 2 ^ 32 by omega), Nat.mod_eq_of_lt (show r1 < 2 ^ 32 by omega), Nat.mod_eq_of_lt (show m1 < 2 ^ 32 by omega), hr1,
     show ind (m1 ≤ 2 * q + 2048 * j) = ind (m ≤ 2 * q + 2048 * j + 1) from ind_iff (by omega)]
-  refine congrArg₂ (br _) (congrArg (Tree.act _) (funext fun u => congrArg (Tree.act _) (funext fun x => ?_))) rfl
-  rw [(cl_adr hz (ky_lt _)).1, (cl_adr hz (ky_lt _)).2]
+  refine congrArg₂ (br _) (congrArg (Tree.act _) (funext fun u => kT_congr fun K hK => ?_)) rfl
+  rw [(cl_adr hz hK).1, (cl_adr hz hK).2]
   rfl
 
 /-- A stage's vectors but the first. -/

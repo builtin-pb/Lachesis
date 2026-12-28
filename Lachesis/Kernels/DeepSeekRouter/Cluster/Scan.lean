@@ -15,15 +15,15 @@ variable {g : Gate} {S : Launches} {A B : Launched} {t : S.Thread}
     {i : Nat}
 
 def scanStart (t : S.Thread) (k : KLaunch) (d : Contribution) (h : Nat → Nat) : Regs :=
-  [(771,full),(770,0),(769,1),(768,tid t%32)] ++ scanIn t k d h
+  [(782,full),(781,0),(780,1),(779,tid t%32)] ++ scanIn t k d h
 
 set_option maxRecDepth 4500 in
 set_option maxHeartbeats 1100000 in
 theorem prepareScan (H : History g S A B) (ht : t.1.val = 1)
     (ad : Gates (S := S) t allow) (d : Contribution) (h : Nat → Nat)
-    (p : Segment T i i 989 4 2 (totals t A.ℓ d h) []) :
-    ∃ u, Segment T i (i+14) 1006 5 3 (scanStart t A.ℓ d h)
-      [(i,arrive (S := S) t 4 989 1 u)] := by
+    (p : Segment T i i 1000 4 2 (totals t A.ℓ d h) []) :
+    ∃ u, Segment T i (i+14) 1017 5 3 (scanStart t A.ℓ d h)
+      [(i,arrive (S := S) t 4 1000 1 u)] := by
   have hw := text H ht
   obtain ⟨u,p⟩ := p.arriveAt hw rfl rfl rfl (ad.release _ _ _)
   have p := p.alu (ns := [1,255]) (w := 1) hw rfl rfl rfl rfl rfl rfl

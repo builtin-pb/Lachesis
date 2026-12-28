@@ -15,7 +15,7 @@ variable {ℓ : KLaunch} {E : Type} {X : Exec (ids (Thread ℓ) Nat Nat Loc) E}
 
 
 
-theorem last_call {q : Nat} (late : 881 < q) (x : Nat → Nat) :
+theorem last_call {q : Nat} (late : 888 < q) (x : Nat → Nat) :
     callAt t (farewell t q) x = .asyncWait (.groupRead 0) ∨ callAt t (farewell t q) x = .exit := by
   change call _ _ _ _ _ _ _ q = _ ∨ call _ _ _ _ _ _ _ q = _
   by_lines first | (exfalso; omega) | exact .inl rfl | exact .inr rfl
@@ -40,10 +40,10 @@ theorem free_last {l : Loc} (free : CellFree X name u f) (po : X.po f w) (here :
     simp only [Exec.In,fp,hs,Ev.fp] at here
     obtain ⟨d,dc,_,s,v,_,_,run⟩ := (Window.full hx).touched h a hr ad
       (issued_index hx hs).le row (Touch.own hit here)
-    have spot : farewell t 881 < d.spot := by
+    have spot : farewell t 888 < d.spot := by
       rw [← at_]
       exact (sorted_index (tape_sorted _ _) slot dc).1.mpr less
-    obtain ⟨p,late,dp⟩ : ∃ p, 881 < p ∧ d.spot = farewell t p := by
+    obtain ⟨p,late,dp⟩ : ∃ p, 888 < p ∧ d.spot = farewell t p := by
       obtain ⟨_,_,S,x,_,_,_,_,rfl⟩ := tape_slot (List.mem_of_getElem? dc)
       cases S <;> rw [Spot.lt_def] at spot <;> simp [farewell,Entry.slot] at spot
       exact ⟨x.pc,spot,rfl⟩
@@ -53,8 +53,8 @@ theorem free_last {l : Loc} (free : CellFree X name u f) (po : X.po f w) (here :
       rcases k' with _|k' <;> rcases j with _|j <;> simp at hit
   cases same
   have zero : kind t = 0 := by simp [kind,lane]
-  obtain ⟨d,dc,op,dp⟩ : ∃ d : Slot, (tape t (wins ℓ t))[m]? = some d ∧ d.op.isSome ∧ d.spot = farewell t 881 := by
-    obtain ⟨i,d,dc,op,dp⟩ := at_tensor (p := farewell t 881) zero (.inr (.inr rfl))
+  obtain ⟨d,dc,op,dp⟩ : ∃ d : Slot, (tape t (wins ℓ t))[m]? = some d ∧ d.op.isSome ∧ d.spot = farewell t 888 := by
+    obtain ⟨i,d,dc,op,dp⟩ := at_tensor (p := farewell t 888) zero (.inr (.inr rfl))
     obtain rfl := (sorted_index (tape_sorted _ _) slot dc).2.mp (at_.trans dp.symm)
     exact ⟨_,dc,op,dp⟩
   obtain ⟨r',s,v,row',ok,run⟩ := (Window.full hx).passed h a hr ad (issued_index hx ev) le_rfl dc op

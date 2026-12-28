@@ -1,9 +1,11 @@
+import Kernels.MoeGemmSecond.Follows
+import Kernels.MoeGemmSecond.Right
 import Kernels.MoeGemmSecond.Admitted
 
 /-! # The program has a step wherever it comes, and is right -/
 
 namespace Lachesis.MoeGemmSecond
-open Front Exec Exec.Ring
+open Front Exec GemmListener.Ring
 open Flow (State)
 
 variable {k : KLaunch} {d : KDecoded}
@@ -11,7 +13,7 @@ variable {k : KLaunch} {d : KDecoded}
 /-- More steps than a thread makes. -/
 noncomputable def bound (h : Setup k d) : Nat := Finset.univ.sup fun t : Thread k => (follows h t).choose
 
-theorem View.play_of {pre runs : Thread k → List Rec} {E : Type} {H : Exec (ids (Thread k) Nat Nat Loc) E} (V : View k d pre runs H) (z : Thread k → State)
+theorem View.play_of {pre runs : Thread k → List Rec} {E : Type} {H : Exec (ids (Thread k) Nat Nat Loc) E} (V : View k d runs H) (z : Thread k → State)
     (hz : ∀ t, ∃ tl, Run (env k d t) (env k d t).start (pre t) (z t) ∧ runs t = pre t ++ tl ∧ (tl = [] ∨ Prog.Past (env k d t) (pre t) (z t) tl)) :
     ∃ P Q ts F', Play k d pre runs H P Q ts F' z ∧ ∀ t, (P t).length ≤ bound V.set := by
   have key (t : Thread k) : ∃ p post ts F', Lane k d pre runs t p post ts F' (z t) ∧ p.length ≤ bound V.set := by
@@ -45,16 +47,16 @@ theorem open_ (hX : (k.prog d).Executes runs H) (t : Thread k) : (∃ r y, Valid
       exact h4 (W.ptr_zero hs h2 fun h => W.do_ hX hs h)
 end Play
 
-theorem view_all (h : Setup k d) {pre runs : Thread k → List Rec} {E : Type} {H : Exec (ids (Thread k) Nat Nat Loc) E}
-    (ht : ∀ t, ∃ s tl, Run (env k d t) (env k d t).start (pre t) s ∧ runs t = pre t ++ tl ∧ (tl = [] ∨ Prog.Past (env k d t) (pre t) s tl)) (hl : ∀ t, Prog.Later (env k d t) (env k d t).start (runs t)) (hm : (k.prog d).Met runs) (he : (k.prog d).Executes runs H) (ha : H.Admitted) : View k d pre runs H :=
-  ⟨h, ht, hl, hm, he.upTo, ha, by intro e t i k' y _ i' k'' j z _ h; exact he.own_event h, .inr fun h => he.own_event h⟩
+theorem view_all (h : Setup k d) {runs : Thread k → List Rec} {E : Type} {H : Exec (ids (Thread k) Nat Nat Loc) E}
+    (hl : ∀ t, Prog.Later (env k d t) (env k d t).start (runs t)) (hm : (k.prog d).Met runs) (he : (k.prog d).Executes runs H) (ha : H.Admitted) : View k d runs H :=
+  ⟨h, hl, hm, he.upTo, ha, by intro e t i k' y _ i' k'' j z _ h; exact he.own_event h, .inr fun h => he.own_event h⟩
 
 /-- **No thread comes to a line without a step.** -/
 theorem defined (h : Setup k d) : ¬(k.prog d).Undefined := by
   intro hu
   obtain ⟨pre, rs, hi, -, hb, E, G, he, ha, hf⟩ := hu.cut
   choose s tail hp he' hl _ using hb
-  obtain ⟨P, Q, ts, F', W, -⟩ := (view_all h (fun t => ⟨s t, tail t, hp t, he' t, hl t⟩) hi.1 hi.2.1 he ha).play_of s fun t => ⟨tail t, hp t, he' t, hl t⟩
+  obtain ⟨P, Q, ts, F', W, -⟩ := (view_all h hi.1 hi.2.1 he ha).play_of (pre := pre) s fun t => ⟨tail t, hp t, he' t, hl t⟩
   obtain ⟨t, r, hm, st, hst, hx⟩ := he.failed_iff.1 hf
   have hpre := (W.whole he t).2.symm
   -- the runs are as they should be, so no thread goes past one
@@ -68,17 +70,14 @@ theorem defined (h : Setup k d) : ¬(k.prog d).Undefined := by
 /-- The threads' paths in an admitted execution of runs, each to its end where the runs are complete. -/
 theorem plays (h : Setup k d) {runs : Thread k → List Rec} (hr : (k.prog d).Runs runs) {E : Type} {G : Exec (ids (Thread k) Nat Nat Loc) E} (he : (k.prog d).Executes runs G) (ha : G.Admitted) :
     ∃ P Q ts F' z, Play k d runs runs G P Q ts F' z ∧ (∀ t, P t = runs t) ∧ (∀ t, (runs t).length ≤ bound h) ∧ ((k.prog d).Complete runs → Play.Done k d runs F' z) := by
-  have V : View k d runs runs G := view_all h (fun t => let ⟨s, hs⟩ := hr.1 t; ⟨s, [], hs, by simp, .inl rfl⟩) hr.later hr.2.1 he ha
-  have hnc : ∀ t, ((k.prog d).env t).NoCancel := by
-    obtain ⟨P, Q, ts, F', z, W⟩ := V.play; exact W.noCancel
   obtain ⟨z, hz, hC⟩ : ∃ z : Thread k → State, (∀ t, Run (env k d t) (env k d t).start (runs t) (z t)) ∧ ((k.prog d).Complete runs → ∀ t, Exited (env k d t) (z t)) := by
     by_cases hC : (k.prog d).Complete runs
-    · have : ∀ t, ∃ s, Run (env k d t) (env k d t).start (runs t) s ∧ Exited (env k d t) s := hC.run (hC.not_cancels hnc)
+    · have : ∀ t, ∃ s, Run (env k d t) (env k d t).start (runs t) s ∧ Exited (env k d t) s := hC.run (hC.not_cancels h.noCancel)
       choose z hz hx using this
       exact ⟨z, hz, fun _ => hx⟩
     · choose z hz using hr.1
       exact ⟨z, hz, fun h => (hC h).elim⟩
-  obtain ⟨P, Q, ts, F', W, hb⟩ := V.play_of z fun t => ⟨[], hz t, by simp, .inl rfl⟩
+  obtain ⟨P, Q, ts, F', W, hb⟩ := (view_all h hr.later hr.2.1 he ha).play_of (pre := runs) z fun t => ⟨[], hz t, by simp, .inl rfl⟩
   have hP := fun t => (W.whole he t).2
   refine ⟨P, Q, ts, F', z, W, hP, fun t => hP t ▸ hb t, fun hc => ?_⟩
   have hx := hC hc

@@ -77,8 +77,8 @@ set_option maxRecDepth 100000 in
 theorem pfY {F s rm na ne : Nat} : ((T12662 (t := t) F s rm na ne).next []).next [] = br ((AluOp.setp Cmp.ne 32 false).apply [v2 k t, 0]) (pfN (win k t) (v0 k t) (T12738 (t := t) F s rm na ne)) (T12738 (t := t) F s rm na ne) := rfl
 set_option maxRecDepth 100000 in
 theorem snY {F s rm : Nat} : (T12648 (t := t) F s rm).next [] = snN (win k t) (v2 k t) (v0 k t) rm fun na ne => T12662 (t := t) F s rm na ne := rfl
-theorem arrY {F s rm na ne : Nat} : ∃ K K', T12662 (t := t) F s rm na ne = .act (.arr 5910) K ∧ K [] = .act (.await (5910 + 1)) K' := ⟨_, _, rfl, rfl⟩
-theorem barY {F s rm na ne : Nat} : ∃ K, T12738 (t := t) F s rm na ne = .act (.bar 5985) K := ⟨_, rfl⟩
+theorem arrY {F s rm na ne : Nat} : ∃ K K', T12662 (t := t) F s rm na ne = .act (.arr 5816) K ∧ K [] = .act (.await (5816 + 1)) K' := ⟨_, _, rfl, rfl⟩
+theorem barY {F s rm na ne : Nat} : ∃ K, T12738 (t := t) F s rm na ne = .act (.bar 5891) K := ⟨_, rfl⟩
 /-- The least, or the greatest, of the eight blocks' words. -/
 def w8 (f : AluOp) (a b : List Nat) : Nat := f.apply [f.apply [f.apply [f.apply [f.apply [f.apply [f.apply [a.getD 0 0, a.getD 1 0], a.getD 2 0], a.getD 3 0], b.getD 0 0], b.getD 1 0], b.getD 2 0], b.getD 3 0]
 /-- One key, or the rounds: `x` the least key, `y` the greatest. -/

@@ -90,34 +90,35 @@ theorem score_elems {ρ i w m a : Nat} (hρ : ρ < rows k) (hwm : w * m = 2 ∨ 
     unfold sbase; rw [hn, show ρ * (2 * (8 * n)) = 16 * (ρ * n) by ring]; exact Nat.dvd_add g0 (Nat.dvd_mul_right _ _)
   have hb : k.Buffer (sbase k ρ) (2 * len k ρ) := ⟨A, hA, h4, h5⟩
   have he := h.elems_gl t (w := w) (m := m) (a := sbase k ρ + 2 * i) hb (by omega) (by omega) (by rcases hwm with e | e <;> rw [e] at hal ⊢ <;> omega) (by omega)
-  have hg : ∀ fp ∈ (List.range m).map fun i' => (List.range w).map fun j => gb k (sbase k ρ + 2 * i + i' * w + j), ∀ l ∈ fp, Given k l := by
+  have hs : ∀ fp ∈ (List.range m).map fun i' => (List.range w).map fun j => gb k (sbase k ρ + 2 * i + i' * w + j), ∀ l ∈ fp, Given k l ∧ ∃ b < 256, mem0 k d l = .num b := by
     intro fp hf l hl
     obtain ⟨i', hi', rfl⟩ := List.mem_map.1 hf
     obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hl
     have hj := List.mem_range.1 hj; have hi' := List.mem_range.1 hi'
     have : (i' + 1) * w ≤ m * w := Nat.mul_le_mul_right _ hi'
     rw [Nat.succ_mul, Nat.mul_comm m] at this
-    exact ⟨_, .inr ⟨ρ, hρ, by unfold sbase; omega, by unfold sbase at *; omega⟩, rfl⟩
+    exact score_num h hρ (by unfold sbase; omega) (by unfold sbase at *; omega)
+  have hg := fun fp hf l hl => (hs fp hf l hl).1
   refine ⟨_, he, by simp, hg, ?_⟩
   have each : ∀ fp ∈ (List.range m).map fun i' => (List.range w).map fun j => gb k (sbase k ρ + 2 * i + i' * w + j), ∃ v, (mem0 k d).word [] fp = some v := by
     intro fp hf
-    have : ∀ (L : List Loc), (∀ l ∈ L, Given k l) → ∃ bs, L.mapM (fun l => (mem0 k d l).get []) = some bs := by
+    have : ∀ (L : List Loc), (∀ l ∈ L, ∃ b < 256, mem0 k d l = .num b) → ∃ bs, L.mapM (fun l => (mem0 k d l).get []) = some bs := by
       intro L
       induction L with
       | nil => exact fun _ => ⟨[], rfl⟩
       | cons l L ih =>
         intro hL
         obtain ⟨bs, hbs⟩ := ih fun l hl => hL l (.tail _ hl)
-        obtain ⟨b, hb⟩ := mem0_known h (hL l (.head _))
+        obtain ⟨b, -, hb⟩ := hL l (.head _)
         exact ⟨b :: bs, by rw [List.mapM_cons, hbs, hb]; rfl⟩
-    obtain ⟨bs, hbs⟩ := this fp (hg fp hf)
+    obtain ⟨bs, hbs⟩ := this fp fun l hl => (hs fp hf l hl).2
     exact ⟨_, by unfold Mem.word; rw [hbs]; rfl⟩
   have hlen : ((List.range m).map fun i' => (List.range w).map fun j => gb k (sbase k ρ + 2 * i + i' * w + j)).length = m := by simp
   revert each hlen
   generalize (List.range m).map (fun i' => (List.range w).map fun j => gb k (sbase k ρ + 2 * i + i' * w + j)) = L
   intro each hlen
   rw [← hlen]
-  clear he hg hlen
+  clear he hg hs hlen
   induction L with
   | nil => exact ⟨[], rfl, rfl⟩
   | cons l L ih =>
@@ -150,14 +151,9 @@ theorem long_len (hlo : ¬(16384 : Int) < toInt 32 (length k ρ)) (hhi : (2048 :
   have h4 := (len_le h hρ).1
   omega
 theorem hby_at (hM : ∀ l, Given k l → M l = mem0 k d l) {j : Nat} (hj : j < 2 * len k ρ) {ps : List Fp} : Given k (gb k (sbase k ρ + j)) ∧ (M (gb k (sbase k ρ + j))).get ps = some (hby k d (sbase k ρ + j)) := by
-  have hg : Given k (gb k (sbase k ρ + j)) := ⟨_, .inr ⟨ρ, hρ, by unfold sbase; omega, by unfold sbase; omega⟩, rfl⟩
+  have hg : Given k (gb k (sbase k ρ + j)) := (score_num h hρ (by unfold sbase; omega) (by unfold sbase; omega)).1
   refine ⟨hg, ?_⟩
-  obtain ⟨b, hb⟩ := mem0_known h hg
-  have hb2 : b < 256 := by
-    rcases mem0_flat h (gb k (sbase k ρ + j)) with h1 | ⟨_, h1 | ⟨b', h2, h3, _⟩⟩
-    · rw [h1] at hb; cases hb
-    · rw [h1] at hb; cases hb
-    · rw [h3] at hb; cases hb; exact h2
+  obtain ⟨-, b, hb2, hb⟩ := score_num h hρ (a := sbase k ρ + j) (by unfold sbase; omega) (by unfold sbase; omega)
   rw [hM _ hg, hb]; unfold hby; rw [hb]; simp [Cell.get, Nat.mod_eq_of_lt hb2]
 
 /-- One score is loaded. -/

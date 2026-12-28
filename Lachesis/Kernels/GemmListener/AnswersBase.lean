@@ -44,17 +44,22 @@ variable {k : KLaunch} {d : KDecoded} {E : Type} {W : World k d E}
 
 /-! ## Order through a pair of restricted fences -/
 
-/-- A release fence of a block's shared memory before a relaxed arrival, an acquire fence of the cluster's behind the relaxed wait that sees it: what touches only shared memory of that block goes through. -/
-theorem fences {runs : Thread k → List Rec} {H : Exec (ids (Thread k) Nat Nat Loc) E} (S : Setup k d) (he : (k.prog d).ExecutesUpTo runs H) {f a q g z : E} {t u : Thread k} {i i' i1 i1' j1 j1' : Nat} {y y' : Ev Loc} {b : Bool}
+/-- A release fence before a thread's own strong arrival heads a release pattern on it. -/
+theorem released {runs : Thread k → List Rec} {H : Exec (ids (Thread k) Nat Nat Loc) E} (he : (k.prog d).ExecutesUpTo runs H) {f a : E} {t : Thread k} {i i1 j1 : Nat} {y : Ev Loc} {b : Bool}
+    (hf : H.ev f = .own t (t, i) 0 (.fence (.restricted (.sharedCta b)))) (ha : H.ev a = .own t (t, i1) j1 y) (hi : i < i1) (sa : H.strong a) : H.RelPattern f a :=
+  ⟨by simp [rel, hf], .inr ⟨sa, .inl ⟨run_po he hf ha (.inl hi), .inl (by simp [Exec.Writes, acc?, hf])⟩⟩⟩
+
+/-- A release fence of a block's shared memory that heads a pattern on `a`, an acquire fence of the cluster's behind the relaxed wait that sees `a`: what touches only shared memory of that block goes through. -/
+theorem fences {runs : Thread k → List Rec} {H : Exec (ids (Thread k) Nat Nat Loc) E} (S : Setup k d) (he : (k.prog d).ExecutesUpTo runs H) {f a q g z : E} {t u : Thread k} {i i' i1' j1' : Nat} {y' : Ev Loc} {b : Bool}
     (hf : H.ev f = .own t (t, i) 0 (.fence (.restricted (.sharedCta b)))) (hg : H.ev g = .own u (u, i') 0 (.fence (.restricted (.sharedCluster b))))
-    (ha : H.ev a = .own t (t, i1) j1 y) (hq : H.ev q = .own u (u, i1') j1' y') (hi : i < i1) (hi' : i1' < i') (sa : H.strong a) (sq : H.strong q) (hh : H.HeadsAcquire q) (ho : H.Obs a q) (hc : World.clu t = World.clu u)
+    (hr : H.RelPattern f a) (hq : H.ev q = .own u (u, i1') j1' y') (hi' : i1' < i') (sq : H.strong q) (hh : H.HeadsAcquire q) (ho : H.Obs a q) (hc : World.clu t = World.clu u)
     (hz : H.IsMemOp z) (hl : ∀ l, H.In z l → H.space l = .shared ∧ H.home l = t.1.val) : H.Along z f g := by
   have hm : H.MorallyStrong f g := by
     refine ⟨.inr ⟨?_, ?_⟩, by rw [proxy_own hf, proxy_own hg], fun h => ?_⟩
     · simp [ScopeIncludes, scope?, hf, run_clu he S hf, run_clu he S hg, hc]
     · simp [ScopeIncludes, scope?, hg, run_clu he S hf, run_clu he S hg, hc]
     · simp [IsMemOp, Exec.Reads, Exec.Writes, acc?, hf] at h
-  refine .single (.inr (.inl ⟨⟨.inr ⟨a, q, ⟨by simp [rel, hf], .inr ⟨sa, .inl ⟨run_po he hf ha (.inl hi), .inl (by simp [Exec.Writes, acc?, hf])⟩⟩⟩, ho, ⟨hh, by simp [acq, hg], .inr ⟨sq, run_po he hq hg (.inl hi'), .inl (by simp [Exec.Reads, acc?, hg])⟩⟩⟩, hm, ?_⟩, ?_, ?_⟩))
+  refine .single (.inr (.inl ⟨⟨.inr ⟨a, q, hr, ho, ⟨hh, by simp [acq, hg], .inr ⟨sq, run_po he hq hg (.inl hi'), .inl (by simp [Exec.Reads, acc?, hg])⟩⟩⟩, hm, ?_⟩, ?_, ?_⟩))
   · rintro rfl; rw [hf] at hg; cases hg
   · simp only [Restricts, hf, he.own_cta hf]; exact ⟨hz, hl⟩
   · simp only [Restricts, hg, run_clu he S hg]

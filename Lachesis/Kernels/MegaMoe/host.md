@@ -34,13 +34,21 @@ Files: `V` = vLLM's `vllm/models/zaya/nvidia/megamoe.py`, `W` = its `router.py` 
 
 # The text
 
-nvcc 13.3's output of DeepGEMM's own template with this launch's numbers (`tu.cu`), by DeepJIT's options, for `sm_103f`, with `edits.patch`; comments and what the kernel does not name are cut. vLLM launches the shipped kernel. On a B300 both gave the same output, bit for bit, and the edited one took 1.9 % longer at 16,384 rows (eight processes; the text for these numbers of rows). Beside the orders and scopes that PTX asks for, and values that the source leaves unset, the edited text differs in what is run:
+nvcc 13.3's output of DeepGEMM's own template with this launch's numbers (`tu.cu`), by DeepJIT's options, for `sm_103f`, with `edits.patch`; comments and what the kernel does not name are cut. vLLM launches the shipped kernel. On a B300 both gave the same output, bit for bit. The edits add orders and scopes that PTX asks for, one that it leaves open (a place is loaded again only after its last copy has landed: PTX does not say whether the products' signal speaks for that copy, S:7240-7244, 45127-45135, and our model says not, D-CR), and values that the source leaves unset. The text also differs in what is run:
 
 - a pair of blocks serves the task queue of its number's parity, where the shipped one asks a table of the device's halves by `%smid`;
 - each block of a pair copies its own half of the operands and signals itself alone; the second block tells the first that they are there, and gives their places back to its own loaders;
 - numbers read from memory are held inside the tables that they index: a row's expert, its place in the expert's list, an expert's number of rows, a place in the pool, the row that a product belongs to;
 - a tile's product covers its rows, rounded up to 16, as shipped; where that ends inside what the last warps store at a time, the first rows and the first copy of the scales are loaded once more, in place of what nothing wrote; and eight rows are loaded at a time, not sixteen;
 - waits have no limit of 300 seconds and no trap.
+
+**Time.** This kernel's own time, not a served model's, on a B300 with nothing else running, against the library's build: the mean of 5 processes, with the least and the greatest.
+
+| Load | As shipped, µs | With the edits |
+|---|---:|---:|
+| 3072 rows | 75.5 | +1.2 % (+1.0 to +1.4) |
+| 16384 rows | 195.5 | +0.9 % (+0.8 to +1.0) |
+| 17280 rows | 201.2 | +0.7 % (+0.6 to +0.9) |
 
 **What the model orders and PTX's letter does not**, as shipped but for the equal scales. A pair's second block waits at `.cta` scope for the tasks that the first block's scheduler sends by `st.async` to both (`kernel.ptx:1639`, 2032, 2516, 3052, 3649) and for the commit that the first made for both (3678). PTX asks each side's scope to take in the other's thread (S:7102-7104); the model counts a signal as given in the block whose barrier it reaches. That such a signal hands on the task it follows is our reading too: PTX gives it no meaning in its memory model (S:18602-18607; D-CR). A multiply reads a stage that another block's copy filled, and a stage is filled anew by another block than the one whose multiplies read it, where PTX's rule asks for one block (S:7349-7351): the model counts such work as done in the block whose memory it reaches (D-PLACE). Where a product needs only its first 128 rows' scales, our edit has the second copy of them repeat the first (2632 and 2638, 2769 and 2775); nothing orders the two, by PTX's letter a race (S:7116-7119), in our model none (D-SAME). Three more orders are our reading: a commit's signal hands on the products that it reports (D-CR); a barrier's setting up comes before the signal of a copy issued behind it (D-INIT); and one lane's release behind `bar.warp.sync` speaks for its whole warp, as the count of a tile's stored rows does (686, 704; D-BW). DETAILS.md names the other departures that the claim rests on.
 

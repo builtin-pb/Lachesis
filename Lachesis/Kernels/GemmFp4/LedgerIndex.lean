@@ -7,15 +7,16 @@ set_option maxRecDepth 30000
 set_option maxHeartbeats 2800000
 variable {ℓ : KLaunch} {t : Thread ℓ} {win : Bool}
 
-def single : List Nat := [244,257,266,279,291,301,611,628]
+def single : List Nat := [232,244,253,266,278,288,602,616,631]
 
 theorem chose {c : Slot} (hc : c ∈ tape t win) (op : c.op.isSome) (line : c.spot.pc ∈ single) : win = true := by
   have made : Made t win c.spot := ⟨c,hc,op,rfl⟩
   simp only [single,List.mem_cons,List.not_mem_nil,or_false] at line
   by_contra no
-  rcases line with line | line | line | line | line | line | line | line <;> (locate made line with w; simp_all)
+  rcases line with line | line | line | line | line | line | line | line | line <;> (locate made line with w; simp_all)
 
-theorem due_line : ∀ s ∈ due (.full 0 0), s.2 ∈ single := by decide
+theorem due_line {u g : Nat} {s : Seat} (hs : s ∈ due (.full u g)) : s.2 ∈ single :=
+  (by decide : ∀ r < 2, ∀ s ∈ due (.full r 0), s.2 ∈ single) _ (Nat.mod_lt _ (by decide)) s (due_rank u g ▸ hs)
 
 /-- A payment names its thread, place and event. -/
 theorem Pays.one {w : Word} {n : Nat} {s : Seat} {t t' : Thread ℓ} {p p' : Spot} {r r' : Ref} (hs : s ∈ due w) (a : Pays ℓ w n s t p r)
@@ -25,9 +26,13 @@ theorem Pays.one {w : Word} {n : Nat} {s : Seat} {t t' : Thread ℓ} {p p' : Spo
     unfold kind at h; split_ifs at h <;> omega
   have thread (p' : pair t = pair t') (r' : rank t = rank t') (l : t.2.val = t'.2.val) : t = t' := Prod.ext (Fin.ext (by rw [cta,cta,p',r'])) (Fin.ext l)
   cases w with
-  | full | empty | accFull =>
+  | full u g =>
     obtain ⟨a1,a2,a3,rfl,rfl⟩ := a; obtain ⟨b1,b2,b3,rfl,rfl⟩ := b
-    exact ⟨rfl,rfl,by rw [cta,cta]; omega,by rw [warp a1 (by simp),warp b1 (by simp)],.inl (by first | exact due_line s hs | simp [inStep,closing,single])⟩
+    have big : (if s.2 = 616 then 4 else 5) = 4 ∨ (if s.2 = 616 then 4 else 5) = 5 := by split <;> simp
+    exact ⟨rfl,rfl,by rw [cta,cta]; omega,by rw [warp a1 big,warp b1 big],.inl (due_line hs)⟩
+  | empty | accFull =>
+    obtain ⟨a1,a2,a3,rfl,rfl⟩ := a; obtain ⟨b1,b2,b3,rfl,rfl⟩ := b
+    exact ⟨rfl,rfl,by rw [cta,cta]; omega,by rw [warp a1 (by simp),warp b1 (by simp)],.inl (by simp [inStep,closing,single])⟩
   | accEmpty z =>
     obtain ⟨a1,a2,a3,rfl,rfl⟩ := a; obtain ⟨b1,b2,b3,rfl,rfl⟩ := b
     obtain rfl := thread (a1.trans b1.symm) (a2.trans b2.symm) (a3.trans b3.symm)

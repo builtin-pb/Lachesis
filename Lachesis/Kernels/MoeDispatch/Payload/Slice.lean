@@ -18,11 +18,11 @@ structure Slice (D : H.Sends) (t : S.Thread) (ht : t.1.val/8%6=1)
   row : t.2.1.val < C.rows j r
   small : d < 4
   lane : a < 8
-  iter : k < iters d t.2.2.val
+  owns : Owns d t.2.2.val k
   elected : Dispatch.first C j r t.2.1.val a
   peer : owner C j r t.2.1.val a = some q
   booked : H.slot j r q t.2.1.val < H.count j r q
-  writer : H.Writer t ((D.plan t ht).colStep d k a+4) q
+  writer : H.Writer t ((D.plan t ht).storeStep k a) q
     (Send.offset C j r d (H.slot j r q t.2.1.val)+byteAt t.2.2.val k) b e
 
 def Packet (D : H.Sends) (j r q b : Nat) (e : H.E) : Prop :=
@@ -37,7 +37,7 @@ variable {t v : S.Thread} {ht : t.1.val/8%6=1} {hv : v.1.val/8%6=1}
 include A
 theorem span : ∃ c < width d, b = Send.offset C j r d (H.slot j r q t.2.1.val)+c := by
   obtain ⟨lo,hi⟩ := A.writer.span
-  have width := (vecOffset A.small (iteration.mp A.iter)).1
+  have width := A.owns.offset.1
   exact ⟨b-Send.offset C j r d (H.slot j r q t.2.1.val),by omega,by omega⟩
 
 theorem range :
@@ -95,11 +95,11 @@ theorem same (Z : D.Counter) (ids : H.IDReads) (hr : r < 8) (hs : s < 8) : e=f :
   have aspan := A.writer.span
   have bspan := B.writer.span
   rw [block] at aspan
-  have tid := (H.kernel_dims t ht).2
-  have vid := (H.kernel_dims v hv).2
-  unfold byteAt at aspan bspan
-  obtain rfl : t=v := thread_ext (A.idx.trans B.idx.symm) block (by omega)
-  obtain rfl : k=l := by omega
+  let base := Send.offset C j r d (H.slot j r q v.2.1.val)
+  have left := A.owns.inverse (b:=b-base) (by unfold base; omega) (by unfold base; omega)
+  have right := B.owns.inverse (b:=b-base) (by unfold base; omega) (by unfold base; omega)
+  obtain rfl : t=v := thread_ext (A.idx.trans B.idx.symm) block (left.1.trans right.1.symm)
+  obtain rfl : k=l := left.2.trans right.2.symm
   exact A.writer.once B.writer
 
 end Slice

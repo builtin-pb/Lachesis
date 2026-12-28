@@ -10,30 +10,31 @@ variable {g : Gate} {S : Launches} {A B : Launched} {t : S.Thread}
     {i : Nat}
 
 def peersRegs (k : KLaunch) (t : S.Thread) (d : Contribution) (u : Nat → Word) : Nat → Regs
-  | 0 => (570,0)::(569,0)::d.retained t k
+  | 0 => (574,0)::(573,0)::d.retained t k
   | r+1 => (histReg r,obtained k r (u r))::peersRegs k t d u r
 
 variable (d : Contribution)
 
 private theorem peer_invariant (k : KLaunch) (t : S.Thread) (u : Nat → Word) (r : Nat) :
     let b := peersRegs k t d u r
-    Segment.Below (571+21*r) b ∧ b.lookup 2 = some 8 ∧ b.lookup 6 = some (tid t) ∧
+    Segment.Below (575+22*r-min r 1) b ∧ b.lookup 0 = some (tid t) ∧ b.lookup 2 = some 8 ∧ b.lookup 6 = some (tid t) ∧
       b.lookup 24 = some (rows k) := by
   induction r with
   | zero =>
-    refine ⟨?_,rfl,rfl,rfl⟩
-    have all : (peersRegs k t d u 0).all (fun x => decide (x.1 < 571+21*0)) = true := by
+    refine ⟨?_,rfl,rfl,rfl,rfl⟩
+    have all : (peersRegs k t d u 0).all (fun x => decide (x.1 < 575)) = true := by
       rw [peersRegs,Contribution.retained]
       split <;> rfl
     exact fun a ha => of_decide_eq_true (List.all_eq_true.mp all a ha)
   | succ r ih =>
-    obtain ⟨lo,a,b,c⟩ := ih
+    obtain ⟨lo,z,a,b,c⟩ := ih
     rw [peersRegs]
-    refine ⟨?_,?_,?_,?_⟩
+    refine ⟨?_,?_,?_,?_,?_⟩
     · intro x hx
       rcases List.mem_cons.mp hx with rfl|hx
       · simp [histReg]; omega
       · have := lo _ hx; omega
+    · rwa [AllReduce.Poll.lookup_ne (by unfold histReg; omega)]
     · rwa [AllReduce.Poll.lookup_ne (by unfold histReg; omega)]
     · rwa [AllReduce.Poll.lookup_ne (by unfold histReg; omega)]
     · rwa [AllReduce.Poll.lookup_ne (by unfold histReg; omega)]
@@ -49,7 +50,7 @@ private theorem prior (k : KLaunch) (t : S.Thread) (i n : Nat)
     simp only [peersRegs,peersEvents,a,b,eq n (by omega),and_self]
 
 theorem fetch (H : History g S A B) (ht : t.1.val = 1)
-    (p : Segment T i i 783 4 2 ((570,0)::(569,0)::d.retained t A.ℓ) [])
+    (p : Segment T i i 787 4 2 ((574,0)::(573,0)::d.retained t A.ℓ) [])
     (n : Nat) (hn : n ≤ 8) :
     ∃ u : Nat → Word, (∀ r < n, Peer A.ℓ t r (Follows (S := S) t.1 allow) (u r)) ∧
       Segment T i (peerAt A.ℓ i n) (localAt n) 4 2
@@ -58,8 +59,8 @@ theorem fetch (H : History g S A B) (ht : t.1.val = 1)
   | zero => exact ⟨fun _ => ⟨.num 0,0⟩,fun _ h => (Nat.not_lt_zero _ h).elim,p⟩
   | succ n ih =>
     obtain ⟨u,sound,q⟩ := ih (by omega)
-    obtain ⟨lo,b2,b6,b24⟩ := peer_invariant d A.ℓ t u n
-    obtain ⟨w,hw,z⟩ := peer H ht (r := n) hn q.resume lo b2 b6 b24
+    obtain ⟨lo,b0,b2,b6,b24⟩ := peer_invariant d A.ℓ t u n
+    obtain ⟨w,hw,z⟩ := peer H ht (r := n) hn q.resume lo b0 b2 b6 b24
     let v := Function.update u n w
     have same : ∀ r < n, v r = u r := fun r hr => Function.update_of_ne hr.ne w u
     have nv : v n = w := Function.update_self _ _ _

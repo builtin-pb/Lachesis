@@ -26,7 +26,8 @@ theorem cleared (hp : t.1.val%16 < 8) {q k e} (exit : H.X.ev e = .own t q k .exi
     (lt : Calls.stride (rows (S:=S) C t) (row (S:=S) C t) (lane (S:=S) C t) m <
       ((C.prior (t.1.val/16)).due p + 15)/16) :
     ∃ a, H.slotClear (t.1.val/16) (t.1.val%8) ((C.prior (t.1.val/16)).clearBase p +
-      16*Calls.stride (rows (S:=S) C t) (row (S:=S) C t) (lane (S:=S) C t) m + 4*d) a := by
+      4*Calls.word (((C.prior (t.1.val/16)).due p + 15)/16)
+        (Calls.stride (rows (S:=S) C t) (row (S:=S) C t) (lane (S:=S) C t) m) d) a := by
   have := H.contract.prior_parts_le (t.1.val/16)
   obtain ⟨part,rfl⟩ : ∃ part : Bool, p = part.toNat := by
     obtain rfl|rfl : p = 0 ∨ p = 1 := by omega

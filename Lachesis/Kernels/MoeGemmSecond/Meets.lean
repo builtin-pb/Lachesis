@@ -11,12 +11,12 @@ variable {k : KLaunch} {d : KDecoded} {t : Thread k}
 section
 variable {n pc m cl : Nat} {b b' : Regs} {F F' : List Entry}
 
-theorem can_ld (h : Setup k d) {s : State} {w x v : Nat} {sp : Win} {a : Src Reg} {fp : Fp} (hs : At s pc m cl b) (hp : Nat.blt pc 1536 = true) (hc : line pc = (none, .ld .weak sp w [x] a)) (ha : opd (win t) b a = some v)
+theorem can_ld (h : Setup k d) {s : State} {w x v : Nat} {sp : Win} {a : Src Reg} {fp : Fp} (hs : At s pc m cl b) (hp : Nat.blt pc 1750 = true) (hc : line pc = (none, .ld .weak sp w [x] a)) (ha : opd (win t) b a = some v)
     (he : (env k d t).bytes sp w w v = some fp) : ∃ r z, Valid (env k d t) s r z :=
   progress_ld (hs.fetch (h.text t) hp hc) (hs.kn.opd (h.text t) ha) (by rw [List.length_singleton, Env.elems_one, he]; rfl)
 
 /-- A load of the host's bytes. -/
-theorem Go.fixed (h : Setup k d) {w x v a' : Nat} {sp : Win} {a : Src Reg} {fp : Fp} (hp : Nat.blt pc 1536 = true) (hc : line pc = (none, .ld .weak sp w [x] a)) (ha : opd (win t) b a = some v)
+theorem Go.fixed (h : Setup k d) {w x v a' : Nat} {sp : Win} {a : Src Reg} {fp : Fp} (hp : Nat.blt pc 1750 = true) (hc : line pc = (none, .ld .weak sp w [x] a)) (ha : opd (win t) b a = some v)
     (he : (env k d t).bytes sp w w v = some fp) (hf : fp ≠ [] ∧ ∀ l ∈ fp, Fixed k l) (hl : fp.length = w) (hi : ∀ (j : Nat) l, fp[j]? = some l → k.init d l = .num (a' / 256 ^ j % 256)) (hv : a' < 256 ^ w)
     (cont : Go k d t n (pc + 1) m cl ((x, a') :: b) F) : Go k d t (n + 1) pc m cl b F := by
   refine .step (h.text t) hp hc (fun s hs => let ⟨_, _, hv⟩ := can_ld h hs hp hc ha he; let ⟨c, p, h⟩ := took (hs.fetch (h.text t) hp hc) rfl hv; ⟨c, p, _, _, h⟩) fun s r z hs ht _ => ?_
@@ -34,7 +34,7 @@ theorem Go.fixed (h : Setup k d) {w x v a' : Nat} {sp : Win} {a : Src Reg} {fp :
   · exact .inr ⟨none, hq, ho⟩
 
 /-- A parameter. -/
-theorem Go.param (h : Setup k d) {i w x v : Nat} {a : Src Reg} (q : Var) (hp : Nat.blt pc 1536 = true) (hc : line pc = (none, .ld .weak (.sp .param) w [x] a)) (ha : opd (win t) b a = some v) (hv : v = 2 ^ 18 * (i + 1))
+theorem Go.param (h : Setup k d) {i w x v : Nat} {a : Src Reg} (q : Var) (hp : Nat.blt pc 1750 = true) (hc : line pc = (none, .ld .weak (.sp .param) w [x] a)) (ha : opd (win t) b a = some v) (hv : v = 2 ^ 18 * (i + 1))
     (hq : pars[i]? = some q) (hw : q.size = w) (h0 : 0 < w) (hal : q.align % w = 0) (cont : Go k d t n (pc + 1) m cl ((x, k.arg i) :: b) F) : Go k d t (n + 1) pc m cl b F := by
   subst hv
   have hn : q.name = parName i := by
@@ -62,7 +62,7 @@ theorem count_lt (h : Setup k d) {g : Nat} (hg : g < 32) : count k g ≤ M k ∧
   unfold tiled at h1; omega
 
 /-- The count of an expert. -/
-theorem Go.count (h : Setup k d) {g x v : Nat} {a : Src Reg} (hp : Nat.blt pc 1536 = true) (hc : line pc = (none, .ld .weak (.sp .global) 4 [x] a)) (ha : opd (win t) b a = some v) (hv : v = k.arg 0 + 4 * g) (hg : g < 32)
+theorem Go.count (h : Setup k d) {g x v : Nat} {a : Src Reg} (hp : Nat.blt pc 1750 = true) (hc : line pc = (none, .ld .weak (.sp .global) 4 [x] a)) (ha : opd (win t) b a = some v) (hv : v = k.arg 0 + 4 * g) (hg : g < 32)
     (cont : Go k d t n (pc + 1) m cl ((x, MoeGemmSecond.count k g) :: b) F) : Go k d t (n + 1) pc m cl b F := by
   subst hv
   obtain ⟨h4, hw⟩ := h.host.counts
@@ -74,7 +74,7 @@ theorem Go.count (h : Setup k d) {g x v : Nat} {a : Src Reg} (hp : Nat.blt pc 15
     exact .inr ⟨4 * g + j, by omega, by rw [← Nat.add_assoc]; exact hl⟩
   · exact KLaunch.Holds.init h.admits (h.wordHolds hw (by omega) (by omega)) ((hj j l).1 hl).1 ((hj j l).1 hl).2
 
-theorem Go.exit (h : Setup k d) (hp : Nat.blt pc 1536 = true) (hc : line pc = (none, .exit)) : Go k d t (n + 2) pc m cl b [] := by
+theorem Go.exit (h : Setup k d) (hp : Nat.blt pc 1750 = true) (hc : line pc = (none, .exit)) : Go k d t (n + 2) pc m cl b [] := by
   refine .step (h.text t) hp hc (fun s _ => ⟨.all, .all, _, _, rfl⟩) fun s r z hs ⟨_, _, hr⟩ _ => ?_
   cases hr
   refine .inl ⟨none, some [], _, [], (fun _ => True), ⟨⟨rfl, .inr ⟨_, rfl, trivial⟩⟩, fun _ h => ?_, hs.mt, rfl⟩, ⟨rfl, rfl, nofun, trivial⟩, fun s' hs' => .inl ⟨⟨rfl, ?_⟩, ?_⟩⟩
@@ -122,7 +122,7 @@ theorem all_of {ins : Offers} {p : Offer → Bool} (h : ∀ q, ∀ o, ins q = so
   | some o => exact h q o hq
 
 /-- **One rule for all meetings**: if the step is a meeting's, of the action's line and offer, and nothing goes wrong in it where all is as it should be, what is left is what follows it. -/
-theorem Go.meet (h : Setup k d) {i : Instr Reg} {ph q mm : Nat} {a : Act} {mk : Src Reg} (hp : Nat.blt pc 1536 = true) (hc : line pc = (none, i)) (hm : mm = m) (hsite : a.site = some pc)
+theorem Go.meet (h : Setup k d) {i : Instr Reg} {ph q mm : Nat} {a : Act} {mk : Src Reg} (hp : Nat.blt pc 1750 = true) (hc : line pc = (none, i)) (hm : mm = m) (hsite : a.site = some pc)
     (hk : i.mask = some mk) (hv : opd (win t) b mk = some 4294967295) (hn : ∀ p q, a ≠ .tcld p q)
     (step : ∀ s, At s pc m cl b → (∃ (told : Told) (pick : Pick) (x : Nat) (ord ok : Bool) (rest : List (List (Ev Loc))) (s' : Option State), Instr.step (env k d t) s told pick i = meetStep (env k d t) s i x ord told pick rest s' ok) ∧
       ∀ told pick r z, Instr.step (env k d t) s told pick i = some (r, z) → ∃ (x : Nat) (ord ok : Bool) (rest : List (List (Ev Loc))) (s' : Option State), meetStep (env k d t) s i x ord told pick rest s' ok = some (r, z) ∧
@@ -155,7 +155,7 @@ theorem Go.meet (h : Setup k d) {i : Instr Reg} {ph q mm : Nat} {a : Act} {mk : 
 theorem At.meet {s : State} (hs : At s pc m cl b) : At { s.adv with meets := s.meets + 1 } (pc + 1) (m + 1) cl b :=
   ⟨by simp [TState.adv, hs.pc], by simp [TState.adv, hs.mt], hs.kn, hs.rest⟩
 
-theorem Go.clu (h : Setup k d) {ph q mm r r' p : Nat} {o : Wr} (hp : Nat.blt pc 1536 = true) (hc : line pc = (none, .cluArrive o)) (hm : mm = m) (e : p = pc) (hr : cl = 2 * r) (e' : r' = r)
+theorem Go.clu (h : Setup k d) {ph q mm r r' p : Nat} {o : Wr} (hp : Nat.blt pc 1750 = true) (hc : line pc = (none, .cluArrive o)) (hm : mm = m) (e : p = pc) (hr : cl = 2 * r) (e' : r' = r)
     (cont : Go k d t n (pc + 1) (m + 1) (cl + 1) b F) : Go k d t (n + 1) pc m cl b (⟨ph, q, mm, .clu (some o) p r'⟩ :: F) := by
   subst e e' hr
   have g (s : State) (hs : At s p m (2 * r') b) : (guard (s.clu % 2 = 0) : Option Unit) = some () := by rw [At.clu hs]; simp [guard]
@@ -165,7 +165,7 @@ theorem Go.clu (h : Setup k d) {ph q mm r r' p : Nat} {o : Wr} (hp : Nat.blt pc 
   simp only [Instr.step, g s hs, Option.bind_eq_bind, Option.bind_some, hround s hs] at hr
   refine ⟨_, _, _, _, _, hr, by simp [Act.off], rfl, fun _ => rfl, fun _ => ⟨.arr, _, rfl, p + 1, _, _, ⟨by simp [TState.adv, hs.pc], by simp [TState.adv, hs.mt], hs.kn, by simp [Rest, TState.adv, At.clu hs]⟩, cont⟩⟩
 
-theorem Go.cluW (h : Setup k d) {ph q mm r r' p : Nat} (hp : Nat.blt pc 1536 = true) (hc : line pc = (none, .cluWait)) (hm : mm = m) (e : p = pc) (hr : cl = 2 * r + 1) (e' : r' = r)
+theorem Go.cluW (h : Setup k d) {ph q mm r r' p : Nat} (hp : Nat.blt pc 1750 = true) (hc : line pc = (none, .cluWait)) (hm : mm = m) (e : p = pc) (hr : cl = 2 * r + 1) (e' : r' = r)
     (cont : Go k d t n (pc + 1) (m + 1) (cl + 1) b F) : Go k d t (n + 1) pc m cl b (⟨ph, q, mm, .clu none p r'⟩ :: F) := by
   subst e e' hr
   have g (s : State) (hs : At s p m (2 * r' + 1) b) : (guard (s.clu % 2 = 1) : Option Unit) = some () := by rw [At.clu hs, show (2 * r' + 1) % 2 = 1 by omega]; rfl
@@ -175,7 +175,7 @@ theorem Go.cluW (h : Setup k d) {ph q mm r r' p : Nat} (hp : Nat.blt pc 1536 = t
   simp only [Instr.step, g s hs, Option.bind_eq_bind, Option.bind_some, hround s hs, h.cluSize t] at hr
   refine ⟨_, _, _, _, _, hr, by simp [Act.off], rfl, fun _ => rfl, fun _ => ⟨.come, _, rfl, p + 1, _, _, ⟨by simp [TState.adv, hs.pc], by simp [TState.adv, hs.mt], hs.kn, by simp [Rest, TState.adv, At.clu hs]⟩, cont⟩⟩
 
-theorem Go.wbar (h : Setup k d) {ph q mm p : Nat} {mk : Src Reg} (hp : Nat.blt pc 1536 = true) (hc : line pc = (none, .barWarp mk)) (hm : mm = m) (e : p = pc) (hv : opd (win t) b mk = some 4294967295)
+theorem Go.wbar (h : Setup k d) {ph q mm p : Nat} {mk : Src Reg} (hp : Nat.blt pc 1750 = true) (hc : line pc = (none, .barWarp mk)) (hm : mm = m) (e : p = pc) (hv : opd (win t) b mk = some 4294967295)
     (cont : Go k d t n (pc + 1) (m + 1) cl b F) : Go k d t (n + 1) pc m cl b (⟨ph, q, mm, .wbar p⟩ :: F) := by
   subst e
   have key (s : State) (hs : At s p m cl b) (told : Told) (pick : Pick) : Instr.step (env k d t) s told pick (.barWarp mk) = meetStep (env k d t) s (.barWarp mk) 0 true told pick [] (some s) := by
@@ -184,13 +184,13 @@ theorem Go.wbar (h : Setup k d) {ph q mm p : Nat} {mk : Src Reg} (hp : Nat.blt p
   rw [key s hs] at hr
   exact ⟨0, true, true, [], some s, hr, by simp [Act.off], rfl, fun _ => rfl, fun _ => ⟨by rw [List.append_nil]; exact .wbar, _, rfl, _, _, _, hs.meet, cont⟩⟩
 
-theorem Go.tcwait (h : Setup k d) {ph q mm p : Nat} (hp : Nat.blt pc 1536 = true) (hc : line pc = (none, .tcWait false)) (hm : mm = m) (e : p = pc)
+theorem Go.tcwait (h : Setup k d) {ph q mm p : Nat} (hp : Nat.blt pc 1750 = true) (hc : line pc = (none, .tcWait false)) (hm : mm = m) (e : p = pc)
     (cont : Go k d t n (pc + 1) (m + 1) cl b F) : Go k d t (n + 1) pc m cl b (⟨ph, q, mm, .tcwait p⟩ :: F) := by
   subst e
   refine .meet h hp hc hm rfl (mk := .imm full) rfl rfl (by simp) fun s hs => ⟨⟨.all, .all, 0, false, true, _, _, rfl⟩, fun told pick r z hr => ?_⟩
   exact ⟨0, false, true, _, some s, hr, by simp [Act.off], rfl, fun _ => rfl, fun _ => ⟨.tcwait, _, rfl, _, _, _, hs.meet, cont⟩⟩
 
-theorem Go.shfl (h : Setup k d) {ph q mm p x y v bv arg : Nat} {f : Nat → Nat} {src : Fin 32} {a e u mk : Src Reg} (hp : Nat.blt pc 1536 = true) (hc : line pc = (none, .shfl .idx x y a e u mk)) (hm : mm = m) (e1 : p = pc)
+theorem Go.shfl (h : Setup k d) {ph q mm p x y v bv arg : Nat} {f : Nat → Nat} {src : Fin 32} {a e u mk : Src Reg} (hp : Nat.blt pc 1750 = true) (hc : line pc = (none, .shfl .idx x y a e u mk)) (hm : mm = m) (e1 : p = pc)
     (hv : opd (win t) b mk = some 4294967295) (ha : opd (win t) b a = some v) (hb : opd (win t) b e = some bv) (hu : opd (win t) b u = some 31) (hs : bv = src.val) (hf : f (ln t) = v) (hlt : v < 2 ^ 32) (harg : f src = arg)
     (cont : Go k d t n (pc + 1) (m + 1) cl ((y, 1) :: (x, arg) :: b) F) : Go k d t (n + 1) pc m cl b (⟨ph, q, mm, .shfl p f src⟩ :: F) := by
   subst e1 hf harg
@@ -211,7 +211,7 @@ theorem Go.shfl (h : Setup k d) {ph q mm p x y v bv arg : Nat} {f : Nat → Nat}
   rw [harg (f src) (by simp [Act.off])]; exact cont
 
 /-- The election of the lane that the launch says, `v` telling whether it is this one. -/
-theorem Go.elect (h : Setup k d) {ph q mm p' x y W v : Nat} {mk : Src Reg} (hp : Nat.blt pc 1536 = true) (hv : (if W = ln t then 1 else 0) = v) (hc : line pc = (none, .elect x y mk)) (hm : mm = m) (e1 : p' = pc)
+theorem Go.elect (h : Setup k d) {ph q mm p' x y W v : Nat} {mk : Src Reg} (hp : Nat.blt pc 1750 = true) (hv : (if W = ln t then 1 else 0) = v) (hc : line pc = (none, .elect x y mk)) (hm : mm = m) (e1 : p' = pc)
     (hk : opd (win t) b mk = some 4294967295) (hW : W = Elected k t.1 (wp t)) (cont : Go k d t n (pc + 1) (m + 1) cl ((y, v) :: (x, W) :: b) F) : Go k d t (n + 1) pc m cl b (⟨ph, q, mm, .elect p'⟩ :: F) := by
   subst e1 hv hW
   have led : (env k d t).elected full = some (Fin.ofNat 32 (k.leader t.1 (wp t) full)) := KLaunch.env_elected k d t.1 (by have := h.nthreads; have := t.2.isLt; omega)

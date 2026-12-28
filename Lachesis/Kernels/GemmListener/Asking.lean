@@ -9,13 +9,13 @@ variable {k : KLaunch} {d : KDecoded} {t : Thread k} {a : Nat → Nat} {n m : Na
 
 /-- A round, up to what follows it: another, or the end. -/
 theorem ask_round (h : Setup k d) (hw : wp t = 1) (hr : rk k t.1 = 0) {v : Nat}
-    (cont : ∀ q' : St, if more (a v) then Go k d t a n 699 (m0 1 + (v + 1)) 2 q' (askHead t (v + 1)) F else Go k d t a n 770 (m0 1 + (v + 1)) 2 q' (askEnd (v + 1)) F) :
-    Go k d t a (n + 71) 699 (m0 1 + v) 2 q (askHead t v) (asking 1 (ln t) v ++ F) := by
+    (cont : ∀ q' : St, if more (a v) then Go k d t a n 726 (m0 1 + (v + 1)) 2 q' (askHead t (v + 1)) F else Go k d t a n 797 (m0 1 + (v + 1)) 2 q' (askEnd (v + 1)) F) :
+    Go k d t a (n + 71) 726 (m0 1 + v) 2 q (askHead t v) (asking 1 (ln t) v ++ F) := by
   -- behind the election
   have tail (u z : Nat) :=
     let c := cont { q with fl := u != 0 }
     let last := dite (more (a v) = true) (fun hy => ask_d1 (t := t) h hw hr hy (by rw [ite_eq_left hy] at c; exact c)) (fun hy => ask_d0 (t := t) h hw hr hy (by rw [ite_eq_right hy] at c; exact c))
-    show Go k d t a (n + 47) 723 _ 2 { q with fl := u != 0 } _ _ from
+    show Go k d t a (n + 47) 750 _ 2 { q with fl := u != 0 } _ _ from
     dite (u = 0) (fun hu => (ask_c0 (z := z) h hw hr hu (by simp [hu]) last).mono (show _ ≤ n + 47 by omega)) (fun hu => ask_c1 (z := z) h hw hr hu (by simpa using hu) last)
   by_cases hl : ln t < 4
   · unfold asking; simp only [hl, ite_true]
@@ -24,7 +24,7 @@ theorem ask_round (h : Setup k d) (hw : wp t = 1) (hr : rk k t.1 = 0) {v : Nat}
     exact ask_a (m := m0 1 + v) h hw hr (ask_b0 h hw hr hl tail)
 
 theorem ask_rounds (h : Setup k d) (hw : wp t = 1) (hr : rk k t.1 = 0) {V : Nat} (hV : Visits a V) : ∀ {f v : Nat} {q : St}, v + (f + 1) = V →
-    Go k d t a (18 + 71 * (f + 1)) 699 (m0 1 + v) 2 q (askHead t v) (loop (asking 1 (ln t)) (f + 1) v ++ closing k t.1 1 V)
+    Go k d t a (18 + 71 * (f + 1)) 726 (m0 1 + v) 2 q (askHead t v) (loop (asking 1 (ln t)) (f + 1) v ++ closing k t.1 1 V)
   | 0, v, q, e => by
     have hm : more (a v) = false := by have := hV.2.2; rwa [← e] at this
     rw [loop, loop, List.append_nil]

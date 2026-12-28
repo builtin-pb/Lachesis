@@ -12,7 +12,7 @@ open Front Exec
 open AllReduce (sharedBytes)
 
 variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread}
-    {P : H.Prefix t (fun _ => True)} {j r n z u : Nat}
+    {P : H.Prefix t (Router.PairSupplied (S:=S) t.1)} {j r n z u : Nat}
     (p : Plan P j r n z u)
 
 inductive Local : Nat → Nat → Access Location Empty .thread → Prop where
@@ -25,9 +25,9 @@ inductive Local : Nat → Nat → Access Location Empty .thread → Prop where
   | publish {d} (hn : n ≠ 0) (hu : u < 8) (hd : d < 4) :
       Local (p.cellStep d) 0 ⟨sharedBytes t.1.val t.2.1.val destName (8*u+64*d) 8,
         .write .weak (p.cellValue d%2^64)⟩
-  | read {d k a} (hn : n ≠ 0) (hd : d < 4) (hv : k < iters d u) (ha : a < 8) :
-      Local (p.colStep d k a) 0 ⟨sharedBytes t.1.val t.2.1.val destName (8*a+64*d) 8,
-        .read .weak .ret ((p.ptr d k a).told.own 0)⟩
+  | read {d a} (hn : n ≠ 0) (hd : d < 4) (hv : Owns d u 0) (ha : a < 8) :
+      Local (p.colStep a) 0 ⟨sharedBytes t.1.val t.2.1.val destName (8*a+64*d) 8,
+        .read .weak .ret ((p.a.ptr a).told.own 0)⟩
 
 variable {i k c off : Nat} {name : String} {op : Access Location Empty .thread}
 
@@ -73,6 +73,11 @@ theorem classify {rc : Record} (v : p.Visit i rc) (h : AllReduce.Record.Has rc k
   cases v with
   | start | grid => cases h.singleton.2
   | arg | param => exact (scalar_off h m).elim
+  | pair =>
+    obtain ⟨st,hs,hx⟩ := h.mem
+    obtain rfl := List.mem_singleton.mp hs
+    simp at hx
+    rcases hx with rfl|rfl <;> simp [paramBytes] at m
   | vote => exact (rendezvous_off h m).elim
   | ready | copied => exact (barrier_off h m).elim
   | get | id => exact (read_off h m).elim

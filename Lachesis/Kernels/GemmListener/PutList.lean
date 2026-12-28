@@ -9,9 +9,9 @@ open Front Quarter
 variable {k : KLaunch} {c w l W : Nat} {a : Nat → Nat} {V v q : Nat} {x : Entry}
 
 /-- The lines at which a thread loads a quarter's sums, its row's scale and its column's. -/
-def ldL (q : Nat) : Nat := [1378, 1488, 1599, 1710].getD q 0
-def rowL (k : KLaunch) : Nat := if field k 1288 1 = 1 then 1308 else 1202
-def colL (k : KLaunch) : Nat := if field k 1304 1 = 1 then 1320 else 1311
+def ldL (q : Nat) : Nat := [1425, 1535, 1646, 1757].getD q 0
+def rowL (k : KLaunch) : Nat := if field k 1288 1 = 1 then 1353 else 1247
+def colL (k : KLaunch) : Nat := if field k 1304 1 = 1 then 1365 else 1356
 
 /-- The columns of the block's 128 that lie in the result, as the text sees it. -/
 def InCol (k : KLaunch) (c : Nat) (a : Nat → Nat) (v s : Nat) : Prop := Low (ownRow k c a v) (M k) ∧ Low2 s ((N k + (2 ^ 32 - firstCol k c a v)) % 2 ^ 32)
@@ -95,10 +95,10 @@ theorem in_told (hv : v < V) (hw : 4 ≤ w) :
     exact ⟨_, of_storing hv hw (hs _ (List.mem_map.2 ⟨n, List.mem_range.2 hn, rfl⟩)), rfl, rfl, by rw [hi], rfl, rfl⟩
   refine ⟨fun q hq => ?_, fun h => ?_, fun h => ?_, fun hf q hq n hn => ?_⟩
   · obtain rfl | rfl | rfl | rfl : q = 0 ∨ q = 1 ∨ q = 2 ∨ q = 3 := by omega
-    · exact hL (m := m) (i := 1378) (i' := 1459) (i'' := 1466) (fun _ _ => by here) rfl
-    · exact hL (m := m + 3) (i := 1488) (i' := 1569) (i'' := 1576) (fun _ _ => by here) rfl
-    · exact hL (m := m + 6) (i := 1599) (i' := 1680) (i'' := 1687) (fun _ _ => by here) rfl
-    · exact hL (m := m + 9) (i := 1710) (i' := 1797) (i'' := 1804) (fun _ _ => by here) rfl
+    · exact hL (m := m) (i := 1425) (i' := 1506) (i'' := 1513) (fun _ _ => by here) rfl
+    · exact hL (m := m + 3) (i := 1535) (i' := 1616) (i'' := 1623) (fun _ _ => by here) rfl
+    · exact hL (m := m + 6) (i := 1646) (i' := 1727) (i'' := 1734) (fun _ _ => by here) rfl
+    · exact hL (m := m + 9) (i := 1757) (i' := 1844) (i'' := 1851) (fun _ _ => by here) rfl
   · have hs : ∀ x ∈ scaleRow k c w l a v (m0 w + 1 + v * meets4 k), x ∈ storing k c w l a v := fun _ _ => by here
     unfold scaleRow at hs
     by_cases hf : field k 1288 1 = 1
@@ -112,9 +112,9 @@ theorem in_told (hv : v < V) (hw : 4 ≤ w) :
       simp only [hf, h, and_self, ↓reduceIte, colL] at hs ⊢; exact ⟨_, of_storing hv hw (hs _ (.head _)), rfl, rfl, rfl, rfl, rfl⟩
     · simp only [hf, ↓reduceIte, colL] at hs ⊢; exact ⟨_, of_storing hv hw (hs _ (.head _)), rfl, rfl, rfl, rfl, rfl⟩
   · obtain rfl | rfl | rfl | rfl : q = 0 ∨ q = 1 ∨ q = 2 ∨ q = 3 := by omega
-    · exact hS hf hn (m := m) (i := 1361) (fun _ _ => by here) rfl
-    · exact hS hf hn (m := m + 3) (i := 1478) (fun _ _ => by here) rfl
-    · exact hS hf hn (m := m + 6) (i := 1589) (fun _ _ => by here) rfl
-    · exact hS hf hn (m := m + 9) (i := 1700) (fun _ _ => by here) rfl
+    · exact hS hf hn (m := m) (i := 1412) (fun _ _ => by here) rfl
+    · exact hS hf hn (m := m + 3) (i := 1525) (fun _ _ => by here) rfl
+    · exact hS hf hn (m := m + 6) (i := 1636) (fun _ _ => by here) rfl
+    · exact hS hf hn (m := m + 9) (i := 1747) (fun _ _ => by here) rfl
 
 end Lachesis.GemmListener.Put

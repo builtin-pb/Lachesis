@@ -7,7 +7,7 @@ Count zero or one leaves the second loop idle. The only lengths that matter are 
 namespace Lachesis.AllReduce.Clear
 open Front Lachesis.Flow Push
 
-def start (second : Bool) : Nat := if second then 627 else 99
+def start (second : Bool) : Nat := if second then 642 else 99
 
 def Lane.first (L : Lane) : Nat := 896*L.x+(128*L.y+L.u)
 def Lane.parts (L : Lane) : Nat := L.w.first.get 3 % 2^32
@@ -31,8 +31,8 @@ theorem Lane.width_lt (L : Lane) : L.width < 2^32 :=
 
 def Lane.beginRegs (L : Lane) := fields L.C L.r L.n L.x L.y L.u L.w
 
-def divide (s : Bool) : Nat := if s then 629 else 101
-def build (s : Bool) : Nat := if s then 635 else 107
+def divide (s : Bool) : Nat := if s then 644 else 101
+def build (s : Bool) : Nat := if s then 650 else 107
 
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1500000
@@ -71,7 +71,7 @@ theorem active (h : OfText (S.prog.env t) text.line Site.pushEnd 0)
       exact p.keep _ (by repeat' first | refine ⟨rfl,?_⟩ | trivial)
 
 def Lane.chosen (L : Lane) (s : Bool) : Regs :=
-  (if s then 586 else 97,L.count s)::L.beginRegs
+  (if s then 600 else 97,L.count s)::L.beginRegs
 
 theorem select (h : OfText (S.prog.env t) text.line Site.pushEnd 0)
     (hi : L.first < 2^32) (hs : second.toNat < L.parts)

@@ -95,9 +95,9 @@ private theorem warp_only (mask : i.mask = some (.imm full)) (yes : warpStep i)
     rintro (_|_|_|k) (_|_|j) b hit block <;> simp [syncEvs,meetEv,maskAt_full mask] at hit
     all_goals subst b; first | exact ⟨_,_,rfl⟩ | cases block
 
-def barLines : List Nat := [378,644,819,834,873]
-def tensorLines : List Nat := [643,872,881]
-def asks : List Nat := [238,338,347,356,365,374,455,464,637,724,879]
+def barLines : List Nat := [366,647,823,837,876]
+def tensorLines : List Nat := [646,875,888]
+def asks : List Nat := [226,227,325,334,343,352,361,448,457,608,640,728,885]
 
 theorem reading_site {ℓ : KLaunch} {t : Thread ℓ} {k j : Nat} {y : Access Loc Empty .thread}
     (v : Valid ((ℓ.prog text.program).env t) s r z)
@@ -105,9 +105,9 @@ theorem reading_site {ℓ : KLaunch} {t : Thread ℓ} {k j : Nat} {y : Access Lo
     (∃ g i, ((ℓ.prog text.program).env t).code[s.pc]? = some (g,i) ∧ g.eval ((ℓ.prog text.program).env t) s = some true ∧
       i.mask = some (.imm full) ∧ ∃ sem val, y = ⟨[((ℓ.prog text.program).env t).meet full s.meets],
         .read sem (.wait (.reached (((ℓ.prog text.program).env t).peers full))) val⟩) ∨
-    s.pc ∈ [98,116,156] ∨ s.pc ∈ barLines ∨ s.pc ∈ tensorLines ∨ s.pc ∈ asks := by
+    s.pc ∈ [94,112,146] ∨ s.pc ∈ barLines ∨ s.pc ∈ tensorLines ∨ s.pc ∈ asks := by
   have check : Static.lines (fun p gi => localStep gi.2 || (warpStep gi.2 && gi.2.mask == some (.imm full)) ||
-      ([98,116,156] ++ barLines ++ tensorLines ++ asks).contains p) 0 text.program.body = true := by by_reduction
+      ([94,112,146] ++ barLines ++ tensorLines ++ asks).contains p) 0 text.program.body = true := by by_reduction
   obtain ⟨g,i,line,_⟩ := stepFacts v
   rw [Valid,line] at v
   obtain ⟨on,took⟩ := (post_of_step v).resolve_right (by rintro ⟨_,rfl,_⟩; simp at hit)
@@ -120,7 +120,7 @@ theorem reading_site {ℓ : KLaunch} {t : Thread ℓ} {k j : Nat} {y : Access Lo
 
 theorem First.sites {ℓ : KLaunch} (a : ℓ.Admits text.program) (h : Contract ℓ text.program)
     {C : Stall ℓ} {t : Thread ℓ} {c : Slot} {k : Nat} (first : C.First t c k) :
-    c.spot.pc ∈ [98,116,156] ∨ c.spot.pc ∈ barLines ∨ c.spot.pc ∈ tensorLines ∨ c.spot.pc ∈ asks := by
+    c.spot.pc ∈ [94,112,146] ∨ c.spot.pc ∈ barLines ∨ c.spot.pc ∈ tensorLines ∨ c.spot.pc ∈ asks := by
   obtain ⟨b,j,y,w,ev,bl,r,s,z,_,hit,count,v,site,_⟩ := first.wait
   rcases reading_site v hit (by simp [examines,bl]) with ⟨g,i,line,on,mask,sem,val,rfl⟩|rest
   · obtain ⟨_,_,same,facts⟩ := stepFacts v

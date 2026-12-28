@@ -12,9 +12,9 @@ open Front
 
 variable {κ i : Nat} {L : Lane} {p : Bool} {rs : Actions} {r : Record}
 
-theorem batch_mem {a b o j : Nat} {v : Nat → Val} :
-    (i,r) ∈ batch κ a b o j v ↔
-      ∃ d < 4, i = j+8+2*d ∧ r = atomic κ a b (o+4*d) (v d) := by
+theorem batch_mem {a b o c j : Nat} {v : Nat → Val} :
+    (i,r) ∈ batch κ a b o c j v ↔
+      ∃ d < 4, i = j+tick d ∧ r = atomic κ a b (o+4*(d*c)) (v d) := by
   constructor
   · intro h
     simp only [batch,List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] at h
@@ -24,7 +24,7 @@ theorem batch_mem {a b o j : Nat} {v : Nat → Val} :
     · exact ⟨2,by decide,h⟩
     · exact ⟨3,by decide,h⟩
   · rintro ⟨d,hd,rfl,rfl⟩
-    interval_cases d <;> simp [batch]
+    interval_cases d <;> simp [batch,tick]
 
 namespace Lane.Swept
 

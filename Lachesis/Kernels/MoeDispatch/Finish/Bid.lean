@@ -30,8 +30,8 @@ set_option maxHeartbeats 1600000
 theorem arrive (H : History S C) (hk : t.1.val/8%6 = 1) (hr : t.1.val%8 = r)
     (ha : Send.Open (S:=S) t.1 allow) (arg : Send.Table C j r (S.launches[t.1].ℓ.arg 1))
     (hu : u < 32) (hn : n < 2^31)
-    (p : T.Walk (i+3) (i+3) 596 m (Send.args n r u) []) :
-    ∃ a, T.Walk (i+3) (shuffleAt i n u) Site.lastWarp m ((395,vote n u a)::Send.args n r u)
+    (p : T.Walk (i+3) (i+3) 734 m (Send.args n r u) []) :
+    ∃ a, T.Walk (i+3) (shuffleAt i n u) Site.lastWarp m ((495,vote n u a)::Send.args n r u)
       (arrival (S:=S) t.1 C i r n u a) := by
   have h := H.kernel_text t hk
   have p := p.alu (ns := [n,0]) (w := ind (n = 0)) h rfl rfl rfl rfl rfl
@@ -43,7 +43,7 @@ theorem arrive (H : History S C) (hk : t.1.val/8%6 = 1) (hr : t.1.val%8 = r)
   have p := p.alu (ns := [ind (u ≠ 0),ind (n = 0)]) (w := ind (u ≠ 0 ∨ n = 0))
     h rfl rfl rfl rfl rfl ind_or
   have p := p.branch (w := ind (u ≠ 0 ∨ n = 0)) h rfl rfl rfl
-  suffices ∃ a, T.Walk (i+3) (shuffleAt i n u-1) 605 m ((389,vote n u a)::Send.args n r u)
+  suffices ∃ a, T.Walk (i+3) (shuffleAt i n u-1) 743 m ((489,vote n u a)::Send.args n r u)
       (arrival (S:=S) t.1 C i r n u a) by
     obtain ⟨a,p⟩ := this
     have p := p.alu (ns := [1,0,vote n u a]) (w := vote n u a)
@@ -62,7 +62,7 @@ theorem arrive (H : History S C) (hk : t.1.val/8%6 = 1) (hr : t.1.val%8 = r)
   have hb : b+At.size C.capacity < 2^64 := g.bound
   have al : 128 ∣ b := H.contract.valid.buffer_aligned (by omega) r
   have room := control_room C.capacity
-  have p := Send.fetch (x := 392) (o := 14400) (k := 8) H hk ha p rfl rfl rfl (.inr rfl) rfl
+  have p := Send.fetch (x := 492) (o := 14400) (k := 8) H hk ha p rfl rfl rfl (.inr rfl) rfl
     (by decide) arg.done
   obtain ⟨a,p⟩ := Send.ticket (off := At.done) (w := .release) H h g
     (by unfold At.done; omega) (by change (b+4)%4 = 0; omega) p rfl rfl
@@ -79,8 +79,8 @@ theorem arrive (H : History S C) (hk : t.1.val/8%6 = 1) (hr : t.1.val%8 = r)
 theorem bid (H : History S C) (hk : t.1.val/8%6 = 1) (hr : t.1.val%8 = r)
     (ha : Send.Open (S:=S) t.1 allow) (arg : Send.Table C j r (S.launches[t.1].ℓ.arg 1))
     (hu : u < 32) (hn : n < 2^31)
-    (p : T.Walk (i+3) (i+3) 596 m (Send.args n r u) []) :
-    ∃ b : Bid, T.Walk (i+3) (shuffleAt i n u+3) (if b.chosen then 609 else Site.sendExit)
+    (p : T.Walk (i+3) (i+3) 734 m (Send.args n r u) []) :
+    ∃ b : Bid, T.Walk (i+3) (shuffleAt i n u+3) (if b.chosen then 747 else Site.sendExit)
       (m+1) (Send.args n r u) (b.records (S:=S) t C i r n u m) := by
   have h := H.kernel_text t hk
   obtain ⟨a,p⟩ := arrive H hk hr ha arg hu hn p
@@ -94,8 +94,8 @@ theorem bid (H : History S C) (hk : t.1.val/8%6 = 1) (hr : t.1.val%8 = r)
 
 theorem hand (h : OfText (S.prog.env t) kernelText.line Site.kernelEnd 0)
     (ha : AllowsMeet allow) (hu : u < 32)
-    (p : T.Walk (shuffleAt i n u+3) (shuffleAt i n u+3) 609 (m+1) (Send.args n r u) []) :
-    ∃ v, T.Walk (shuffleAt i n u+3) (passAt i n u+1) 613 (m+2) (Send.args n r u)
+    (p : T.Walk (shuffleAt i n u+3) (shuffleAt i n u+3) 747 (m+1) (Send.args n r u) []) :
+    ∃ v, T.Walk (shuffleAt i n u+3) (passAt i n u+1) 751 (m+2) (Send.args n r u)
       (handoff (S:=S) t i n u m v) := by
   have p := p.alu (ns := [u,0]) (w := ind (u ≠ 0)) h rfl rfl rfl rfl rfl
     (test_nonzero (by omega))

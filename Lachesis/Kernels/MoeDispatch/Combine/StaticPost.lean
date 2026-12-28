@@ -4,7 +4,7 @@ import Kernels.MoeDispatch.Bar.Shape
 
 /-! # No write to another allocation after the announcement
 
-The map and the first warp's vote affect shared storage. A failure
+The map and the second warp's vote affect shared storage. A failure
 during either step still leaves the address of the output row alone.
 A failed CTA barrier cannot be followed by a store. -/
 
@@ -19,7 +19,7 @@ private theorem bar_private {m : Nat} {v : Told} :
   simp [Local,internal,Bar.arrival,syncEvs,meetEv,barEvs,History.meet,History.bar,Op.writes]
 
 private theorem path_closed :
-    check 59 99 [2,4,10,11,15,44] true := by decide +kernel
+    check 58 99 [2,4,10,11,15,43] true := by decide +kernel
 
 set_option maxRecDepth 9000 in
 set_option maxHeartbeats 1500000 in
@@ -27,9 +27,9 @@ theorem after_selection (H : History S C)
     (h : OfText (S.prog.env t) combineText.line Site.combineEnd 0)
     (hc : t.1.val/8%6 = 5) (hr : t.1.val%8 = r) (hj : t.1.val/48 = j)
     (hx : t.2.1.val < C.rows j r) (hu : u < 256)
-    (p : Trace (t:=t) T i k 59 (preserved t.2.1.val u (C.tensor j r 6)) true) :
+    (p : Trace (t:=t) T i k 58 (preserved t.2.1.val u (C.tensor j r 6)) true) :
     ∃ n, Trace (t:=t) T i n (S.prog.env t).code.length [] true := by
-  obtain ⟨k,_,p⟩ := p.region h (by decide : 59 ≤ 99) path_closed
+  obtain ⟨k,_,p⟩ := p.region h (by decide : 58 ≤ 99) path_closed
   have p := p.silent (advance_output H h hc hr hj hx p.walk)
   let op : Instr Reg := .bar (.imm 0) (.imm 0) .sync
   have line := p.walk.here.fetch h rfl (show combineText.line Site.combineRows = (none,op) from rfl)

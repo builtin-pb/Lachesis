@@ -18,15 +18,15 @@ namespace Survey
 variable (D : Survey P)
 
 theorem record_arrive :
-    P.recd (D.d.arrived t A.ℓ) = arrive (S:=S) t 2 778 0 D.s.arrive := by
+    P.recd (D.d.arrived t A.ℓ) = arrive (S:=S) t 2 782 0 D.s.arrive := by
   exact (D.early.record (by simp [earlyEvents,Sheet.events,published])).2.2
 
 theorem record_wait :
-    P.recd (D.d.arrived t A.ℓ+1) = wait (S:=S) t 3 779 0 D.s.wait := by
+    P.recd (D.d.arrived t A.ℓ+1) = wait (S:=S) t 3 783 0 D.s.wait := by
   exact (D.early.record (by simp [earlyEvents,Sheet.events,published])).2.2
 
 theorem record_block :
-    P.recd 42 = Dispatch.barrier (S:=S) t 1 40 D.block :=
+    P.recd 43 = Dispatch.barrier (S:=S) t 1 41 D.block :=
   (D.path.path.record (by simp [headEvents,cleared])).2.2
 
 include D in

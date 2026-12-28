@@ -12,7 +12,7 @@ cannot both supply the same word.
 namespace Lachesis.Dispatch.History.Prefix
 open Front Exec
 variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread}
-    {P : H.Prefix t (fun _ => True)} {i k j b z a o : Nat} {xs : List Nat}
+    {allow : Record → Prop} {P : H.Prefix t allow} {i k j b z a o : Nat} {xs : List Nat}
     {x : Ev Location} {e f : H.E} {v : Told}
 
 theorem read4 (cut : i < P.cut)

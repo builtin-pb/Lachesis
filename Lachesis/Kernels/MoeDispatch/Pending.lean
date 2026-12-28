@@ -61,7 +61,7 @@ variable {b : σ.E} {i k : Nat} {x : Ev (Option Nat × Loc)}
 
 /-- Even the pending event belongs to the path. The first event which
 would put a thread beyond its cut is never a blocking one. -/
-theorem wait_seen (P : σ.H.Prefix t allow) (hc : Checks allow) (ha : P.Aligned) (pending : σ.X.WaitsAt σ.D b)
+theorem wait_seen (P : σ.H.Prefix t allow) (hc : Checks (fun r => Router.PairSupplied (S:=S) t.1 r → allow r)) (ha : P.Aligned) (pending : σ.X.WaitsAt σ.D b)
     (hb : σ.X.ev b = .own t (t,i) k x) : i < P.cut := by
   obtain ⟨_,_,_,hn,_⟩ := σ.hx.upTo
   obtain ⟨m,j,eq,_,hx⟩ := Prog.own_name hn hb
@@ -78,9 +78,19 @@ theorem wait_seen (P : σ.H.Prefix t allow) (hc : Checks allow) (ha : P.Aligned)
     obtain rfl := single j hx
     exact hb
   obtain ⟨_,hr,_⟩ := Option.bind_eq_some_iff.mp hx
-  have here := List.getElem?_eq_getElem (le.trans_lt (List.getElem?_eq_some_iff.mp hr).1)
+  have len := le.trans_lt (List.getElem?_eq_some_iff.mp hr).1
+  have here := List.getElem?_eq_getElem len
   have block := pending.2.1
-  rcases History.Prefix.refused_or_read hc (P.short _ here) with ⟨l,u,ins,eq⟩|⟨l,v,eq⟩
+  have both : Router.PairSupplied (S:=S) t.1 (σ.runs t)[P.cut] := by
+    by_cases lt : P.cut < i ∨ P.cut = i ∧ 0 < k
+    · exact P.pairs here fun _ _ _ h => σ.before_wait pending hb lt h
+    obtain rfl : i = P.cut := by omega
+    obtain rfl : k = 0 := by omega
+    intro q p o n v w hp _ eq
+    rw [ownAt,here,eq] at hx
+    rcases j with _|_|j <;> simp [Router.pairRead] at hx <;>
+      subst x <;> simp [blocks,acc?,hb,Op.blocks] at block
+  rcases History.Prefix.classify hc (P.short _ here) both with ⟨l,u,ins,eq⟩|⟨l,v,eq⟩
   · have h := here.trans (congrArg some eq)
     have f := first (y := .meet l u ins)
       (by rw [ownAt,h]; rfl) (by rintro (_|j) <;> simp [ownAt,h,refused]; exact Eq.symm)
@@ -90,7 +100,7 @@ theorem wait_seen (P : σ.H.Prefix t allow) (hc : Checks allow) (ha : P.Aligned)
       (by rw [ownAt,h]; rfl) (by rintro (_|j) <;> simp [ownAt,h,oneRead]; exact Eq.symm)
     simp [blocks,acc?,f,Op.blocks] at block
 
-theorem wait_own (P : σ.H.Prefix t allow) (hc : Checks allow) (ha : P.Aligned) (pending : σ.X.WaitsAt σ.D b)
+theorem wait_own (P : σ.H.Prefix t allow) (hc : Checks (fun r => Router.PairSupplied (S:=S) t.1 r → allow r)) (ha : P.Aligned) (pending : σ.X.WaitsAt σ.D b)
     (hb : σ.X.ev b = .own t (t,i) k x) :
     ∃ j : Nat, ((P.recd i).own[k]?).bind (·[j]?) = some x := by
   obtain ⟨_,_,_,hn,_⟩ := σ.hx.upTo

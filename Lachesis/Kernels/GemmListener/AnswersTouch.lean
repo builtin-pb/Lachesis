@@ -115,7 +115,7 @@ theorem did_unit {b w l pl m m' : Nat} {a : Act} {q q' : St} {r : Rec} (h : Did 
 inductive Touch (W : World k d E) (c s : Nat) : E → Prop
   | ask {t : Thread k} {i v n : Nat} {i0 e : E} (D : W.Do t i (askE v) 0 (.issue (.tryCancel n)) i0) (hc : bl k t.1 (rk k c) = c) (hi : W.name i0 = .own t i 0 (rk k c)) (hs : v % 2 = s)
       (he : W.H.ev e = .unit i0 ⟨by_ c (respAt s) 16, .write .weak n⟩) : Touch W c s e
-  | got {t : Thread k} {i j v : Nat} {z : Val} {e : E} (D : W.Do t i (readE k t.1 (wp t) v 1 (.answer (v % 2) v)) j (.acc ⟨by_ c (respAt s) 16, .read .weak .ret z⟩) e) (hc : t.1.val = c) (hr : Reads k t.1 (wp t)) (hs : v % 2 = s) : Touch W c s e
+  | got {t : Thread k} {i j v : Nat} {z : Val} {e : E} (D : W.Do t i (readE k t.1 (wp t) v 1 (.answer (v % 2) v)) j (.acc ⟨by_ c (respAt s) 16, .read .weak .ret z⟩) e) (hc : t.1.val = c) (hr : Reads k t.1 (wp t) (ln t) (el t)) (hs : v % 2 = s) : Touch W c s e
 
 theorem touch (R : W.Right) (hi : ¬W.H.IsInit e) (hl : W.H.In e (sm c p)) (hp : 352 ≤ p ∧ p < 384) : Touch W c ((p - 352) / 16) e := by
   have slot {c' s : Nat} (h : sm c p ∈ by_ c' (respAt s) 16) : c = c' ∧ s = (p - 352) / 16 := by

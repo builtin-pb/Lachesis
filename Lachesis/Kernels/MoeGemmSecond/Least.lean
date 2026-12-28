@@ -1,9 +1,10 @@
 import Kernels.MoeGemmSecond.Stall
+import Kernels.MoeGemmSecond.Admitted
 
 /-! # The first wait that never ends has what it waits for -/
 
 namespace Lachesis.MoeGemmSecond
-open Front Exec Exec.Ring
+open Front Exec GemmListener.Ring
 open Flow (State)
 
 variable {k : KLaunch} {d : KDecoded}

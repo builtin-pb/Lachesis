@@ -23,15 +23,14 @@ theorem Mat.numbers (a : Mat) : (0 < (a.plane k).span / 16 ∧ (a.plane k).span 
 
 theorem toInt_small {x : Nat} (h : x < 2 ^ 31) : toInt 32 x = x := by unfold toInt; omega
 
-theorem given_of (h : Setup k d) {a : Mat} (ha : a ≠ .out) {p q w : Nat} (hw : k.Written q w) (h1 : q ≤ p ∧ p < q + w) (h2 : a.base k ≤ p ∧ p < a.base k + a.size k) {l : Loc} (hl : k.allocLoc 1 p = some l) : Given k d l := by
+theorem given_of (h : Setup k d) {a : Mat} (ha : a ≠ .out) {p : Nat} (h2 : a.base k ≤ p ∧ p < a.base k + a.size k) {l : Loc} (hl : k.allocLoc 1 p = some l) : Given k d l := by
   obtain ⟨_, _, -, -, -, e⟩ := allocLoc_byte hl
   refine ⟨⟨_, _, e⟩, ?_, fun j hj hl' => ?_⟩
-  · have := KLaunch.Written.init h.admits hw h1 hl
-    subst e
-    simp only [KLaunch.init, Loc.init] at this ⊢
-    split at this
-    · exact ⟨_, rfl⟩
-    · exact (this rfl).elim
+  · subst e
+    simp only [KLaunch.init, Loc.init]
+    split
+    · exact .inl ⟨_, rfl⟩
+    · exact .inr rfl
   · have := KLaunch.allocLoc_inj hl' hl
     rcases h.host.apart.2 a ha with g | g <;> omega
 
@@ -97,11 +96,10 @@ theorem Within.byte {a : Mat} {x y : Nat} (hw : Within k a x y) {q0 q1 e : Nat} 
   rw [Nat.mul_comm (a.cols k), ← e3] at g0
   omega
 
-theorem Go.load (h : Setup k d) {ph q mm c c' o o' x y nn : Nat} {a : Mat} {dst src mb' cx cy : Src Reg} {g : Bool} (hp : Nat.blt pc 1536 = true)
+theorem Go.load (h : Setup k d) {ph q mm c c' o o' x y nn : Nat} {a : Mat} {dst src mb' cx cy : Src Reg} {g : Bool} (hp : Nat.blt pc 1750 = true)
     (hc : line pc = (none, .cpBulk .cluster (.sp .global) dst src (.tile [[cx, cy]]) (some mb') none g)) (hm : mm = m) (hD : opd (win t) b dst = some (adr t.1 o)) (hS : opd (win t) b src = some a.place)
     (hB : opd (win t) b mb' = some (adr c o')) (hX : opd (win t) b cx = some x) (hY : opd (win t) b cy = some y) (ha : a ≠ .out) (hw : Within k a x y) (ec : c' = c) {f : Mat × Nat × Nat} (ef : f = (a, x, y)) (hal : o % (128 * (a.box.2.2 / 16)) = 0) (hcc : ld c = ld t.1) (hg : g = false → c = t.1)
     (hn : nn = a.box.2.1 * (a.box.1 * a.elem)) (ho : o + nn ≤ smBytes ∧ o % 128 = 0) (ho' : o' + 8 ≤ smBytes ∧ o' % 8 = 0)
-    (hsrc : ∀ q1 < a.box.2.1, ∀ q0 < a.box.1, ∀ e < a.elem, ∃ p w, k.Written p w ∧ p ≤ (a.plane k).from_ x y q0 q1 e ∧ (a.plane k).from_ x y q0 q1 e < p + w)
     (cont : Go k d t n (pc + 1) m cl b F) : Go k d t (n + 1) pc m cl b (⟨ph, q, mm, .load nn o c' o' f⟩ :: F) := by
   subst ec ef
   have hne : 0 < nn := by rw [hn]; exact (a.numbers (k := k)).2.2
@@ -153,8 +151,7 @@ theorem Go.load (h : Setup k d) {ph q mm c c' o o' x y nn : Nat} {a : Mat} {dst 
     obtain ⟨q1, h1, q0, h0, e, he, rfl⟩ := (hmem z).1 hz
     cases hzg
     rw [h.global] at hl
-    obtain ⟨p, w, hw', hp1, hp2⟩ := hsrc q1 h1 q0 h0 e he
-    exact given_of h ha hw' ⟨hp1, hp2⟩ (hw.byte h0 h1 he) hl
+    exact given_of h ha (hw.byte h0 h1 he) hl
   · rw [mem_by]
     constructor
     · intro hl
@@ -175,7 +172,7 @@ theorem Go.load (h : Setup k d) {ph q mm c c' o o' x y nn : Nat} {a : Mat} {dst 
       simp only [Option.map_some, Option.getD_some, Option.bind_some, h.global]; exact hl
     · rw [← (Front.mapM_getElem? hlt).2, hi, Option.bind_some, a.swz_spot hal, h.both t rfl (by have := a.spot_lt h1 h0 he; omega) (Nat.mod_one _) (Nat.mod_one _)]
 
-theorem Go.store (h : Setup k d) {ph q mm o x x' y y' : Nat} {dst src cx cy : Src Reg} (hp : Nat.blt pc 1536 = true)
+theorem Go.store (h : Setup k d) {ph q mm o x x' y y' : Nat} {dst src cx cy : Src Reg} (hp : Nat.blt pc 1750 = true)
     (hc : line pc = (none, .cpBulk (.sp .global) (.sp .shared) dst src (.tile [[cx, cy]]) none none false)) (hm : mm = m) (hD : opd (win t) b dst = some Mat.out.place) (hS : opd (win t) b src = some (adr t.1 o))
     (hX : opd (win t) b cx = some x) (hY : opd (win t) b cy = some y) (hw : Within k .out x y) (hx : x % 64 = 0) (ex : x' = x) (ey : y' = y) (ho : o + 2048 ≤ smBytes ∧ o % 128 = 0) (hal : o % 1024 = 0)
     (cont : Go k d t n (pc + 1) m cl b F) : Go k d t (n + 1) pc m cl b (⟨ph, q, mm, .store o x' y'⟩ :: F) := by

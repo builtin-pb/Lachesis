@@ -15,11 +15,11 @@ variable {S : Launches} {C : Calls} {H : History S C} (D : H.Sends)
 def Sent (j s r : Nat) (e : H.E) : Prop :=
   s < 8 ∧ r < 8 ∧ ∃ t : S.Thread, ∃ hk,
     t.1.val = Dispatch.launch j 1 s ∧ t.2.2.val = r ∧ (D.plan t hk).last.bid.chosen ∧
-      AtStep H t (postAt (D.plan t hk).triggerAt (C.rows j s) r+13) 0 e
+      AtStep H t (postAt (D.plan t hk).triggerAt (C.rows j s) r+14) 0 e
 
 def Polled (j s r : Nat) (e : H.E) : Prop :=
   s < 8 ∧ r < 8 ∧ ∃ t : S.Thread, ∃ hk,
     t.1.val = Dispatch.launch j 1 r ∧ t.2.2.val = s ∧ (D.plan t hk).last.bid.chosen ∧
-      AtStep H t (postAt (D.plan t hk).triggerAt (C.rows j r) s+23) 1 e
+      AtStep H t (postAt (D.plan t hk).triggerAt (C.rows j r) s+24) 1 e
 
 end Lachesis.Dispatch.History.Sends

@@ -13,15 +13,15 @@ set_option maxHeartbeats 2200000
 variable {ℓ : KLaunch} {t : Thread ℓ} {s z : State} {r : StepOut Loc} {pc : Nat}
 local notation "Eₜ" => Prog.env (ℓ.prog text.program) t
 
-def leaveOp (pc i : Nat) : Upd := if pc = 872 then .relinquish i else .dealloc i 0 16
-def leaveTest (pc i : Nat) : Cond := if pc = 872 then .relinquished i else .freed i 0 16
+def leaveOp (pc i : Nat) : Upd := if pc = 875 then .relinquish i else .dealloc i 0 16
+def leaveTest (pc i : Nat) : Cond := if pc = 875 then .relinquished i else .freed i 0 16
 
-theorem leave_record (h : Contract ℓ text.program) (zero : kind t = 0) (line : pc = 872 ∨ pc = 881)
+theorem leave_record (h : Contract ℓ text.program) (zero : kind t = 0) (line : pc = 875 ∨ pc = 888)
     (v : Took Eₜ s (callAt t (farewell t pc) (data s)) r z) :
     r.unit = [] ∧ ((r.fails = false ∨ ∃ k j : Nat, ∃ b : Access Loc Empty .thread,
       (r.own[k]?).bind (·[j]?) = some (.acc b)) →
     ∃ (told : Told) (key : Nat) (x y : Val) (blk : Bool) (rest : List (Ev Loc)),
-      (rest = [] ∨ pc = 881 ∧ ∃ w, rest = [.acc ⟨rectangle t.1 0 128 512,.rmw .weak (.dealloc (rank t) 0 16) none w⟩]) ∧
+      (rest = [] ∨ pc = 888 ∧ ∃ w, rest = [.acc ⟨rectangle t.1 0 128 512,.rmw .weak (.dealloc (rank t) 0 16) none w⟩]) ∧
       (∀ b : Access Loc Empty .thread, .acc b ∈ rest → b.op.blocks = false ∧ b.op.writes ∧ ∀ u, Loc.alloc u 2 ∉ b.fp) ∧
       r.own = syncEvs Eₜ s full key false told ++
         ((if t.2.val = 0 then [.acc ⟨[.alloc (2 * pair t) 2],.rmw .weak (leaveOp pc (rank t)) none x⟩ :: rest] else []) ++
@@ -55,7 +55,7 @@ theorem leave_record (h : Contract ℓ text.program) (zero : kind t = 0) (line :
   simp only [Env.peerWait,pa,Option.isSome_some,Bool.and_true,h.side,h.leads t zero,decide_eq_true_eq] at eq ⊢
   split at eq <;> cases eq <;> simp only [*,↓reduceIte] <;> rfl
 
-theorem leave_stage (h : Contract ℓ text.program) (zero : kind t = 0) (line : pc = 872 ∨ pc = 881)
+theorem leave_stage (h : Contract ℓ text.program) (zero : kind t = 0) (line : pc = 875 ∨ pc = 888)
     (v : Took Eₜ s (callAt t (farewell t pc) (data s)) r z)
     (live : r.fails = false ∨ ∃ k j : Nat, ∃ b : Access Loc Empty .thread, (r.own[k]?).bind (·[j]?) = some (.acc b)) :
     (t.2.val = 0 → ∃ x, (r.own[2]?).bind (·[0]?) = some (.acc

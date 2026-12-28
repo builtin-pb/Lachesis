@@ -156,7 +156,7 @@ theorem puts_inj (h : Puts k A ts t p n) (h' : Puts k A ts t' p n') : t = t' ∧
 /-- A thread's tile is one of its expert's. -/
 theorem mine_eq (h : Mine k A ts t i z) : ∃ x, z = upTo k t.2 + x ∧ x < tilesOf k t.2 ∧ x % k.grid.1 = t.1 ∧ off k t.2 (A t) = upTo k t.2 ∧ cnt k t.2 (A t) = tokensOf k t.2 := by
   obtain ⟨hE, hg, b, hm⟩ := h
-  have h4 := hm.mine b le_rfl; have h2 := hm.far; have hz := hm.most
+  have h4 := hm.mine; have h2 := hm.far; have hz := hm.most
   have hx : (⟨9, 1, 7, .act (.ld 4 [sh tempVar t.1 0, sh tempVar t.1 1, sh tempVar t.1 2, sh tempVar t.1 3]) (A t 9)⟩ : Entry) ∈ trace k t (A t) := trace_head (by simp [headE])
   obtain ⟨j, -, hj⟩ := (W.path t).past trace_up hg rfl hx rfl (by norm_num)
   have ho := W.off_eq hj
@@ -173,7 +173,6 @@ theorem mine_eq (h : Mine k A ts t i z) : ∃ x, z = upTo k t.2 + x ∧ x < tile
   have hm : (t.1.val + b * k.grid.1) % k.grid.1 = t.1 := by rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt c1]
   generalize b * k.grid.1 = y at *
   refine ⟨t.1 + y, by omega, ?_, hm, ho, hc⟩
-  rw [toInt_small (show t.1.val + y < 2 ^ 31 by omega), toInt_small (show tilesOf k t.2 < 2 ^ 31 by omega)] at h4
   omega
 
 theorem mine_inj (h : Mine k A ts t i z) (h' : Mine k A ts t' i' z) : t = t' := by

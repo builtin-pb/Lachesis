@@ -18,7 +18,7 @@ theorem before (h : Contract ℓ text.program) (a : ℓ.Admits text.program)
     ∃ ps tail, ∃ x : Flow.Tape ((ℓ.prog text.program).env t) ps,
       issued t = ps ++ tail ∧ Early t (x.st ps.length).meets ∧ Answers 0 t (wins ℓ t) x ∧
       (tail = [] ∨ ∃ r rest z u, tail = r :: rest ∧
-        (((x.st ps.length).pc = 378 ∨ (x.st ps.length).pc = 644) ∨ ps.length = stop t) ∧
+        (((x.st ps.length).pc = 366 ∨ (x.st ps.length).pc = 647) ∨ ps.length = stop t) ∧
         Valid ((ℓ.prog text.program).env t) (x.st ps.length) r z ∧
         Issues ((ℓ.prog text.program).env t) z rest u) := by
   obtain ⟨u,all⟩ := hi.1 t
@@ -28,7 +28,7 @@ theorem before (h : Contract ℓ text.program) (a : ℓ.Admits text.program)
       ∃ ps tail, ∃ x : Flow.Tape ((ℓ.prog text.program).env t) ps,
         issued t = ps ++ tail ∧ Early t (x.st ps.length).meets ∧ Answers 0 t (wins ℓ t) x ∧
         (tail = [] ∨ ∃ r rest z u, tail = r :: rest ∧
-          (((x.st ps.length).pc = 378 ∨ (x.st ps.length).pc = 644) ∨ ps.length = stop t) ∧
+          (((x.st ps.length).pc = 366 ∨ (x.st ps.length).pc = 647) ∨ ps.length = stop t) ∧
           Valid ((ℓ.prog text.program).env t) (x.st ps.length) r z ∧
           Issues ((ℓ.prog text.program).env t) z rest u) from
     split _ [] _ rfl rfl (fun _ lt => False.elim (Nat.not_lt_zero _ lt)) (Nat.zero_le _) all

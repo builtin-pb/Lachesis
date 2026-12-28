@@ -70,7 +70,7 @@ theorem summing (given : (B.worker t hp).Given (t.1.val/16))
   have hl := (dims H hp).2.2.2.2
   by_cases owner : x%8 = t.1.val%8
   · obtain ⟨k,tests,V,R,eq,_,res,_,narrow,pack,_⟩ := (B.plan t hp).sum.owner owner
-    replace eq := eq.trans (congrArg (tests ++ ·) (B.publish given k (R 581)))
+    replace eq := eq.trans (congrArg (tests ++ ·) (B.publish given k (R 595)))
     rw [eq] at mem
     rcases List.mem_append.mp mem with poll|post
     · have act := res.actions (B.locations given) _ _ poll

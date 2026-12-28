@@ -78,15 +78,15 @@ local macro "run" : tactic => `(tactic| (
   simp only [Counted, Spot.le, Act.meets, Act.isMeet, List.cons_append, List.nil_append, List.append_nil, ↓reduceIte, Bool.false_eq_true, true_and, and_true, Nat.lt_irrefl, false_or, Nat.add_zero, Matrix.cons_val]
   try omega))
 
-theorem run_inits0 : Counted (0, 0, 63) 6 ((inits0 k c).map fun p => ⟨0, 0, p.1, 6, .init p.2.1 p.2.2, true⟩) 6 (0, 0, 102) := by
+theorem run_inits0 : Counted (0, 0, 64) 6 ((inits0 k c).map fun p => ⟨0, 0, p.1, 6, .init p.2.1 p.2.2, true⟩) 6 (0, 0, 105) := by
   simp [Counted, Spot.le, Act.meets, Act.isMeet, inits0, loop]
 
-theorem run_opening : Counted (0, 0, 0) 0 (opening k c w l W) (m0 w) (0, 0, 360) := by
+theorem run_opening : Counted (0, 0, 0) 0 (opening k c w l W) (m0 w) (0, 0, 363) := by
   unfold opening
   by_cases h0 : w = 0
   · subst h0
     simp only [↓reduceIte, setUp, List.append_assoc, true_and, Nat.reduceEqDiff, List.nil_append, OfNat.zero_ne_ofNat, Nat.zero_ne_one]
-    refine .append (b := 5) (q := (0, 0, 56)) ?_ (.append (b := 6) (q := (0, 0, 102)) (by rw [Counted]; exact ⟨by simp [Spot.le, op], rfl, run_inits0 k c⟩) ?_)
+    refine .append (b := 5) (q := (0, 0, 56)) ?_ (.append (b := 6) (q := (0, 0, 105)) (by rw [Counted]; exact ⟨by simp [Spot.le, op], rfl, run_inits0 k c⟩) ?_)
     · simp [Counted, Spot.le, Act.meets, Act.isMeet, op]
     · by_cases hl : l = W <;> simp [hl, Counted, Spot.le, Act.meets, Act.isMeet, op, initFence, m0, u0, u1, u3, u4, u5, u6]
   by_cases h1 : w = 1
@@ -101,10 +101,10 @@ theorem run_opening : Counted (0, 0, 0) 0 (opening k c w l W) (m0 w) (0, 0, 360)
 
 /-- The number of the first meeting of square `v`. -/
 def mAt (v : Nat) : Nat :=
-  if w = 2 then m0 w + v * (steps k + 1) else if w = 3 then m0 w + v * 2 else if w = 1 ∧ rk k c = 0 then m0 w + v else if w = 0 then m0 w + 3 + (if rk k c % 2 = 0 then v * (5 * steps k + 1) else 0)
+  if w = 2 then m0 w + v * (steps k + 1) else if w = 1 ∧ rk k c = 0 then m0 w + v else if w = 0 then m0 w + 3 + (if rk k c % 2 = 0 then v * (5 * steps k + 1) else 0)
   else if 4 ≤ w then m0 w + 1 + v * meets4 k else m0 w
 
-theorem run_before : Counted (0, 0, 360) (m0 w) (before w) (mAt k c w 0) (1, 0, 0) := by
+theorem run_before : Counted (0, 0, 363) (m0 w) (before w) (mAt k c w 0) (1, 0, 0) := by
   unfold before mAt
   by_cases h0 : w = 0
   · subst h0; simp [Counted, Spot.le, Act.meets, Act.isMeet, op]
@@ -118,41 +118,37 @@ theorem run_before : Counted (0, 0, 360) (m0 w) (before w) (mAt k c w 0) (1, 0, 
 theorem run_reading {v j m : Nat} {i : Fin 5 → Nat} {q : Nat} (h : i 0 < i 1 ∧ i 1 < i 2 ∧ i 2 < i 3 ∧ i 3 < i 4 ∧ i 4 < q) : Counted (v + 1, j, i 0) m (reading v j m i) m (v + 1, j, q) := by
   unfold reading; run
 
-theorem run_load1 {v j g m i : Nat} (hi : i = 428 ∨ i = 473) : Counted (v + 1, j + 1, 0) m (load1 k c l W a v j g m i) (m + 1) (v + 1, j + 1 + 1, 0) := by
+theorem run_load1 {v j g m i : Nat} (hi : i = 437 ∨ i = 494 ∧ 8 ≤ j) : Counted (v + 1, j + 1, 0) m (load1 k c l W a v j g m i) (m + 1) (v + 1, j + 1 + 1, 0) := by
   unfold load1
-  have e : ¬473 = 428 := by decide
-  by_cases h : rk k c % 2 = 0 <;> by_cases hl : l = W <;> rcases hi with rfl | rfl <;> simp only [e, h, hl, and_true, and_false, and_self, ↓reduceIte, reduceCtorEq] <;> run
+  have e : ¬494 = 437 := by decide
+  by_cases hj : j + 1 = min (steps k) 8 <;> by_cases hl : l = W <;> rcases hi with rfl | ⟨rfl, h8⟩ <;> first | omega | (simp only [e, hj, hl, ↓reduceIte]; run)
 
 theorem run_loading (v : Nat) : Counted (v + 1, 0, 0) (m0 w + v * (steps k + 1)) (loading k c w l W a v) (m0 w + (v + 1) * (steps k + 1)) (v + 1 + 1, 0, 0) := by
   have e : (v + 1) * (steps k + 1) = v * (steps k + 1) + (steps k + 1) := Nat.succ_mul ..
   unfold loading
   dsimp only
-  refine .append (b := m0 w + v * (steps k + 1) + steps k + 1) (q := (v + 1, steps k + 1, 519)) (.append (b := m0 w + v * (steps k + 1) + steps k) (q := (v + 1, steps k + 1, 0)) (.append (b := m0 w + v * (steps k + 1)) (q := (v + 1, 1, 0)) ?_ ?_) ?_) ?_
-  · split <;> run
-  · have := Counted.loop (f := fun j => m0 w + v * (steps k + 1) + j) (p := fun j => (v + 1, j + 1, 0)) (fun j => run_load1 k c l W a (v := v) (j := j) (g := v * steps k + j) (m := m0 w + v * (steps k + 1) + j) (i := if j < 8 then 428 else 473) (by split <;> simp)) (steps k) 0
+  refine .append (b := m0 w + v * (steps k + 1) + steps k + 1) (q := (v + 1, steps k + 1, 546)) (.append (b := m0 w + v * (steps k + 1) + steps k) (q := (v + 1, steps k + 1, 0)) (.append (b := m0 w + v * (steps k + 1)) (q := (v + 1, 1, 0)) ?_ ?_) ?_) ?_
+  · split <;> simp only [List.cons_append, List.nil_append] <;> run
+  · have := Counted.loop (f := fun j => m0 w + v * (steps k + 1) + j) (p := fun j => (v + 1, j + 1, 0)) (fun j => run_load1 k c l W a (v := v) (j := j) (g := v * steps k + j) (m := m0 w + v * (steps k + 1) + j) (i := if j < 8 then 437 else 494) (by split <;> omega)) (steps k) 0
     simpa only [Nat.zero_add, Nat.add_zero] using this
   · run
   · unfold reading; run
 
 theorem run_hear1 {v j g m : Nat} : Counted (v + 1, j + 1, 0) m (hear1 k c v j g m) m (v + 1, j + 1 + 1, 0) := by
-  unfold hear1
-  by_cases h : rk k c % 2 = 1 <;> simp only [h, ↓reduceIte] <;> run
+  unfold hear1; run
 
-theorem run_listening (v : Nat) : Counted (v + 1, 0, 0) (m0 w + v * 2) (listening k c w v) (m0 w + (v + 1) * 2) (v + 1 + 1, 0, 0) := by
+theorem run_listening (v : Nat) : Counted (v + 1, 0, 0) (m0 w) (listening k c w v) (m0 w) (v + 1 + 1, 0, 0) := by
   unfold listening; dsimp only
-  refine .append (b := m0 w + v * 2 + 2) (q := (v + 1, steps k + 1, 1920)) (.append (b := m0 w + v * 2 + 1) (q := (v + 1, steps k + 1, 0)) (.append (b := m0 w + v * 2 + 1) (q := (v + 1, 1, 0)) ?_ ?_) ?_) ?_
-  · run
-  · have := Counted.loop (f := fun _ => m0 w + v * 2 + 1) (p := fun j => (v + 1, j + 1, 0)) (fun j => run_hear1 k c (v := v) (j := j) (g := v * steps k + j) (m := m0 w + v * 2 + 1)) (steps k) 0
-    simpa only [Nat.zero_add, Nat.add_zero] using this
-  · run
-  · unfold reading; run
+  refine .append (b := m0 w) (q := (v + 1, steps k + 1, 0)) (.from (p' := (v + 1, 1, 0)) (by simp [Spot.le]) ?_) (by unfold reading; run)
+  have := Counted.loop (f := fun _ => m0 w) (p := fun j => (v + 1, j + 1, 0)) (fun j => run_hear1 k c (v := v) (j := j) (g := v * steps k + j) (m := m0 w)) (steps k) 0
+  simpa only [Nat.zero_add] using this
 
 theorem run_asking (v : Nat) : Counted (v + 1, 0, 0) (m0 w + v) (asking w l v) (m0 w + (v + 1)) (v + 1 + 1, 0, 0) := by
   unfold asking reading; dsimp only
   by_cases h : l < 4 <;> simp only [h, ↓reduceIte] <;> run
 
-theorem run_mul1 {v j g m : Nat} : Counted (v + 1, j + 1, 0) m (mul1 v j g m) (m + 5) (v + 1, j + 1 + 1, 0) := by
-  unfold mul1; run
+theorem run_mul1 {v j g m : Nat} : Counted (v + 1, j + 1, 0) m (mul1 k v j g m) (m + 5) (v + 1, j + 1 + 1, 0) := by
+  unfold mul1; split <;> run
 
 theorem run_multiplying (v : Nat) : Counted (v + 1, 0, 0) (m0 w + 3 + if rk k c % 2 = 0 then v * (5 * steps k + 1) else 0) (multiplying k c w v)
     (m0 w + 3 + if rk k c % 2 = 0 then (v + 1) * (5 * steps k + 1) else 0) (v + 1 + 1, 0, 0) := by
@@ -162,7 +158,7 @@ theorem run_multiplying (v : Nat) : Counted (v + 1, 0, 0) (m0 w + 3 + if rk k c 
   · generalize m0 w + 3 = m' at *
     refine .append (b := m' + v * (5 * steps k + 1) + 5 * steps k) (q := (v + 1, steps k + 1, 0)) (.append (b := m' + v * (5 * steps k + 1)) (q := (v + 1, 1, 0)) ?_ ?_) ?_
     · unfold reading; run
-    · have := Counted.loop (f := fun j => m' + v * (5 * steps k + 1) + 5 * j) (p := fun j => (v + 1, j + 1, 0)) (fun j => run_mul1 (v := v) (j := j) (g := v * steps k + j)) (steps k) 0
+    · have := Counted.loop (f := fun j => m' + v * (5 * steps k + 1) + 5 * j) (p := fun j => (v + 1, j + 1, 0)) (fun j => run_mul1 k (v := v) (j := j) (g := v * steps k + j)) (steps k) 0
       simpa only [Nat.zero_add, Nat.mul_zero, Nat.add_zero] using this
     · run
   · unfold reading; run
@@ -173,8 +169,8 @@ theorem run_scales {v q m i : Nat} : Counted (v + 1, 0, i) m (scales k v q m i) 
   · rw [show List.range 8 = [0, 1, 2, 3, 4, 5, 6, 7] from rfl]; simp only [List.map_cons, List.map_nil]; run
   · run
 
-theorem run_scaled {v q m i i' i'' : Nat} (h0 : q = 0 → i = 1378) (h3 : q = 3 → i = 1710 ∧ 1715 < i') (h : i < i' ∧ i' + 4 < i'') :
-    Counted (v + 1, 0, if q = 0 then 1376 else i) m (scaled k c w l a v q m i i' i'') (if q = 3 then m + 3 else m + 2) (v + 1, 0, i'' + 1) := by
+theorem run_scaled {v q m i i' i'' : Nat} (h0 : q = 0 → i = 1425) (h3 : q = 3 → i = 1757 ∧ 1762 < i') (h : i < i' ∧ i' + 4 < i'') :
+    Counted (v + 1, 0, if q = 0 then 1423 else i) m (scaled k c w l a v q m i i' i'') (if q = 3 then m + 3 else m + 2) (v + 1, 0, i'' + 1) := by
   unfold scaled
   rw [show List.range 4 = [0, 1, 2, 3] from rfl]; simp only [List.map_cons, List.map_nil]
   by_cases q0 : q = 0
@@ -187,13 +183,13 @@ theorem run_copied {v q m i i' : Nat} (h : i + 2 < i') : Counted (v + 1, 0, i) m
   unfold copied
   by_cases h4 : w = 4 <;> simp only [h4, ↓reduceIte] <;> run
 
-theorem run_scaleRow {v m : Nat} : Counted (v + 1, 0, 1116) m (scaleRow k c w l a v m) m (v + 1, 0, 1309) := by
+theorem run_scaleRow {v m : Nat} : Counted (v + 1, 0, 1161) m (scaleRow k c w l a v m) m (v + 1, 0, 1354) := by
   unfold scaleRow
   split
   · split <;> run
   · run
 
-theorem run_scaleCol {v m : Nat} : Counted (v + 1, 0, 1309) m (scaleCol k c w l a v m) (if field k 1304 1 = 1 then m + 1 else m) (v + 1, 0, 1361) := by
+theorem run_scaleCol {v m : Nat} : Counted (v + 1, 0, 1354) m (scaleCol k c w l a v m) (if field k 1304 1 = 1 then m + 1 else m) (v + 1, 0, 1376) := by
   unfold scaleCol
   split
   · split <;> run
@@ -206,14 +202,15 @@ theorem run_storing (v : Nat) : Counted (v + 1, 0, 0) (m0 w + 1 + v * meets4 k) 
   unfold storing; dsimp only
   generalize m0 w + 1 + v * meets4 k = m
   have next {i i' : Nat} (h : i ≤ i') : Spot.le (v + 1, 0, i) (v + 1, 0, i') := .inr ⟨rfl, .inr ⟨rfl, h⟩⟩
-  have R := (((run_reading (v := v) (m := m) (i := ![1098, 1101, 1110, 1111, 1115]) (q := 1116) (by decide)).from (next (Nat.zero_le _))).append (run_scaleRow k c w l a)).append (run_scaleCol k c w l a)
+  have R := (((run_reading (v := v) (m := m) (i := ![1143, 1146, 1155, 1156, 1160]) (q := 1161) (by decide)).from (next (Nat.zero_le _))).append (run_scaleRow k c w l a)).append (run_scaleCol k c w l a)
   generalize (if field k 1304 1 = 1 then m + 1 else m) = m' at *
+  have R := R.append (G := [⟨v + 1, 0, 1376, m', .query (tfullAt (v % 4)) (odd (v / 4 + 1)) .cta, false⟩]) (d := m') (r := (v + 1, 0, 1412)) (by run)
   -- One quarter: its scales, its sums, its store.
-  have S (q p₀ p i i' i'' j j' : Nat) {F : List Entry} {s : Spot} {m n : Nat} (h : p₀ ≤ p ∧ p + 8 ≤ (if q = 0 then 1376 else i) ∧ i < i' ∧ i' + 4 < i'' ∧ i'' < j ∧ j + 2 < j') (h0 : q = 0 → i = 1378) (h3 : q = 3 → i = 1710 ∧ 1715 < i')
+  have S (q p₀ p i i' i'' j j' : Nat) {F : List Entry} {s : Spot} {m n : Nat} (h : p₀ ≤ p ∧ p + 8 ≤ (if q = 0 then 1423 else i) ∧ i < i' ∧ i' + 4 < i'' ∧ i'' < j ∧ j + 2 < j') (h0 : q = 0 → i = 1425) (h3 : q = 3 → i = 1757 ∧ 1762 < i')
       (hF : Counted s n F m (v + 1, 0, p₀)) : Counted s n (F ++ scales k v q m p ++ scaled k c w l a v q m i i' i'' ++ copied k c w a v q (if q = 3 then m + 3 else m + 2) j j') ((if q = 3 then m + 3 else m + 2) + 1) (v + 1, 0, j' + 1) :=
     ((hF.append ((run_scales k).from (next h.1))).append ((run_scaled k c w l a h0 h3 ⟨h.2.2.1, h.2.2.2.1⟩).from (next h.2.1))).append ((run_copied k c w a h.2.2.2.2.2).from (next h.2.2.2.2.1))
-  have := S 3 1699 1700 1710 1797 1804 1809 1817 (by decide) (by decide) (by decide) <| S 2 1588 1589 1599 1680 1687 1692 1698 (by decide) (by decide) (by decide) <|
-    S 1 1477 1478 1488 1569 1576 1581 1587 (by decide) (by decide) (by decide) <| S 0 1361 1361 1378 1459 1466 1470 1476 (by decide) (by decide) (by decide) R
+  have := S 3 1746 1747 1757 1844 1851 1856 1864 (by decide) (by decide) (by decide) <| S 2 1635 1636 1646 1727 1734 1739 1745 (by decide) (by decide) (by decide) <|
+    S 1 1524 1525 1535 1616 1623 1628 1634 (by decide) (by decide) (by decide) <| S 0 1412 1412 1425 1506 1513 1517 1523 (by decide) (by decide) (by decide) R
   simp only [OfNat.zero_ne_ofNat, OfNat.one_ne_ofNat, Nat.reduceEqDiff, ↓reduceIte] at this
   have := this.append (G := []) (d := m' + 13) (r := (v + 1 + 1, 0, 0)) (by run)
   rw [List.append_nil] at this
@@ -225,12 +222,16 @@ theorem run_visit (v : Nat) : Counted (v + 1, 0, 0) (mAt k c w v) (visit k c w l
   by_cases h2 : w = 2
   · simp only [h2, ↓reduceIte]; exact run_loading ..
   by_cases h3 : w = 3
-  · simp only [h3, ↓reduceIte, Nat.reduceEqDiff]; exact run_listening ..
+  · subst h3
+    simp only [↓reduceIte, Nat.reduceEqDiff, OfNat.ofNat_ne_one, OfNat.ofNat_ne_zero, false_and, true_and, Nat.reduceLeDiff]
+    split
+    · exact run_listening ..
+    · run
   by_cases h1 : w = 1 ∧ rk k c = 0
   · simp only [h1, and_self, ↓reduceIte, OfNat.one_ne_ofNat]; exact run_asking ..
   by_cases h0 : w = 0
   · simp only [h0, h1, ↓reduceIte, OfNat.zero_ne_ofNat, Nat.zero_ne_one, false_and]; exact run_multiplying ..
-  by_cases h4 : 4 ≤ w <;> simp only [h0, h1, h2, h3, h4, ↓reduceIte]
+  by_cases h4 : 4 ≤ w <;> simp only [h0, h1, h2, h3, h4, false_and, ↓reduceIte]
   · exact run_storing ..
   · run
 
@@ -240,7 +241,7 @@ theorem run_closing (V : Nat) : ∃ b, Counted (V + 1, 0, 0) (mAt k c w V) (clos
   by_cases h2 : w = 2
   · simp only [h2, ↓reduceIte]; exact ⟨m0 2 + V * (steps k + 1), by run⟩
   by_cases h3 : w = 3
-  · simp only [h3, ↓reduceIte, Nat.reduceEqDiff, OfNat.ofNat_ne_one, OfNat.ofNat_ne_zero, false_and]; exact ⟨m0 3 + V * 2, by run⟩
+  · simp only [h3, ↓reduceIte, Nat.reduceEqDiff, OfNat.ofNat_ne_one, OfNat.ofNat_ne_zero, false_and, Nat.reduceLeDiff]; exact ⟨m0 3, by run⟩
   by_cases h1 : w = 1 ∧ rk k c = 0
   · simp only [h1, and_self, ↓reduceIte, OfNat.one_ne_ofNat]; exact ⟨m0 1 + V, by run⟩
   by_cases h0 : w = 0
@@ -249,6 +250,10 @@ theorem run_closing (V : Nat) : ∃ b, Counted (V + 1, 0, 0) (mAt k c w V) (clos
     generalize (m0 0 + 3 + if rk k c % 2 = 0 then V * (5 * steps k + 1) else 0) = m
     by_cases hr : rk k c % 2 = 0 <;> simp only [hr, ↓reduceIte] <;> run
   · simp only [h0, h1, h2, h3, ↓reduceIte]; exact ⟨if 4 ≤ w then m0 w + 1 + V * meets4 k else m0 w, by run⟩
+
+/-- A run that ends with the number it began with has no meeting. -/
+theorem Counted.none {F : List Entry} {p q : Spot} {m : Nat} (h : Counted p m F m q) : mts F = [] :=
+  List.filter_eq_nil_iff.2 fun x hx hs => by have := h.at hx; rw [Act.meets, ite_eq_left hs] at this; omega
 
 /-- What a thread does before its end. -/
 theorem run_work (V : Nat) : Counted (0, 0, 0) 0 (opening k c w l W ++ before w ++ loop (visit k c w l W a) V 0) (mAt k c w V) (V + 1, 0, 0) :=
@@ -281,8 +286,14 @@ theorem mts_visit (v : Nat) : mts (visit k c w l W a v) = mts (visit k c w l' W 
   · unfold loading; dsimp only; simp only [mts, List.filter_append]
     congr 2
     · congr 1; exact mts_loop (fun g => by unfold load1; dsimp only; same) _ _
-  split
-  · rfl
+  by_cases h3 : w = 3
+  · have e (l : Nat) (a : Nat → Nat) : mts ((if w = 3 ∧ rk k c % 2 = 1 ∧ l = W then listening k c w else if w = 1 ∧ rk k c = 0 then asking w l else if w = 0 then multiplying k c w else if 4 ≤ w then storing k c w l a else fun _ => []) v) = [] := by
+      subst h3; simp only [↓reduceIte, Nat.reduceEqDiff, OfNat.ofNat_ne_one, OfNat.ofNat_ne_zero, false_and, true_and, Nat.reduceLeDiff]
+      split
+      · exact (run_listening k c 3 v).none
+      · rfl
+    rw [e, e]
+  simp only [h3, false_and, ↓reduceIte]
   split
   · unfold asking; dsimp only; same
   split

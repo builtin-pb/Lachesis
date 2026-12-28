@@ -61,7 +61,7 @@ theorem Did.touch {c w l p m j n : Nat} {act : Act} {q : St} {r : Rec} {m' : Nat
     rcases j with _ | _ | _ | j <;> rcases n with _ | _ | n <;> simp at ha <;> subst ha <;> simp [Ev.fp] at hl <;> subst hl
     exact .inst hs
   case init | fence | answer | ptr | stage => first | (cases one ha; exact absurd hz (not_sync_by hl)) | (cases one ha; simp [Ev.fp] at hl)
-  case arrive => cases one ha; exact absurd hz (not_sync_by hl)
+  case arrive | query => cases one ha; exact absurd hz (not_sync_by hl)
   case commitG | waitRead => cases one ha; simp [Ev.fp] at hl
   case row hf _ _ | colOne hf _ _ => cases one ha; exact absurd hz (not_sync_given (hf.2 _ hl))
   case wait =>
@@ -107,7 +107,7 @@ theorem Did.stops {c w l p m j n : Nat} {act : Act} {q : St} {r : Rec} {m' : Nat
     · exact .inl ⟨_, _, _, _, _, rfl, rfl⟩
   case load | ask | commit | mma => have := mem ha; simp at this
   case cols | put => obtain ⟨p, -, h⟩ := List.mem_map.1 (mem ha); cases h; cases hb
-  case init | fence | answer | ptr | stage | arrive | commitG | waitRead | row | colOne | store => have := mem ha; simp at this <;> (subst this; cases hb)
+  case init | fence | answer | ptr | stage | arrive | query | commitG | waitRead | row | colOne | store => have := mem ha; simp at this <;> (subst this; cases hb)
   case allocEven blk _ _ _ _ =>
     cases blk <;> rcases j with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | j <;> rcases n with _ | _ | n <;> simp [met, allocLast, allocAgain, handWait, handPut, ptrPut] at ha <;> subst ha <;> first | (cases hb; done) | exact .inr ⟨_, .head _, trivial⟩
   case relinquish blk => cases blk <;> by_cases hl0 : l = 0 <;> rcases j with _ | _ | _ | _ | j <;> rcases n with _ | _ | n <;> simp [met, hl0] at ha <;> subst ha <;> first | (cases hb; done) | exact .inr ⟨_, .head _, trivial⟩

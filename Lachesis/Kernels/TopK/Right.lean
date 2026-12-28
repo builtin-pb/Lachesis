@@ -201,7 +201,7 @@ theorem in_order {a b : E} {l : Loc} (hB : IsB l) (ha : ¬G.IsInit a) (hb : ¬G.
     exact ((hs.sound t rfl (rnd (runs t) i)).peace l hB t t' i i' a b ⟨rfl, hi, rfl, rfl⟩ hO hal (.inr ⟨hi', .inr ⟨hrow.symm, h⟩⟩) hO' hbl (.inl hw)).symm
 
 /-- What an access of a byte is. -/
-theorem well {e : E} {l : Loc} (hi : ¬G.IsInit e) (hl : G.In e l) (hB : IsB l) : Well G e l := by
+theorem well {e : E} {l : Loc} (hi : ¬G.IsInit e) (hl : G.In e l) (hB : IsB l) : Well G Inp e l := by
   obtain ⟨t, i, hO, hin, hR⟩ := at_record W hlen hi hl hB
   obtain ⟨O, Z, rem, hs⟩ := step_at P W t (cr (runs t) i)
   exact (hs.sound t rfl (rnd (runs t) i)).well t i e l ⟨rfl, hin, rfl, rfl⟩ hO hl hB
@@ -382,8 +382,8 @@ theorem mb_values {t0 : Thread k} {i0 : Nat} {w0 : E} {fp : Fp} {cnt : MbCount} 
   · exact .inr ⟨⟨_, by simp [Exec.wv, Exec.acc?, h0]; rfl⟩, .inl rfl⟩
   · exact .inr ⟨(h1 w tx h).2.1, .inr ⟨(O.xfacts h).2.1, O.cause w h⟩⟩
 
-/-- **What a read of data reads is a number.** -/
-theorem source_num (hsync : ∀ l, ¬IsB l → G.Protected l True) {w e : E} {l : Loc} (ho : G.obj e = false) (hrf : G.rf w l e) : ∃ z, G.wv w = .num z := by
+/-- **What a read of data reads is no object**, and what nobody wrote only in memory that is not a block's own. -/
+theorem source_num (hsync : ∀ l, ¬IsB l → G.Protected l True) {w e : E} {l : Loc} (ho : G.obj e = false) (hrf : G.rf w l e) : (G.wv w).obj = false ∧ (G.wv w = .leftover → IsG l) := by
   have ha := W.adm
   obtain ⟨hw, hr, hwl, hel⟩ := ha.wf.rf_wf w l e hrf
   have hi := hr.not_init
@@ -394,10 +394,10 @@ theorem source_num (hsync : ∀ l, ¬IsB l → G.Protected l True) {w e : E} {l 
       · obtain ⟨l', v', hw'⟩ := hwi
         obtain rfl : l = l' := by simpa [Exec.In, Exec.fp, hw'] using hwl
         obtain ⟨z, hz⟩ := init_par S h
-        exact ⟨z, by rw [Exec.wv, hw', W.up.initial_value hw', hz]⟩
+        rw [Exec.wv, hw', W.up.initial_value hw', hz]; exact ⟨rfl, nofun⟩
       · obtain ⟨t2, i2, hwa⟩ := W.write_at hw hwl hB hwi
         exact ((P.write W hwa).2.2.1 h).elim
-    | data _ _ hs => exact hs w l hrf
+    | data _ _ hs => exact (hs w l hrf).imp_right fun h h' => P.inp _ (h h')
     | begun h => simp [Exec.Reads, Exec.acc?, h, Op.reads] at hr
     | mb _ _ _ hk =>
       rcases hk with ⟨_, _, _, _, h', h | h⟩ | ⟨-, _, ⟨_, _, _, h'⟩ | ⟨_, _, h'⟩⟩
@@ -406,7 +406,7 @@ theorem source_num (hsync : ∀ l, ¬IsB l → G.Protected l True) {w e : E} {l 
       · simp [Exec.obj, Exec.acc?, h', Op.obj, Upd.obj] at ho
       · simp [Exec.obj, Exec.acc?, h', Op.obj, Upd.obj, Access.signal] at ho
   · rcases (hsync l hB).feed hr hi ho hel hw hwl with h | h | ⟨x, hx, hxl, hwx, hne, hc⟩
-    · exact h
+    · obtain ⟨z, hz⟩ := h; rw [hz]; exact ⟨rfl, nofun⟩
     · exact absurd h (ha.not_cause_rf hrf)
     · exact (ha.no_read_overwritten hrf hx hxl (by rintro rfl; exact ha.wf.co_irrefl _ hwx) hne hc hwx).elim
 
@@ -604,14 +604,18 @@ theorem not_wrong : ¬G.Wrong := by
       · rw [h2 hw] at ho; cases ho
     | begun he hl => exact ⟨_, _, _, _, _, he, hl, .inl rfl⟩
     | mb hw hl hc hk => exact ⟨_, _, _, _, _, hw, hl, .inr ⟨hc, hk.imp_right fun ⟨_, h⟩ => h⟩⟩
-  rintro (⟨l, a, b, hw, hm, hia, hib, hal, hbl, h1, h2, h3, h4, h5⟩ | ⟨i, ho, w, l, hrf, hv, -⟩ | ⟨a, hu, hph, -⟩ | (⟨e, a, hacc, hd⟩ | ⟨w, w', hco, hadj, hobj, hnr⟩ | ⟨e, l, hst, hl, hsp⟩) | ⟨i1, _, _, _, _, _, _, _, _, _, _, t1, q1, _, r1, _, _, _, _, he, _⟩ | ⟨e, t, r, k', he⟩)
+  rintro (⟨l, a, b, hw, hm, hia, hib, hal, hbl, h1, h2, h3, h4, h5⟩ | ⟨i, ho, w, l, hrf, hv, hsp⟩ | ⟨a, hu, hph, -⟩ | (⟨e, a, hacc, hd⟩ | ⟨w, w', hco, hadj, hobj, hnr⟩ | ⟨e, l, hst, hl, hsp⟩) | ⟨i1, _, _, _, _, _, _, _, _, _, _, t1, q1, _, r1, _, _, _, _, he, _⟩ | ⟨e, t, r, k', he⟩)
   · by_cases hB : IsB l
     · rcases in_order P W hlen hB hia hib hal hbl hw with h | h | h | h | h
       exacts [unit_apart P W hlen hw hia hal hbl h (h1 h), h2 h, h3 h, h4 h, h5 h]
     · rcases (hsync l hB).1.order (Exec.ne_of_conflict hw hia h1 h2) hw hm hia hib hal hbl h1 with h | h | h | h
       exacts [h2 h, h3 h, h4 h, h5 h]
-  · obtain ⟨z, hz⟩ := source_num P W hlen (fun l h => (hsync l h).1) ho hrf
-    rw [hz] at hv; cases hv
+  · obtain ⟨_, _, rfl⟩ | ⟨v, o, rfl⟩ := (source_num P W hlen (fun l h => (hsync l h).1) ho hrf).2 hv <;> rw [W.up.space] at hsp
+    · rcases hsp with h | h <;> cases h
+    · have : ((k.prog d).space (.byte v none o) = .param) ∨ (k.prog d).space (.byte v none o) = .global := by
+        change (if _ then Space.param else Space.global) = _ ∨ (if _ then Space.param else Space.global) = _
+        split <;> simp
+      rcases this with e | e <;> rw [e] at hsp <;> rcases hsp with h | h <;> cases h
   · -- an update of an mbarrier reads its first phase
     have hoa : G.obj a = true := by
       obtain ⟨arr, tx, h⟩ | h := hu <;> unfold Exec.upd? at h <;> unfold Exec.obj <;> cases hx : G.acc? a with
@@ -636,8 +640,7 @@ theorem not_wrong : ¬G.Wrong := by
     have key : a.2.defined = true := by
       rcases W.forms hi hacc with ⟨-, ho, h, -⟩ | ⟨⟨l, hl⟩, -⟩
       · refine h fun hr => (ha.wf.rv_wf e hr).number fun w l hrf => ?_
-        obtain ⟨z, hz⟩ := source_num P W hlen (fun l h => (hsync l h).1) ho hrf
-        rw [hz]; rfl
+        exact (source_num P W hlen (fun l h => (hsync l h).1) ho hrf).1
       by_cases hB : IsB l
       swap
       · exact ((hsync l hB).2 e hi hl).1 a hacc
@@ -645,8 +648,7 @@ theorem not_wrong : ¬G.Wrong := by
       | par h h' =>
         rcases W.forms hi hacc with ⟨-, -, h, -⟩ | ⟨-, h2⟩
         · refine h fun hr => (ha.wf.rv_wf e hr).number fun w l hrf => ?_
-          obtain ⟨z, hz⟩ := source_num P W hlen (fun l h => (hsync l h).1) (by simp [Exec.obj, Exec.acc?, h', Op.obj]) hrf
-          rw [hz]; rfl
+          exact (source_num P W hlen (fun l h => (hsync l h).1) (by simp [Exec.obj, Exec.acc?, h', Op.obj]) hrf).1
         · obtain ⟨b, rfl⟩ := h; obtain ⟨_, _, _, h⟩ := (h2 _ hl).1 trivial; cases h
       | data _ h => exact h a hacc
       | begun h => simp [Exec.acc?, h] at hacc; subst hacc; rfl
@@ -758,11 +760,7 @@ theorem not_faulty (hst : Stall runs n) (hex : ∀ t : Thread k, ∃ i : Nat, (r
     have hnG : ¬(IsPar (.byte v (some (c, none)) o) ∨ Inp (.byte v (some (c, none)) o)) := by
       rintro (⟨_, h⟩ | h)
       · cases h
-      · obtain ⟨b, hb⟩ := P.known _ h
-        rcases P.flat (.byte v (some (c, none)) o) with h' | ⟨-, h' | ⟨b', -, -, h'⟩⟩
-        · rw [hb] at h'; cases h'
-        · rw [hb] at h'; cases h'
-        · cases h'
+      · rcases P.inp _ h with ⟨_, _, h⟩ | ⟨_, _, h⟩ <;> cases h
     have hrem : rem = true := by
       refine hs.mine.resolve_right fun hmine => hne ?_
       have : O (rk k t.1) (.byte v (some (c, none)) o) ∨ Z (rk k t.1) (.byte v (some (c, none)) o) := by
@@ -837,8 +835,7 @@ theorem not_faulty (hst : Stall runs n) (hex : ∀ t : Thread k, ∃ i : Nat, (r
     · rcases h hw with ⟨z, h⟩ | ⟨rd, j, ls, v, h, h'⟩
       · exact hnum h
       · obtain ⟨z, hz⟩ := (ha.wf.rv_wf rd (by simp [Exec.Reads, Exec.acc?, h', Op.reads])).number fun w' l hrf => by
-          obtain ⟨z, hz⟩ := source_num P W hlen (fun l h => (hsync l h).1) (by simp [Exec.obj, Exec.acc?, h', Op.obj]) hrf
-          rw [hz]; rfl
+          exact (source_num P W hlen (fun l h => (hsync l h).1) (by simp [Exec.obj, Exec.acc?, h', Op.obj]) hrf).1
         exact hnum (h.trans hz)
     by_cases hB : IsB l
     swap

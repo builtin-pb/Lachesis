@@ -6,6 +6,7 @@ namespace Lachesis.TopK
 open Front
 noncomputable section
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 section
 variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) {M : Mem} {r : Nat}
@@ -25,7 +26,7 @@ theorem Cta.whole {F n g B N b : Nat} {cf : Nat → LsP} {Ts : Nat → Tree} (hr
     obtain ⟨_, _, rfl⟩ := wv_mem.1 h1; obtain ⟨_, _, e⟩ := wv_mem.1 h2; simp only [Loc.byte.injEq] at e; exact nmR_ne.2.1 e.1
   have hne0 {q : Nat} (hq : q < 1024) : (AluOp.setp Cmp.ne 32 false).apply [q, 0] = ind (¬q = 0) := by rw [a_ne]; exact ind_iff (by omega)
   let Z (q : Nat) : Tree := ls1 (tb h hρ r q) F n g (cf q)
-  have hZ {q : Nat} : ∃ K, Z q = .act (.bar 7966) K := ls1_bar _ _ _ _
+  have hZ {q : Nat} : ∃ K, Z q = .act (.bar 7923) K := ls1_bar _ _ _ _
   have hZr {q : Nat} : (Z q).rests ∧ (Z q).halts := by obtain ⟨K, e⟩ := hZ (q := q); rw [e]; exact ⟨rfl, rfl⟩
   have hZf {q : Nat} {R A : Loc → Prop} : Free (eb h hρ r q) (mem0 k d) (Given k) R A [] (0 + 1024 * 0) 0 (Z q) := by obtain ⟨K, e⟩ := hZ (q := q); rw [e]; exact .inl rfl
   let lg (q : Nat) : List Eff := if q = 0 then [.put (wv (blk h hρ r) nmO 0) 1] else []
@@ -33,7 +34,7 @@ theorem Cta.whole {F n g B N b : Nat} {cf : Nat → LsP} {Ts : Nat → Tree} (hr
     simp only [lg] at he; split at he
     · exact ⟨‹_›, List.mem_singleton.1 he⟩
     · cases he
-  refine Cta.fixed (Z := Z) (lg := lg) (B := B + 10) (fun q l => q = 0 ∧ l ∈ wv (blk h hρ r) nmO 0) hO hD (fun q hq x hx => ?_) (fun q hq q' hq' x hx y hy => ?_) (fun q _ => hZr.2) (fun q hq => ?_) (fun q hq => ?_) fun M1 hO1 hs1 hput1 Ts1 hT1 => .inr ⟨⟨7966, fun q hq => by rw [hT1 q hq]; exact hZ⟩, fun Ts2 hT2 => ?_⟩
+  refine Cta.fixed (Z := Z) (lg := lg) (B := B + 10) (fun q l => q = 0 ∧ l ∈ wv (blk h hρ r) nmO 0) hO hD (fun q hq x hx => ?_) (fun q hq q' hq' x hx y hy => ?_) (fun q _ => hZr.2) (fun q hq => ?_) (fun q hq => ?_) fun M1 hO1 hs1 hput1 Ts1 hT1 => .inr ⟨⟨7923, fun q hq => by rw [hT1 q hq]; exact hZ⟩, fun Ts2 hT2 => ?_⟩
   · obtain ⟨_, rfl⟩ := mem hx; exact ⟨_, _, rfl, wv_nodup, fun l hl => hOw l (.inl hl)⟩
   · obtain ⟨_, rfl⟩ := mem hx; obtain ⟨_, rfl⟩ := mem hy; exact .inr ⟨rfl, rfl⟩
   · rw [hT q hq, ls0_next, show v2 k (tb h hρ r q) = q from th_val h hq, hne0 hq]
@@ -63,10 +64,10 @@ theorem Cta.whole {F n g B N b : Nat} {cf : Nat → LsP} {Ts : Nat → Tree} (hr
   have hok : HoldsV M1 (blk h hρ r) nmO 0 1 := fun j hj => hput1 0 (by omega) (wv (blk h hρ r) nmO 0) 1 (by simp [lg]) j _ (by simp [wv, hj])
   -- the counters
   let Z2 (q : Nat) : Tree := ls2 (tb h hρ r q) F (cf q)
-  have hY {q : Nat} : ∃ K, Z2 q = .act (.bar 7974) K := ls2_bar _ _
+  have hY {q : Nat} : ∃ K, Z2 q = .act (.bar 7931) K := ls2_bar _ _
   have hYr {q : Nat} : (Z2 q).rests ∧ (Z2 q).halts := by obtain ⟨K, e⟩ := hY (q := q); rw [e]; exact ⟨rfl, rfl⟩
   have h12 {l : Loc} {o : Nat} (ho : o = 128 ∨ o = 256) (hl : l ∈ wd (blk h hρ r) o) : l ∈ wd (blk h hρ r) 128 ∨ l ∈ wd (blk h hρ r) 256 := by rcases ho with rfl | rfl <;> simp [hl]
-  refine Cta.fixed (Z := Z2) (lg := z2 (blk h hρ r)) (B := B + 10) (fun q l => q = 0 ∧ (l ∈ wd (blk h hρ r) 128 ∨ l ∈ wd (blk h hρ r) 256)) hO1 hD1 (fun q hq x hx => ?_) (fun q hq q' hq' x hx y hy => ?_) (fun q _ => hYr.2) (fun q hq => ?_) (fun q hq => ?_) fun M2 hO2 hs2 hput2 Ts3 hT3 => .inr ⟨⟨7974, fun q hq => by rw [hT3 q hq]; exact hY⟩, fun Ts4 hT4 => ?_⟩
+  refine Cta.fixed (Z := Z2) (lg := z2 (blk h hρ r)) (B := B + 10) (fun q l => q = 0 ∧ (l ∈ wd (blk h hρ r) 128 ∨ l ∈ wd (blk h hρ r) 256)) hO1 hD1 (fun q hq x hx => ?_) (fun q hq q' hq' x hx y hy => ?_) (fun q _ => hYr.2) (fun q hq => ?_) (fun q hq => ?_) fun M2 hO2 hs2 hput2 Ts3 hT3 => .inr ⟨⟨7931, fun q hq => by rw [hT3 q hq]; exact hY⟩, fun Ts4 hT4 => ?_⟩
   · obtain ⟨_, o, ho, rfl⟩ := z2_mem hx; exact ⟨_, _, rfl, wd_nodup, fun l hl => hOw l (.inr (h12 ho hl))⟩
   · obtain ⟨_, o, ho, rfl⟩ := z2_mem hx; obtain ⟨_, o', ho', rfl⟩ := z2_mem hy
     by_cases e : o = o'
@@ -117,12 +118,12 @@ theorem Cta.sendL {F A na ne rm B N b : Nat} {cf : Nat → LsP} {Ts : Nat → Tr
   have hV : V < 2 ^ 32 := by simp only [V]; omega
   have hbr {q : Nat} (hq : q < 1024) : (AluOp.setp Cmp.gt 32 false).apply [q, 7] = ind (7 < q) := by rw [a_gtu]; exact ind_iff (by omega)
   let Z (q : Nat) : Tree := ls4 (tb h hρ r q) F (cf q)
-  have hZ {q : Nat} : ∃ K K', Z q = .act (.arr 8111) K ∧ K [] = .act (.await (8111 + 1)) K' := ls4_arr _ _
+  have hZ {q : Nat} : ∃ K K', Z q = .act (.arr 8068) K ∧ K [] = .act (.await (8068 + 1)) K' := ls4_arr _ _
   have hZr {q : Nat} : (Z q).rests ∧ (Z q).halts := by obtain ⟨K, _, e, _⟩ := hZ (q := q); rw [e]; exact ⟨rfl, rfl⟩
   have hd {q o : Nat} {l : Loc} (hl : l ∈ wd (blk h hρ r) o) (hl' : l ∈ wv (blk h hρ q) nmK (4 * r)) : False := by
     obtain ⟨_, _, rfl⟩ := wd_mem.1 hl; obtain ⟨_, _, e⟩ := wv_mem.1 hl'
     simp only [sr, Loc.byte.injEq] at e; exact nmR_ne.2.2.1 e.1.symm
-  refine Cta.fixed (Z := Z) (lg := lg) (B := B + 5) (fun q l => q < 8 ∧ l ∈ wv (blk h hρ q) nmK (4 * r)) hO hD (fun q hq x hx => ?_) (fun q hq q' hq' x hx y hy => ?_) (fun q _ => hZr.2) (fun q hq => ?_) (fun q hq => ?_) fun M' hpl hs hput Ts' hT' => .inl ⟨.inr ⟨8111, fun q hq => by rw [hT' q hq]; exact hZ⟩, fin M' Ts' hpl (fun l hl => hs l fun q hq x hx hl' => ?_) (fun R hR j hj => ?_) hT'⟩
+  refine Cta.fixed (Z := Z) (lg := lg) (B := B + 5) (fun q l => q < 8 ∧ l ∈ wv (blk h hρ q) nmK (4 * r)) hO hD (fun q hq x hx => ?_) (fun q hq q' hq' x hx y hy => ?_) (fun q _ => hZr.2) (fun q hq => ?_) (fun q hq => ?_) fun M' hpl hs hput Ts' hT' => .inl ⟨.inr ⟨8068, fun q hq => by rw [hT' q hq]; exact hZ⟩, fin M' Ts' hpl (fun l hl => hs l fun q hq x hx hl' => ?_) (fun R hR j hj => ?_) hT'⟩
   · obtain ⟨h8, rfl⟩ := mem hx; exact ⟨_, _, rfl, wv_nodup, fun l hl => hOw q h8 l hl⟩
   · obtain ⟨g1, rfl⟩ := mem hx; obtain ⟨g2, rfl⟩ := mem hy
     by_cases he : q = q'
@@ -181,7 +182,7 @@ theorem counts_row {F L N B n lo pv rm : Nat} {M : Mem} {Ts : Nat → Nat → Tr
     Row h hρ (N + 4) (B + 11) false (n + 1) M Ts := by
   let cf (r q : Nat) : LsP := ⟨st L r, obase k (tb h hρ r q), sbase k ρ, rm, eN k d ρ L lo r, aN k d ρ L lo r, pv⟩
   refine on_row h hρ nmR_ne.2.2.1 nmR_ne.2.2.2.1 (fun r M' T' => (∀ o v, 528 ≤ o → Holds4 M (blk h hρ r) o v → Holds4 M' (blk h hρ r) o v) ∧ (∀ o, 528 ≤ o → M' (sr (blk h hρ r) o) = M (sr (blk h hρ r) o)) ∧ (∀ R < 8, HoldsV M' (blk h hρ R) nmK (4 * r) (nA k d ρ L pv r + 65536 * tE k d ρ L pv rm r)) ∧
-      ∀ q < 1024, T' q = ls4 (tb h hρ r q) F (cf r q)) hst (fun r hr => ?_) (fun r hr M' T' hF => ⟨8111, fun q hq => by rw [hF.2.2.2 q hq]; exact ls4_arr _ _⟩) fun Ms Ts' M' hFn h1 h2 Ts'' hT'' => ?_
+      ∀ q < 1024, T' q = ls4 (tb h hρ r q) F (cf r q)) hst (fun r hr => ?_) (fun r hr M' T' hF => ⟨8068, fun q hq => by rw [hF.2.2.2 q hq]; exact ls4_arr _ _⟩) fun Ms Ts' M' hFn h1 h2 Ts'' hT'' => ?_
   · obtain ⟨I, J, hIJ⟩ := hB r hr
     obtain ⟨e1, e2⟩ := hIJ.cnt hpv
     have hfu := hfull r hr

@@ -11,7 +11,7 @@ variable {g : Gate} {S : Launches} {A B : Launched} {t : S.Thread}
     {i j m : Nat} {d : Contribution} {u : Word} {rs : Events}
 
 def finalRegs (t : S.Thread) (k : KLaunch) : Regs :=
-  [(13,1),(41,slot t),(42,8*rows k)]
+  [(13,1),(1163,slot t),(43,8*rows k)]
 
 theorem zero64 {x : Nat} (hne : x ≠ 0) (hx : x < 2^64) :
     AluOp.apply (.setp .eq 64 true) [x,0] = 0 := by
@@ -25,9 +25,9 @@ set_option maxRecDepth 4500 in
 set_option maxHeartbeats 1100000 in
 theorem writeMaps (H : History g S A B) (ht : t.1.val = 1)
     (hs : slot t < 8*rows A.ℓ)
-    (p : Segment T i j 1906 m 4 (mapsRegs t A.ℓ d u) rs) :
+    (p : Segment T i j 1932 m 4 (mapsRegs t A.ℓ d u) rs) :
     ∃ r, (d.high.bits < 256 → TokenStore t A.ℓ (placed d u) r) ∧
-      Segment T i (afterMaps d j) 1927 m 4 (finalRegs t A.ℓ) (rs ++ maps t A.ℓ d j u r) := by
+      Segment T i (afterMaps d j) 1953 m 4 (finalRegs t A.ℓ) (rs ++ maps t A.ℓ d j u r) := by
   have h := text H ht
   have hu := (slot_bound H ht).1
   have p := p.alu (ns := [0,0]) (w := 1) h rfl rfl rfl rfl rfl rfl
@@ -36,7 +36,7 @@ theorem writeMaps (H : History g S A B) (ht : t.1.val = 1)
   let addr := Arr.placeOf.addr A.ℓ + 4*slot t
   have p := p.alu (ns := [Arr.placeOf.addr A.ℓ,4*slot t]) (w := addr) h rfl rfl rfl rfl rfl
     (Nat.mod_eq_of_lt (word_addr t H .placeOf (idx := slot t) rfl hs))
-  have p := p.array H ht .placeOf (slot t) (placeWord d u) rfl rfl (.inl rfl) rfl hs rfl rfl
+  have p := p.array H ht .placeOf (slot t) (placeWord d u) rfl rfl (.inr rfl) rfl hs rfl rfl
   let bad := ind (256 ≤ d.high.bits)
   have p := p.alu (ns := [1,bad]) (w := 1) h rfl rfl rfl rfl rfl
     (by unfold bad ind; split <;> rfl)
@@ -60,12 +60,12 @@ theorem writeMaps (H : History g S A B) (ht : t.1.val = 1)
 set_option maxRecDepth 4500 in
 set_option maxHeartbeats 1100000 in
 theorem route (H : History g S A B) (ht : t.1.val = 1)
-    (p : Segment T i i 1886 m 4 (routeRegs t A.ℓ d) []) :
+    (p : Segment T i i 1912 m 4 (routeRegs t A.ℓ d) []) :
     ∃ (u : Word) (r : Record),
       (slot t < 8*rows A.ℓ → d.high.bits < 256 →
         u.preferred (Follows (S := S) t.1 allow) (Region.offsets.word (rank t) d.high.bits) ∧
         TokenStore t A.ℓ (placed d u) r) ∧
-      Segment T i (atExit t A.ℓ d i) 2210 m 4 [(13,1)] (routed t A.ℓ d i u r) := by
+      Segment T i (atExit t A.ℓ d i) 2236 m 4 [(13,1)] (routed t A.ℓ d i u r) := by
   have h := text H ht
   have hu := (slot_bound H ht).1
   have hn := H.contract.tokens

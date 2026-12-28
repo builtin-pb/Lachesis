@@ -27,9 +27,10 @@ theorem clean {rc : Record}
     rc.fails = false := by
   cases v with
   | @put d z a hn hd hv ha go =>
-    have rd := (D.plan t ht).dest_record hn hd hv ha
-    have lt : (D.plan t ht).colStep d z a < (D.plan t ht).colStep d z a+4 := by omega
-    have load : ∃ f, D.Loaded t ht d z a f := prior lt (by
+    have rd := (D.plan t ht).dest_record hn hv ha
+    have lt : (D.plan t ht).colStep a < (D.plan t ht).storeStep z a := by
+      unfold Plan.storeStep; omega
+    have load : ∃ f, D.Loaded t ht d a f := prior lt (by
       rw [ownAt,(D.path t).agree _ (lt.trans_le seen),rd]; rfl)
     obtain ⟨f,hf⟩ := load
     obtain ⟨w,idx,cta,lane⟩ := H.send_lane ht (u:=a) (by omega)
@@ -60,17 +61,10 @@ end Sends
 
 theorem Ready.send_exit (R : H.Ready) (ht : t.1.val/8%6=1) (all : H.Present t) : H.Exits t := by
   classical
-  refine ⟨fun _ => True,fun P => ?_⟩
-  let Q := Function.update (fun u => Classical.choice (H.of_issued u (fun _ => True))) t P
-  have align (u : S.Thread) (hu : u.1.val/8%6=1) : (Q u).Aligned := by
-    apply R.align _ (sites := Send.sites (C.rows (u.1.val/48) (u.1.val%8)))
-    intro w eq W
-    have hw : w.1.val/8%6=1 := by rw [eq]; exact hu
-    obtain ⟨p⟩ := Send.trace W hw
-    have s := p.scheduled hw
-    rw [eq] at s
-    exact s
-  let D : H.Sends := ⟨Q,align,fun u hu => Classical.choice (Send.trace (Q u) hu)⟩
+  refine ⟨Router.PairSupplied (S:=S) t.1,fun P => ?_⟩
+  let Q := Function.update (fun u => Classical.choice (H.of_issued u (Router.PairSupplied (S:=S) u.1))) t P
+  let D : H.Sends := ⟨Q,fun u hu => R.send_aligned hu (Q u),
+    fun u hu => Classical.choice (Send.trace (Q u) hu)⟩
   have eq : Q t = P := by simp [Q]
   rw [← eq]
   exact ⟨D.aligned t ht,D.finishes ht all⟩

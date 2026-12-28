@@ -30,7 +30,7 @@ Files: `L` = `csrc/fused_moe/trtllm_backend/trtllm_fused_moe_routing_llama4.cu`,
 
 **Which number the count is.** The host checks, in Python and again in C++, that the count is one `int32` on the device of the hidden states (`P:5711-5725`, `K:984-997`). It never reads the number (`K:981-983`), so it checks neither that it is at least zero nor that it is at most the batch's rows. All three kernels read it themselves and clamp it alike (`routingActiveTokenCount`, `H:229-239`): below zero counts as zero, above the rows as all rows. So `Contract` leaves the word free, and `active` is that clamp.
 
-**What the host does not check about the count.** That its word has been written, that it stays the same while the three launches run, and that it lies in none of the arrays above. A caller who gives a count gives these: the docstring calls it the number of leading rows that hold tokens. The contract asks for the first and the third. The second, that the launches before saw the same number, it takes as given: `counts` and `packed` agree with the count when this launch begins. **The kernel reads the count by `ld.global.nc`** (`kernel.ptx:58`), which PTX's memory model leaves out (S:6802-6803), so its wait for the launch before does not order this load after a write there (D-NC): the caller must have the count written, and to be seen, before this launch begins, and not by the launch just ahead on the stream.
+**What the host does not check about the count.** That its word has been written, that it stays the same while the three launches run, and that it lies in none of the arrays above. A caller who gives a count gives these: the docstring calls it the number of leading rows that hold tokens. The contract asks for the first and the third. The second, that the launches before saw the same number, it takes as given: `counts` and `packed` agree with the count when this launch begins. **The kernel reads the count by `ld.global.nc`** (`kernel.ptx:34`), which PTX's memory model leaves out (S:6802-6803), so its wait for the launch before does not order this load after a write there (D-NC): the caller must have the count written, and to be seen, before this launch begins, and not by the launch just ahead on the stream.
 
 **What waits.** With `mUsePdl` (vLLM leaves it to FlashInfer, whose default is on: `P:5746`), this launch may start once the second one runs its trigger, and the kernel waits for its end first (C:789-794), before it reads the count (C:796-797); the second waits so for the first. So the arrays hold what `packed` and `counts` say when this kernel first reads. The claim is about the launch alone, where the wait has nothing to wait for; the flag is free. Each thread lets the next launch start after its own last write (C:1034-1039); a block's first such word counts for the block (S:28635-28653), so other threads of it may still be writing.
 
@@ -42,7 +42,9 @@ Files: `L` = `csrc/fused_moe/trtllm_backend/trtllm_fused_moe_routing_llama4.cu`,
 
 # The text
 
-nvcc 13.3's output of the kernel by the command below, with one edit, `E-bound-store.patch` here. Places and tiles are found from loaded counts and from atomics' answers, and nothing bounds them; our model lets a store at a loaded place supply that very load, by way of other threads (D-NTA), so the shipped text is not safe in it. The edited kernel reckons the arrays' lengths from its own parameters, as the host does (U:113-146) and from the host's rows, not from the count, and stores no tile and no token beyond them; a tile's padding begins no earlier than the tile. In a run where the counts are the host's these tests change nothing, but at the end of the range: with one expert, tiles of one place and nearly 2^31 tokens the shipped loop over an expert's tiles, whose count is signed (C:869), would step past 2^31, and here it ends.
+nvcc 13.3's output of the kernel by the command below, with one edit, `E-bound-store.patch` here. Places and tiles are found from loaded counts and from atomics' answers, and nothing bounded them; our model lets a store at a loaded place supply that very load, by way of other threads (D-NTA), so the shipped text is not safe in it. The edited kernel reckons the arrays' lengths from its own parameters, as the host does (U:113-146) and from the host's rows, not from the count. It stores no tile beyond them, a tile's padding begins no earlier than the tile, and a place past the last one is held to the last. In a run where the counts are the host's this changes nothing, but at the end of the range: with one expert, tiles of one place and nearly 2^31 tokens the shipped loop over an expert's tiles, whose count is signed (C:869), would step past 2^31, and here, unsigned, it ends.
+
+The patch also makes the kernel cheaper: it reckons the tiles by a shift where the tile is a power of two, and leaves out the division of a token's number by `top_k`, which this instance of the template fixes at 1, as the host checks (L:545).
 
 **The command**, with nvcc 13.3.73, `FI` the source of FlashInfer at the commit above with `E-bound-store.patch` applied, `CU` CUTLASS 0383f97e16's `include`, and spdlog's `include` and FlashInfer's downloaded `trtllm-gen` headers on the path:
 
@@ -56,9 +58,19 @@ nvcc -ptx -std=c++17 -use_fast_math -DFLASHINFER_ENABLE_{F16,BF16,FP8_E4M3,FP8_E
 
 | nvcc | statements | against this text |
 |---|---:|---|
-| 13.3.73 | 2,736 | the same but for names |
-| 13.0.88 | 2,754 | parameters loaded in other groups, moves more, about 15 other opcodes, integers typed `.u32` for `.b32` |
-| 13.2.78 | 2,729 | about 8 other opcodes |
-| 13.4.59 | 2,691 | 16 branches fewer, conditions joined in their place |
+| 13.3.73 | 2,919 | the same but for names |
+| 13.0.88 | 2,924 | 24 branches fewer, conditions joined in their place; parameters loaded in other groups, moves more, integers typed `.u32` for `.b32` |
+| 13.2.78 | 2,893 | 24 branches fewer, conditions joined in their place |
+| 13.4.59 | 2,904 | the same, and a token's half word loaded wide, which takes 24 conversions fewer |
 
-**Time.** What the edit costs is not known: to be measured on this text.
+**Time.** This kernel's own time, not a served model's, on a B300 with nothing else running, against the library's build: the mean of 3 to 5 processes, with the least and the greatest.
+
+| Load | As shipped, µs | The edits alone | The whole text |
+|---|---:|---:|---:|
+| 1000 tokens | 5.7 | −2.1 % (−2.1 to −2.1) | −12.7 % (−12.8 to −12.7) |
+| 8192 tokens | 4.8 | +1.7 % (+1.7 to +1.8) | −12.4 % (−12.5 to −12.2) |
+| 2097152 tokens | 15.6 | −0.9 % (−1.0 to −0.8) | −4.1 % (−4.4 to −3.6) |
+
+**The gain is not the bound's.** It comes from leaving out the division by `top_k`, which is always 1 here; the shipped source can have it alone, by one line. The edits' own cost is against a shipped kernel without that division.
+
+

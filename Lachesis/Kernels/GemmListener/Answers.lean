@@ -116,7 +116,7 @@ theorem rcd_back (R : W.Right) {o tx : Nat} {wr : Wr} {sc : Scope} {r : Nat} (D 
   | loose _ h => rcases h with h | ⟨_, h⟩ | ⟨_, _, _, _, h⟩ <;> cases h
 
 /-- **A slot is written again only when all have given it back**: whatever touches only the shared memory of a reader's block, and has come to that reader's proxy fence behind its load of answer `v`, goes on to the request for a later answer in the same slot. -/
-theorem turn (R : W.Right) {c : AsyncOp} (D : W.Do t i (askE v') 0 (.issue c) i0) (hu : World.clu u = World.clu t) (h : Reads k u.1 (wp u)) (hv : v + 2 ≤ v') (hp : v % 2 = v' % 2) :
+theorem turn (R : W.Right) {c : AsyncOp} (D : W.Do t i (askE v') 0 (.issue c) i0) (hu : World.clu u = World.clu t) (h : Reads k u.1 (wp u) (ln u) (el u)) (hv : v + 2 ≤ v') (hp : v % 2 = v' % 2) :
     ∃ i' g, W.Do u i' (readE k u.1 (wp u) v 2 (.fence (.proxy (.sp .shared)))) 0 (.fence (.proxy (.sp .shared))) g ∧
       ∀ z, W.H.IsMemOp z → (∀ l, W.H.In z l → W.H.space l = .shared ∧ W.H.home l = u.1.val) → W.H.Along z g i0 := by
   obtain ⟨hm, hd⟩ := R.mem D
@@ -126,11 +126,11 @@ theorem turn (R : W.Right) {c : AsyncOp} (D : W.Do t i (askE v') 0 (.issue c) i0
   have ht : t.1.val = World.clu t := by rw [← W.set.bl_rk t.1.isLt, hr]; rfl
   have hin : ∀ x ∈ _, x ∈ W.prog t := fun x hx => by unfold World.prog; rw [hw]; exact asks_mem hr hv1 x hx
   -- the asker's wait and its fence
-  obtain ⟨iq, rq, hiq, Oq⟩ := R.past D (hin _ (.head _)) nofun (.inr ⟨rfl, .inr ⟨rfl, show 713 < 730 by decide⟩⟩)
+  obtain ⟨iq, rq, hiq, Oq⟩ := R.past D (hin _ (.head _)) nofun (.inr ⟨rfl, .inr ⟨rfl, show 740 < 757 by decide⟩⟩)
   obtain ⟨zq, q, Dq⟩ := Oq.wait rfl
-  obtain ⟨iA, rA, hiA, OA⟩ := R.past D (hin _ (.tail _ (.head _))) nofun (.inr ⟨rfl, .inr ⟨rfl, show 714 < 730 by decide⟩⟩)
+  obtain ⟨iA, rA, hiA, OA⟩ := R.past D (hin _ (.tail _ (.head _))) nofun (.inr ⟨rfl, .inr ⟨rfl, show 741 < 757 by decide⟩⟩)
   obtain ⟨A, DA⟩ := OA.fence rfl
-  have hqA : iq < iA := (R.order Dq DA).2 (.inr ⟨rfl, .inr ⟨rfl, show 713 < 714 by decide⟩⟩)
+  have hqA : iq < iA := (R.order Dq DA).2 (.inr ⟨rfl, .inr ⟨rfl, show 740 < 741 by decide⟩⟩)
   -- the reader's arrival
   have hq : W.bars.wait (.back t.1 (v' % 2)) (v' / 2) q := ⟨⟨t.1.isLt, hr, by omega⟩, t, iq, _, _, _, _, _, Dq, rfl, hw, by simp, by simp; omega⟩
   have hlu : ln u < 32 := Nat.mod_lt _ (by decide)
@@ -139,7 +139,7 @@ theorem turn (R : W.Right) {c : AsyncOp} (D : W.Do t i (askE v') 0 (.issue c) i0
     (Wd.readAt (rk k u.1) (wp u) (ln u)) (by
       have := W.set.rk_lt u.1; have := h8 u
       unfold Reads at h
-      change _ < 928 + 0; unfold Wd.readAt; split <;> omega)
+      change _ < 802 + 0; unfold Wd.readAt; split_ifs <;> omega)
   have hnear : bl k u'.1 0 = bl k u.1 0 := hn.trans hu.symm
   obtain ⟨z, Da⟩ : ∃ z, W.Do u ia (readE k u.1 (wp u) v 4 (.arrive 0 (backAt (v % 2)) 0 .relaxed .cluster)) 0 (.acc ⟨mb t.1 (backAt (v' % 2)), .rmw (.strong (.relaxed, .relaxed) .cluster) (.mb 1 0) (some .ret) z⟩) a := by
     generalize (W.bars.mode (.back t.1 (v' % 2))).upd _ = up at hh
@@ -152,10 +152,13 @@ theorem turn (R : W.Right) {c : AsyncOp} (D : W.Do t i (askE v') 0 (.issue c) i0
       obtain ⟨h3, v2, -, rfl⟩ := hy rfl (back_rng v').1 (back_rng v').2
       have h4 : v2 + 1 - 1 = 2 * (v / 2) + v' % 2 := hxv
       obtain rfl : v2 = v := by clear * - h4 hp; omega
-      obtain ⟨e1, e2, e3⟩ := seat_inj hlu (Nat.mod_lt _ (by decide)) (W.set.rk_lt u.1) (W.set.rk_lt u'.1) (h8 u) (h8 u') h h3 hps
+      obtain ⟨e1, e2, e3⟩ := seat_inj hlu (Nat.mod_lt _ (by decide)) (W.set.rk_lt u.1) (W.set.rk_lt u'.1) (h8 u) (h8 u') h.1 h3.1 (fun e => (h.2 e).1) (fun e => (h3.2 e).1) hps
       have e4 : u'.1.val = u.1.val := by
         rw [← W.set.bl_rk u'.1.isLt, ← W.set.bl_rk u.1.isLt, ← e1, ← W.set.bl_bl u'.1.isLt (r := 0) (by decide) (W.set.rk_lt _), hnear, W.set.bl_bl u.1.isLt (by decide) (W.set.rk_lt _)]
-      obtain rfl : u' = u := thread_ext e4 e2.symm e3.symm
+      obtain rfl : u' = u := thread_ext e4 e2.symm (by
+        by_cases hw3 : wp u = 3
+        · rw [(h.2 hw3).2, (h3.2 (e2 ▸ hw3)).2, el, el, e4, e2]
+        · exact (e3 hw3).symm)
       obtain ⟨-, -, -, rfl, rfl⟩ := Act.arrive.inj ha
       refine ⟨z, D'.tag, ?_⟩
       rw [D'.ev, hz]
@@ -173,7 +176,7 @@ theorem turn (R : W.Right) {c : AsyncOp} (D : W.Do t i (askE v') 0 (.issue c) i0
   have ms : W.H.MorallyStrong a q := .of_acc Da.ev Dq.ev (.inr ⟨by simp [ScopeIncludes, scope?, acc?, Da.ev, Op.mapR, Op.scope?, W.clu_own Da.ev, W.clu_own Dq.ev, hcl], by simp [ScopeIncludes, scope?, acc?, Dq.ev, Op.mapR, Op.scope?, W.clu_own Da.ev, W.clu_own Dq.ev, hcl]⟩)
   obtain ⟨n, -, -, hc, -⟩ := rcd_ask R D rfl
   cases hc
-  refine ⟨ig, g, Dg, fun z hz hl => ((W.path Dg.ev DF.ev (.inl hig)).along z).trans ((fences W.set W.he DF.ev DA.ev Da.ev Dq.ev hiF hqA ?_ ?_ (heads_own Dq.ev rfl fun _ => rfl) (ho ms) hu hz hl).trans ((W.path DA.ev D.ev (.inl hiA)).along z))⟩
+  refine ⟨ig, g, Dg, fun z hz hl => ((W.path Dg.ev DF.ev (.inl hig)).along z).trans ((fences W.set W.he DF.ev DA.ev (released W.he DF.ev Da.ev hiF ?_) Dq.ev hqA ?_ (heads_own Dq.ev rfl fun _ => rfl) (ho ms) hu hz hl).trans ((W.path DA.ev D.ev (.inl hiA)).along z))⟩
   · simp [strong, scope?, acc?, Da.ev, Op.mapR, Op.scope?]
   · simp [strong, scope?, acc?, Dq.ev, Op.mapR, Op.scope?]
 

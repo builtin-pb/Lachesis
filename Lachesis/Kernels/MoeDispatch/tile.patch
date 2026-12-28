@@ -1,0 +1,22 @@
+--- a/csrc/nv_internal/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu
++++ b/csrc/nv_internal/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu
+@@ -1629,3 +1629,18 @@
+         uint8_t* dst = stage_self ? (combine_recv_base + self_slot_offset) : (combine_input_base + workspace_offset);
+-        vectorized_copy(dst, src, elements_per_token * static_cast<int>(sizeof(SrcT)));
++        // Seven warps, four independent 16-byte vectors per lane.
++        if (blockDim.x == 256 && elements_per_token * sizeof(SrcT) == 14336)
++        {
++            if (threadIdx.x < 224)
++            {
++                int4 frag[4];
++#pragma unroll
++                for (int j = 0; j < 4; ++j)
++                    frag[j] = reinterpret_cast<int4 const*>(src)[threadIdx.x + j * 224];
++#pragma unroll
++                for (int j = 0; j < 4; ++j)
++                    reinterpret_cast<int4*>(dst)[threadIdx.x + j * 224] = frag[j];
++            }
++        }
++        else
++            vectorized_copy(dst, src, elements_per_token * static_cast<int>(sizeof(SrcT)));
+     }

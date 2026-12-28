@@ -1,0 +1,20 @@
+--- a/csrc/nv_internal/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu
++++ b/csrc/nv_internal/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu
+@@ -1436,7 +1436,7 @@
+     __shared__ uint8_t const* sources[TOP_K];
+     __shared__ int source_count;
+-    if (threadIdx.x < warpSize)
+-    {
+-        int const k = threadIdx.x;
++    if (threadIdx.x >= warpSize && threadIdx.x < warpSize + warpSize)
++    {
++        int const k = threadIdx.x - warpSize;
+         int const index = blockIdx.x * TOP_K + k;
+         int const target_index = k < TOP_K ? ptrs.topk_target_indices[index] : -1;
+@@ -1719,5 +1719,5 @@
+ #endif
+     }
+-    __syncthreads();
++    // Warp 1 gathers the local map concurrently. Its CTA barrier joins both warps.
+ #endif
+ 

@@ -15,8 +15,8 @@ def keep2 (k : KLaunch) (t : Thread k) (w x off : Nat) : Regs := (32, x) :: (44,
 def tail (k : KLaunch) (t : Thread k) (x off : Nat) : Tree :=
   if t.2.val < experts k then .free 14 (TileRegion k t.1.val t.2.val x off) noWords (loop k t.1.val t.2.val (blocks k) 0) else loop k t.1.val t.2.val (blocks k) 0
 
-theorem walkD (h : Setup k d) {w x off tot : Nat} (htot : tot < 2 ^ 32) (next : ∀ m, Go k d t K 126 m (keep2 k t w x off) (tail k t x off)) :
-    Go k d t (K + 40) 101 7 ((32, x) :: (44, up k x) :: (85, tot) :: (91, off) :: (93, 4 * t.2.val) :: (95, 1024 + 4 * t.2.val) :: (37, par k 1 1) :: keep0 k t w) (rest k t.1.val t.2.val w x tot off) := by
+theorem walkD (h : Setup k d) {w x off tot : Nat} (htot : tot < 2 ^ 32) (next : ∀ m, Go k d t K 130 m (keep2 k t w x off) (tail k t x off)) :
+    Go k d t (K + 40) 105 7 ((32, x) :: (44, up k x) :: (85, tot) :: (91, off) :: (93, 4 * t.2.val) :: (95, 1024 + 4 * t.2.val) :: (37, par k 1 1) :: keep0 k t w) (rest k t.1.val t.2.val w x tot off) := by
   have ht := h.tid t
   have hc := h.cta t
   have hg : k.grid.1 ≤ 1024 := by rw [h.host.grid1]; omega
@@ -65,8 +65,8 @@ theorem walkD (h : Setup k d) {w x off tot : Nat} (htot : tot < 2 ^ 32) (next : 
     · exact (next _).close (by omega) (by stay)
     · rw [ind_eq] at hq; simp at hq
 
-theorem walkC (h : Setup k d) {w x s5 : Nat} (next : ∀ off tot, tot < 2 ^ 32 → Go k d t K 101 7 ((32, x) :: (44, up k x) :: (85, tot) :: (91, off) :: (93, 4 * t.2.val) :: (95, 1024 + 4 * t.2.val) :: (37, par k 1 1) :: keep0 k t w) (rest k t.1.val t.2.val w x tot off)) :
-    Go k d t (K + 40) 75 6 (keep1 k t w x s5) (middle k t.1.val t.2.val w x (up k x) s5) := by
+theorem walkC (h : Setup k d) {w x s5 : Nat} (next : ∀ off tot, tot < 2 ^ 32 → Go k d t K 105 7 ((32, x) :: (44, up k x) :: (85, tot) :: (91, off) :: (93, 4 * t.2.val) :: (95, 1024 + 4 * t.2.val) :: (37, par k 1 1) :: keep0 k t w) (rest k t.1.val t.2.val w x tot off)) :
+    Go k d t (K + 40) 79 6 (keep1 k t w x s5) (middle k t.1.val t.2.val w x (up k x) s5) := by
   have ht := h.tid t
   have hp := h.host.experts_
   refine Go.bar h rfl rfl ?_

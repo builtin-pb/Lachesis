@@ -43,29 +43,50 @@ theorem spared (told : C.Returned) {w : Word} (real : w.Real ℓ) (asks : Asks �
     have := t.2.isLt; have := h.threads
     unfold kind at hk; split_ifs at hk <;> omega
   cases w with
-  | full z g =>
-    obtain ⟨w4,r0,pz,q,rfl,spot⟩ := asks
-    obtain ⟨t₁,p₁,_,pay,come₁⟩ := all (0,244) (by simp [due])
-    obtain ⟨_,ask,made,lt⟩ := loader_waits h (by simp [due]) pay come₁.made
-    obtain ⟨t₂,p₂,_,⟨w4',r0',pz₂,rfl,_⟩,come₂⟩ := told (w := .empty (2*z+0) g) ⟨by have := real.1; omega,real.2⟩ ask come₁ made lt (k := q) (by omega)
-      ((0,611)) (by simp [due])
-    refine elected a h hc come₂ (q := 605) (by simp [inStep,elections]) ⟨by omega,by omega,by omega,by omega⟩ ?_
-    rw [spot,Spot.lt_def]; simp [inStep]
+  | full u g =>
+    have own := own_eq t
+    obtain ⟨t₁,p₁,_,pay,come₁⟩ := all (u%2,232) (by simp [due])
+    obtain ⟨_,ask,made,lt⟩ := loader_waits h (by simp [due]) (by simp) pay come₁.made
+    obtain ⟨cta,⟨w5,_,spot⟩ | ⟨w4,q,rfl,spot⟩⟩ := asks
+    · obtain ⟨w5',pz₁,r₁,rfl,_⟩ := pay
+      simp only [Nat.reduceEqDiff,ite_false] at w5' r₁
+      refine elected a h hc come₁ (q := 228) (by simp [inStep,elections]) ⟨by omega,by omega,by omega,by omega⟩ ?_
+      rw [spot,Spot.lt_def]; simp [inStep]
+    obtain ⟨t₂,p₂,_,pay₂,come₂⟩ := told (w := .empty u g) real ask come₁ made lt (k := q) (by omega) ((0,602)) (by simp [due])
+    by_cases r0 : rank t = 0
+    · obtain ⟨w4',r0',pz₂,rfl,_⟩ := pay₂
+      refine elected a h hc come₂ (q := 596) (by simp [inStep,elections]) ⟨by omega,by omega,by omega,by omega⟩ ?_
+      rw [spot,ite_eq_left r0,Spot.lt_def]; simp [inStep]
+    /- The relay: the commit that freed its CTA's stage came after the relay had passed the stage on. -/
+    obtain ⟨_,ask₂,made₂,lt₂⟩ := mma_waits h pay₂ come₂.made
+    obtain ⟨t₃,p₃,_,⟨w4',pz₃,r₃,rfl,_⟩,come₃⟩ := told (w := .full (2*(u/2)) g) ⟨by have := real.1; omega,real.2⟩ ask₂ come₂ made₂ lt₂ (k := q) (by omega)
+      ((1,616)) (by simp [due])
+    simp only [ite_true] at w4' r₃
+    refine elected a h hc come₃ (q := 609) (by simp [inStep,elections]) ⟨by omega,by omega,by omega,by omega⟩ ?_
+    rw [spot,ite_eq_right r0,Spot.lt_def]; simp [inStep]
   | empty u g =>
     obtain ⟨w5,cta,rest⟩ := asks
     have pt : pair t = u / 2 := by unfold pair; rw [cta]
     have rt : rank t = u % 2 := by unfold rank; rw [cta]
-    obtain ⟨t₁,p₁,_,pay,come₁⟩ := all (0,611) (by simp [due])
+    obtain ⟨t₁,p₁,_,pay,come₁⟩ := all (0,602) (by simp [due])
     obtain ⟨use,ask,made,lt⟩ := mma_waits h pay come₁.made
     obtain ⟨_,spot⟩ := rest.resolve_right fun ⟨j,_,e,_⟩ => by rw [pt] at e; omega
-    obtain ⟨t₂,p₂,_,⟨w5',pz₂,r₂,rfl,_⟩,come₂⟩ := told (w := .full (u/2) g) ⟨by have := real.1; omega,real.2⟩ ask come₁ made lt (k := n) (by omega)
-      ((rank t,257)) (by simp only [due,Finset.mem_union,Finset.mem_product,Finset.mem_range]; exact .inr ⟨r2,by decide⟩)
-    refine elected a h hc come₂ (q := 248) (by simp [inStep,elections]) ⟨by omega,by omega,by omega,by omega⟩ ?_
-    rw [spot,Spot.lt_def]; simp [inStep]
+    have first {u' : Nat} (lap : C.Supplied (.full u' g) n) (side : u' % 2 = u % 2) (same : u' / 2 = u / 2) : False := by
+      obtain ⟨t₂,p₂,_,⟨w5',pz₂,r₂,rfl,_⟩,come₂⟩ := lap (u'%2,232) (by simp [due])
+      simp only [Nat.reduceEqDiff,ite_false] at w5' r₂
+      refine elected a h hc come₂ (q := 228) (by simp [inStep,elections]) ⟨by omega,by omega,by omega,by omega⟩ ?_
+      rw [spot,Spot.lt_def]; simp [inStep]
+    have lap := fun k less => told (w := .full (2*(u/2)) g) ⟨by have := real.1; omega,real.2⟩ ask come₁ made lt (k := k) less
+    rcases Nat.mod_two_eq_zero_or_one u with e | e
+    · exact first (lap n (by omega)) (by omega) (by omega)
+    /- The second CTA's loads of the step come before its relay's word. -/
+    obtain ⟨t₂,p₂,_,pay₂,come₂⟩ := lap n (by omega) (1,616) (by simp [due])
+    obtain ⟨_,ask₂,made₂,lt₂⟩ := relay_waits h (by omega) pay₂ come₂.made
+    exact first (told ⟨by have := real.1; omega,real.2⟩ ask₂ come₂ made₂ lt₂ (by omega)) (by omega) (by omega)
   | accFull u =>
     obtain ⟨four,cta,i,rfl,spot⟩ := asks
     have pt : pair t = u / 2 := by unfold pair; rw [cta]
-    obtain ⟨t₁,p₁,_,pay,come₁⟩ := all (0,628) (by simp [due])
+    obtain ⟨t₁,p₁,_,pay,come₁⟩ := all (0,631) (by simp [due])
     obtain ⟨use,ask,made,lt⟩ := filler_waits pay come₁.made
     obtain ⟨t₂,p₂,_,⟨pz₂,r₂,lane,rfl,_⟩,come₂⟩ := told (by have := real; simp only [Word.Real] at this ⊢; omega) ask come₁ made lt
       (k := i) (by omega) ((rank t,t.2.val)) (by simp only [due,Finset.mem_product,Finset.mem_range]; exact ⟨r2,low four⟩)
@@ -77,9 +98,9 @@ theorem spared (told : C.Returned) {w : Word} (real : w.Real ℓ) (asks : Asks �
     obtain ⟨t₁,p₁,_,pay,come₁⟩ := all (0,0) (by simp [due])
     obtain ⟨use,ask,made,lt⟩ := epilogue_waits (by simp [due]) pay come₁.made
     obtain ⟨t₂,p₂,_,⟨w4',r0',pz₂,rfl,_⟩,come₂⟩ := told (by have := real; simp only [Word.Real] at this ⊢; omega) ask come₁ made lt
-      (k := n) (by omega) ((0,628)) (by simp [due])
+      (k := n) (by omega) ((0,631)) (by simp [due])
     obtain ⟨_,spot⟩ := rest.resolve_right fun ⟨e,_⟩ => by omega
-    refine elected a h hc come₂ (q := 624) (by simp [closing,elections]) ⟨by omega,by omega,by omega,by omega⟩ ?_
+    refine elected a h hc come₂ (q := 627) (by simp [closing,elections]) ⟨by omega,by omega,by omega,by omega⟩ ?_
     rw [spot,Spot.lt_def]; simp [opening,closing]
   | paired u =>
     obtain ⟨_,_,rfl,_⟩ := asks

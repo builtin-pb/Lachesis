@@ -76,9 +76,9 @@ theorem received (del : E.Delivered expert weight) (pub : D.Published)
     have h := pad (slot t%8) (by omega);rw [eq] at h;omega
   obtain ⟨size,lo,hi,_⟩ := del.records _ active
   constructor
-  · exact D.packed pub ht active (i:=62) (b:=2) (.inr rfl)
+  · exact D.packed pub ht active (i:=64) (b:=2) (.inr rfl)
       (by simp [Contribution.actions,active,Contribution.adds,reads]) hi small
-  · exact D.packed pub ht active (i:=61) (b:=0) (.inl rfl)
+  · exact D.packed pub ht active (i:=63) (b:=0) (.inl rfl)
       (by simp [Contribution.actions,active,Contribution.adds,reads]) lo size
 
 #print axioms received

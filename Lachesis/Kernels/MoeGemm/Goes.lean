@@ -1,9 +1,10 @@
+import Kernels.MoeGemm.Answers
 import Kernels.MoeGemm.Pass
 
 /-! # The other waits: barriers, grants, the pair's hand-over and the other block's free -/
 
 namespace Lachesis.MoeGemm
-open Front Exec Exec.Ring Flow
+open Front Exec GemmListener.Ring Flow
 
 variable {k : KLaunch} {d : KDecoded}
 
@@ -81,13 +82,13 @@ variable (hb : G.WaitsAt D b) (hmin : ∀ b', G.WaitsAt D b' → rk k d runs P t
 include hp hH hb hmin
 
 /-- A seat whose entry's time is before the first wait's has its arrival. -/
-theorem seat_done {w : Wd} {p : Nat} (hw : w.Ok) (hy : y ∈ plan u) (hat : w.At m p u y) (ha : (∃ tx s, y.act = .arrive w.blk w.off tx s) ∨ (∃ n o0 f0, y.act = .load n o0 w.blk w.off f0) ∨ y.act = .commit w.off ∧ wp u = 1 ∧ u.1.val = ld w.blk)
+theorem seat_done {w : Wd} {p : Nat} (hw : w.Ok) (hy : y ∈ plan u) (hat : w.At m p u y) (ha : (∃ tx wr s, y.act = .arrive w.blk w.off tx wr s) ∨ (∃ n o0 f0, y.act = .load n o0 w.blk w.off f0) ∨ y.act = .commit w.off ∧ wp u = 1 ∧ u.1.val = ld w.blk)
     (hlt : 8 * tau k u.1 (wp u) y + 5 < rk k d runs P ts F' G b) : ∃ a, (bars k d runs P ts H).arr w m p a := by
   obtain ⟨i, r, hs, hd⟩ := A.past_ hb hmin hp hH hy hlt
   have hdd := hs.is
   unfold Is at hdd
   have fin {up : Upd} {a i0 : {e // D e}} (h : Play.Hit k d runs P ts H u y w.blk w.off up a i0) : ∃ a, (bars k d runs P ts H).arr w m p a := ⟨a, hw, u, y, up, i0, hat, h⟩
-  rcases ha with ⟨tx, s, ha⟩ | ⟨n, o0, f0, ha⟩ | ⟨ha, hw1, hu⟩
+  rcases ha with ⟨tx, wr, s, ha⟩ | ⟨n, o0, f0, ha⟩ | ⟨ha, hw1, hu⟩
   · rw [ha] at hdd
     cases hdd with
     | arrive =>
@@ -112,12 +113,11 @@ theorem seat_done {w : Wd} {p : Nat} (hw : w.Ok) (hy : y ∈ plan u) (hat : w.At
         exact fin (.com hs ha hld h1 h2)
 
 /-- **A barrier of the ring.** -/
-theorem wait_goes {q : Bool} {s : Scope} {o : Nat} {v : Val} (h : Halt k d runs G D P ts F' t x i 1 ⟨mb t.1 o, .read (.strong .acquire s) (.wait (.parity q)) v⟩ b) {rc : Rec} (hs : Seen k d runs P ts t i x rc) (ha : x.act = .wait o q s) : G.AnswersLast H b := by
+theorem wait_goes {q : Bool} {rd : Rd} {s : Scope} {o : Nat} {v : Val} (h : Halt k d runs G D P ts F' t x i 1 ⟨mb t.1 o, .read (.strong rd s) (.wait (.parity q)) v⟩ b) {rc : Rec} (hs : Seen k d runs P ts t i x rc) (ha : x.act = .wait o q rd s) : G.AnswersLast H b := by
   have W := A.play hp hH
   have hr : rk k d runs P ts F' G b = 8 * tau k t.1 (wp t) x + 1 := A.rk_halt h
   obtain ⟨w, m, hw, hwt, rfl, rfl, hl⟩ := W.stay_seat hs ha
   have hct : t.1.val = w.blk := hwt.2.1
-  have hmem := A.came_mem h.came
   -- the test before the wait is done, and names what set the barrier up
   have hdd := hs.is
   unfold Is at hdd; rw [ha] at hdd
@@ -125,57 +125,17 @@ theorem wait_goes {q : Bool} {s : Scope} {o : Nat} {v : Val} (h : Halt k d runs 
   obtain ⟨e0, he0⟩ := A.ev_of hs hv0
   have hd0 := A.done_before hb h.ev he0 (.inr ⟨rfl, by decide⟩)
   obtain ⟨z0, hz, uz, iz, nz, hez⟩ := W.word_ hw hs ((ev_iff hp ⟨e0, hd0⟩).2 he0) hwt.1 (by rw [hct])
-  refine Plan.Rules.parity_answer (m := m) W.rules hH hz (Wd.named _) (fun l => ?_) ⟨t, (t, i), 1, mb t.1 w.off, s, v, h.ev⟩ (fun j hj p hp' => ?_) fun hf => ?_
+  refine Plan.Rules.parity_answer (m := m) W.rules hH hz (Wd.named _) (fun l => ?_) ⟨t, (t, i), 1, mb t.1 w.off, rd, s, v, h.ev⟩ (fun j hj p hp' => ?_) fun hf => ?_
   · simp only [Exec.In, Exec.fp, h.ev, hez, Ev.fp, hct]
   · -- the phase before is full
-    have hph := hwt.1
-    have h8 := A.wp8 t
-    have hblk : w.blk < 148 := by rw [← hct]; exact A.set.cta t
-    have hrange := num_le hmem h8
-    have its_ {c c' : Nat} (h : ld c = ld c') : its k c = its k c' := W.its_ld h
-    have feas : w.Feas k j := by
-      have hst := W.wait_lt hs ha
-      cases w <;> simp only [Wd.Wt, Wd.blk, Wd.Feas] at hwt hct ⊢ <;> rw [hct] at hst hrange <;> omega
-    obtain ⟨u, y, hy, hat, -, hact⟩ := W.seat_entry (m := j) hw hp' hblk feas
+    subst m
+    obtain ⟨u, y, hy, hat, hact⟩ := W.seat_entry hw hp' hwt hs ha
     refine A.seat_done hp hH hb hmin hw hy hat hact ?_
     rw [hr]
-    have hyp := hat.1
-    have hld := Wd.At.ld hw hat
-    have hit : its k u.1 = its k w.blk := its_ hld
-    unfold tau; rw [hyp, hph]; simp only [one_ne_zero, ↓reduceIte]
-    cases w with
-    | full L s =>
-      simp only [Wd.Wt, Wd.At, Wd.Ok] at hwt hat hw
-      obtain ⟨-, -, h1, m', h2, h3⟩ := hwt
-      obtain ⟨-, -, h4⟩ := hat
-      have h5 : (wp u = 0 ∧ y.n / 64 = 8 * j + s ∧ y.n % 64 ≤ 14) ∨ (wp u = 2 ∧ y.n / 64 = 8 * j + s ∧ y.n % 64 = 14) := by rcases h4 with h4 | h4 | ⟨_, _, h4⟩ <;> omega
-      clear h4
-      rcases h5 with h5 | h5 <;> simp only [h1, h5.1, OfNat.ofNat_ne_zero, ↓reduceIte, OfNat.ofNat_ne_one, one_ne_zero] <;> simp <;> omega
-    | sf c s =>
-      simp only [Wd.Wt, Wd.At, Wd.Ok] at hwt hat hw
-      obtain ⟨-, -, h1, m', h2, h3⟩ := hwt
-      obtain ⟨-, -, h4, h5⟩ := hat
-      have h5 : y.n / 64 = 8 * j + s ∧ y.n % 64 ≤ 4 := by rcases h5 with h5 | ⟨_, _, h5⟩ <;> omega
-      simp only [h1, h4]; simp; omega
-    | empty c s =>
-      simp only [Wd.Wt, Wd.At, Wd.Ok] at hwt hat hw
-      obtain ⟨-, -, h1, h3⟩ := hwt
-      obtain ⟨-, -, h4, -, h5, -⟩ := hat
-      simp only [h1, h4]; simp; omega
-    | tfull c a =>
-      simp only [Wd.Wt, Wd.At, Wd.Ok] at hwt hat hw
-      obtain ⟨-, -, h1, m', h2, h3⟩ := hwt
-      obtain ⟨-, -, h4, -, h5, -⟩ := hat
-      rw [ite_eq_left (show wp u ≤ 2 by omega), ite_eq_right (show ¬wp t ≤ 2 by omega), ite_eq_right (show ¬wp u = 0 by omega), ite_eq_left h4]
-      omega
-    | tempty L a =>
-      simp only [Wd.Wt, Wd.At, Wd.Ok] at hwt hat hw
-      obtain ⟨-, h0, h1, h3⟩ := hwt
-      obtain ⟨-, -, h4, h5, -⟩ := hat
-      rw [ite_eq_right (show ¬wp u ≤ 2 by omega), ite_eq_left (show wp t ≤ 2 by omega), ite_eq_right (show ¬wp t = 0 by omega), ite_eq_left h1]
-      rcases h3 with h3 | h3 <;> omega
+    have := hat.early hwt
+    omega
   · -- the next phase is not, or this thread would have gone on
-    obtain ⟨x', i', j', y', e', h1, h2, h3⟩ := W.gone hw hwt hmem hl hf
+    obtain ⟨x', i', j', y', e', h1, h2, h3⟩ := W.gone hw hwt hl hf
     exact A.not_past hp hH h h1 h2 h3
 end Hang
 end Lachesis.MoeGemm

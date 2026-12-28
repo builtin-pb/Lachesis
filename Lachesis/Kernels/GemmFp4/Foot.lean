@@ -41,7 +41,7 @@ private def Writable (d : KDecoded) (t : Thread k) (s : State) (l : Loc) : Prop 
 
 /-- On this text, no shared write and no allocation. -/
 def mute : Instr Nat → Bool
-  | .st .. | .stmatrix .. | .mbInit .. | .arrive .. | .commit .. | .alloc .. | .cpBulk .cluster .. => false
+  | .st .. | .stmatrix .. | .mbInit .. | .arrive .. | .commit .. | .alloc .. | .cpBulk .cluster .. | .cpBulk (.sp .shared) .. => false
   | _ => true
 
 def manages : Instr Reg → Bool
@@ -188,7 +188,8 @@ private theorem placed_low {g : Guard Reg} (line : d.body[s.pc]? = some (g,i)) (
 
 /-- The lines of the text by the way their accesses are seen to lie where they do. -/
 private def form (d : KDecoded) : Instr Reg → Bool
-  | .waitLoop .. | .bar _ _ .sync | .ld .. | .commit .. | .prefetchMap .. | .mma .. | .tcCp .. | .alloc .. | .dealloc .. | .relinquish | .cpBulk .cluster (.sp .global) .. => true
+  | .waitLoop .. | .bar _ _ .sync | .ld .. | .commit .. | .prefetchMap .. | .mma .. | .tcCp .. | .alloc .. | .dealloc .. | .relinquish
+  | .cpBulk .cluster (.sp .global) .. | .cpBulk (.sp .shared) (.sp .global) .. => true
   | .cpBulk (.sp .global) (.sp .shared) dst _ (.tile [[_, _]]) none none false =>
     Exist.PlacedMaps.lit (mapRegs.lookup ·) dst == some (param d 10)
   | i => easy i
@@ -278,10 +279,10 @@ private theorem mmaReads_low {P : Loc → Prop} (hc0 : ∀ c r q, P (.cell c r q
     · obtain rfl := List.mem_singleton.1 hp; exact mmaCells_low hc0 h hs hc hds l hl
   split at hm <;> obtain ⟨as, has, hm⟩ := Option.bind_eq_some_iff.1 hm <;> obtain ⟨bs, hbs, hm⟩ := Option.bind_eq_some_iff.1 hm <;> split at hm <;> obtain ⟨cs, hcs, hm⟩ := Option.bind_eq_some_iff.1 hm
   · obtain ⟨sl, hsl, rfl⟩ := Option.map_eq_some_iff.1 has
-    unfold Env.span at hsl; exact last (tm hsl) (fun p hp => let ⟨_, _, e⟩ := mapM_mem hbs p hp; src e) (acc hcs) hm
+    exact last (tm hsl) (fun p hp => let ⟨_, _, e⟩ := mapM_mem hbs p hp; src e) (acc hcs) hm
   · obtain ⟨sl, hsl, rfl⟩ := Option.map_eq_some_iff.1 has
     cases hcs
-    unfold Env.span at hsl; exact last (tm hsl) (fun p hp => let ⟨_, _, e⟩ := mapM_mem hbs p hp; src e) (by simp) hm
+    exact last (tm hsl) (fun p hp => let ⟨_, _, e⟩ := mapM_mem hbs p hp; src e) (by simp) hm
   · exact last (src has) (fun p hp => let ⟨_, _, e⟩ := mapM_mem hbs p hp; src e) (acc hcs) hm
   · cases hcs
     exact last (src has) (fun p hp => let ⟨_, _, e⟩ := mapM_mem hbs p hp; src e) (by simp) hm
@@ -455,15 +456,15 @@ private theorem foot_step (h : d = text.program) {g : Guard Reg} (line : d.body[
       rcases List.mem_cons.1 hst with rfl | hst
       · obtain ⟨_, -, rfl⟩ := List.mem_map.1 he; trivial
       · rw [hr st hst] at he; obtain rfl := List.mem_singleton.1 he; trivial
-    by_cases hd : dw = .cluster
-    · subst hd
-      obtain ⟨_, _, rfl, -, hm, -⟩ | ⟨_, _, rfl, hs⟩ | ⟨w, _, _, -, hw, hd⟩ := bulk_access hs hu hb
+    by_cases own : dw = .cluster ∨ dw = .sp .shared
+    · obtain ⟨_, _, rfl, -, hm, -⟩ | ⟨_, _, rfl, hs⟩ | ⟨w, _, _, -, hw, hd⟩ := bulk_access hs hu hb
       · exact bytes_read hm l hl
       · obtain ⟨_, hn⟩ := hs l hl; exact read_low hn
-      · obtain rfl : w = .cluster := by rcases Warp.dests_win _ hw with h | h <;> exact h
+      · have can : low (.cpBulk dw sw dst src sz mb cm g) w = true := by
+          rcases own with rfl | rfl <;> rcases Warp.dests_win _ hw with e | e <;> dsimp only at e <;> subst e <;> rfl
         rcases hd with ⟨_, _, _, _, -, rfl, hm⟩ | ⟨hd, -⟩
-        · exact bytes_low line rfl hm _ l hl
-        · obtain ⟨_, _, -, hn⟩ := hd l hl; exact locate_low line rfl hn _
+        · exact bytes_low line can hm _ l hl
+        · obtain ⟨_, _, -, hn⟩ := hd l hl; exact locate_low line can hn _
     · obtain ⟨rfl, rfl, cx, cy, rfl, rfl, rfl, rfl, key⟩ :
           dw = .sp .global ∧ sw = .sp .shared ∧ ∃ cx cy, sz = .tile [[cx, cy]] ∧ mb = none ∧ cm = none ∧ g = false ∧
             Exist.PlacedMaps.lit (mapRegs.lookup ·) dst = some (param d 10) := by

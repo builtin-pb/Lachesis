@@ -19,7 +19,7 @@ def tileVar : Var := ⟨shName "20smemExpertTileOffset", .shared, 2048, 512, 128
 def tempVar : Var := ⟨shName "11tempStorage", .shared, 2560, 32, 16, []⟩
 
 structure Decoded (d : KDecoded) : Prop where
-  body : d.body = (List.range 2746).map line
+  body : d.body = (List.range 2919).map line
   sregs : d.sregs = [.tid .x, .laneid, .ctaid .x, .nctaid .x]
   peers : d.peers = false
   paired : d.paired = false

@@ -91,7 +91,7 @@ private theorem bf_fields {x : ℕ} {s : Bool} {e r : ℕ} (he : e < 256) (hr : 
     change x / 2 ^ 0 % 2 ^ 16 = _; rw [pow_zero, Nat.div_one, Nat.mod_eq_of_lt]; subst hx; split <;> omega
   rw [Model.expField_eq_internal_apply, Model.fracField_eq_internal_apply, Model.Internal.expField, Model.Internal.fracField, hv, Nat.shiftRight_eq_div_pow, show bf16.expAllOnesNat = 2 ^ 8 - 1 from rfl, show bf16.fracMaskNat = 2 ^ 7 - 1 from rfl,
     Nat.and_two_pow_sub_one_eq_mod, Nat.and_two_pow_sub_one_eq_mod]
-  have hs := Model.signBit_eq_true_iff_signMaskNat_le (bf16.model x)
+  have hs := signBit_iff (bf16.model x)
   rw [hv] at hs
   change _ ↔ 2 ^ 15 ≤ x at hs
   change _ ∧ x / 2 ^ 7 % 2 ^ 8 = e ∧ x % 2 ^ 7 = r

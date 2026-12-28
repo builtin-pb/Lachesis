@@ -9,43 +9,14 @@ theorem and_zero (x : Nat) : AluOp.apply (.and 32) [x, 0] = 0 := by
   change (x &&& 0) % 2 ^ 32 = 0
   simp
 
+theorem ind_congr {p q : Prop} [Decidable p] [Decidable q] (h : p ↔ q) : ind p = ind q := by unfold ind; simp only [h]
+
 /-- The kernel's test again, by its halves. -/
-theorem outRange {k : KLaunch} (h : Contract k) {e : Nat} (he : e < 2 ^ 32) :
-    (toInt 32 (ofInt 32 ((e : Int) - start k)) < toInt 32 0 ∨ toInt 32 (locals k) ≤ toInt 32 (ofInt 32 ((e : Int) - start k))) ↔ ¬Local k e := by
-  have h1 := h.locals_; have h2 := h.experts_
-  unfold Local toInt ofInt
-  omega
 theorem inRange {k : KLaunch} (h : Contract k) {e : Nat} (he : e < 2 ^ 32) :
     (toInt 32 4294967295 < toInt 32 (ofInt 32 ((e : Int) - start k)) ∧ toInt 32 (ofInt 32 ((e : Int) - start k)) < toInt 32 (locals k)) ↔ Local k e := by
   have h1 := h.locals_; have h2 := h.experts_
   unfold Local toInt ofInt
   omega
-
-theorem null_of {k : KLaunch} {d : KDecoded} (h : Setup k d) {x : Arr} {n : Nat} (hl : x.len k = n) (hn : 0 < n) (hq : x.addr k % 2 ^ 64 = 0 % 2 ^ 64) : x.addr k = 0 := by
-  by_contra h0
-  have := h.addr_le h0
-  omega
-
-theorem out_of {k : KLaunch} {d : KDecoded} (h : Setup k d) {x : Arr} {n p : Nat} (hl : x.len k = n) (hp : p < 2 ^ 32) (hn : 0 < n ∧ n < 2 ^ 31) (hq : (¬True ∨ x.addr k % 2 ^ 64 = 0 % 2 ^ 64) ∨ n % 2 ^ 32 ≤ p % 2 ^ 32) :
-    ¬(x.addr k ≠ 0 ∧ p < n) := by
-  rintro ⟨h0, h1⟩
-  have := h.addr_le h0
-  rcases hq with (hq | hq) | hq
-  · exact hq trivial
-  · omega
-  · omega
-
-theorem div_tok {x : Nat} (hx : x < 2 ^ 31) : AluOp.apply (.div 32 true) [x, 1] = x := by rw [div_one, toInt_lt hx]; unfold ofInt; omega
-
-set_option hygiene false in
-/-- All that a thread writes of its token is written, or has nowhere to go. -/
-macro "token_left" : tactic => `(tactic| (
-  rintro f n (⟨⟨hz, rfl⟩, rfl⟩ | ⟨p', hp', hpl', ⟨hz, rfl⟩ | ⟨hz, rfl⟩, rfl⟩)
-  · first | exact absurd sp hz | simp
-  · cases hp'
-    all_goals first | exact absurd ⟨hz, hpl'⟩ si | simp
-  · cases hp'
-    all_goals first | exact absurd ⟨hz, hpl'⟩ st | simp))
 
 attribute [local irreducible] par bits toInt tokens experts log tile start locals places tilesMost blocks flag up ident
 
@@ -58,9 +29,9 @@ inductive Over (tl : Regs) (R : List Nat) : Regs → Prop
   | here : Over tl R tl
   | cons {z b} (h : R.contains z.1 = false) (o : Over tl R b) : Over tl R (z :: b)
 
-theorem Over.lookup {tl b : Regs} {R : List Nat} (h : Over tl R b) {y v : Nat} (hy : y ∈ R) (hv : tl.lookup y = some v) : b.lookup y = some v := by
+theorem Over.lookup {tl b : Regs} {R : List Nat} (h : Over tl R b) {y : Nat} (hy : y ∈ R) : b.lookup y = tl.lookup y := by
   induction h with
-  | here => exact hv
+  | here => rfl
   | @cons z b hz _ ih =>
     rw [List.lookup_cons, show (y == z.1) = false from ?_]
     · exact ih
@@ -78,7 +49,7 @@ theorem Go.over {n n' pc m : Nat} {tl b C : Regs} {R : List Nat} {T : Tree} (h :
     | cons z C ih => exact List.forall_mem_cons.2 ⟨hC.1, ih hC.2⟩
   rw [List.lookup_append] at hy
   cases hc : C.lookup y with
-  | none => rw [hc, Option.none_or] at hy; exact ho.lookup (hR y v hy) hy
+  | none => rw [hc, Option.none_or] at hy; exact (ho.lookup (hR y v hy)).trans hy
   | some u =>
     rw [hc, Option.some_or] at hy
     cases hy
@@ -98,14 +69,27 @@ theorem pairs_mem {n y v : Nat} {x : Eight} (h : (y, v) ∈ pairs n x) : y ∈ (
 theorem mem_of_lookup {b : Regs} {y v : Nat} (h : b.lookup y = some v) : (y, v) ∈ b := by
   obtain ⟨l, r, rfl, -⟩ := List.lookup_eq_some_iff.mp h; simp
 
-theorem lookX {b n : Nat} {x : Eight} (y v : Nat) (h : (keepX k t b n x).lookup y = some v) : y ∈ (keepB k t b).map Prod.fst ++ (expertRegs ++ rankRegs) := by
+/-- The registers of `keepX`. -/
+def regsX : List Nat := [102, 327, 325, 5, 6, 13, 15, 30, 95, 298, 300, 302, 303, 304, 306, 307, 311, 316, 317, 318, 319, 320, 321, 322, 323] ++ (expertRegs ++ rankRegs)
+
+theorem lookX {b n : Nat} {x : Eight} (y v : Nat) (h : (keepX k t b n x).lookup y = some v) : y ∈ regsX := by
   have := mem_of_lookup h
   rw [keepX, List.mem_append] at this
   rcases this with h | h
   · have : y ∈ (keepB k t b).map (·.1) := List.mem_map.2 ⟨_, h, rfl⟩
     exact List.mem_append_left (expertRegs ++ rankRegs) this
-  · have := pairs_mem h
-    exact List.mem_append_right ((keepB k t b).map Prod.fst) this
+  · exact List.mem_append_right _ (pairs_mem h)
+
+/-- A register that nothing names may be there too. -/
+theorem Go.fresh {N pc m b n y w : Nat} {x : Eight} {l : Regs} {T : Tree} (h : Go k d t N pc m l T) (ho : Over (keepX k t b n x) [y] l) (hy : regsX.contains y = false) : Go k d t N pc m ((y, w) :: l) T := by
+  refine fun s hs => h s ⟨hs.pc, hs.mt, fun z v hz => hs.kn ?_, hs.rest⟩
+  rw [List.lookup_cons]
+  split
+  · rename_i e
+    rw [beq_iff_eq.1 e, ho.lookup (List.mem_singleton_self y)] at hz
+    have := lookX _ _ hz
+    rw [List.contains_eq_mem, decide_eq_false_iff_not] at hy; exact (hy this).elim
+  · exact hz
 
 theorem lookE {b n : Nat} {x : Eight} (hn : n ≤ 8) (j : Fin 8) (hj : j.val < n) :
     (keepX k t b n x).lookup (expertRegs.getD j.val 0) = some (x j).1 ∧ (keepX k t b n x).lookup (rankRegs.getD j.val 0) = some (x j).2 := by
@@ -113,104 +97,48 @@ theorem lookE {b n : Nat} {x : Eight} (hn : n ≤ 8) (j : Fin 8) (hj : j.val < n
 
 theorem look_skip {c u it b j : Nat} {x K} (h : tokens k ≤ tok u b j) : look k c u it b j x K = K := by rw [look, ite_eq_right (by omega)]
 
-/-! ## One token's stores
+/-! ## One token's stores -/
 
-Keep the remaining register bank as a tail. A block may reuse earlier null tests or do them afresh. Follow the arithmetic to the next branch, then prove each outcome against the same region. -/
+/-- A word of an array that may not be given: the kernel tests whether to store it, and on both ways it is written if there is one. -/
+theorem Go.put {n pc q m r v u σ : Nat} {b : Regs} {R D : Words} {T : Tree} (h : Setup k d) (x : Arr) (i : Nat) (hp : Nat.blt pc PC.size = true) (hc : line pc = (some (r, true), .bra q))
+    (hr : b.lookup r = some v) (hv : v = 0 ↔ x.addr k ≠ 0) (_ : x.addr k ≠ 0 → R (word k x i) u)
+    (store : x.addr k ≠ 0 → Go k d t n q m b (.free σ R (fun f w => D f w ∨ (f = word k x i ∧ w = u)) T) → Go k d t (n + 4) (pc + 1) m b (.free σ R D T))
+    (cont : Go k d t n q m b (.free σ R (fun f w => D f w ∨ (Word k x i f ∧ w = u)) T)) : Go k d t (n + 5) pc m b (.free σ R D T) := by
+  by_cases hx : x.addr k = 0
+  · refine Go.mono (n := n + 1) (.taken (h.text t) hp hc hr (fun e => hv.1 e hx) ?_) (by omega)
+    simpa only [Word, hx, ne_eq, not_true_eq_false, false_and, or_false] using cont
+  · refine .past (h.text t) hp hc hr (hv.2 hx) (store hx ?_)
+    simpa only [Word, hx, ne_eq, not_false_eq_true, true_and] using cont
 
-set_option hygiene false in
-macro "finish_token" : tactic => `(tactic| (
-  try refine Go.jump (h.text t) rfl rfl ?_
-  exact Go.over (tl := keepX k t b n x) (cont.leave (by token_left)) (by omega) (by over) lookX (by stay)))
-
-set_option hygiene false in
-macro "store_token" j:num : tactic => `(tactic| (
-  repeat go
-  refine Go.bra (h.text t) rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
-  · have st : ¬(Arr.tokenAt.addr k ≠ 0 ∧ p < places k) := out_of (n := places k) h rfl hp32 (by omega) (ind_ne.1 hq)
-    finish_token
-  rw [ind_eq] at hq
-  have hn : Arr.tokenAt.addr k ≠ 0 := by intro e; rw [e] at hq; exact hq (.inl (.inr rfl))
-  have hpl : p < places k := by by_contra hn; exact hq (.inr (by omega))
-  have ax := h.addr_le hn
-  have lx : Arr.tokenAt.len k = places k := rfl
-  go to 4 * p by
-    exact a_wides (by omega)
-  go to Arr.tokenAt.addr k + 4 * p by
-    exact a_add4 (by omega)
-  refine Go.alu (h.text t) rfl rfl rfl rfl (div_ok (by decide)) (div_tok (by omega)) ?_
-  refine Go.stWord h .tokenAt p rfl rfl rfl rfl hn hpl (fun _ => ofInt_add (by omega) (by omega)) (u := tok t.2.val b $j) (by unfold tok; omega) (.inr ⟨p, rfl, hpl, .inr ⟨hn, rfl⟩, rfl⟩) ?_
-  finish_token))
+/-- Whether an array is not given, as the kernel finds it. -/
+local notation "null " x:max => ind (Arr.addr k x % 2 ^ 64 = 0 % 2 ^ 64)
 
 set_option hygiene false in
-macro "store_index" j:num : tactic => `(tactic| (
-  repeat go
-  refine Go.bra (h.text t) rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
-  · have si : ¬(Arr.indexAt.addr k ≠ 0 ∧ p < places k) := out_of (n := places k) h rfl hp32 (by omega) (ind_ne.1 hq)
-    store_token $j
-  rw [ind_eq] at hq
-  have hn : Arr.indexAt.addr k ≠ 0 := by intro e; rw [e] at hq; exact hq (.inl (.inr rfl))
-  have hpl : p < places k := by by_contra hn; exact hq (.inr (by omega))
-  have ax := h.addr_le hn
-  have lx : Arr.indexAt.len k = places k := rfl
-  go to 4 * p by
-    exact a_wides (by omega)
-  go to Arr.indexAt.addr k + 4 * p by
-    exact a_add4 (by omega)
-  refine Go.stWord h .indexAt p rfl rfl rfl rfl hn hpl (fun _ => ofInt_add (by omega) (by omega)) (u := tok t.2.val b $j) (by unfold tok; omega) (.inr ⟨p, rfl, hpl, .inl ⟨hn, rfl⟩, rfl⟩) ?_
-  store_token $j))
-
-set_option hygiene false in
-macro "skip_maps" : tactic => `(tactic| (
-  iterate 2 (
-    repeat go
-    refine Go.bra (h.text t) rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
-    swap
-    · rw [ind_eq] at hq; exact (hq (.inl (.inl trivial))).elim)
-  finish_token))
-
-set_option hygiene false in
-macro "test_place" : tactic => `(tactic| (
-  try go
-  try
-    go to 4 * (1024 * b + t.2.val) by
-      exact a_wides (by omega)
-    go to Arr.placeOf.addr k + 4 * (1024 * b + t.2.val) by
-      exact a_add4 (by omega)
-  refine Go.bra (h.text t) rfl rfl rfl (fun hq => ?_) (fun hq => ?_)))
-
-set_option hygiene false in
-macro "route_token" j:num : tactic => `(tactic| (
-  have ht := h.tid t
-  have hN := h.host.tokens_lt
+/-- Whether a token's expert is local. -/
+macro "token_test" j:num : tactic => `(tactic| (
   have hP := h.host.places_lt
   have hE := h.host.experts_
-  have hT0 := h.host.tokens_
   have hTP := h.host.tokens_le
-  have hk : 1024 * b + t.2.val + 128 * $j < tokens k := by unfold tok at hj; omega
-  have hX := (lookE (k := k) (t := t) (b := b) (x := x) hn8 $j hjn).1
-  have hY := (lookE (k := k) (t := t) (b := b) (x := x) hn8 $j hjn).2
-  have apl : Arr.placeOf.addr k + 4 * tokens k ≤ 2 ^ 64 := by
-    by_cases hz : Arr.placeOf.addr k = 0
-    · rw [hz]; omega
-    · exact h.addr_le hz
+  obtain ⟨hX, hY⟩ := lookE (k := k) (t := t) (b := b) (x := x) hn8 $j hjn
   rw [look, ite_eq_left hj]
-  try
-    go to 1024 * b + t.2.val + 128 * $j by
-      rw [a_add]; omega
   refine Go.alu (w := ofInt 32 (((x $j).1 : Int) - start k)) (h.text t) rfl rfl (vals2 hX rfl) rfl rfl (a_sub _ _) ?_
-  go 4
-  by_cases hl : Local k (x $j).1
-  · have hlt := hl.lt h.host
+  go 3
+  go to 0 by
+    exact and_zero _
+  go
+  go to ind (Local k (x $j).1) by
+    rw [ind_and]; exact ind_congr ((and_iff_left trivial).trans (inRange h.host hxe))
+  go
+  try go))
+
+set_option hygiene false in
+/-- It is, and `p` is the token's place. -/
+macro "token_local" j:num : tactic => `(tactic| (
+    have hlt := hl.lt h.host
     refine Go.yes hl ?_
-    refine Go.bra (h.text t) rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
     first
-    | (rw [ind_ne] at hq; exact ((outRange h.host hxe).1 hq hl).elim)
-    | (swap; rw [ind_eq] at hq; exact (hq ((inRange h.host hxe).2 hl)).elim)
-    go to 0 by
-      exact and_zero _
-    go 3
-    refine Go.bra (h.text t) rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
-    · rw [ind_ne] at hq; exact (hq trivial).elim
+    | refine Go.past (h.text t) rfl rfl rfl (ind_eq.2 (not_not.2 hl)) ?_
+    | refine Go.taken (h.text t) rfl rfl rfl (ind_ne.2 hl) ?_
     refine Go.alu (w := 4 * (x $j).1) (h.text t) rfl rfl (vals2 hX rfl) rfl rfl (a_shl2 (by omega)) ?_
     go
     go to 2048 + 4 * (x $j).1 by
@@ -218,79 +146,178 @@ macro "route_token" j:num : tactic => `(tactic| (
     refine Go.ld h rfl rfl rfl (h.shAt t (v := tileVar) (by simp) (i := (x $j).1) (by change _ < 512; omega) (ofInt_add (b := 2048 + 4 * (x $j).1) (by omega) (by omega))) fun v => ?_
     simp only [List.headD_cons]
     refine Go.alu (w := (v + (x $j).2) % 2 ^ 32) (h.text t) rfl rfl (vals2 rfl hY) rfl rfl (a_add _ _) ?_
-    generalize hpe : (v + (x $j).2) % 2 ^ 32 = p
-    have hp32 : p < 2 ^ 32 := by omega
-    test_place
-    · have sp : Arr.placeOf.addr k = 0 := null_of (n := tokens k) h rfl (by omega) (ind_ne.1 hq)
-      store_index $j
-    have hn : Arr.placeOf.addr k ≠ 0 := by intro e; rw [ind_eq, e] at hq; exact hq rfl
-    refine Go.stWord h .placeOf (tok t.2.val b $j) rfl rfl rfl rfl hn hj (fun _ => ofInt_add (by unfold tok; omega) (by omega)) (Nat.mod_eq_of_lt hp32) (.inl ⟨⟨hn, rfl⟩, rfl⟩) ?_
-    store_index $j
-  · refine Go.no hl ?_
-    refine Go.bra (h.text t) rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
+    go to min (places k - 1) ((v + (x $j).2) % 2 ^ 32) by
+      exact a_min (by omega) (by omega)
+    have hpl : min (places k - 1) ((v + (x $j).2) % 2 ^ 32) < places k := by omega
+    generalize min (places k - 1) ((v + (x $j).2) % 2 ^ 32) = p at hpl ⊢
+    try
+      go to p by
+        exact a_cvts (by omega)))
+
+set_option hygiene false in
+macro "token_foreign" : tactic => `(tactic| (
+    refine Go.no hl ?_
     first
-    | (rw [ind_ne] at hq; exact (hl ((inRange h.host hxe).1 hq)).elim)
-    | (swap; rw [ind_eq] at hq; exact (hq ((outRange h.host hxe).2 hl)).elim)
+    | refine Go.taken (h.text t) rfl rfl rfl (ind_ne.2 hl) ?_
+    | (refine Go.past (h.text t) rfl rfl rfl (ind_eq.2 hl) ?_
+       refine Go.jump (h.text t) rfl rfl ?_)))
+
+set_option hygiene false in
+/-- The address of the thread's first token's place, where the kernel reckons it here. -/
+macro "place_at" : tactic => `(tactic| repeat first
+  | go to 4 * (1024 * b + t.2.val) by
+      exact a_wides (by omega)
+  | go to Arr.placeOf.addr k + 4 * (1024 * b + t.2.val) by
+      exact Nat.mod_eq_of_lt (by omega)
+  | go)
+
+set_option hygiene false in
+macro "place_store" j:num : tactic => `(tactic|
+  refine Go.stWord h .placeOf (tok t.2.val b $j) rfl rfl rfl rfl hn hj (fun _ => ofInt_add (by unfold tok; omega) (by omega)) (by first | rfl | exact Nat.mod_eq_of_lt (by omega)) (.inl ⟨⟨hn, rfl⟩, rfl⟩) ?_)
+
+set_option hygiene false in
+/-- The token's place, or -1, if it is asked for. -/
+macro "place_put" j:num : tactic => `(tactic| (
+  have apl : Arr.placeOf.addr k + 4 * tokens k ≤ 2 ^ 64 := by
+    by_cases hz : Arr.placeOf.addr k = 0
+    · rw [hz]; omega
+    · exact h.addr_le hz
+  place_at
+  refine Go.put h .placeOf (tok t.2.val b $j) rfl rfl rfl (by rw [ind_eq, h.null]) (fun hn => .inl ⟨⟨hn, rfl⟩, rfl⟩) (fun hn cont => ?_) ?_
+  · place_store $j
+    exact cont.mono (by omega)))
+
+set_option hygiene false in
+/-- The token at its place in `x`, if it is asked for. -/
+macro "token_put" x:term:max j:num side:term:max : tactic => `(tactic| (
+  repeat go
+  refine Go.put h $x p (u := tok t.2.val b $j) rfl rfl rfl (by rw [ind_eq, not_or, not_not, h.null]; exact and_iff_right hl) (fun hn => .inr ⟨p, rfl, hpl, $side ⟨hn, rfl⟩, rfl⟩) (fun hn cont => ?_) ?_
+  · have ax := h.addr_le hn
+    have lx : Arr.len k $x = places k := rfl
+    go to 4 * p by
+      first | exact a_wides (by omega) | exact a_shl64 (by omega)
+    go to Arr.addr k $x + 4 * p by
+      exact a_add4 (by omega)
+    refine Go.stWord h $x p rfl rfl rfl rfl hn hpl (fun _ => ofInt_add (by omega) (by omega)) (by unfold tok; omega) (.inr ⟨p, rfl, hpl, $side ⟨hn, rfl⟩, rfl⟩) ?_
     try refine Go.jump (h.text t) rfl rfl ?_
-    go
-    go to ind True by
-      rfl
-    refine Go.bra (h.text t) rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
-    swap
-    · rw [ind_eq] at hq; exact (hq trivial).elim
-    test_place
-    · have sp : Arr.placeOf.addr k = 0 := null_of (n := tokens k) h rfl (by omega) (ind_ne.1 hq)
-      skip_maps
-    have hn : Arr.placeOf.addr k ≠ 0 := by intro e; rw [ind_eq, e] at hq; exact hq rfl
-    refine Go.stWord h .placeOf (tok t.2.val b $j) rfl rfl rfl rfl hn hj (fun _ => ofInt_add (by unfold tok; omega) (by omega)) rfl (.inl ⟨⟨hn, rfl⟩, rfl⟩) ?_
-    skip_maps))
+    exact ((cont.fresh (by over) rfl).fresh (by over) rfl).mono (by omega)))
+
+set_option hygiene false in
+macro "token_skip" : tactic => `(tactic| (
+  repeat go
+  refine Go.taken (h.text t) rfl rfl rfl (ind_ne.2 (.inl hl)) ?_))
+
+set_option hygiene false in
+/-- All that a thread writes of its token is written. -/
+macro "token_done" : tactic => `(tactic| (
+  refine Go.over (tl := keepX k t b n x) (next.leave ?_) (by omega) (by over) lookX (by stay)
+  rintro f n (⟨⟨hz, rfl⟩, rfl⟩ | ⟨p', hp', hpl', ⟨hz, rfl⟩ | ⟨hz, rfl⟩, rfl⟩)
+  · first | exact absurd sp hz | simp [Word, hz]
+  · cases hp'; try simp [Word, hz]
+  · cases hp'; try simp [Word, hz]))
+
+set_option hygiene false in
+/-- One token, whose place is stored by `s`. -/
+macro "route_token" j:num s:tactic : tactic => `(tactic| (
+  token_test $j
+  by_cases hl : Local k (x $j).1
+  · token_local $j
+    $s
+    token_put .indexAt $j .inl
+    token_put .tokenAt $j .inr
+    token_done
+  · token_foreign
+    $s
+    token_skip
+    token_skip
+    token_done))
+
+/-! ## The tokens of a full block -/
 
 set_option maxHeartbeats 4000000 in
 theorem lookF0 (h : Setup k d) {it b n m N : Nat} {x : Eight} {K : Tree} (hn8 : n ≤ 8) (hjn : 0 < n) (hj : tok t.2.val b 0 < tokens k) (hxe : (x 0).1 < 2 ^ 32)
-    (cont : Go k d t N 1312 m ([(925, ind (Arr.placeOf.addr k % 2 ^ 64 = 0 % 2 ^ 64)), (927, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val)), (928, ind (Arr.indexAt.addr k % 2 ^ 64 = 0 % 2 ^ 64))] ++ keepX k t b n x) K) :
-    Go k d t (N + 60) 1273 m ([] ++ keepX k t b n x) (look k t.1.val t.2.val it b 0 (x 0) K) := by
-  route_token 0
+    (next : Go k d t N 1313 m ([(925, null Arr.placeOf), (928, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val)), (929, null Arr.indexAt), (934, null Arr.tokenAt)] ++ keepX k t b n x) K) :
+    Go k d t (N + 60) 1276 m ([] ++ keepX k t b n x) (look k t.1.val t.2.val it b 0 (x 0) K) := by
+  have ht := h.tid t
+  have hN := h.host.tokens_lt
+  have hk : 1024 * b + t.2.val + 128 * 0 < tokens k := by unfold tok at hj; omega
+  go to 1024 * b + t.2.val + 128 * 0 by
+    rw [a_add]; omega
+  route_token 0 place_put 0
 
 set_option maxHeartbeats 4000000 in
 theorem lookF1 (h : Setup k d) {it b n m N : Nat} {x : Eight} {K : Tree} (hn8 : n ≤ 8) (hjn : 1 < n) (hj : tok t.2.val b 1 < tokens k) (hxe : (x 1).1 < 2 ^ 32)
-    (cont : Go k d t N 1346 m ([(927, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val)), (958, ind (Arr.tokenAt.addr k % 2 ^ 64 = 0 % 2 ^ 64))] ++ keepX k t b n x) K) :
-    Go k d t (N + 60) 1312 m ([(925, ind (Arr.placeOf.addr k % 2 ^ 64 = 0 % 2 ^ 64)), (927, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val)), (928, ind (Arr.indexAt.addr k % 2 ^ 64 = 0 % 2 ^ 64))] ++ keepX k t b n x) (look k t.1.val t.2.val it b 1 (x 1) K) := by
-  route_token 1
+    (next : Go k d t N 1342 m ([(925, null Arr.placeOf), (928, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val))] ++ keepX k t b n x) K) :
+    Go k d t (N + 60) 1313 m ([(925, null Arr.placeOf), (928, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val)), (929, null Arr.indexAt), (934, null Arr.tokenAt)] ++ keepX k t b n x) (look k t.1.val t.2.val it b 1 (x 1) K) := by
+  have ht := h.tid t
+  have hN := h.host.tokens_lt
+  have hk : 1024 * b + t.2.val + 128 * 1 < tokens k := by unfold tok at hj; omega
+  go to 1024 * b + t.2.val + 128 * 1 by
+    rw [a_add]; omega
+  route_token 1 place_put 1
 
 set_option maxHeartbeats 4000000 in
 theorem lookF2 (h : Setup k d) {it b n m N : Nat} {x : Eight} {K : Tree} (hn8 : n ≤ 8) (hjn : 2 < n) (hj : tok t.2.val b 2 < tokens k) (hxe : (x 2).1 < 2 ^ 32)
-    (cont : Go k d t N 1381 m ([(927, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val)), (977, ind (Arr.placeOf.addr k % 2 ^ 64 = 0 % 2 ^ 64))] ++ keepX k t b n x) K) :
-    Go k d t (N + 60) 1346 m ([(927, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val)), (958, ind (Arr.tokenAt.addr k % 2 ^ 64 = 0 % 2 ^ 64))] ++ keepX k t b n x) (look k t.1.val t.2.val it b 2 (x 2) K) := by
-  route_token 2
+    (next : Go k d t N 1373 m ([(928, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val)), (975, null Arr.indexAt), (979, null Arr.tokenAt)] ++ keepX k t b n x) K) :
+    Go k d t (N + 60) 1342 m ([(925, null Arr.placeOf), (928, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val))] ++ keepX k t b n x) (look k t.1.val t.2.val it b 2 (x 2) K) := by
+  have ht := h.tid t
+  have hN := h.host.tokens_lt
+  have hk : 1024 * b + t.2.val + 128 * 2 < tokens k := by unfold tok at hj; omega
+  go to 1024 * b + t.2.val + 128 * 2 by
+    rw [a_add]; omega
+  route_token 2 place_put 2
 
 set_option maxHeartbeats 4000000 in
 theorem lookF3 (h : Setup k d) {it b n m N : Nat} {x : Eight} {K : Tree} (hn8 : n ≤ 8) (hjn : 3 < n) (hj : tok t.2.val b 3 < tokens k) (hxe : (x 3).1 < 2 ^ 32)
-    (cont : Go k d t N 1416 m ([(927, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val)), (1002, ind (Arr.indexAt.addr k % 2 ^ 64 = 0 % 2 ^ 64))] ++ keepX k t b n x) K) :
-    Go k d t (N + 60) 1381 m ([(927, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val)), (977, ind (Arr.placeOf.addr k % 2 ^ 64 = 0 % 2 ^ 64))] ++ keepX k t b n x) (look k t.1.val t.2.val it b 3 (x 3) K) := by
-  route_token 3
+    (next : Go k d t N 1403 m ([(998, null Arr.placeOf), (928, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val))] ++ keepX k t b n x) K) :
+    Go k d t (N + 60) 1373 m ([(928, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val)), (975, null Arr.indexAt), (979, null Arr.tokenAt)] ++ keepX k t b n x) (look k t.1.val t.2.val it b 3 (x 3) K) := by
+  have ht := h.tid t
+  have hN := h.host.tokens_lt
+  have hk : 1024 * b + t.2.val + 128 * 3 < tokens k := by unfold tok at hj; omega
+  go to 1024 * b + t.2.val + 128 * 3 by
+    rw [a_add]; omega
+  route_token 3 place_put 3
 
 set_option maxHeartbeats 4000000 in
 theorem lookF4 (h : Setup k d) {it b n m N : Nat} {x : Eight} {K : Tree} (hn8 : n ≤ 8) (hjn : 4 < n) (hj : tok t.2.val b 4 < tokens k) (hxe : (x 4).1 < 2 ^ 32)
-    (cont : Go k d t N 1451 m ([(927, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val)), (1027, ind (Arr.placeOf.addr k % 2 ^ 64 = 0 % 2 ^ 64)), (1033, ind (Arr.tokenAt.addr k % 2 ^ 64 = 0 % 2 ^ 64))] ++ keepX k t b n x) K) :
-    Go k d t (N + 60) 1416 m ([(927, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val)), (1002, ind (Arr.indexAt.addr k % 2 ^ 64 = 0 % 2 ^ 64))] ++ keepX k t b n x) (look k t.1.val t.2.val it b 4 (x 4) K) := by
-  route_token 4
+    (next : Go k d t N 1434 m ([(928, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val)), (1020, null Arr.indexAt), (1024, null Arr.tokenAt)] ++ keepX k t b n x) K) :
+    Go k d t (N + 60) 1403 m ([(998, null Arr.placeOf), (928, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val))] ++ keepX k t b n x) (look k t.1.val t.2.val it b 4 (x 4) K) := by
+  have ht := h.tid t
+  have hN := h.host.tokens_lt
+  have hk : 1024 * b + t.2.val + 128 * 4 < tokens k := by unfold tok at hj; omega
+  go to 1024 * b + t.2.val + 128 * 4 by
+    rw [a_add]; omega
+  route_token 4 place_put 4
 
 set_option maxHeartbeats 4000000 in
 theorem lookF5 (h : Setup k d) {it b n m N : Nat} {x : Eight} {K : Tree} (hn8 : n ≤ 8) (hjn : 5 < n) (hj : tok t.2.val b 5 < tokens k) (hxe : (x 5).1 < 2 ^ 32)
-    (cont : Go k d t N 1485 m ([(927, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val)), (1052, ind (Arr.indexAt.addr k % 2 ^ 64 = 0 % 2 ^ 64))] ++ keepX k t b n x) K) :
-    Go k d t (N + 60) 1451 m ([(927, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val)), (1027, ind (Arr.placeOf.addr k % 2 ^ 64 = 0 % 2 ^ 64)), (1033, ind (Arr.tokenAt.addr k % 2 ^ 64 = 0 % 2 ^ 64))] ++ keepX k t b n x) (look k t.1.val t.2.val it b 5 (x 5) K) := by
-  route_token 5
+    (next : Go k d t N 1464 m ([(1043, null Arr.placeOf), (928, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val))] ++ keepX k t b n x) K) :
+    Go k d t (N + 60) 1434 m ([(928, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val)), (1020, null Arr.indexAt), (1024, null Arr.tokenAt)] ++ keepX k t b n x) (look k t.1.val t.2.val it b 5 (x 5) K) := by
+  have ht := h.tid t
+  have hN := h.host.tokens_lt
+  have hk : 1024 * b + t.2.val + 128 * 5 < tokens k := by unfold tok at hj; omega
+  go to 1024 * b + t.2.val + 128 * 5 by
+    rw [a_add]; omega
+  route_token 5 place_put 5
 
 set_option maxHeartbeats 4000000 in
 theorem lookF6 (h : Setup k d) {it b n m N : Nat} {x : Eight} {K : Tree} (hn8 : n ≤ 8) (hjn : 6 < n) (hj : tok t.2.val b 6 < tokens k) (hxe : (x 6).1 < 2 ^ 32)
-    (cont : Go k d t N 1520 m ([(927, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val)), (1076, ind (Arr.placeOf.addr k % 2 ^ 64 = 0 % 2 ^ 64)), (1082, ind (Arr.tokenAt.addr k % 2 ^ 64 = 0 % 2 ^ 64))] ++ keepX k t b n x) K) :
-    Go k d t (N + 60) 1485 m ([(927, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val)), (1052, ind (Arr.indexAt.addr k % 2 ^ 64 = 0 % 2 ^ 64))] ++ keepX k t b n x) (look k t.1.val t.2.val it b 6 (x 6) K) := by
-  route_token 6
+    (next : Go k d t N 1495 m ([(928, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val)), (1065, null Arr.indexAt), (1069, null Arr.tokenAt)] ++ keepX k t b n x) K) :
+    Go k d t (N + 60) 1464 m ([(1043, null Arr.placeOf), (928, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val))] ++ keepX k t b n x) (look k t.1.val t.2.val it b 6 (x 6) K) := by
+  have ht := h.tid t
+  have hN := h.host.tokens_lt
+  have hk : 1024 * b + t.2.val + 128 * 6 < tokens k := by unfold tok at hj; omega
+  go to 1024 * b + t.2.val + 128 * 6 by
+    rw [a_add]; omega
+  route_token 6 place_put 6
 
 set_option maxHeartbeats 4000000 in
 theorem lookF7 (h : Setup k d) {it b n m N : Nat} {x : Eight} {K : Tree} (hn8 : n ≤ 8) (hjn : 7 < n) (hj : tok t.2.val b 7 < tokens k) (hxe : (x 7).1 < 2 ^ 32)
-    (cont : Go k d t N 1850 m ([] ++ keepX k t b n x) K) :
-    Go k d t (N + 60) 1520 m ([(927, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val)), (1076, ind (Arr.placeOf.addr k % 2 ^ 64 = 0 % 2 ^ 64)), (1082, ind (Arr.tokenAt.addr k % 2 ^ 64 = 0 % 2 ^ 64))] ++ keepX k t b n x) (look k t.1.val t.2.val it b 7 (x 7) K) := by
-  route_token 7
+    (next : Go k d t N 2011 m ([] ++ keepX k t b n x) K) :
+    Go k d t (N + 60) 1495 m ([(928, Arr.placeOf.addr k + 4 * (1024 * b + t.2.val)), (1065, null Arr.indexAt), (1069, null Arr.tokenAt)] ++ keepX k t b n x) (look k t.1.val t.2.val it b 7 (x 7) K) := by
+  have ht := h.tid t
+  have hN := h.host.tokens_lt
+  have hk : 1024 * b + t.2.val + 128 * 7 < tokens k := by unfold tok at hj; omega
+  route_token 7 place_put 7
 
 end Lachesis.Llama4Routing

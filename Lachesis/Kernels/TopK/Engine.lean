@@ -38,9 +38,9 @@ theorem issuesP {e : Env Reg Loc} {Ok : TState Reg → Rec → Prop} : ∀ {rs :
 /-- **Program lines go on in the text up to an exit.** -/
 theorem exit_step (h : Setup k d) {t : Thread k} {s z : TState Reg} {r : Rec} (hv : Valid (env k d t) s r z) (hf : r.fails = false) (hx : Exited (env k d t) z) : r = ⟨[[.exit]], []⟩ := by
   obtain ⟨g, i, hc, hF⟩ := Warp.stepFacts hv
-  have hlen : (env k d t).code.length = 16466 := h.dec.length
-  have hpc : s.pc < 16466 := by have := (List.getElem?_eq_some_iff.1 hc).1; omega
-  have hz : 16466 ≤ z.pc := by
+  have hlen : (env k d t).code.length = 16371 := h.dec.length
+  have hpc : s.pc < 16371 := by have := (List.getElem?_eq_some_iff.1 hc).1; omega
+  have hz : 16371 ≤ z.pc := by
     by_contra hn
     have : z.pc < (env k d t).code.length := by omega
     rw [Exited, List.getElem?_eq_getElem this] at hx; cases hx
@@ -59,13 +59,13 @@ theorem exit_step (h : Setup k d) {t : Thread k} {s z : TState Reg} {r : Rec} (h
   by_cases hie : i = .exit
   · exact hex hie
   exfalso
-  have hlast : s.pc ≠ 16465 := fun he => by
-    have : (env k d t).code[16465]? = some (none, .exit) := h.dec.last
+  have hlast : s.pc ≠ 16370 := fun he => by
+    have : (env k d t).code[16370]? = some (none, .exit) := h.dec.last
     rw [he] at hc; rw [this] at hc; cases hc; exact hie rfl
   have hpcs := hF.pc hf
   unfold Warp.nextPc at hpcs
   split at hpcs
-  · have hb := Nat.le_of_ble_eq_true (show Nat.blt _ 16466 = true by cases g <;> simpa [tame] using ht)
+  · have hb := Nat.le_of_ble_eq_true (show Nat.blt _ 16371 = true by cases g <;> simpa [tame] using ht)
     cases hpcs; omega
   · cases g <;> simp [kind] at hk
   · exact hie rfl
@@ -306,7 +306,7 @@ theorem param_hang (h : Setup k d) (hr : (k.prog d).Runs runs) (he : (k.prog d).
       obtain ⟨h1, h2⟩ := ih hz hp
       obtain ⟨g, i, hc, hF⟩ := Warp.stepFacts hv
       obtain ⟨h3, h4⟩ := Bool.and_eq_true_iff.1 early
-      have hlen : (env k d t).code.length = 16466 := h.dec.length
+      have hlen : (env k d t).code.length = 16371 := h.dec.length
       have hi := List.all_eq_true.1 h4 ((g, i), s.pc) (List.mk_mem_zipIdx_iff_getElem?.2 hc)
       by_cases h0 : s.pc < 6
       · refine ⟨h0, List.forall_mem_cons.2 ⟨hv.quiet hc ?_, h2⟩⟩
@@ -548,7 +548,7 @@ theorem safe_of_plan (h : Setup k d) {T0 : Nat → Thread k → Tree} (hs : ∀ 
         rw [this] at hz
         obtain rfl : z = _ := hz
         exfalso
-        rw [Exited, List.getElem?_eq_getElem (by rw [show (env k d t).code.length = 16466 from h.dec.length]; exact (by decide : 0 < 16466))] at hx; cases hx
+        rw [Exited, List.getElem?_eq_getElem (by rw [show (env k d t).code.length = 16371 from h.dec.length]; exact (by decide : 0 < 16371))] at hx; cases hx
       · have hl : runs t = rs.reverse ++ [r] := by rw [← List.reverse_reverse (runs t), hrs]; simp
         obtain ⟨s0, s1⟩ := run_last (hl ▸ hz)
         refine ⟨rs.reverse.length, by rw [hl]; simp [exit_step h s1 (he.quiet (fun h => hw (.inr (.inr (.inr (.inr (.inr h)))))) t _ (by rw [hl]; simp)) hx], fun j hj => by rw [hl] at hj; simp at hj ⊢; omega⟩

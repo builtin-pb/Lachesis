@@ -5,7 +5,9 @@ import Kernels.TopK.D8
 namespace Lachesis.TopK
 open Front
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
+omit [Behind] in
 theorem Free.up {e : Env Reg Loc} {M0 : Mem} {Inp R A : Loc → Prop} {x : Fp} {B : Nat} {T : Tree} : ∀ {r r' : Nat}, r ≤ r' → Free e M0 Inp R A x B r T → Free e M0 Inp R A x B r' T := by
   induction T with
   | done | more => intros; trivial
@@ -17,6 +19,7 @@ theorem Free.up {e : Env Reg Loc} {M0 : Mem} {Inp R A : Loc → Prop} {x : Fp} {
     · exact .inr (.inl ⟨h1, fun as ha => ih as hr (h2 as ha)⟩)
     · exact .inr (.inr ⟨p, h1, h2, by omega, fun y hy => ih _ (by omega) (h4 y hy)⟩)
 
+omit [Behind] in
 /-- No variable lies behind the kernel's own shared memory. -/
 theorem shLoc_out {al c o : Nat} (ho : 156416 ≤ o) : shLoc al c (1280 + o) = none := by
   have hs : shVarsD.all (fun v => v.base + v.size ≤ 157696) = true := by decide +kernel
@@ -29,6 +32,7 @@ section
 variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) {r q : Nat}
 include h hρ
 
+omit [Behind] in
 /-- A word stored at any place of the block's shared memory goes there, or nowhere. -/
 theorem st_any {R : Loc → Prop} {o p : Nat} (ho : o < 2 ^ 20) (h4 : o % 4 = 0) (hR : o + 4 ≤ 156416 → ∀ l ∈ wd (blk h hρ r) o, R l) : (Act.st (.sp .shared) 4 (win k (tb h hρ r q) + (1280 + o)) [p]).into (eb h hρ r q) R := by
   by_cases h2 : o + 4 ≤ 156416
@@ -46,6 +50,7 @@ theorem st_any {R : Loc → Prop} {o p : Nat} (ho : o < 2 ^ 20) (h4 : o % 4 = 0)
       rw [g1, g2, ite_eq_left rfl]; exact shLoc_out (by omega)
     rw [h5] at h3; simp [guard] at h3
 
+omit [Behind] in
 /-- The turn's two stores' addresses. -/
 theorem sT_adr {y : Nat} (hr : r < 8) (hy : y < 65536) : dis 32 (AluOp.apply (.add 32) [win k (tb h hρ r q) + 1280, AluOp.apply (.shl 32) [y, 2]]) 148096 = win k (tb h hρ r q) + (1280 + (148096 + 4 * y)) ∧ dis 32 (AluOp.apply (.add 32) [win k (tb h hρ r q) + 1280, AluOp.apply (.shl 32) [y, 3]]) 528 = win k (tb h hρ r q) + (1280 + (528 + 8 * y)) := by
   have hw := win_r h hρ (q := q) hr
@@ -88,7 +93,7 @@ theorem Free.sv {M1 : Mem} {I1 R A : Loc → Prop} {b0 s0 a0 m r0 : Nat} {X : Tr
   | 0, _ => hX
   | n + 1, j => by
     have ih := Free.sv (b0 := b0) (s0 := s0) (a0 := a0) (m := m) hr hR hA hX n (j + 1)
-    refine Free.br' (fun _ => .inr (.inl ⟨trivial, fun u _ => .inr (.inl ⟨trivial, fun x _ => ?_⟩)⟩)) fun _ => hX.up (by omega)
+    refine Free.br' (fun _ => .inr (.inl ⟨trivial, fun u _ => .kT ?_⟩)) fun _ => hX.up (by omega)
     refine Free.turn3 h hρ hr le_rfl hR hA (fun _ => ⟨by omega, ?_⟩) fun _ => ?_
     all_goals
       refine Free.br' (fun _ => Free.turn3 h hρ hr le_rfl hR hA (fun _ => ⟨by omega, ih.up (by omega)⟩) fun _ => ih.up (by omega)) fun _ => ih.up (by omega)
@@ -143,22 +148,17 @@ theorem Free.sv' {M : Mem} {N L i b0 r0 : Nat} {X : Tree} (hr : r < 8) (hq : q <
     refine Free.br' (fun hc => ?_) fun _ => hX.up (by omega)
     have hc := ind_eq.1 hc
     obtain ⟨g1, g2⟩ := staged3 h hρ (ps := []) hM (a := 8192 * i + 1024 * j + q) (by omega)
-    refine .inr (.inl ⟨trivial, fun u hu => .inr (.inl ⟨trivial, fun x hx => ?_⟩)⟩)
+    refine .inr (.inl ⟨trivial, fun u hu => .kT ?_⟩)
     have hu1 := hu.2 [wd (blk h hρ r) (17024 + 4 * (8192 * i + 1024 * j + q))] (elems_r h hρ (m := 1) (o := 17024 + 4 * (8192 * i + 1024 * j + q)) (by omega) (by omega) (by omega) (by omega)) (fun fp hf l hl => by rw [List.mem_singleton.1 hf] at hl; exact g2 l hl)
     have hu2 : u = [pw k d ρ L r (8192 * i + 1024 * j + q)] := by
-      simp only [List.mapM_cons, List.mapM_nil, g1] at hu1
-      exact (Option.some.inj hu1).symm
+      exact hu1 _ (by simp only [List.mapM_cons, List.mapM_nil, g1]; rfl)
     subst hu2
-    obtain ⟨x0, hx0, hgv⟩ := hx.2
-    subst hx0
-    have hk := key_eq hgv
-    have hk0 : kb k d ρ L r (16384 * i + 2048 * j + 2 * q) = cb 0 (key (pw k d ρ L r (8192 * i + 1024 * j + q))) := by
+    have hk0 : kb k d ρ L r (16384 * i + 2048 * j + 2 * q) = cb 0 (kyz (pw k d ρ L r (8192 * i + 1024 * j + q))) := by
       unfold kb; rw [show (16384 * i + 2048 * j + 2 * q) % 2 = 0 by omega, show (16384 * i + 2048 * j + 2 * q) / 2 = 8192 * i + 1024 * j + q by omega]
-    have hk1 : kb k d ρ L r (16384 * i + 2048 * j + 2 * q + 1) = cb 1 (key (pw k d ρ L r (8192 * i + 1024 * j + q))) := by
+    have hk1 : kb k d ρ L r (16384 * i + 2048 * j + 2 * q + 1) = cb 1 (kyz (pw k d ρ L r (8192 * i + 1024 * j + q))) := by
       unfold kb; rw [show (16384 * i + 2048 * j + 2 * q + 1) % 2 = 1 by omega, show (16384 * i + 2048 * j + 2 * q + 1) / 2 = 8192 * i + 1024 * j + q by omega]
     beta_reduce
-    simp only [List.getD_cons_zero] at hk ⊢
-    rw [hk]
+    simp only [List.getD_cons_zero]
     have hp1 : 16384 * i + 2048 * j + 2 * q < ln L r := by omega
     have one (p : Nat) (hp : p < 65536) : abv k d ρ L r b0 [p] = if b0 < kb k d ρ L r p then 1 else 0 := by unfold abv; by_cases hb : b0 < kb k d ρ L r p <;> simp [hb, hp]
     have hall {bn p v r' : Nat} {X : Tree} := Free.turn3 (q := q) (M1 := M) (I1 := Ixs k d h hρ L r) (R := fun _ => True) (A := fun _ => True) (B := N) (r' := r') (b0 := b0) (bn := bn) (p := p) (v := v) (X := X) h hρ hr hN (fun _ _ => trivial) (fun _ _ => trivial)

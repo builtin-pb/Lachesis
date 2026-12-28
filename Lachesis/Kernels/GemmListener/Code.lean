@@ -12,7 +12,7 @@ def smemVar : Var := ⟨smem, .shared, 1024, 0, 1024, []⟩
 def specials : List PTX.SReg := [.tid .x, .clusterCtarank, .ctaid .x, .clusterCtaid .x, .clusterCtaid .y, .clusterCtaid .z, .ctaid .y, .ctaid .z, .nctaid .x, .nctaid .y]
 
 structure Decoded (d : KDecoded) : Prop where
-  body : d.body = (List.range 1952).map text.line
+  body : d.body = (List.range 1958).map text.line
   sregs : d.sregs = specials
   peers : d.peers = true
   paired : d.paired = true

@@ -10,7 +10,7 @@ attribute [local irreducible] par bits toInt tokens experts log tile start local
 variable {k : KLaunch} {d : KDecoded} {t : Thread k}
 
 /-- The flag's test, the last barrier and the exit. -/
-theorem walkEnd (h : Setup k d) {it m : Nat} {b : Regs} (hf : b.lookup 5 = some 262144) : Go k d t 20 1856 m b (last k it) := by
+theorem walkEnd (h : Setup k d) {it m : Nat} {b : Regs} (hf : b.lookup 5 = some 262144) : Go k d t 20 2017 m b (last k it) := by
   have h1 : flag k < 256 := by rw [← flag_eq]; exact par_lt k 0 1
   refine Go.arg h 0 rfl rfl (by simp [opd, hf]; rfl) rfl (by decide) ?_
   rw [flag_eq]
@@ -26,7 +26,7 @@ theorem walkEnd (h : Setup k d) {it m : Nat} {b : Regs} (hf : b.lookup 5 = some 
     refine Go.fence h rfl rfl ?_
     exact Go.exit h rfl rfl
 
-theorem walkLoop (h : Setup k d) : ∀ n it : Nat, n + it = blocks k → t.1.val + it * k.grid.1 < blocks k → ∀ m, Go k d t (n * 1500 + 40) 472 m (keepB k t (t.1.val + it * k.grid.1)) (loop k t.1.val t.2.val n it) := by
+theorem walkLoop (h : Setup k d) : ∀ n it : Nat, n + it = blocks k → t.1.val + it * k.grid.1 < blocks k → ∀ m, Go k d t (n * 1500 + 40) 475 m (keepB k t (t.1.val + it * k.grid.1)) (loop k t.1.val t.2.val n it) := by
   have ht := h.tid t
   have hN := h.host.tokens_lt
   have hE := h.host.experts_
@@ -57,7 +57,7 @@ theorem walkLoop (h : Setup k d) : ∀ n it : Nat, n + it = blocks k → t.1.val
     generalize t.1.val + it * k.grid.1 = b at hb ⊢
     intro ih hl
     obtain ⟨N, hN'⟩ : ∃ N, N = n * 1500 + 40 := ⟨_, rfl⟩
-    have back (m : Nat) (n : Nat) (x : Eight) : Go k d t (N + 30) 1850 m (keepX k t b n x) R := by
+    have back (m : Nat) (n : Nat) (x : Eight) : Go k d t (N + 30) 2011 m (keepX k t b n x) R := by
       go to b + k.grid.1 by
         rw [a_add]; omega
       go to 1024 * k.grid.1 by
@@ -74,8 +74,8 @@ theorem walkLoop (h : Setup k d) : ∀ n it : Nat, n + it = blocks k → t.1.val
       · rw [ind_eq, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at hq
         rw [hl hq]
         exact (walkEnd h rfl).mono (by omega)
-    have bd (m : Nat) : Go k d t (N + 1300) 475 m (keepB k t b) (body k t.1.val t.2.val it b R) := by
-      have mid (m : Nat) : Go k d t (N + 1290) 479 m (keepB k t b) (.act (base it + 2) (.bar PC.countsCleared) fun _ => ticks k t.1.val t.2.val it b fun x => .act (base it + 19) (.bar PC.countsReady) fun _ => tally k t.1.val t.2.val it <| .act (base it + 24) (.bar PC.placesReady) fun _ => looks k t.1.val t.2.val it b x R) := by
+    have bd (m : Nat) : Go k d t (N + 1300) 478 m (keepB k t b) (body k t.1.val t.2.val it b R) := by
+      have mid (m : Nat) : Go k d t (N + 1290) 482 m (keepB k t b) (.act (base it + 2) (.bar PC.countsCleared) fun _ => ticks k t.1.val t.2.val it b fun x => .act (base it + 19) (.bar PC.countsReady) fun _ => tally k t.1.val t.2.val it <| .act (base it + 24) (.bar PC.placesReady) fun _ => looks k t.1.val t.2.val it b x R) := by
         refine Go.bar h rfl rfl ?_
         go
         refine Go.bra (h.text t) rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
@@ -106,7 +106,7 @@ theorem walkLoop (h : Setup k d) : ∀ n it : Nat, n + it = blocks k → t.1.val
       refine Go.bar h rfl rfl ?_
       exact (bd _).close (by omega) (by stay)
 
-theorem walkM (h : Setup k d) {m : Nat} : Go k d t (blocks k * 1500 + 90) 439 m (keep3 k t) (loop k t.1.val t.2.val (blocks k) 0) := by
+theorem walkM (h : Setup k d) {m : Nat} : Go k d t (blocks k * 1500 + 90) 443 m (keep3 k t) (loop k t.1.val t.2.val (blocks k) 0) := by
   have ht := h.tid t
   have hN := h.host.tokens_lt
   have hE := h.host.experts_
@@ -151,10 +151,10 @@ theorem walkM (h : Setup k d) {m : Nat} : Go k d t (blocks k * 1500 + 90) 439 m 
   go to 4 * (experts k + t.2.val) by
     exact a_wides (by omega)
   go
-  refine Go.arg h 176 rfl rfl rfl rfl (by decide) ?_
-  rw [h.host.each]
+  go to places k - 1 by
+    have := h.host.places_lt; have := h.host.tokens_le
+    rw [a_mad, places_eq]; omega
   refine Go.arg h 24 rfl rfl rfl rfl (by decide) ?_
-  go
   refine Go.arg h 32 rfl rfl rfl rfl (by decide) ?_
   go
   refine Go.arg h 40 rfl rfl rfl rfl (by decide) ?_

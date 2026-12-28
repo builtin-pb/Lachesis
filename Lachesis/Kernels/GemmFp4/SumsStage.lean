@@ -60,16 +60,16 @@ theorem Did.unit (a : Did runs t p m r) {q j : Nat} (name : nm e = .unit t m q j
 include adm h hr hx ad inj total
 
 theorem Fill.supplied (F : Fill G runs nm t N q m w i s₀)
-    (at_ : (G.fp x)[n]? = some (octet (other t) ((slab (N % 5) q).1 + j)))
-    (rf : G.rf w (octet (other t) ((slab (N % 5) q).1 + j)) x) :
-    Supplied G x n ((brought ℓ (pair t) (1 - rank t) N q j).bind (ℓ.allocLoc 1)) := by
+    (at_ : (G.fp x)[n]? = some (octet t.1.val ((slab (N % 5) q).1 + j)))
+    (rf : G.rf w (octet t.1.val ((slab (N % 5) q).1 + j)) x) :
+    Supplied G x n ((brought ℓ (pair t) (rank t) N q j).bind (ℓ.allocLoc 1)) := by
   refine ⟨w,_,at_,rf,?_⟩
   have at_ := (ad.wf.rf_wf _ _ _ rf).2.2.1
   obtain ⟨r,D⟩ := F.did
   obtain ⟨ls,ld,lf,y,z,rfl,_,_,copies,zeros⟩ := D.loads h F.ship
   obtain ⟨X,ev⟩ := Exec.unitOf_some F.unit
   obtain ⟨us,p,b,_,hu,hb,fpX,opX⟩ := D.hits key F.issued ev
-  have inB : octet (other t) ((slab (N % 5) q).1 + j) ∈ b.fp := by rw [← fpX]; rwa [Exec.In,Exec.fp,ev] at at_
+  have inB : octet t.1.val ((slab (N % 5) q).1 + j) ∈ b.fp := by rw [← fpX]; rwa [Exec.In,Exec.fp,ev] at at_
   have writes : b.op.writes = true := by
     have := F.writes.1
     rw [Exec.Writes,Exec.acc?,ev] at this
@@ -128,9 +128,9 @@ theorem Used.supplied (U : Used G runs t N q m u ((slab (N % 5) q').1 + j) x i) 
   obtain ⟨j',hj',e⟩ := F.span _ inW
   obtain rfl := slab_one (Nat.mod_lt _ (by decide)) ship F.ship hj hj' (octet_inj.mp e).2
   subst home
-  have near := U.near; have rl := rank_lt t'
+  have near := U.near
   have c := F.supplied adm h hr hx ad key inj total at_ rf
-  rw [show pair t' = pair t by unfold other at near; omega,show 1 - rank t' = other t' % 2 by unfold other; omega] at c
+  rw [show pair t' = pair t from near] at c
   exact c
 
 end Lachesis.GemmFp4

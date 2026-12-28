@@ -10,12 +10,12 @@ set_option maxRecDepth 30000
 set_option maxHeartbeats 2500000
 
 private theorem head_arrivals {r : Role} (ok : r.Ok) :
-    ([97,115,125].all fun p : Nat => r.legs.head.log.any fun a => a.pc == p && a.op.isSome) = true := by
+    ([93,111,121].all fun p : Nat => r.legs.head.log.any fun a => a.pc == p && a.op.isSome) = true := by
   by_roles ok
 
 variable {ℓ : KLaunch} {t u : Thread ℓ} {k m n : Nat} {c d : Slot} {s z : State} {r : StepOut Loc}
 
-private theorem arrives_at (t : Thread ℓ) (p : Nat) (yes : p ∈ [97,115,125]) :
+private theorem arrives_at (t : Thread ℓ) (p : Nat) (yes : p ∈ [93,111,121]) :
     ∃ j : Nat, ∃ b : Slot, (tape t (wins ℓ t))[j]? = some b ∧ b.spot = ⟨0,0,0,0,p⟩ ∧ b.op.isSome := by
   have meet := List.all_eq_true.mp (head_arrivals (Contract.kind_role t (wins ℓ t))) _ yes
   obtain ⟨entry,mem,hit⟩ := List.any_eq_true.mp meet
@@ -52,21 +52,21 @@ theorem First.passed (first : C.First t c k) (slot : (tape u (wins ℓ u))[m]? =
   exact first.least _ _ _ w (early _)
 
 private theorem present (first : C.First t c k)
-    (pc : c.spot.pc ∈ [98,116,156]) (u : Thread ℓ) :
+    (pc : c.spot.pc ∈ [94,112,146]) (u : Thread ℓ) :
     ∃ e, C.D e ∧ C.X.thOf e = some u ∧
       C.X.Arrival (.cround (ℓ.clusters.clu u.1) (countAt c.spot.pc / 2)) e := by
-  obtain ⟨p,hp,lt,round⟩ : ∃ p ∈ [97,115,125], p < c.spot.pc ∧ countAt p / 2 = countAt c.spot.pc / 2 := by
+  obtain ⟨p,hp,lt,round⟩ : ∃ p ∈ [93,111,121], p < c.spot.pc ∧ countAt p / 2 = countAt c.spot.pc / 2 := by
     simp only [List.mem_cons,List.not_mem_nil,or_false] at pc
     rcases pc with e|e|e <;> rw [e]
-    · exact ⟨97,by decide,by decide,rfl⟩
-    · exact ⟨115,by decide,by decide,rfl⟩
-    exact ⟨125,by decide,by decide,rfl⟩
+    · exact ⟨93,by decide,by decide,rfl⟩
+    · exact ⟨111,by decide,by decide,rfl⟩
+    exact ⟨121,by decide,by decide,rfl⟩
   obtain ⟨m,d,hit,spot,op⟩ := arrives_at u p hp
-  have low : p ≤ 125 := by simp only [List.mem_cons,List.not_mem_nil,or_false] at hp; omega
+  have low : p ≤ 121 := by simp only [List.mem_cons,List.not_mem_nil,or_false] at hp; omega
   have passed := first.passed a h hit (by
     intro j
     rw [spot,time,time]
-    simp only [ite_true,show ¬(kind u = 4 ∧ 378 ≤ p) by omega,ite_false]
+    simp only [ite_true,show ¬(kind u = 4 ∧ 366 ≤ p) by omega,ite_false]
     split_ifs <;> rw [time_lt] <;> omega)
   obtain ⟨s,z,r,row,v,site,ok,_,kept⟩ := C.returned a h passed hit
   have here : s.pc = p := site.1.trans (congrArg Spot.pc spot)
@@ -94,7 +94,7 @@ private theorem present (first : C.First t c k)
   rw [clu,round] at he
   exact ⟨_,_,_,_,_,he⟩
 
-private theorem round_ready (first : C.First t c k) (pc : c.spot.pc ∈ [98,116,156])
+private theorem round_ready (first : C.First t c k) (pc : c.spot.pc ∈ [94,112,146])
     {b : C.E} {v : Val} (ev : C.X.ev b = .own t (t,C.stop t) k (.acc
       ⟨[.cround (ℓ.clusters.clu t.1) (countAt c.spot.pc / 2)],
         .read (.strong .acquire .cluster) (.wait (.reached ((ℓ.prog text.program).env t).cluSize)) v⟩)) :
@@ -128,7 +128,7 @@ private theorem round_ready (first : C.First t c k) (pc : c.spot.pc ∈ [98,116,
     exact all _ written onWord maximal
   simp [acc?,ev,Op.withVal,Op.answers,Cond.eval,enough]
 
-theorem First.no_cluster (first : C.First t c k) : c.spot.pc ∉ [98,116,156] := by
+theorem First.no_cluster (first : C.First t c k) : c.spot.pc ∉ [94,112,146] := by
   intro pc
   obtain ⟨b,j,y,w,ev,blocks,r,s,z,row,hit,clock,v,site,took,kept⟩ := first.wait
   have instruction : callAt t c.spot (data s) = .cluWait := by
@@ -157,7 +157,7 @@ theorem First.no_cluster (first : C.First t c k) : c.spot.pc ∉ [98,116,156] :=
       peers (by rw [h.threads]),clock] at ev
     exact first.no_warp a h met w ev
   · have pc' : s.pc = c.spot.pc := site.1
-    have low : s.pc ≤ 156 := by simp only [List.mem_cons,List.not_mem_nil,or_false] at pc; omega
+    have low : s.pc ≤ 146 := by simp only [List.mem_cons,List.not_mem_nil,or_false] at pc; omega
     rw [kept low,pc'] at ev
     exact (round_ready a h first pc ev).not_blocked (C.blocked b w)
 

@@ -37,7 +37,7 @@ theorem grant_reaches (sits : kind s ≠ 5) (same : u / 2 = pair s)
   obtain ⟨m',r₂,a,w,_,_,d',ha,hw,_,tw,path⟩ := b.passed adm h hr hx ad sits once (t := z) rfl (show kind z ≠ 5 by omega)
   obtain ⟨c,slot,_,site⟩ := d'.slot
   have late : grantAt < c.spot := by
-    rw [site,show visit false z 0 = ⟨0,0,0,0,644⟩ by simp [visit,kz]]
+    rw [site,show visit false z 0 = ⟨0,0,0,0,647⟩ by simp [visit,kz]]
     unfold grantAt
     earlier
   obtain ⟨t,j,d₀,lead,near,even,hit,op,spot,lt,carry⟩ :=
@@ -77,7 +77,7 @@ theorem after (ax : Of G runs nm u a b n x) (af : CellFree G nm u f) : G.Cause x
   obtain ⟨r,row,_⟩ := Option.bind_eq_some_iff.mp hit
   have took := (Window.full hx).called adm h hr ad (List.getElem?_eq_some_iff.mp row).1.le row slot' op
   rw [site'] at took
-  have did : Did runs t (farewell t 881) m r := ⟨row,⟨_,slot',op,site'⟩,took⟩
+  have did : Did runs t (farewell t 888) m r := ⟨row,⟨_,slot',op,site'⟩,took⟩
   have sync : G.allocator f = true := by simp [Exec.allocator,Exec.tcgen05,Exec.acc?,ev]
   have ne : x ≠ f := by
     obtain ⟨_,_,ex,_⟩ := ax.moves_data

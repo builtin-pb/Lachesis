@@ -17,18 +17,17 @@ noncomputable def zero (t : S.Thread) : Record :=
   writeVec [Region.hist.word (rank t) (tid t)] .weak 4 [0]
 
 def scanRegs (t : S.Thread) (k : KLaunch) : Regs :=
-  [(1,rank t),(2,8),(3,tid t%32),(6,tid t),(8,warp t),(13,1),(14,1),
+  [(0,tid t),(1,rank t),(2,8),(3,tid t%32),(6,tid t),(8,warp t),(13,1),(14,1),
    (15,Arr.padded.addr k),(16,Arr.placeOf.addr k),(17,0),(18,Arr.tokenAt.addr k),
-   (21,Arr.tiles.addr k),(24,rows k),(26,field k 104 4),(27,tile k),
+   (21,Arr.tiles.addr k),(24,rows k),(25,256),(26,field k 104 4),(27,tile k),
    (28,0),(29,0),(32,0),(35,0x80000001),(36,2),(37,1),
-   (38,Arr.batch.addr k),(39,Arr.limit.addr k),(41,slot t),(42,8*rows k),
-   (43,0),(48,256),(52,0)]
+   (38,Arr.placeOf.addr k),(39,Arr.batch.addr k),(40,Arr.limit.addr k),(42,slot t),(43,8*rows k),
+   (44,0),(49,256),(53,0)]
 
 /-- The weight address has been formed but is not yet dereferenced.
 For a past-the-end slot only the wrapped 64-bit sum is known. -/
 def slotRegs (t : S.Thread) (k : KLaunch) : Regs :=
-  [(23,0),(33,Arr.packed.addr k),(54,1),(57,(Arr.weight.addr k + 2*slot t)%2^64),
-   (58,4*slot t)] ++ scanRegs t k
+  [(23,0),(33,Arr.packed.addr k),(55,1),(58,(Arr.weight.addr k + 2*slot t)%2^64)] ++ scanRegs t k
 
 theorem nonzero64 {x : Nat} (hne : x ≠ 0) (hx : x < 2^64) :
     AluOp.apply (.setp .ne 64 true) [x,0] = 1 := by
@@ -49,13 +48,14 @@ set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 theorem clear (H : History g S A B) (ht : t.1.val = 1)
     (p : Segment T 30 30 28 1 0 (parameters t A.ℓ) []) :
-    Segment T 30 42 40 1 0
-      ([(40,256*rank t),(41,slot t),(42,8*rows A.ℓ),(43,0),
-        (38,Arr.batch.addr A.ℓ),(39,Arr.limit.addr A.ℓ)] ++ parameters t A.ℓ)
-      [(41,zero t)] := by
+    Segment T 30 43 41 1 0
+      ([(38,Arr.placeOf.addr A.ℓ),(41,256*rank t),(42,slot t),(43,8*rows A.ℓ),(44,0),
+        (39,Arr.batch.addr A.ℓ),(40,Arr.limit.addr A.ℓ)] ++ parameters t A.ℓ)
+      [(42,zero t)] := by
   have h := text H ht
   obtain ⟨hr,hu⟩ := limits H ht
   have hn := H.contract.tokens
+  have p := p.alu (ns := [Arr.placeOf.addr A.ℓ]) (w := Arr.placeOf.addr A.ℓ) h rfl rfl rfl rfl rfl rfl
   have p := p.alu (ns := [Arr.batch.addr A.ℓ]) (w := Arr.batch.addr A.ℓ) h rfl rfl rfl rfl rfl rfl
   have p := p.alu (ns := [Arr.limit.addr A.ℓ]) (w := Arr.limit.addr A.ℓ) h rfl rfl rfl rfl rfl rfl
   have p := p.alu (ns := [rank t,8]) (w := 256*rank t) h rfl rfl rfl rfl rfl
@@ -81,13 +81,13 @@ theorem clear (H : History g S A B) (ht : t.1.val = 1)
   exact p.keep _ (by repeat' first | refine ⟨rfl,?_⟩ | trivial)
 
 noncomputable def cleared (t : S.Thread) (u : Told) : Events :=
-  [(41,zero t),(42,Dispatch.barrier (S := S) t 1 40 u)]
+  [(42,zero t),(43,Dispatch.barrier (S := S) t 1 41 u)]
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 theorem single (H : History g S A B) (ht : t.1.val = 1) (ad : Entry (S := S) t allow)
     (p : Segment T 30 30 28 1 0 (parameters t A.ℓ) []) :
-    ∃ u, Segment T 30 56 192 2 0 (slotRegs t A.ℓ) (cleared t u) := by
+    ∃ u, Segment T 30 57 194 2 0 (slotRegs t A.ℓ) (cleared t u) := by
   have h := text H ht
   have hs := (slot_bound H ht).1
   have hn := H.contract.tokens

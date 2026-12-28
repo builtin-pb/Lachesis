@@ -5,7 +5,7 @@ import Kernels.MoeDispatch.Send.Layout
 
 /-! # Reading a map entry
 
-Only lanes zero through seven load tickets. Other lanes of warp zero
+Only lanes zero through seven load tickets. Other lanes of warp one
 keep the negative sentinel and still take part in the ballot. -/
 
 namespace Lachesis.Dispatch.Combine
@@ -14,7 +14,6 @@ open Front Flow
 variable {S : Launches} {C : Calls} {t : S.Thread} {allow : Record → Prop}
     {T : Track (S.prog.env t) (Follows (S:=S) t.1 allow)}
     {i j r x u off : Nat} {a : Routes}
-
 
 structure Maps (good : Record → Prop) (κ c r x u : Nat) (a : Routes) : Prop where
   index : u < 8 → Known good (cell κ r (At.indices c) x u) (a.ticket u)
@@ -46,16 +45,16 @@ theorem map_address (H : History S C) (t : S.Thread) (hr : t.1.val%8 = r) (hj : 
   exact ⟨by omega,H.elems_heap t (.inl rfl) reg (k:=4) (u:=1)
     (o:=off+(32*x+4*u)) (by decide) (by omega) (by omega)⟩
 
-def afterIndex (u i : Nat) := if u < 8 then i+10 else i+5
+def afterIndex (u i : Nat) := if u < 8 then i+11 else i+6
 
 noncomputable def fetchIndex (κ : Fin S.launches.length) (C : Calls) (r x u i : Nat) (a : Routes) : Actions :=
   if u < 8 then
-    [(i+5,field (S:=S) κ 4120 (C.buffer r r + At.indices C.capacity)),
-     (i+9,oneRead (cell κ.val r (At.indices C.capacity) x u) (.num (a.ticket u)))]
+    [(i+6,field (S:=S) κ 4120 (C.buffer r r + At.indices C.capacity)),
+     (i+10,oneRead (cell κ.val r (At.indices C.capacity) x u) (.num (a.ticket u)))]
   else []
 
 def indexed (x u y : Nat) (a : Routes) : Regs :=
-  (46,8*x+u)::(48,a.ticket u)::selected x u y
+  (46,u)::(48,8*x+u)::(50,a.ticket u)::selected x (32+u) y
 
 set_option maxRecDepth 9000 in
 set_option maxHeartbeats 1300000 in
@@ -65,8 +64,8 @@ theorem read_index (H : History S C)
     (hr : t.1.val%8 = r) (hj : t.1.val/48 = j)
     (hx : x < C.rows j r) (hu : u < 32) (ha : a.Valid (C.slots j))
     (hm : Maps (Follows (S:=S) t.1 allow) t.1.val C.capacity r x u a)
-    (p : T.Walk i i 60 1 (selected x u (C.tensor j r 6)) []) :
-    T.Walk i (afterIndex u i) 70 1 (indexed x u (C.tensor j r 6) a)
+    (p : T.Walk i i 59 0 (selected x (32+u) (C.tensor j r 6)) []) :
+    T.Walk i (afterIndex u i) 70 0 (indexed x u (C.tensor j r 6) a)
       (fetchIndex (S:=S) t.1 C r x u i a) := by
   subst j r
   let j := t.1.val/48
@@ -75,10 +74,13 @@ theorem read_index (H : History S C)
   have hs := H.contract.valid.step _ (H.contract.bound t.1)
   have size := hs.2.1.trans H.contract.valid.room
   have small := hx.trans_le ((hs.2.2.1 _ rank).trans size)
+  have p := p.alu (ns:=[32+u,4294967264]) (w:=u) h rfl rfl rfl rfl rfl
+    (by rw [a_add]; omega)
   have p := p.alu (ns:=[x,3]) (w:=8*x) h rfl rfl rfl rfl rfl (by rw [a_shl (P:=8) rfl]; omega)
   have p := p.alu (ns:=[8*x,u]) (w:=8*x+u) h rfl rfl rfl rfl rfl (Nat.mod_eq_of_lt (by omega))
-  have p := p.alu (ns:=[u,7]) (w:=ind (7 < u)) h rfl rfl rfl rfl rfl
-    (by rw [a_gtu,Nat.mod_eq_of_lt (by decide : 7 < 2^32),Nat.mod_eq_of_lt (by omega)])
+  have p := p.alu (ns:=[32+u,39]) (w:=ind (7 < u)) h rfl rfl rfl rfl rfl
+    (by rw [a_gtu,Nat.mod_eq_of_lt (by decide : 39 < 2^32),Nat.mod_eq_of_lt (by omega)]
+        unfold ind; split_ifs <;> omega)
   have p := p.alu (ns:=[invalid]) (w:=invalid) h rfl rfl rfl rfl rfl rfl
   have p := p.branch (w:=ind (7 < u)) h rfl rfl rfl
   by_cases lane : u < 8

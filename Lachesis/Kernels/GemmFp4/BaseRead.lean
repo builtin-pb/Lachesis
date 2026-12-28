@@ -17,14 +17,14 @@ variable {ℓ : KLaunch} {E : Type} {X : Exec (ids (Thread ℓ) Nat Nat Loc) E}
   {o : Nat} (lo : 104 ≤ o) (hi : o < 108)
 
 include h in
-theorem Did.address (d : Did runs t p m r) (line : p.pc = 379 ∨ p.pc = 645) :
+theorem Did.address (d : Did runs t p m r) (line : p.pc = 367 ∨ p.pc = 650) :
     ∃ v, r.own = [[.acc ⟨bytes t.1 hand 4,.read .weak .ret v⟩]] := by
   obtain ⟨s,z,run⟩ := d.took
   obtain ⟨dst,call⟩ : ∃ dst, callAt t p (data s) =
       .ld .weak (.sp .shared) 4 [dst] (.imm (place (rank t) hand)) := by
     rcases line with e|e <;> rw [callAt,e]
-    · exact ⟨345,rfl⟩
-    exact ⟨593,rfl⟩
+    · exact ⟨332,rfl⟩
+    exact ⟨595,rfl⟩
   rw [call] at run
   obtain ⟨told,pick,step⟩ := run
   have elem : ((ℓ.prog text.program).env t).elems (.sp .shared) 4 1 (place (rank t) hand) =
@@ -46,7 +46,7 @@ theorem base_read {q} {b : Access Loc Empty .thread} (ev : X.ev e = .own t q k (
   · exact outer.elim
   swap
   · cases bad
-  have line : p.pc = 379 ∨ p.pc = 645 := addr.2.2
+  have line : p.pc = 367 ∨ p.pc = 650 := addr.2.2
   obtain ⟨v,access⟩ := d.address h line
   rw [access] at hit
   rcases k with _|k <;> rcases j with _|j <;> simp at hit

@@ -172,6 +172,7 @@ theorem place_eq (hb : blk k t.1 it < blocks k) (hq : q < 8) (hk : tk k t it q <
     have h9 : ans (A t) (base it1 + 4 + 2 * q) = (0 + Tally.sum G S (fun _ => 1) b) % 2 ^ 32 % 2 ^ (8 * 4) := hv
     unfold pl placed
     rw [key, o1, h7, h8, h9]
+    clear * - p1 p2 p3 b3 a3 hcard
     omega
 
 end

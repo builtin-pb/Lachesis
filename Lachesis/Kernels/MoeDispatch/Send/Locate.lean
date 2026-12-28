@@ -8,37 +8,41 @@ The store only occurs on the nonzero branch. -/
 namespace Lachesis.Dispatch.Send.Plan
 open Front
 variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread}
-    {P : H.Prefix t (fun _ => True)} {j r n z u d k a : Nat}
-    (p : Plan P j r n z u) (hn : n ≠ 0) (hd : d < 4) (hk : k < iters d u) (ha : a < 8)
-include hn hd hk
-
-theorem vec_mem : (p.a.bundle d k).records (S:=S) t d z u k (p.vecStep d k) ⊆ p.records := by
-  rintro ⟨i,rc⟩ h
-  apply p.bundle_mem hn
-  apply (Loop.mem ..).mpr
-  refine ⟨d,hd,List.mem_append_right _ ?_⟩
-  exact (Loop.mem ..).mpr ⟨k,hk,h⟩
+    {P : H.Prefix t (Router.PairSupplied (S:=S) t.1)} {j r n z u d k a : Nat}
+    (p : Plan P j r n z u) (hn : n ≠ 0) (hk : Owns d u k) (ha : a < 8)
+include hn hk
 
 theorem source_record :
-    P.recd (p.vecStep d k+2) = sourceRead t.1.val d z (byteAt u k) (p.input d k) :=
-  (p.walk.path.record (p.vec_mem hn hd hk (List.mem_append_left _ (.head _)))).2.2
+    P.recd (p.vecStep k) = sourceRead t.1.val d z (byteAt u k) (p.a.inputs.atVec k) := by
+  apply fun h => (p.walk.path.record (p.preload_mem hn h)).2.2
+  simp only [preload,ite_eq_right hk.active,hk.payload]
+  rcases hk.bounds with rfl|⟨rfl,more⟩
+  · exact List.mem_append_left _ (.tail _ (.tail _ (.head _)))
+  rw [ite_eq_right more]
+  exact List.mem_append_right _ (.head _)
 
 include ha
+
 theorem col_mem :
-    forward (S:=S) t d a (p.colStep d k a) (byteAt u k) (p.input d k) (p.ptr d k a) ⊆ p.records := by
+    forward (S:=S) t u p.a.inputs a (p.colStep a) (p.a.ptr a) ⊆ p.records := by
   rintro ⟨i,rc⟩ h
-  apply p.vec_mem hn hd hk
-  apply List.mem_append_right
+  apply p.fan_mem hn
+  rw [fan,ite_eq_right hk.active]
   exact (Loop.mem ..).mpr ⟨a,ha,h⟩
 
-theorem dest_record : P.recd (p.colStep d k a) = destRead (S:=S) t d a (p.ptr d k a) :=
-  (p.walk.path.record (p.col_mem hn hd hk ha (List.mem_append_left _ (.head _)))).2.2
+theorem dest_record : P.recd (p.colStep a) = destRead (S:=S) t d a (p.a.ptr a) := by
+  rw [hk.payload]
+  exact (p.walk.path.record (p.col_mem hn hk ha (List.mem_append_left _ (.head _)))).2.2
 
-theorem store_record (go : ¬skip (p.ptr d k a)) :
-    P.recd (p.colStep d k a+4) =
-      vectorStore (S.prog.env t) ((pointer (p.ptr d k a)+byteAt u k)%2^64) (quad (p.input d k)) := by
-  apply fun h => (p.walk.path.record (p.col_mem hn hd hk ha h)).2.2
+theorem store_record (go : ¬skip (p.a.ptr a)) :
+    P.recd (p.storeStep k a) =
+      vectorStore (S.prog.env t) ((pointer (p.a.ptr a)+byteAt u k)%2^64) (quad (p.a.inputs.atVec k)) := by
+  apply fun h => (p.walk.path.record (p.col_mem hn hk ha h)).2.2
   rw [forward,ite_eq_right go]
+  apply List.mem_append_right
+  rcases hk.bounds with rfl|⟨rfl,more⟩
+  · exact List.mem_append_left _ (.head _)
+  rw [ite_eq_right more]
   exact List.mem_append_right _ (.head _)
 
 end Lachesis.Dispatch.Send.Plan

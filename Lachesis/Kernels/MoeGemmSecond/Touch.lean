@@ -19,13 +19,13 @@ inductive Acc (c w l m : Nat) : Act → Nat → Access Loc Empty .thread → Pro
   | last {p j v} (hj : 1 < j) : Acc c w l m (.alloc p) j ⟨[.meet c w full m], .read .weak (.wait (.reached 33)) v⟩
   | roundA {o p n v} : Acc c w l m (.clu (some o) p n) 2 ⟨[.cround (ld c) n], .rmw (.strong (.relaxed, o) .cluster) .rendezvousArrive none v⟩
   | roundW {p n v} : Acc c w l m (.clu none p n) 2 ⟨[.cround (ld c) n], .read (.strong .acquire .cluster) (.wait (.reached 512)) v⟩
-  | barA {p v} : Acc c w l m (.bar8 p) 2 ⟨[.bar c 8], .rmw (.strong (.relaxed, .release) .cta) (.bar (128, none) 0 128 1) none v⟩
-  | barW {p v} {n : Nat} : Acc c w l m (.bar8 p) 3 ⟨[.bar c 8], .read (.strong .acquire .cta) (.wait (.past n)) v⟩
+  | barA {p eight v} : Acc c w l m (.bar p eight) 2 ⟨[.bar c (barId eight)], .rmw (.strong (.relaxed, .release) .cta) (.bar (barCount eight, none) 0 (barSize eight) 1) none v⟩
+  | barW {p eight v} {n : Nat} : Acc c w l m (.bar p eight) 3 ⟨[.bar c (barId eight)], .read (.strong .acquire .cta) (.wait (.past n)) v⟩
   | mat {p o fp n} (hf : fp ∈ stFps c l o) : Acc c w l m (.stmat p o) 2 ⟨fp, .write .weak n⟩
   | init {o cnt} (n : MbCount) (hn : n.1 = cnt) : Acc c w l m (.init o cnt) 0 ⟨mb c o, .fresh n⟩
-  | test {o q s v} : Acc c w l m (.wait o q s) 0 ⟨mb c o, .read (.strong .relaxed s) (.test (.parity q)) v⟩
-  | wait {o q s v} : Acc c w l m (.wait o q s) 1 ⟨mb c o, .read (.strong .acquire s) (.wait (.parity q)) v⟩
-  | arrive {c' o tx s v} : Acc c w l m (.arrive c' o tx s) 0 ⟨mb c' o, .rmw (.strong (.relaxed, .release) s) (.mb 1 (tx : Nat)) (some .ret) v⟩
+  | test {o q rd s v} : Acc c w l m (.wait o q rd s) 0 ⟨mb c o, .read (.strong .relaxed s) (.test (.parity q)) v⟩
+  | wait {o q rd s v} : Acc c w l m (.wait o q rd s) 1 ⟨mb c o, .read (.strong rd s) (.wait (.parity q)) v⟩
+  | arrive {c' o tx wr s v} : Acc c w l m (.arrive c' o tx wr s) 0 ⟨mb c' o, .rmw (.strong (.relaxed, wr) s) (.mb 1 (tx : Nat)) (some .ret) v⟩
   | ld {o v} : Acc c w l m (.ld o) 0 ⟨by_ c (o l) 4, .read .weak .ret v⟩
   | stv {o i n} (hi : i < 4) : Acc c w l m (.stv o) 0 ⟨by_ c (o l + 4 * i) 4, .write .weak n⟩
   | ptr {v} : Acc c w l m .ptr 0 ⟨by_ c ptrAt 4, .read .weak .ret v⟩
@@ -45,7 +45,7 @@ theorem Did.acc (h : Did k d c w l m a r) (hm : (r.own[i]?).bind (·[j]?) = some
   cases h
   case arr | come | shfl | elect | wbar | tcwait =>
     rcases i with _ | _ | _ | i <;> rcases j with _ | _ | j <;> simp [met] at hm <;> subst hm <;> first | exact .come rfl | exact .heard rfl | exact .roundA | exact .roundW
-  case bar8 => rcases i with _ | _ | _ | _ | i <;> rcases j with _ | _ | j <;> simp [met] at hm <;> subst hm <;> first | exact .come rfl | exact .heard rfl | exact .barA | exact .barW
+  case bar => rcases i with _ | _ | _ | _ | i <;> rcases j with _ | _ | j <;> simp [met] at hm <;> subst hm <;> first | exact .come rfl | exact .heard rfl | exact .barA | exact .barW
   case tcld => rcases i with _ | _ | _ | i <;> rcases j with _ | _ | j <;> simp [met] at hm <;> subst hm <;> first | exact .come rfl | exact .heard rfl
   case stmat vs hv =>
     rcases i with _ | _ | _ | i

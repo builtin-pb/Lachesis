@@ -6,6 +6,7 @@ namespace Lachesis.TopK
 open Front
 noncomputable section
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 section
 variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) {M : Mem} {r : Nat}
@@ -13,6 +14,7 @@ include h hρ
 
 /-- The last loop's rounds. -/
 def l204 (k : KLaunch) (d : KDecoded) (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) (r q F L s pv rm m i : Nat) : Tree := T12204 (t := tb h hρ r q) F m s (ln L r) pv rm (sg L r) i
+omit [Behind] in
 set_option maxRecDepth 100000 in
 theorem l204_eq {L q F s rm pv m i : Nat} (hr : r < 8) (hq : q < 1024) (hL2 : 16384 < L ∧ L ≤ 2 ^ 19) (hpv : pv < 2 ^ 32) (hi : i < sg L r) : l204 k d h hρ r q F L s pv rm (m + 1) i =
     .tau (TopK.vT (fun j u K => TopK.t2 (·.getD 0 0) (win k (tb h hρ r q) + 1280) pv rm (16384 * i + 1024 * j + q) u K) (fun j => win k (tb h hρ r q) + (1280 + (17024 + 2 * (16384 * i + q))) + 2048 * j) q (min (ln L r - 16384 * i) 16384)
@@ -39,14 +41,14 @@ theorem Cta.same {L F B N b s rm : Nat} {a : Nat → SgA} {lo hi : Nat → Nat} 
     (hT : ∀ q < 1024, Ts q = sg0 k d h hρ r F q (a q))
     (fin : ∀ M' Ts', (∀ l, O l → (M' l).plain) → (∀ l, (∀ o, 32 ≤ o → l ≠ sr (blk h hρ r) o) → (∀ R < 8, l ∉ wv (blk h hρ R) nmK (4 * r)) → M' l = M l) → Sn k d h hρ L r (m8 min lo) rm M' →
       (∀ q < 1024, Ts' q = T12662 (t := tb h hρ r q) F s rm (num (ln L r) fun p => m8 min lo < ek (val k d ρ L (st L r + p))) (min (num (ln L r) fun p => ek (val k d ρ L (st L r + p)) = m8 min lo) rm)) → Fin M' Ts') :
-    Cta (eb h hρ r) (mem0 k d) (Given k) rdU O D false (B + 220) Fin (N + 3) b M Ts := by
+    Cta (eb h hρ r) (mem0 k d) (Given k) rdU O D false (B + 348) Fin (N + 3) b M Ts := by
   have hn := ln_le (r := r) hL2.2
   have hsg : sg L r = (ln L r + 16383) / 16384 := rfl
   have hpos := (sg_pos hr hL2.1).1
   have hpv : m8 min lo < 2 ^ 32 := by obtain ⟨j, hj, e⟩ := (m8_min lo).2; rw [e]; exact (hlo j hj).2
   generalize hPV : m8 min lo = pv at heq hN fin hpv
   let Z (q : Nat) : Tree := T12184 (t := tb h hρ r q) F s (ln L r) pv rm (sg L r)
-  have hZ (q : Nat) : ∃ K, Z q = .act (.bar 5435) K := ⟨_, rfl⟩
+  have hZ (q : Nat) : ∃ K, Z q = .act (.bar 5341) K := ⟨_, rfl⟩
   let lg (q : Nat) : List Eff := if q = 0 then [.put (wd (blk h hρ r) 128) 0, .put (wd (blk h hρ r) 256) 0] else []
   have mem {q : Nat} {e : Eff} (he : e ∈ lg q) : q = 0 ∧ ∃ o, (o = 128 ∨ o = 256) ∧ e = .put (wd (blk h hρ r) o) 0 := by
     simp only [lg] at he; split at he
@@ -55,7 +57,7 @@ theorem Cta.same {L F B N b s rm : Nat} {a : Nat → SgA} {lo hi : Nat → Nat} 
     · cases he
   have hZr {q : Nat} : (Z q).rests ∧ (Z q).halts := by obtain ⟨K, e⟩ := hZ q; rw [e]; exact ⟨rfl, rfl⟩
   have hwo {o : Nat} (ho : 32 ≤ o) {l : Loc} (hl : l ∈ wd (blk h hρ r) o) : O l ∧ rdU l := by obtain ⟨j, _, rfl⟩ := wd_mem.1 hl; exact hOw _ (by omega)
-  refine Cta.fixed (Z := Z) (lg := lg) (B := B + 219) (fun q l => q = 0 ∧ (l ∈ wd (blk h hρ r) 128 ∨ l ∈ wd (blk h hρ r) 256)) hO (fun _ h => by cases h) (fun q hq x hx' => ?_) (fun q hq q' hq' x hx' y hy => ?_) (fun q _ => hZr.2) (fun q hq => ?_) (fun q hq => ?_) fun M1 hpl1 hs1 hput1 Ts1 hT1 => .inr ⟨⟨5435, fun q hq => by rw [hT1 q hq]; exact hZ q⟩, fun Ts2 hT2 => ?_⟩
+  refine Cta.fixed (Z := Z) (lg := lg) (B := B + 347) (fun q l => q = 0 ∧ (l ∈ wd (blk h hρ r) 128 ∨ l ∈ wd (blk h hρ r) 256)) hO (fun _ h => by cases h) (fun q hq x hx' => ?_) (fun q hq q' hq' x hx' y hy => ?_) (fun q _ => hZr.2) (fun q hq => ?_) (fun q hq => ?_) fun M1 hpl1 hs1 hput1 Ts1 hT1 => .inr ⟨⟨5341, fun q hq => by rw [hT1 q hq]; exact hZ q⟩, fun Ts2 hT2 => ?_⟩
   · obtain ⟨_, o, ho, rfl⟩ := mem hx'; exact ⟨_, _, rfl, wd_nodup, fun l hl => (hwo (by omega) hl).1⟩
   · obtain ⟨_, o, ho, rfl⟩ := mem hx'; obtain ⟨_, o', ho', rfl⟩ := mem hy
     by_cases e : o = o'
@@ -98,14 +100,14 @@ theorem Cta.same {L F B N b s rm : Nat} {a : Nat → SgA} {lo hi : Nat → Nat} 
   -- the last loop
   refine Cta.pick2 h hρ (L := L) (pv := pv) (rm := rm) (F := F) (B := B) hr hL2 hrm hF hS1 (hz1 (.inl rfl)) (hz1 (.inr rfl)) (by omega) hpl1 (fun _ h => by cases h) hOw
     (lp := fun q m i => l204 k d h hρ r q F L s pv rm m i) (Z := fun q => T12648 (t := tb h hρ r q) F s rm)
-    (fun q => .inl ⟨5896, _, rfl⟩) (fun _ _ => rfl) (fun q hq m i hi => l204_eq h hρ hr hq hL2 hpv hi) (fun q hq => ?_) fun M3 Ts3 hpl3 hs3 _ hpk hT3 => .inr ⟨⟨5896, fun q hq => by rw [hT3 q hq]; exact ⟨_, rfl⟩⟩, fun Ts4 hT4 => ?_⟩
+    (fun q => .inl ⟨5802, _, rfl⟩) (fun _ _ => rfl) (fun q hq m i hi => l204_eq h hρ hr hq hL2 hpv hi) (fun q hq => ?_) fun M3 Ts3 hpl3 hs3 _ hpk hT3 => .inr ⟨⟨5802, fun q hq => by rw [hT3 q hq]; exact ⟨_, rfl⟩⟩, fun Ts4 hT4 => ?_⟩
   · rw [hT2 q hq, hT1 q hq]
     refine T12184_next.trans ?_
     rw [a_eq, br_not (by have := sg_le (r := r) hL2.2; omega)]; rfl
   -- the send
-  refine (?_ : Cta (eb h hρ r) (mem0 k d) (Given k) rdU O D false (B + 214 + 6) Fin (N + 1) (b + 1 + 1) M3 Ts4)
+  refine (?_ : Cta (eb h hρ r) (mem0 k d) (Given k) rdU O D false (B + 342 + 6) Fin (N + 1) (b + 1 + 1) M3 Ts4)
   have hne : (num (ln L r) fun p => ek (val k d ρ L (st L r + p)) = pv) < 2 ^ 32 := by have := num_le (ln L r) fun p => ek (val k d ρ L (st L r + p)) = pv; omega
-  refine Cta.send h hρ (s := 5910) hr hN hne hrm hpk.na hpk.ne hpl3 (fun _ h => by cases h) hOk (fun o ho => (hOw o ho).2) (X := fun q na ne => T12662 (t := tb h hρ r q) F s rm na ne) (fun q a b => arrY) (fun q hq => by rw [hT4 q hq, hT3 q hq]; exact snY.trans (by rw [show v2 k (tb h hρ r q) = q from th_val h hq])) fun M5 Ts5 hpl5 hs5 hcn hT5 => fin M5 Ts5 hpl5 (fun l h1 h2 => ?_) ⟨?_, hcn⟩ hT5
+  refine Cta.send h hρ (s := 5816) hr hN hne hrm hpk.na hpk.ne hpl3 (fun _ h => by cases h) hOk (fun o ho => (hOw o ho).2) (X := fun q na ne => T12662 (t := tb h hρ r q) F s rm na ne) (fun q a b => arrY) (fun q hq => by rw [hT4 q hq, hT3 q hq]; exact snY.trans (by rw [show v2 k (tb h hρ r q) = q from th_val h hq])) fun M5 Ts5 hpl5 hs5 hcn hT5 => fin M5 Ts5 hpl5 (fun l h1 h2 => ?_) ⟨?_, hcn⟩ hT5
   · rw [hs5 l h2, hs3 l fun o ho => h1 o (by omega), hk1 (fun h' => ?_) fun h' => ?_]
     · obtain ⟨j, _, e⟩ := wd_mem.1 h'; exact h1 _ (by omega) e
     · obtain ⟨j, _, e⟩ := wd_mem.1 h'; exact h1 _ (by omega) e

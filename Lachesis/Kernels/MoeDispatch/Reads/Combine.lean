@@ -29,8 +29,8 @@ private theorem past_grid (paths : Plans H) (hc : t.1.val/8%6=5)
   obtain ⟨rc,hr,hit⟩ := Combine.issued h
   have seen := al.seen ev
   rw [← Option.some.inj ((P.agree _ seen).symm.trans hr)] at hit
-  have before : i < barStep (S:=S) t := by
-    unfold barStep Combine.barAt acquireAt pollStart
+  have before : i < checkStep (S:=S) t := by
+    unfold checkStep Combine.checkAt acquireAt pollStart
     split_ifs <;> omega
   rcases (p.front.path.at_step (Nat.zero_le _) before).2 with eq|mem
   · rw [eq] at hit; exact hit.silent
@@ -60,8 +60,8 @@ theorem combine_load (paths : Plans H) (rd : H.X.Reads e) (hit : H.X.In e (byte 
   | phase _ _ _ ev =>
     obtain ⟨rfl,y,hy,rfl⟩ := H.at_buffer ev hr hit
     rw [Nat.zero_add,Area.at_clock hr hy]
-    exact .phase hr hy fun U cov =>
-      Clock.PhaseRead.other (U.clock cov) rfl (.inr (.inr hk)) ev past
+    exact .phase hr hy fun _ _ =>
+      ⟨t,_,_,_,ev,rfl,past,by omega⟩
   | poll lane _ _ ev =>
     obtain ⟨rfl,y,hy,rfl⟩ := H.at_buffer ev hr hit
     rw [Area.at_combine hr lane hy]
@@ -71,7 +71,7 @@ theorem combine_load (paths : Plans H) (rd : H.X.Reads e) (hit : H.X.In e (byte 
     rw [Area.at_map hr (by first | exact .inl rfl | exact .inr rfl) (row.trans_le bound) lane hy]
     subst k
     exact .map hk rfl row lane (by first | exact .inl rfl | exact .inr rfl) hy rfl past ev
-  | @pull v q s a w peer ticket vec word _ _ _ _ ev =>
+  | @pull v q s a w peer ticket vec word _ _ _ ev =>
     obtain ⟨rfl,y,hy,rfl⟩ := H.at_buffer ev peer hit
     rw [Area.at_returns peer (by omega)]
     refine .returns hk peer (by omega) ?_ g keep

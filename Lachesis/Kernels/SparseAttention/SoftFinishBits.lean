@@ -1,6 +1,6 @@
 import Kernels.SparseAttention.SoftVote
 import Proofs.Kit.Flow.Arith
-import FloatLib.Floats.Formats.BinaryInterchange.Model.Fields.Proof
+import Proofs.Kit.Value.Round.Word
 
 /-! # The negative-infinity sentinel and the compiler's log reduction -/
 
@@ -29,7 +29,7 @@ theorem infFlag (x : Nat) :
     have hv : v.toNatBits = x%2^32 := by
       change x / 2^0 % 2^32 = _
       simp
-    rw [Model.signBit_eq_true_iff_signMaskNat_le,hv] at hs
+    rw [Lachesis.Float.signBit_iff,hv] at hs
     change 2^31 ≤ x%2^32 at hs
     change ((v.expField == 2^8-1) && (v.fracField == 0)) = true at hi
     rw [Bool.and_eq_true,beq_iff_eq,beq_iff_eq,Model.expField_eq_internal_apply,

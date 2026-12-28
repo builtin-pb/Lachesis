@@ -11,9 +11,9 @@ open Front Lachesis.Flow
 
 abbrev Site.emptyGrid := 15
 abbrev Site.sendGrid := 19
-abbrev Site.destinations := 301
-abbrev Site.copied := 592
-abbrev Site.dispatchTrigger := 593
+abbrev Site.destinations := 354
+abbrev Site.copied := 730
+abbrev Site.dispatchTrigger := 731
 
 namespace Send
 variable {S : Launches} {C : Calls} {t : S.Thread} {allow : Record → Prop}

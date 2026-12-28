@@ -22,7 +22,7 @@ theorem Contract.maps' (h : Contract ℓ text.program) : ℓ.maps.lookup 4398047
 
 theorem copy_step {i p k : Nat} {x : Nat → Nat}
     (h : Contract ℓ text.program) (a : ℓ.Admits text.program)
-    (strip' : p = 830 → k < 8) {dw sw : Win} {dst src : Src Reg}
+    (strip' : p = 834 → k < 8) {dw sw : Win} {dst src : Src Reg}
     {sz : Span Reg} {mb cm : Option (Src Reg)} {g : Bool}
     (line : call ℓ (rank t) t.2.val (pair t) i k x p = .cpBulk dw sw dst src sz mb cm g) :
     Can ((ℓ.prog text.program).env t) s (.cpBulk dw sw dst src sz mb cm g) ∧

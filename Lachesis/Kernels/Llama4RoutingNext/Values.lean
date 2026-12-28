@@ -46,11 +46,11 @@ omit W in
 theorem shfl_mem (t : Thread k) (B : Nat → List Nat) {s : Nat} (hs : s < 5) :
     ∃ site, (⟨2 + s, 0, 1 + s, .act (.shfl site (part k t.2 B s % 2 ^ 32) (lower (t.2.val % 32) (2 ^ s))) (B (2 + s))⟩ : Entry) ∈ trace k (active k) t B := by
   rcases s with _ | _ | _ | _ | _ | s
-  · exact ⟨59, trace_head (by simp [headE])⟩
-  · exact ⟨63, trace_head (by simp [headE])⟩
-  · exact ⟨67, trace_head (by simp [headE])⟩
-  · exact ⟨71, trace_head (by simp [headE])⟩
-  · exact ⟨75, trace_head (by simp [headE])⟩
+  · exact ⟨61, trace_head (by simp [headE])⟩
+  · exact ⟨65, trace_head (by simp [headE])⟩
+  · exact ⟨69, trace_head (by simp [headE])⟩
+  · exact ⟨73, trace_head (by simp [headE])⟩
+  · exact ⟨77, trace_head (by simp [headE])⟩
   · omega
 
 omit W in

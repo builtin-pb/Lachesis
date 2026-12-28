@@ -27,7 +27,7 @@ inductive Access (H : History S C) (t : S.Thread) (i k : Nat) (e : H.E) : Prop
       (at_ : i = entry t.1.val+17) (stage : k = 0)
       (past : H.PastGrid e)
       (ev : H.X.ev e = .own t (t,i) k (.acc ⟨heapBytes t.1.val (t.1.val%8) 0 4,
-         .write .weak ((p.prev.get 0+1)%2^32)⟩))
+         .write .weak ((p.prev.get 0+2)%2^32)⟩))
   | done {P : H.Prefix t (fun _ => True)} (pa : P.Aligned)
       (p : Plan P (t.1.val%8) t.2.2.val)
       (zero : t.2.2.val = 0)
@@ -117,18 +117,11 @@ inductive Access (H : History S C) (t : S.Thread) (i k : Nat) (e : H.E) : Prop
       (at_ : i = entry t.1.val+15) (stage : k = 0)
       (past : H.PastGrid e)
       (ev : H.X.ev e = .own t (t,i) k (.acc ⟨heapBytes t.1.val (t.1.val%8) 0 4,
-         .read (.strong .relaxed .gpu) .ret (p.phase.told.own 0)⟩))
-  | advance {P : H.Prefix t (fun _ => True)} (pa : P.Aligned)
-      (p : Plan P (t.1.val%8) (C.slots (t.1.val/48)) t.2.1.val t.2.2.val (C.direct (t.1.val/48) (t.1.val%8)))
-      (zero : t.2.1.val = 0 ∧ t.2.2.val = 0)
-      (at_ : i = entry t.1.val+26) (stage : k = 0)
-      (past : H.PastGrid e)
-      (ev : H.X.ev e = .own t (t,i) k (.acc ⟨heapBytes t.1.val (t.1.val%8) 0 4,
-         .write (.strong .relaxed .gpu) ((p.phase.get 0+1)%2^32)⟩))
+         .read .weak .ret (p.phase.told.own 0)⟩))
   | count {P : H.Prefix t (fun _ => True)} (pa : P.Aligned)
       (p : Plan P (t.1.val%8) (C.slots (t.1.val/48)) t.2.1.val t.2.2.val (C.direct (t.1.val/48) (t.1.val%8)))
       (staged : (C.direct (t.1.val/48) (t.1.val%8)) = false)
-      (at_ : i = after (entry t.1.val) t.2.1.val t.2.2.val+10) (stage : k = 0)
+      (at_ : i = entry t.1.val+33) (stage : k = 0)
       (past : H.PastGrid e)
       (ev : H.X.ev e = .own t (t,i) k (.acc ⟨heapBytes t.1.val (t.1.val%8) (At.received (bank (p.phase.get 0)) (t.2.1.val/(C.slots (t.1.val/48)))) 4,
          .read .weak .ret (p.count.told.own 0)⟩))
@@ -136,21 +129,21 @@ inductive Access (H : History S C) (t : S.Thread) (i k : Nat) (e : H.E) : Prop
       (p : Plan P (t.1.val%8) (C.slots (t.1.val/48)) t.2.1.val t.2.2.val (C.direct (t.1.val/48) (t.1.val%8)))
       (staged : (C.direct (t.1.val/48) (t.1.val%8)) = false)
       (live : used t.2.1.val (C.slots (t.1.val/48)) p.count)
-      (a : Nat) (ha : a < if t.2.2.val < 128 then 4 else 3)
+      (active : t.2.2.val < 224) (a : Nat) (ha : a < 4)
       (b : Nat) (hb : b < 4)
-      (at_ : i = readAt (after (entry t.1.val) t.2.1.val t.2.2.val) t.2.2.val a) (stage : k = 0)
+      (at_ : i = entry t.1.val+60+a) (stage : k = 0)
       (past : H.PastGrid e)
-      (ev : H.X.ev e = .own t (t,i) k (.acc ⟨heapBytes t.1.val 8 (t.2.1.val*rowBytes+16*t.2.2.val+4096*a+4*b) 4,
+      (ev : H.X.ev e = .own t (t,i) k (.acc ⟨heapBytes t.1.val 8 (t.2.1.val*rowBytes+16*t.2.2.val+3584*a+4*b) 4,
          .read .weak .ret ((p.vs a).told.own b)⟩))
   | send {P : H.Prefix t (fun _ => True)} (pa : P.Aligned)
       (p : Plan P (t.1.val%8) (C.slots (t.1.val/48)) t.2.1.val t.2.2.val (C.direct (t.1.val/48) (t.1.val%8)))
       (staged : (C.direct (t.1.val/48) (t.1.val%8)) = false)
       (live : used t.2.1.val (C.slots (t.1.val/48)) p.count)
-      (a : Nat) (ha : a < if t.2.2.val < 128 then 4 else 3)
+      (active : t.2.2.val < 224) (a : Nat) (ha : a < 4)
       (b : Nat) (hb : b < 4)
-      (at_ : i = readAt (after (entry t.1.val) t.2.1.val t.2.2.val) t.2.2.val a+2) (stage : k = 0)
+      (at_ : i = entry t.1.val+65+a) (stage : k = 0)
       (past : H.PastGrid e)
-      (ev : H.X.ev e = .own t (t,i) k (.acc ⟨heapBytes t.1.val (t.1.val%8) (At.contributions C.capacity+(t.2.1.val*rowBytes+16*t.2.2.val+4096*a)+4*b) 4,
+      (ev : H.X.ev e = .own t (t,i) k (.acc ⟨heapBytes t.1.val (t.1.val%8) (At.contributions C.capacity+(t.2.1.val*rowBytes+16*t.2.2.val+3584*a)+4*b) 4,
          .write .weak ((p.vs a).get b % 2^32)⟩))
 
 end Stage

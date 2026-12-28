@@ -16,7 +16,7 @@ def Combines (H : History S C) : Prop :=
 
 def Announced (H : History S C) (j s r : Nat) (w : H.E) : Prop :=
   s < 8 ∧ r < 8 ∧ ∃ t : S.Thread, t.1.val = launch j 5 s ∧
-    t.2.1.val = 0 ∧ t.2.2.val = r ∧ AtStep H t (entry t.1.val+14+18) 0 w
+    t.2.1.val = 0 ∧ t.2.2.val = r ∧ AtStep H t (entry t.1.val+14+17) 0 w
 
 def Awaited (H : History S C) (j s r : Nat) (e : H.E) : Prop :=
   s < 8 ∧ r < 8 ∧ ∃ t : S.Thread, t.1.val = launch j 5 r ∧
@@ -36,14 +36,10 @@ theorem past_grid {i k y} (code : t.1.val/8%6 = 5)
   obtain ⟨_,P,_,pa,⟨p⟩⟩ := A (Nat.mod_lt _ (by decide)) idx
   exact past pa ev lt p.waited
 
-theorem aliased (hw : Announced H j s r w) :
-    ∃ f t q k, H.X.ev f = .own t q k (.fence .aliased) ∧ H.PastGrid f ∧ H.X.po f w := by
-  obtain ⟨hs,hr,t,idx,x,rfl,y,ev⟩ := hw
+theorem announced_past_grid (hw : Announced H j s r w) : H.PastGrid w := by
+  obtain ⟨hs,_,t,idx,_,_,_,ev⟩ := hw
   obtain ⟨_,P,_,pa,⟨p⟩⟩ := A hs idx
-  have hf := p.alias_fence hr x
-  obtain ⟨f,evf,po⟩ := previous pa ev (i := entry t.1.val+14+17) (k:=0)
-    (x:=.fence .aliased) (by omega) (by rw [hf]; rfl)
-  exact ⟨f,t,_,_,evf,past pa evf (by omega) p.waited,po⟩
+  exact past pa ev (by omega) p.waited
 
 theorem posts (K : Clock H) (hw : Announced H j s r w) :
     ∃ t : S.Thread, ∃ q k, t.1.val = grid (2*j+1) s ∧
@@ -88,7 +84,7 @@ theorem receive (he : Awaited H j s r e)
   obtain ⟨q,k,b,hb⟩ := finish t (by rwa [combine])
   obtain ⟨i,rfl,_⟩ := H.exit_pos hb
   have last := History.Prefix.exit_lower pa hb p.front
-  rw [Combine.barAt,ite_eq_left (by omega)] at last
+  rw [Combine.checkAt,ite_eq_left (by omega)] at last
   obtain ⟨g,eg,_⟩ := previous pa hb (i:=Combine.acquireAt t.2.1.val t.2.2.val (entry t.1.val+14))
     (k:=0) (x:=.fence (.thread .acquire .sys)) (by omega) (by rw [p.acquire hs]; rfl)
   exact ⟨g,t,_,_,eg,H.po ev eg (.inl (by rw [Combine.acquireAt,ite_eq_left hs]; omega))⟩
@@ -116,7 +112,7 @@ theorem finished (hj : j < C.count) (hs : s < 8) (hr : r < 8)
   obtain ⟨q,k,b,hb⟩ := finish t (by rwa [combine])
   obtain ⟨i,rfl,_⟩ := H.exit_pos hb
   have last := History.Prefix.exit_lower pa hb p.front
-  rw [Combine.barAt,ite_eq_left (by omega),Combine.acquireAt,ite_eq_left hs] at last
+  rw [Combine.checkAt,ite_eq_left (by omega),Combine.acquireAt,ite_eq_left hs] at last
   obtain ⟨e,he,_⟩ := previous pa hb (i:=Combine.pollStart t.2.1.val t.2.2.val (entry t.1.val+14)+8)
     (k:=1) (x:=.acc ⟨heapBytes t.1.val r (At.combine C.capacity t.2.2.val) 4,
       .read (.strong .relaxed .sys) (.wait (.cmp .ne 32 true (reply p.f p.c 0) true)) (p.s.own 1)⟩)

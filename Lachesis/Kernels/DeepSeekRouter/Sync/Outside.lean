@@ -55,7 +55,7 @@ include D exits
 
 private theorem peer_lifetime {value : Val} (ht : t.1.val = 1) (hr : m < 8) (live : 8*m < rows A.ℓ)
     (ev : H.X.ev a = .own t
-      (t,peerAt A.ℓ (readAt t A.ℓ (D.view t ht).d) m + 22) 0
+      (t,peerAt A.ℓ (readAt t A.ℓ (D.view t ht).d) m + 22 + min m 1) 0
       (.acc ⟨Region.hist.word m (tid t),.read .weak .ret value⟩))
     (hit : H.X.In a l) : H.X.InLifetime (H.X.home l) a := by
   rw [In,Region.fp ev] at hit
@@ -72,15 +72,15 @@ private theorem peer_lifetime {value : Val} (ht : t.1.val = 1) (hr : m < 8) (liv
   have end_ := (History.Prefix.exit_bounds (D.clear t ht) ex).2.1
   have wr := ((D.path t).agree _ (includes_slot end_ V.collect)).trans (congrArg some V.record_wait)
   have release : (D.path t).recd (releaseAt t A.ℓ V.d) =
-      arrive (S:=S) t 4 989 1 V.s.release :=
+      arrive (S:=S) t 4 1000 1 V.s.release :=
     (V.early.record (by simp [Survey.earlyEvents,Sheet.events])).2.2
   have ar := ((D.path t).agree _ (includes_slot end_ V.release)).trans (congrArg some release)
   refine H.round_lifetime ev ht hu wr ?_ ar ?_ hw eb (by rw [tcgen05,ev])
-  · change V.d.arrived t A.ℓ + 1 < peerAt A.ℓ (readAt t A.ℓ V.d) m + 22
+  · change V.d.arrived t A.ℓ + 1 < peerAt A.ℓ (readAt t A.ℓ V.d) m + 22 + min m 1
     have start := (timeline t A.ℓ V.d).1
     have := (peer_bounds A.ℓ (readAt t A.ℓ V.d) m).1
     omega
-  · change peerAt A.ℓ (readAt t A.ℓ V.d) m + 22 < releaseAt t A.ℓ V.d
+  · change peerAt A.ℓ (readAt t A.ℓ V.d) m + 22 + min m 1 < releaseAt t A.ℓ V.d
     unfold releaseAt
     have := read_before hr live (readAt t A.ℓ V.d)
     omega

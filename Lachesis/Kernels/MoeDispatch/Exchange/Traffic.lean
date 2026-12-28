@@ -65,9 +65,9 @@ private theorem read_bank (T : Traffic D) (K : Clock H) (hr : r < 8) (hs : s < 8
     have := match_byte hit ev rank
     unfold At.received at *
     omega
-  | advance _ _ _ _ _ _ ev | send _ _ _ _ _ _ _ _ _ _ _ ev =>
+  | send _ _ _ _ _ _ _ _ _ _ _ _ ev =>
     simp [Reads,acc?,ev,Op.reads] at rd
-  | source _ _ staged _ _ _ _ _ _ _ _ ev =>
+  | source _ _ staged _ _ _ _ _ _ _ _ _ ev =>
     have tensor := H.tensor_at t.1 (i:=0) (p:=5) (by rw [hk,Calls.tensors,staged]; rfl)
     rw [In,H.heap_own ev tensor.memory] at hit
     obtain ⟨_,_,eq⟩ := AllReduce.globalBytes.mem.mp hit
@@ -80,7 +80,7 @@ private theorem read_bank (T : Traffic D) (K : Clock H) (hr : r < 8) (hs : s < 8
     have z : t.2.1.val/C.slots (t.1.val/48) < 8 :=
       (Nat.div_lt_iff_lt_mul (show 0 < C.slots (t.1.val/48) by omega)).mpr (by simp at dim; omega)
     obtain ⟨eq,_,bank⟩ := match_count hit ev rank z hs hb
-    have past : entry t.1.val+15 < i := by unfold Stage.after at pos; split at pos <;> omega
+    have past : entry t.1.val+15 < i := by omega
     rw [staged_bank K rank idx pa p ev past,Nat.mod_mod] at bank
     exact ⟨_,bank,take eq (.inr hk) ev⟩
 
@@ -110,8 +110,8 @@ private theorem copy_bank {hk : t.1.val/8%6 = 1}
     exact ⟨_,bank,t,hk,idx,rfl,yes,_,ev⟩
 
 section
-variable (traces : Updates H) (cov : TickCoverage H) (plans : Prepares H)
-include traces cov plans
+variable (cov : TickCoverage H) (plans : Prepares H)
+include cov plans
 
 private theorem clear_bank (hs : s < 8) (hb : b < 4) (hk : t.1.val/8%6 = 0)
     (hit : H.X.In e (byte r (At.received x s+b))) (h : Prepare.Access H t i k e) :
@@ -127,7 +127,7 @@ private theorem clear_bank (hs : s < 8) (hb : b < 4) (hk : t.1.val/8%6 = 0)
     omega
   | received pa p pos stage _ ev =>
     obtain ⟨rfl,rfl,bank⟩ := match_count hit ev rank lane hs hb
-    have correct := prepare_bank traces cov plans rank idx pa p ev (by omega)
+    have correct := prepare_bank cov plans rank idx pa p ev (by omega)
     rw [correct,Nat.mod_mod] at bank
     subst i k
     rw [correct,show At.received ((C.before+t.1.val/48+1)%2) t.2.2.val =
@@ -150,27 +150,27 @@ private theorem prepared
     (z:=.acc ⟨heapBytes t.1.val (t.1.val%8) (At.received (1-bank (p.phase.get 0)) t.2.2.val) 4,
       .write .weak (2^32-1)⟩)
     (by omega) (fun cut => by rw [ownAt,P.agree _ cut,p.received]; rfl)
-  have correct := prepare_bank traces cov plans hr it pa p ev (by omega)
+  have correct := prepare_bank cov plans hr it pa p ev (by omega)
   rw [correct,show At.received ((C.before+j+1)%2) t.2.2.val =
     At.received (C.before+j+1) t.2.2.val by simp [At.received]] at ev
   exact ⟨w,t,it,rfl,ev,P,pa,_,by rw [p.received]; rfl⟩
 
 end
 
-def Traffic.receipts (T : Traffic D) (traces : Updates H) (cov : TickCoverage H)
+def Traffic.receipts (T : Traffic D) (cov : TickCoverage H)
     (plans : Prepares H) (E : D.Election) {F : Flags H} (U : Fences F)
     (sent : ∀ j s r, F.sent (2*j) s r = D.Sent j s r) : Receipts D F where
-  clock := traces.clock cov
+  clock := plans.clock cov
   election := E
   fences := U
   dispatch := sent
-  cleared := prepared traces cov plans
+  cleared := prepared cov plans
   writes := by
     intro r s x b w hr hs hb wr ni hit
     obtain ⟨t,i,k,⟨hk,h⟩|⟨hk,h⟩⟩ := T.writes hr hs hb wr ni hit
-    · exact .inl (clear_bank traces cov plans hs hb hk hit h)
-    exact .inr (copy_bank (D:=D) (traces.clock cov) hs hb hit h)
-  reads := read_bank T (traces.clock cov)
+    · exact .inl (clear_bank cov plans hs hb hk hit h)
+    exact .inr (copy_bank (D:=D) (plans.clock cov) hs hb hit h)
+  reads := read_bank T (plans.clock cov)
 
 end Lachesis.Dispatch.Exchange
 #print axioms Lachesis.Dispatch.Exchange.Traffic.receipts

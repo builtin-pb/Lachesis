@@ -1,6 +1,6 @@
 # The call
 
-vLLM's `cooperative_topk_cs8` (082951b789) is **this kernel** as vLLM calls it on a B200 to pick the 2,048 best scores of each row for DeepSeek-V3.2's sparse attention. Its text is edited, in nine places (`edits.patch`, below), so that our front end reads it and it is safe in our model, which orders a few things that PTX's letter does not (What the model orders, below). The claim is of one launch, whose inputs are written before it begins.
+vLLM's `cooperative_topk_cs8` (082951b789) is **this kernel** as vLLM calls it on a B200 to pick the 2,048 best scores of each row for DeepSeek-V3.2's sparse attention. Its text is edited, in eight places (`edits.patch`, below), so that our front end reads it and it is safe in our model, which orders a few things that PTX's letter does not (What the model orders, below). The claim is of one launch, whose inputs are written before it begins.
 
 vLLM serves DeepSeek-V3.2 on a B200. In each layer of a decoding step an indexer scores every earlier token of every request, and `torch.ops._C.cooperative_topk` picks the 2,048 best a request (`index_topk` 2048). For BF16 scores, k 2048 and 5 to 8 requests, or up to 33 where so many clusters fit on the GPU, it launches `cooperative_topk_cs8`, a cluster of eight blocks for each request.
 
@@ -26,7 +26,7 @@ Files: `H` = `csrc/attention/dsa/topk/cooperative_topk.cu`, `C` = `cooperative_t
 
 **What ran before.** The scoring kernel, on the same stream; this launch sets no early start, so it begins when that has ended (H:40-50). The kernel waits for no other launch, only inside its clusters. The scores are the model's: any bits.
 
-**What the arrays held before.** The output and the workspace: anything.
+**What the arrays held before.** The output and the workspace: anything. So do the places behind a row's last score. A row's last bulk copy takes up to 14 bytes of them along, as its length is a multiple of 16; a read of such a byte gives some number, two reads maybe two (D-LO), and the kernel uses one only behind a test of the row's length.
 
 **What the bound on the row keeps out.** The kernel has a second way through a long row, which streams it through two buffers and reads it again. A block goes that way only where its eighth of the row is longer than 65,536 scores (C:580-587), so never in rows of up to 2^19 scores. That copy of the code is about half of the text.
 
@@ -36,16 +36,27 @@ nvcc 13.3's output of the kernel, with the edits of `edits.patch`: the module's 
 
 - `E-force-inline`: vLLM's recovery code is kept out of line by five `__noinline__`, and nvcc's output calls it as nine functions; the front end reads no `.func`. The five are `__forceinline__` here, and the compiler writes the code in place.
 - `E-one-extern`, `E-module-shared`: one name for the dynamic shared memory, and two flags of a function moved to a helper whose variables are the module's. The front end reads no more; the code does the same.
-- `E-copy-tail`: a row's last 16 bytes, where it ends in them, are copied word by word with zeros behind, no longer by the bulk copy, which read bytes that nobody wrote (D-LO).
-- `E-nan-bits`: `min.NaN` with +∞ after each conversion of scores to halves makes every NaN the canonical one, and BF16 widens by a shift. PTX leaves a converted NaN's bits open, so the two passes over the scores could disagree on its bin. PTX does not give the canonical NaN's bits either; the model takes what the machines write, `0x7fff` (T1459), and with its sign 0 a NaN has the top bin.
+- `E-nan-bits`: PTX leaves a converted NaN's bits open, so two passes over the scores could disagree on its bin. In rows of more than 16,384 scores the bin now comes from two conversions, of the score and of its negative, each with `.relu`, which makes a NaN the canonical one (S:20109-20114); in shorter rows `min.NaN` with +∞ after the one conversion does it (S:14207-14208). BF16 widens by a shift. PTX does not give the canonical NaN's bits either; the model takes what the machines write, `0x7fff` (T1459), and with its sign 0 a NaN has the top bin. The bins of negative scores begin elsewhere than before, still in the scores' order, so an overflowing bin below 512 is refined by the general search, not by the one that goes by the bin's ends.
 - `E-written`: registers set, and the unused fourth word of a struct that the compiler loads whole.
 - `E-full-ballot`: all 32 lanes vote, those without a candidate for no (D-WARP).
 - `E-strong-stage`: two threads could store different numbers to one slot at once, where a buffer filled from both ends overflows; now by atomic exchanges. PTX's text calls that a race too.
-- `E-bound-store`: every store to the output is checked against its 2,048 places (D-NTA).
+- `E-bound-store`: every store to the output stays in its row's 2,048 places, whatever the threads have read (D-NTA): most by a test, those of the scores above the pivot bin by the mask 8188 on the offset in bytes. With the true counts the mask changes no place.
 
-**What the model orders and PTX's letter does not**. All threads of a block store the same 0 to one word (3783, for one), by PTX's letter a race (S:7116-7119), in our model none (D-SAME). And the setting up of a barrier comes before the signal of a copy issued behind it, which PTX does not say of a signal (D-INIT).
+**What the model orders and PTX's letter does not**. All threads of a block store the same 0 to one word (3482, for one), by PTX's letter a race (S:7116-7119), in our model none (D-SAME). And the setting up of a barrier comes before the signal of a copy issued behind it, which PTX does not say of a signal (D-INIT).
 
-**Whose build.** vLLM compiles this kernel ahead of time, so its released wheels and images, but the nightly ones for Rubin, carry the text of CUDA 13.2.1's nvcc, from the shipped source (read from its build files, `.buildkite/release-pipeline.yaml`, `CMakeLists.txt:680-684`; no released binary was opened). The proof is of 13.3.73's text of the edited source; 13.2.78's text of that same source differs from it, names aside, by 64 instructions taken out and 68 put in, and this claim is not of that text, nor of any text of the shipped source.
+**What the model reads into PTX.** `.relu` "clamps the result to 0 if negative" (S:20113), which leaves open what becomes of -0. The model takes it to +0 (`Lachesis/Front/Compute.lean`), and the kernel needs that: were -0 kept, a score of 0 would fall into the lowest bin, below -∞. A B300 gives +0 in every form used here ([record](../../../hardware/b300-2026-12-27/nan-with-relu/README.md)).
+
+**Time.** This kernel's own time, not a served model's, on a B300 with nothing else running, against the library's build: the mean of 3 to 5 processes, with the least and the greatest.
+
+| Load | As shipped, µs | With the edits |
+|---|---:|---:|
+| 8 rows of 10000 | 5.7 | +0.8 % (+0.8 to +0.9) |
+| 8 rows of 163840 | 11.4 | +0.2 % (+0.1 to +0.3) |
+| 8 rows of 524288 | 17.6 | +0.8 % (+0.8 to +0.9) |
+
+In our runs every output was right, rows with NaNs, zeros of both signs and equal scores among them.
+
+**Whose build.** vLLM compiles this kernel ahead of time, so its released wheels and images, but the nightly ones for Rubin, carry the text of CUDA 13.2.1's nvcc, from the shipped source (read from its build files, `.buildkite/release-pipeline.yaml`, `CMakeLists.txt:680-684`; no released binary was opened). The proof is of 13.3.73's text of the edited source; 13.2.78's text of that same source differs from it, names aside, by 50 instructions taken out and 54 put in, and this claim is not of that text, nor of any text of the shipped source.
 
 # Notes
 

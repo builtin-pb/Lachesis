@@ -33,13 +33,13 @@ structure Fill (X : Exec (ids (Thread ℓ) Nat Nat Loc) E) (runs : Thread ℓ �
   did : ∃ r, Did runs t (inStep ℓ N q) m r
   ship : q ∈ ships
   signalName : name s = .unit t m 0 2
-  signal : ∃ tx y, X.ev s = .unit i (.signal (bytes (2 * pair t) (full' (N % 5)) 8) (.mb 0 tx) y)
+  signal : ∃ tx y, X.ev s = .unit i (.signal (bytes t.1.val (full' (N % 5)) 8) (.mb 0 tx) y)
   issued : name i = .own t m 0 0
   issue : X.ev i = .own t (t,m) 0 (.issue .bulkMb)
   unit : X.issueOf x = some i
-  access : SharedAccess X (other t) x
+  access : SharedAccess X t.1.val x
   writes : X.Writes x ∧ X.operand? x = none
-  span : ∀ l, X.In x l → ∃ j < (slab (N % 5) q).2, l = octet (other t) ((slab (N % 5) q).1 + j)
+  span : ∀ l, X.In x l → ∃ j < (slab (N % 5) q).2, l = octet t.1.val ((slab (N % 5) q).1 + j)
 
 /-- Read `x` of the operation that thread `t` made at line `q` of step `N`, for byte `o` of CTA `u` of its pair. -/
 structure Used (X : Exec (ids (Thread ℓ) Nat Nat Loc) E) (runs : Thread ℓ → List (StepOut Loc)) (t : Thread ℓ) (N q m u o : Nat) (x i : E) : Prop where
@@ -73,7 +73,7 @@ theorem filled_of (D : Did runs t (inStep ℓ N q) m r) (hq : q ∈ ships)
   have i1 : k < 1 := (List.getElem?_eq_some_iff.mp hu).1
   obtain rfl : k = 0 := by omega
   obtain ⟨s,i',ns,ni',issue,ev'⟩ := D.signal named cover (op := .bulkMb) (i := 0) (j := 2)
-    (ls := bytes (2 * pair t) (full' (N%5)) 8) (upd := .mb 0 (-((slab (N%5) q).2 : Int))) (val := w) rfl rfl
+    (ls := bytes t.1.val (full' (N%5)) 8) (upd := .mb 0 (-((slab (N%5) q).2 : Int))) (val := w) rfl rfl
   obtain rfl := inj (ni.trans ni'.symm)
   have sub : (∀ l ∈ z.fp, l ∈ ld ++ lf) ∧ (z.op = .copy 0 ∨ z.op = .write .weak 0) := by
     obtain rfl := (Option.some.inj hu).symm

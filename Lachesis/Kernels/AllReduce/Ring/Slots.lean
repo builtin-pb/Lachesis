@@ -15,7 +15,8 @@ shard to one memory and a completed sum to all eight.
 `History.Slots` is the interface to the traces. In particular an exited
 reader need only supply *one* nonempty read per word. This can be an
 early vector component or the scalar wait itself. No assumption is made
-here about the four words of a final vector agreeing.
+here about the four words of a final vector agreeing. Nor does one
+thread clear a whole slot: `cleared` says which words are a thread's.
 -/
 
 namespace Lachesis.AllReduce
@@ -65,12 +66,12 @@ structure Slots where
     t.1.val = norm j r → t.2.1.val = row → t.2.2.val = lane →
     H.X.ev e = .own t q k .exit →
     ∃ x, read j r (C.sumSlot j row lane + 4*w) x ∧ H.X.rv x ≠ .num (2^31)
-  cleared : ∀ {j n r row lane p w i} {t : S.Thread} {e q k},
-    C.rows[j]? = some n → r < 8 → row < n → lane < 896 → p < (C.prior j).parts → w < 4 →
+  cleared : ∀ {j n r row lane p d i} {t : S.Thread} {e q k},
+    C.rows[j]? = some n → r < 8 → row < n → lane < 896 → p < (C.prior j).parts → d < 4 →
     Calls.stride n row lane i < ((C.prior j).due p + 15)/16 →
     t.1.val = push j r → t.2.1.val % n = row → 128*(t.2.1.val/n)+t.2.2.val = lane →
     H.X.ev e = .own t q k .exit →
-    ∃ x, clear j r ((C.prior j).clearBase p + 16*Calls.stride n row lane i + 4*w) x
+    ∃ x, clear j r ((C.prior j).clearBase p + 4*Calls.word (((C.prior j).due p + 15)/16) (Calls.stride n row lane i) d) x
 
 variable {H}
 

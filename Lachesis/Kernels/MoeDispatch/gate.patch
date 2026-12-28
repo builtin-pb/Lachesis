@@ -1,0 +1,38 @@
+--- a/csrc/nv_internal/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu
++++ b/csrc/nv_internal/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu
+@@ -1580,5 +1580,4 @@
+ #if TLLM_MOE_A2A_COMPILE_SM90
+     cudaGridDependencySynchronize();
+-    cudaTriggerProgrammaticLaunchCompletion();
+ #endif
+ 
+@@ -1592,4 +1591,5 @@
+     }
+ 
++    auto copy_row = [&]() {
+     if (blockIdx.x >= prepare_num_tokens)
+         return;
+@@ -1630,4 +1630,16 @@
+         vectorized_copy(dst, src, elements_per_token * static_cast<int>(sizeof(SrcT)));
+     }
++    };
++    copy_row();
++#if TLLM_MOE_A2A_COMPILE_SM90
++    // Gather this CTA's staged writes before its only trigger.
++    if (prepare_num_tokens != 0)
++        __syncthreads();
++    if (threadIdx.x == 0)
++    {
++        asm volatile("fence.release.gpu;" ::: "memory");
++        cudaTriggerProgrammaticLaunchCompletion();
++    }
++#endif
+ }
+ 
+@@ -1687,5 +1699,5 @@
+                 }
+                 uint32_t* flag_addr = &ptrs.completion_flags[peer_rank][rank_id];
+-                asm volatile("fence.proxy.alias; st.release.sys.u32 [%0], %1;"
++                asm volatile("st.release.sys.u32 [%0], %1;"
+                     :: "l"(flag_addr), "r"(expected_value) : "memory");
+ #if ENABLE_DEBUG_PRINT

@@ -21,21 +21,21 @@ def tempVar : Var := ⟨shName "11tempStorage", .shared, 2560, 32, 16, []⟩
 
 namespace PC
 
-abbrev size := 1872
+abbrev size := 2033
 abbrev warp := 4
-abbrev scan1 := 50
-abbrev scan2 := 54
-abbrev scan4 := 58
-abbrev scan8 := 62
-abbrev scan16 := 66
-abbrev sumsReady := 75
-abbrev offsetsReady := 101
-abbrev leader := 110
-abbrev reuse := 474
-abbrev countsCleared := 479
-abbrev countsReady := 1260
-abbrev placesReady := 1271
-abbrev finish := 1859
+abbrev scan1 := 54
+abbrev scan2 := 58
+abbrev scan4 := 62
+abbrev scan8 := 66
+abbrev scan16 := 70
+abbrev sumsReady := 79
+abbrev offsetsReady := 105
+abbrev leader := 114
+abbrev reuse := 477
+abbrev countsCleared := 482
+abbrev countsReady := 1263
+abbrev placesReady := 1274
+abbrev finish := 2020
 
 end PC
 
@@ -53,8 +53,8 @@ theorem Decoded.of {d : KDecoded} (hd : decodeKernelText text = .ok d) : Decoded
   Except.ok.inj (text.decoded.symm.trans hd) ▸
     { body := text.body, sregs := rfl, peers := rfl, paired := rfl, dirs := rfl, ext := rfl, vars := by decide +kernel, unfused := by decide +kernel }
 
-example : line 55 = (some (57, true), .alu (.add 32) 56 [.reg 56, .reg 54]) := rfl
-example : line 1865 = (none, .st .weak (.sp .global) 4 (.disp 1323 64 0) [.reg 1324, .reg 1324, .reg 1324, .reg 1324]) := rfl
+example : line 59 = (some (57, true), .alu (.add 32) 56 [.reg 56, .reg 54]) := rfl
+example : line 2026 = (none, .st .weak (.sp .global) 4 (.disp 1463 64 0) [.reg 1464, .reg 1464, .reg 1464, .reg 1464]) := rfl
 
 #print axioms Decoded.of
 end Lachesis.Llama4Routing

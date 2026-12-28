@@ -1,6 +1,6 @@
 # The call
 
-DeepGEMM's masked grouped FP8 product (462baad06a, `sm100_fp8_fp4_gemm_1d1d` for 32 groups, N 7168, K 2048) is **this kernel** as vLLM (082951b789) calls it for the second weight of DeepSeek-V3's experts on eight B300s. Its text is edited, in six places (`edits.patch`, below), so that it is safe in our model, which orders a few things that PTX's letter does not (What the model orders, below); the host is edited in one (`activation.patch`), so that the padded rows' results are determined. The claim is of one launch, whose inputs are written before it begins.
+DeepGEMM's masked grouped FP8 product (462baad06a, `sm100_fp8_fp4_gemm_1d1d` for 32 groups, N 7168, K 2048) is **this kernel** as vLLM (082951b789) calls it for the second weight of DeepSeek-V3's experts on eight B300s. The device source has the changes in `edits.patch`. The host is unchanged. The claim concerns one launch. The host supplies counts, weights, weight scales and the tokens and scales of the counted rows.
 
 The step is `Kernels/MoeGemm/`'s: vLLM serves DeepSeek-V3 in FP8 on eight B300s, 32 experts a rank, tokens sent by DeepEP's low-latency kernels, with `--moe-backend deep_gemm`. Each expert is two products with an activation between them. `Kernels/MoeGemm/` is the first; this kernel is the second, launched as often: `fp8_m_grouped_gemm_nt_masked((a2q, a2q_scale), (w2, self.w2_scale), output, expert_num_tokens, expected_m)`. DeepGEMM compiles it for 32 groups, N 7168, K 2048, and gives it the same layout, since grouped products take one fixed layout and 56 tiles along N are even too.
 
@@ -22,10 +22,10 @@ Files: `V` = vLLM's `fused_moe/experts/batched_deep_gemm_moe.py`, `K` = `fused_m
 | `buffers` | the tokens and their scales: allocated by the activation step; the weights and theirs: made at loading; the output: the start of the experts' workspace | V:222-230; K:1395-1401; R, `make_tma_2d_desc` |
 | `apart` | the inputs are tensors of their own, none of them in the workspace | as above |
 | `weights` | loaded before the first request | `DeepGemmExperts.prepare_fp8_weights` |
-| `tokens` | the activation writes each expert's rows up to its count; behind them zeros (`activation.patch`) | V:222; Q:611 |
-| `tokenScales` | the host zeroes them itself, then the activation writes those of the counted rows | V:225-231 |
+| `tokens` | the activation writes each expert’s rows up to its count | V:222, Q:611 |
+| `tokenScales` | the activation supplies a scale for each counted row | V:225–231 |
 
-**What ran before.** On the same stream, nearest first: the activation (`persistent_masked_m_silu_mul_quant`), which writes this kernel's tokens and scales; the first product, which wrote what the activation read. That lay in the workspace where this kernel's output now goes. vLLM asks DeepGEMM to let its kernels start early (`vllm/utils/deep_gemm.py:294-321`); whether this one ever does we have not shown: the activation gives no sign of its own that it may (Q:669-684), and PTX promises no early start even then (S:28635-28647). The kernel waits (`griddepcontrol.wait`, `kernel.ptx:314`) before its first access to the arrays. That is not part of the claim: the contract takes the inputs as written before the launch begins.
+**What ran before.** On the same stream, nearest first: the activation (`persistent_masked_m_silu_mul_quant`), which writes this kernel's tokens and scales; the first product, which wrote what the activation read. That lay in the workspace where this kernel's output now goes. vLLM asks DeepGEMM to let its kernels start early (`vllm/utils/deep_gemm.py:294-321`); whether this one ever does we have not shown: the activation gives no sign of its own that it may (Q:669-684), and PTX promises no early start even then (S:28635-28647). The kernel waits (`griddepcontrol.wait`, `kernel.ptx:315`) before its first access to the arrays. That is not part of the claim: the contract takes the required inputs as written before the launch begins.
 
 **What the arrays held before.** The output: the first product's results, which nobody needs any more; for the contract, anything. The tokens: any bits.
 
@@ -37,13 +37,26 @@ Files: `V` = vLLM's `fused_moe/experts/batched_deep_gemm_moe.py`, `K` = `fused_m
 
 # The text
 
-nvcc 13.3's output for `sm_103f` by DeepGEMM's options, on its source with `edits.patch`, which is `Kernels/MoeGemm/`'s, byte for byte: `Kernels/MoeGemm/host.md` says what its edits are and why the loading lane's arrives (here `kernel.ptx:469`, 530, 599, 667) keep their default scope. The options are DeepJIT's (`options.hpp:53-59`) and DeepGEMM's (`csrc/runtime/jit.hpp:36-39`). The first product's host edit, to DeepEP, does not concern this kernel's inputs; its own is `activation.patch`: the activation's output begins as zeros, 134 MB for each layer and step at M 2,048. The shipped host is not wrong there: the kernel reads whole tiles, and the rows behind an expert's count end in results that nobody reads. PTX gives a byte in global memory that nobody wrote an unknown value (S:6873-6876), and our model lets each read find another (D-LO); neither calls the read a fault. What the edit buys is that those rows end as determined numbers; it changes no token's result.
+The text is nvcc 13.3.73’s `sm_103f` output for the pinned source with `edits.patch` applied, by DeepJIT's options. We keep the shared declaration and the entire entry, omitting twelve unused global declarations. The user’s machine compiles DeepGEMM locally with the nvcc found at first use (vLLM `utils/deep_gemm.py:130–190`, `docker/Dockerfile:784–807`). A different compiler, including 13.2 in the image, can produce a different text. Only this entry is claimed.
 
-**What the model orders and PTX's letter does not**, as shipped. A pair's second block waits at `.cta` scope for the commit that the first block's warp made for both (the wait 2199, the commit 1513). PTX asks each side's scope to take in the other's thread (S:7102-7104); the model counts a signal as given in the block whose barrier it reaches. A multiply reads a stage that another block's copy filled, and a stage is filled anew by another block than the one whose multiplies read it, where PTX's rule asks for one block (S:7349-7351): the model counts such work as done in the block whose memory it reaches (D-PLACE). Three more orders are our reading: a commit's signal hands on the products that it reports (D-CR); a barrier's setting up comes before the signal of a copy issued behind it (D-INIT); and one lane's release behind `bar.warp.sync` speaks for its whole warp (D-BW). DETAILS.md names the other departures that the claim rests on. (A bare number is a line of `kernel.ptx`.)
+The patch is byte-for-byte the first product’s. See `Kernels/MoeGemm/host.md` for its changes: the six that order something, with the local FULL and peer relay, the full acquires, the two sets of last waits, and the CTA barrier before the relaxed cluster meeting; and the counts read once.
 
-**Whose build.** The user's text is compiled on the user's machine, by the nvcc that DeepGEMM finds there when the kernel is first called: 13.2 in vLLM's image, the user's own toolkit where vLLM is installed from a wheel (read from the sources, `vllm/utils/deep_gemm.py:130-190`, `docker/Dockerfile:784-807`). The proof is of 13.3.73's text of the edited source; 13.2.78's text of that same source differs from it, names aside, by 179 instructions taken out and 160 put in, and this claim is not of that text, nor of any text of the shipped source.
+**Padding.** The last tile reads and writes rows past the count. The backing allocations cover whole tiles. An unwritten global byte may supply arbitrary bits at each read (S:6873–6876, D-LO). The numbers in these rows control no address or decision. Only counted rows have a product and accuracy guarantee. All writes, even on an incomplete run, must stay in the output tiles.
 
-**Time.** What the edits cost is not known: to be measured on this text.
+**No restricted acquire (D-RACQ).** As in `Kernels/MoeGemm/`, this text rests on no such fence. With the same full fences and the counts left in global memory the text took 2.4, 3.7 and 2.7 % more than shipped; `Kernels/MoeGemm/host.md` says why.
+
+**Time.** This kernel's own time, not a served model's, on a B300, against the library's build: the mean of 2 to 3 processes, with the least and the greatest.
+
+| Load | As shipped, µs | With the edits |
+|---|---:|---:|
+| 70 tokens | 87.1 | +0.5 % (+0.4 to +0.6) |
+| 2,048 tokens, a sample of real routing | 89.2 | +1.2 % (+1.1 to +1.2) |
+| 2,048 tokens, spread evenly | 89.3 | +0.7 % (+0.4 to +0.9) |
+| 16,384 tokens | 239 | −0.6 % (−0.6 to −0.6) |
+
+The counted rows of the output were the shipped kernel's byte for byte.
+
+
 
 # What differs from `Kernels/MoeGemm/`
 
@@ -62,10 +75,12 @@ nvcc 13.3's output for `sm_103f` by DeepGEMM's options, on its source with `edit
 | Output, a row | 4,096 bf16 | 7,168 bf16 |
 | Who wrote the tokens | DeepEP's receive | the activation |
 | Where the output lies | the workspace | the workspace again, over the first product's |
-| Lines of the text (as shipped, for `sm_103f`) | 2,902 (2,690) | 3,247 (3,035) |
-| Loading lane, loop | 347-692; ends at 7,552 | 347-690; ends at 2,432 |
-| Multiplying warp, loop | 872-1,532; ends at 56, the last commits after 52 | 870-1,530; ends at 16, the last commits after 12 |
-| Transposing warp | 1,533-1,750: a loop over four steps, stage and parity computed: 4 waits, 2 transpositions, 4 arrives | 1,531-2,102: no loop within a tile: 16 waits with fixed stages and parities, 8 transpositions, 16 arrives |
-| Epilogue | 1,751-2,870 | 2,103-3,221: the same, but for the scheduler's multiplications |
+| Lines of the text | 3,236 | 3,233 |
+| Loader, last EMPTY wait and last loop branch | 591, 855 | 590, 853 |
+| Multiplying warp, first local FULL wait and TFULL commit | 1017, 1572 | 1015, 1570 |
+| Transposer, four steps repeated | fourteen times | four times |
+| Relay, first wait and last mapped arrival | 1923, 2024 | 1921, 2022 |
+| Epilogue, TFULL wait and final group read wait | 2174, 3199 | 2171, 3196 |
+| Last full-CTA barrier and paired free | 3202, 3217 | 3199, 3214 |
 
-**The same in both:** grid, block, cluster, dynamic shared memory and its layout, eight stages, two store buffers, two accumulators of 128 columns, 512 columns of Tensor Memory, all barriers and their counts, the 16 multiplies with their instruction descriptors and descriptor halves, the two copies of scales to columns 256 and 260, the epilogue's loads and stores, the end. With registers and labels blotted out and the constants above aside, the texts differ in the transposing warp and in the scheduler's multiplications (a shift by 5 there, a product with 56 here).
+Both use the same shared layout, barrier counts, eight stages, two store buffers and two accumulator slots. Each allocates 512 columns of Tensor Memory.

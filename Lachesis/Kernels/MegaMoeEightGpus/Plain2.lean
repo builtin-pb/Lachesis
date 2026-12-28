@@ -156,7 +156,7 @@ theorem mmaReads_nm (h : Shut ev A) {ss : List (Lachesis.Side L)} (hs : ev.sides
       | (simp only [Option.map_eq_some_iff] at has
          obtain ⟨sl, hsl, rfl⟩ := has
          obtain ⟨sp, hsp, hsl⟩ := Option.bind_eq_some_iff.1 hsl
-         exact tms_nm h hs hc (span_nm h hsp) hsl l hl)
+         exact tms_nm h hs hc (locs_nm h hsp) hsl l hl)
       | (simp only [Option.map_eq_some_iff] at has
          obtain ⟨fp, hfp, rfl⟩ := has
          exact sh hfp l hl)

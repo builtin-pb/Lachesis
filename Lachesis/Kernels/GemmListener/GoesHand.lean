@@ -106,7 +106,7 @@ theorem Least.done_at (h : W.Least G t i x j a b) (hs : 1 ≤ sub j a.op) (hu : 
       omega
 
 /-- The lane that allocates for block `r` of the cluster. -/
-theorem alloc_thread (W : World k d {e // D e}) (t : Thread k) {r : Nat} (hr : r < 4) : ∃ u : Thread k, clu u = clu t ∧ rk k u.1 = r ∧ wp u = 0 ∧ ln u = 0 ∧ u.1.val = bl k t.1 r ∧ op 791 (m0 0) .alloc ∈ W.prog u := by
+theorem alloc_thread (W : World k d {e // D e}) (t : Thread k) {r : Nat} (hr : r < 4) : ∃ u : Thread k, clu u = clu t ∧ rk k u.1 = r ∧ wp u = 0 ∧ ln u = 0 ∧ u.1.val = bl k t.1 r ∧ op 818 (m0 0) .alloc ∈ W.prog u := by
   obtain ⟨u, h1, h2, h3, h5, h6, -⟩ := W.thread_ t hr (w := 0) (by decide) (l := 0) (by decide)
   exact ⟨u, h1, h2, h3, h5, h6, mem_acts.2 (.inr (.inl (by rw [h3]; exact .head _)))⟩
 
@@ -155,7 +155,7 @@ theorem Halt.grant_goes {b0 : Nat} {v : Val} (h : W.Halt G t i x j ⟨[pool k t.
   obtain ⟨j0, y0, e0, D0⟩ := h.do_
   obtain rfl : i' = i := by
     rw [hx, hwt] at D0
-    have : ¬(op 791 (m0 0) Act.alloc).lt (op 791 (m0 0) Act.alloc) := by unfold Entry.lt; omega
+    have : ¬(op 818 (m0 0) Act.alloc).lt (op 818 (m0 0) Act.alloc) := by unfold Entry.lt; omega
     have h1 := mt (R.order D D0).1 this; have h2 := mt (R.order D0 D).1 this
     omega
   obtain ⟨name, inj, -, hn, -⟩ := S.whole.upTo
@@ -192,7 +192,7 @@ theorem last_or {H : Exec (ids (Thread k) Nat Nat Loc) {e // D e}} (hH : H.Admit
 
 /-- The pair's other block, and the lane that has its allocator. -/
 theorem mate_thread (W : World k d {e // D e}) (t : Thread k) : ∃ u : Thread k, clu u = clu t ∧ rk k u.1 = mate (rk k t.1) ∧ wp u = 0 ∧ ln u = 0 ∧ u.1.val = bl k t.1 (mate (rk k t.1)) ∧
-    ∃ m m', (⟨W.sq (clu t) + 1, 0, 989, m, .relinquish, false⟩ : Entry) ∈ W.prog u ∧ ⟨W.sq (clu t) + 1, 0, 1043, m', .dealloc, false⟩ ∈ W.prog u := by
+    ∃ m m', (⟨W.sq (clu t) + 1, 0, 1034, m, .relinquish, false⟩ : Entry) ∈ W.prog u ∧ ⟨W.sq (clu t) + 1, 0, 1088, m', .dealloc, false⟩ ∈ W.prog u := by
   have h4 := W.set.rk_lt t.1
   obtain ⟨u, h1, h2, h3, h5, h6, -⟩ := W.thread_ t (show mate (rk k t.1) < 4 by unfold mate; split <;> omega) (w := 0) (by decide) (l := 0) (by decide)
   obtain ⟨m, m', h7, h8⟩ := mem_end (k := k) (c := u.1) (V := W.sq (clu t)) h3
@@ -225,7 +225,7 @@ include R in
 theorem Least.free_goes {v : Val} (h : W.Least G t i x j ⟨[pool k t.1], .read .weak (.wait (.freed (1 - rk k t.1 % 2) 0 16)) v⟩ b) (ha : x.act = .dealloc) : G.AnswersLast W.H b := by
   have hk := (kind h.mem).2; rw [ha] at hk; obtain ⟨hw, hv, hj, hi, -⟩ := hk
   obtain ⟨u, h1, h2, h3, h5, h6, m, m1, h7, h7'⟩ := mate_thread S W t
-  have ht : tau k (rk k u.1) (wp u) ⟨W.sq (clu t) + 1, 0, 1043, m1, .dealloc, false⟩ ≤ tau k (rk k t.1) (wp t) x := by
+  have ht : tau k (rk k u.1) (wp u) ⟨W.sq (clu t) + 1, 0, 1088, m1, .dealloc, false⟩ ≤ tau k (rk k t.1) (wp t) x := by
     unfold tau phase local_; rw [hv, h3, hw, hi, hj]; simp
   obtain ⟨i', r, hc', hf, hdo⟩ := h.done_at S (by change 1 ≤ 1; decide) h1 h7' rfl ht
   obtain ⟨m', hd⟩ := hc'.did

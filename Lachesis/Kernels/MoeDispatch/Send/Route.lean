@@ -4,7 +4,7 @@ import Kernels.MoeDispatch.Send.Cells
 
 The first eight lanes read the IDs and publish the rank, ticket and
 four destinations. All thirty-two participate in deduplication. Every
-other warp goes directly to the CTA barrier. -/
+other warp goes directly to the width check. -/
 
 namespace Lachesis.Dispatch.Send
 open Front Lachesis.Flow
@@ -29,7 +29,7 @@ def allocAt (i u : Nat) := a.voteAt i u + 38 + 2
 def mapAt (i u : Nat) := allocEnd (a.allocAt i u) (a.expert u) u (a.peers u)
 def cellsAt (i u : Nat) := a.mapAt i u + 16 + 21
 
-def barAt (i u m : Nat) :=
+def routeEnd (i u m : Nat) :=
   if u < 32 then
     if u < 8 then cellsEnd (a.cellsAt i u) m (a.ticket u) else a.allocAt i u
   else i+2
@@ -62,7 +62,7 @@ theorem route (H : History S C) (hk : t.1.val/8%6 = 1) (hj : t.1.val/48 = j)
     (ha : Open (S := S) t.1 allow)
     (arg : Table C j r (S.launches[t.1].ℓ.arg 1)) (hz : z < n) (hu : u < 256)
     (w : T.Walk i i 20 0 (row (C.tensor j r 2) (C.slots j) n r u z) []) :
-    ∃ a : Lane, T.Walk i (a.barAt i u (C.slots j)) Site.destinations (firstMeet u)
+    ∃ a : Lane, T.Walk i (a.routeEnd i u (C.slots j)) 301 (firstMeet u)
       (block n r u z) (a.records (S := S) t C i j r z u) := by
   have h := H.kernel_text t hk
   have step := H.contract.valid.step j (hj ▸ H.contract.bound t.1)
@@ -75,7 +75,7 @@ theorem route (H : History S C) (hk : t.1.val/8%6 = 1) (hj : t.1.val/48 = j)
   case neg =>
     rw [ite_eq_right (ind_ne.mpr (by omega : 31 < u))] at w
     refine ⟨idle,?_⟩
-    simp only [Lane.records,Lane.barAt,firstMeet,warp,↓reduceIte]
+    simp only [Lane.records,Lane.routeEnd,firstMeet,warp,↓reduceIte]
     exact w.keep _ (by repeat' first | refine ⟨rfl,?_⟩ | trivial)
   rw [ite_eq_left (ind_zero (by omega : ¬31 < u))] at w
   obtain ⟨a,p⟩ := identify (m := C.slots j) H hk hj hr hn hz warp
@@ -91,7 +91,7 @@ theorem route (H : History S C) (hk : t.1.val/8%6 = 1) (hj : t.1.val/48 = j)
   case neg =>
     rw [ite_eq_right (ind_ne.mpr (by omega : 7 < u))] at pv
     refine ⟨⟨a,v,idle.counter⟩,?_⟩
-    simp only [Lane.records,Lane.barAt,firstMeet,warp,leader,↓reduceIte,List.append_nil]
+    simp only [Lane.records,Lane.routeEnd,firstMeet,warp,leader,↓reduceIte,List.append_nil]
     exact (front.join pv).keep (block n r u z)
       (by repeat' first | refine ⟨rfl,?_⟩ | trivial)
   rw [ite_eq_left (ind_zero (by omega : ¬7 < u))] at pv
@@ -103,7 +103,7 @@ theorem route (H : History S C) (hk : t.1.val/8%6 = 1) (hj : t.1.val/48 = j)
   have init := setup h pair (size.trans H.contract.valid.room) (by omega) leader wm.resume
   have ep := publish H hk hj hr ha arg leader pair init.resume
   refine ⟨⟨a,v,b⟩,?_⟩
-  simp only [Lane.records,Lane.barAt,firstMeet,warp,leader,↓reduceIte]
+  simp only [Lane.records,Lane.routeEnd,firstMeet,warp,leader,↓reduceIte]
   have back := (k.join wm).join init
   rw [List.append_nil] at back
   exact (front.join pv).join (back.join ep)

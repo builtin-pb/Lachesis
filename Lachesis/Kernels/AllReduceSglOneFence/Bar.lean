@@ -13,7 +13,7 @@ theorem gate_eq {m : Nat} (hm : m < 2) : m = 0 ∧ gate m = 339 ∨ m = 1 ∧ ga
   rcases (by omega : m = 0 ∨ m = 1) with rfl | rfl <;> simp [gate]
 
 namespace Hist
-open Host (base stop isSum Takes Arrives wordOf)
+open Host (isSum)
 variable {S : Launches} {h : Hist S} {t u : S.Thread} {e e' : h.E} {a b k n m : Nat} {x y : Ev (Option Nat × Loc)}
 
 /-- Two threads of one block of a sum. -/
@@ -42,8 +42,8 @@ theorem At.turn (hm : m < 2) (he : h.At e t (gate m) k x) : h.turn e = m := by
 
 theorem gate_mem (s : isSum t) (hm : m < 2) (o) : ∃ pc, (gate m, bar (S.prog.env t) pc m (o (gate m))) ∈ h.script t o := by
   rcases gate_eq hm with ⟨rfl, g⟩ | ⟨rfl, g⟩ <;> rw [g]
-  · exact ⟨52, Host.Line.mem _ _ (.bar0 s) (by decide +kernel)⟩
-  · exact ⟨72, Host.Line.mem _ _ (.bar1 s) (by decide +kernel)⟩
+  · exact ⟨37, Host.Line.mem _ _ (.bar0 s) (by decide +kernel)⟩
+  · exact ⟨127, Host.Line.mem _ _ (.bar1 s) (by decide +kernel)⟩
 
 /-- Thread `t`'s meeting `m` goes on, where it gets that far. -/
 def Met (h : Hist S) (t : S.Thread) (m : Nat) : Prop := ∃ pc, (gate m, met (S.prog.env t) pc m (h.o t (gate m))) ∈ h.script t (h.o t)
@@ -74,15 +74,15 @@ theorem at_barrier (he : h.At e t a k x) {κ c : Nat} (hl : h.X.In e (some κ, .
     rcases k with _ | _ | k <;> simp [unmet] at hs <;> subst st <;> simp at hx <;> subst x <;> simp [Ev.fp, mt] at hl
   cases h.toHost.line t m' with
   | bar0 s =>
-    by_cases ag : agrees 52 (h.o t 339) = true
+    by_cases ag : agrees 37 (h.o t 339) = true
     · obtain ⟨e1, e2⟩ := one' ag hs hx hl
-      refine ⟨s, e1, 0, by decide, rfl, ⟨52, ?_⟩, e2⟩
+      refine ⟨s, e1, 0, by decide, rfl, ⟨37, ?_⟩, e2⟩
       have := m'; unfold bar at this; rwa [ite_eq_left ag] at this
     · exact (off ag hs).elim
   | bar1 s =>
-    by_cases ag : agrees 72 (h.o t far) = true
+    by_cases ag : agrees 127 (h.o t far) = true
     · obtain ⟨e1, e2⟩ := one' ag hs hx hl
-      refine ⟨s, e1, 1, by decide, rfl, ⟨72, ?_⟩, e2⟩
+      refine ⟨s, e1, 1, by decide, rfl, ⟨127, ?_⟩, e2⟩
       have := m'; unfold bar at this; rwa [ite_eq_left ag] at this
     · exact (off ag hs).elim
   | gather | scatter | fetch | put =>
@@ -95,7 +95,7 @@ theorem at_barrier (he : h.At e t a k x) {κ c : Nat} (hl : h.X.In e (some κ, .
       | (obtain ⟨l, j⟩ := p; simp only [tiles, List.mem_flatMap, List.mem_map, Prod.mk.injEq] at hj; obtain ⟨_, -, _, -, rfl, -⟩ := hj; exact nm hl)
   | _ =>
     exfalso
-    simp [one, letGo, arg, arrive, take, add, look, wordOf, word] at hs'; (try casesm* _ ∨ _) <;> subst st <;> simp at hx <;> subst x <;> simp [Ev.fp, nm, np] at hl
+    simp [one, letGo, arg, add, look, word] at hs'; (try casesm* _ ∨ _) <;> subst st <;> simp at hx <;> subst x <;> simp [Ev.fp, nm, np] at hl
 
 theorem met_own (hm : h.Met t m) : ∃ r, (gate m, r) ∈ h.script t (h.o t) ∧ r.own[2]? = some [h.arrival t m] ∧ r.own[3]? = some [h.waiting t m] := by
   obtain ⟨pc, hm⟩ := hm

@@ -108,19 +108,7 @@ theorem up_tokens {x : Nat} (hx : x ≤ tokens k) : up k x = (x + tile k - 1) / 
   have hT := h.tile_pos
   have h1 := h.places_
   have h2 := h.tokens_le
-  have key : x + tile k - 1 < 2 ^ 31 := by omega
-  have e : ((x + tile k) % 2 ^ 32 + 4294967295) % 2 ^ 32 = x + tile k - 1 := by omega
-  have hd := (Nat.div_le_self (x + tile k - 1) (tile k)).trans_lt key
-  have ho : ofInt 32 (((x + tile k - 1) / tile k : Nat) : Int) = (x + tile k - 1) / tile k := by
-    generalize (x + tile k - 1) / tile k = z at *
-    clear e key h2 h1 hT; unfold ofInt; omega
-  unfold up
-  rw [e]
-  dsimp only
-  split
-  · change ofInt 32 ((toInt 32 (x + tile k - 1)).tdiv (toInt 32 (tile k))) = _
-    rw [toInt_small key, toInt_small h.tile_lt, ← Int.ofNat_tdiv]; exact ho
-  · rw [toInt_small key, ← Int.natCast_ediv]; exact ho
+  rw [up, show ((x + tile k) % 2 ^ 32 + 4294967295) % 2 ^ 32 = x + tile k - 1 by omega]
 
 theorem up_tokensOf (e : Nat) : up k (tokensOf k e) = tilesOf k e := h.up_tokens (tokensOf_le e)
 end Contract

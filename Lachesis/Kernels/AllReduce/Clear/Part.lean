@@ -19,7 +19,7 @@ theorem sweep (H : History S L.C) (h : OfText (S.prog.env t) text.line Site.push
     (hn : L.n ≤ 2048) (hx : L.x < L.n) (hy : L.y < 7) (hu : L.u < 128)
     (p : T.Walk i i (start second) 0 L.beginRegs []) :
     ∃ j rs, T.Walk i j (finish second) 0 (L.saved second) rs ∧ L.Swept t.1.val second rs ∧
-      j ≤ i+15+22*2^28 := by
+      j ≤ i+52+2^28 := by
   have pos : 0 < L.n := by omega
   have q := active h p
   by_cases hs : second.toNat < L.parts

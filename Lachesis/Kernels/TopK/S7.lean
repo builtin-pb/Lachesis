@@ -8,10 +8,11 @@ namespace Lachesis.TopK
 open Front
 noncomputable section
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 /-- The least of block `r`'s keys in bin `b`, and the greatest; as told where there are none. -/
-def IsLo (k : KLaunch) (d : KDecoded) (ρ L b r m : Nat) : Prop := (∀ p < ln L r, sbn (val k d ρ L (st L r + p)) = b → m ≤ kp k d ρ L r p) ∧ (m = 2 ^ 32 - 1 ∨ ∃ p < ln L r, sbn (val k d ρ L (st L r + p)) = b ∧ m = kp k d ρ L r p)
-def IsHi (k : KLaunch) (d : KDecoded) (ρ L b r m : Nat) : Prop := (∀ p < ln L r, sbn (val k d ρ L (st L r + p)) = b → kp k d ρ L r p ≤ m) ∧ (m = 0 ∨ ∃ p < ln L r, sbn (val k d ρ L (st L r + p)) = b ∧ m = kp k d ρ L r p)
+noncomputable def IsLo (k : KLaunch) (d : KDecoded) (ρ L b r m : Nat) : Prop := (∀ p < ln L r, sbn (val k d ρ L (st L r + p)) = b → m ≤ kp k d ρ L r p) ∧ (m = 2 ^ 32 - 1 ∨ ∃ p < ln L r, sbn (val k d ρ L (st L r + p)) = b ∧ m = kp k d ρ L r p)
+noncomputable def IsHi (k : KLaunch) (d : KDecoded) (ρ L b r m : Nat) : Prop := (∀ p < ln L r, sbn (val k d ρ L (st L r + p)) = b → kp k d ρ L r p ≤ m) ∧ (m = 0 ∨ ∃ p < ln L r, sbn (val k d ρ L (st L r + p)) = b ∧ m = kp k d ρ L r p)
 
 section
 variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k)
@@ -19,10 +20,12 @@ variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k)
 def O7 (r : Nat) (l : Loc) : Prop := (∃ o, 32 ≤ o ∧ (o < 148352 ∨ 148416 ≤ o) ∧ l = sr (blk h hρ r) o) ∨ ∃ R < 8, ∃ o, (o = 148352 + 4 * r ∨ o = 148384 + 4 * r) ∧ l ∈ wd (blk h hρ R) o
 include h hρ
 
+omit [Behind] in
 theorem o7_sr {r : Nat} (hr : r < 8) {l : Loc} (hl : O7 h hρ r l) : ∃ R < 8, ∃ o, 32 ≤ o ∧ l = sr (blk h hρ R) o := by
   rcases hl with ⟨o, h1, _, e⟩ | ⟨R, hR, o, ho, hl⟩
   · exact ⟨r, hr, o, h1, e⟩
   · obtain ⟨j, _, e⟩ := wd_mem.1 hl; exact ⟨R, hR, o + j, by omega, e⟩
+omit [Behind] in
 theorem o7_apart {r r' : Nat} (hr : r < 8) (hr' : r' < 8) (hne : r' ≠ r) (l : Loc) (h1 : O7 h hρ r l) (h2 : O7 h hρ r' l) : False := by
   have key {R R' o o' : Nat} (hR : R < 8) (hR' : R' < 8) (e : sr (blk h hρ R) o = sr (blk h hρ R') o') : R = R' ∧ o = o' := by
     simp only [sr, Loc.byte.injEq, Option.some.injEq, Prod.mk.injEq] at e; exact ⟨blk_inj h hρ hR hR' e.2.1.1, e.2.2⟩
@@ -34,6 +37,7 @@ theorem o7_apart {r r' : Nat} (hr : r < 8) (hr' : r' < 8) (hne : r' ≠ r) (l : 
 theorem o7_own {r : Nat} (hr : r < 8) : OwnO k (blk h hρ r) (O7 h hρ r) where
   own := fun o h1 h2 => .inl ⟨o, h1, .inl h2, rfl⟩
   given := fun l hl => by obtain ⟨_, _, _, _, rfl⟩ := o7_sr h hρ hr hl; exact not_given h (ρ := ρ) (.inl ⟨_, _, _, rfl⟩)
+omit [Behind] in
 theorem x03_given {r : Nat} (l : Loc) (hl : Given k l) : RdX k d h hρ (X03 k d h hρ) r l := by
   refine ⟨fun hm => hm.elim fun _ h2 => given_mine h hl h2.2, fun r' hr' hne hl' => ?_, .inl rfl⟩
   rcases hl' with ⟨v', u', o', rfl⟩ | ⟨R, _, h2 | h2 | h2⟩
@@ -59,7 +63,7 @@ theorem Lst.lo {L r b0 : Nat} {M : Mem} (hn : ln L r ≤ 65536) (hS : Lst k d h 
     · exact .inr ⟨p, hC.lt hq2 h1, h2, b2.trans h3⟩
 
 /-- What thread `q` of block `r` goes on with there: a bin that is not probed, told as `y`; SINGLE1's round is the first, of all keys, and 2,048 are wanted but those above the bin. -/
-def sgO (k : KLaunch) (d : KDecoded) (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) (L b0 r q y : Nat) : SgA where
+noncomputable def sgO (k : KLaunch) (d : KDecoded) (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) (L b0 r q y : Nat) : SgA where
   s := st L r
   n := ln L r
   b0 := b0
@@ -78,23 +82,23 @@ theorem step3c {F L N B n b0 : Nat} {M : Mem} {Ts : Nat → Nat → Tree} (hF : 
     (hh : ∀ R < 8, ∀ b < 1024, Holds4 M (blk h hρ R) (528 + 4 * b) (tot k d ρ L b)) (hT : ∀ r < 8, ∀ q < 1024, Ts r q = ((T2123 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r)).next []).next [])
     (next : ∀ M Ts, ∀ (lo hi : Nat → Nat) (bz : Nat → Nat → Nat), Grp k d h hρ L M → (∀ j < 8, IsLo k d ρ L b0 j (lo j) ∧ IsHi k d ρ L b0 j (hi j) ∧ lo j < 2 ^ 32 ∧ hi j < 2 ^ 32) →
       (∀ R < 8, ∀ j < 8, Holds4 M (blk h hρ R) (148352 + 4 * j) (lo j) ∧ Holds4 M (blk h hρ R) (148384 + 4 * j) (hi j)) → (∀ R < 8, ∀ t < 2048, Holds4 M (blk h hρ R) (528 + 4 * t) (num (ln L R) fun p => kp k d ρ L R p / 2 ^ 21 = t)) →
-      (∀ r < 8, ∀ q < 1024, cvB.gives [bh b0] (bz r q) = true ∧ Ts r q = sg0 k d h hρ r F q (sgO k d h hρ L b0 r q (bz r q))) → Row h hρ (N + 6) (B + 200) false n M Ts) :
-    Row h hρ (N + 6) (B + 200) false (n + 1) M Ts := by
+      (∀ r < 8, ∀ q < 1024, cvB.gives [bh b0] (bz r q) = true ∧ Ts r q = sg0 k d h hρ r F q (sgO k d h hρ L b0 r q (bz r q))) → Row h hρ (N + 6) (B + 328) false n M Ts) :
+    Row h hρ (N + 6) (B + 328) false (n + 1) M Ts := by
   have hO (r : Nat) (hr : r < 8) (l : Loc) (hl : O7 h hρ r l) : (M l).plain := by
     obtain ⟨R, hR, o, ho, rfl⟩ := o7_sr h hρ hr hl
     exact hM.plain R hR _ ⟨_, _, _, rfl⟩ fun o' h' e => by have := sr_inj e; omega
   let Te (r q bz : Nat) : Tree := (sgO k d h hρ L b0 r q bz).on (T12156 (t := tb h hρ r q) F)
-  have hTe (r q bz : Nat) : ∃ K K', Te r q bz = .act (.arr 5408) K ∧ K [] = .act (.await 5409) K' := ⟨_, _, rfl, rfl⟩
-  refine step3 h hρ (N := N + 4) (B := B + 191) (O := O7 h hρ) (X := X03 k d h hρ) hL2 hb0 hbin hM hh hT (fun r hr => o7_own h hρ hr) hO (fun r hr r' hr' hne l h1 h2 => o7_apart h hρ hr hr' hne l h1 h2) (fun r hr => own_x03 h hρ hr) (.inl fun _ _ _ h => h)
+  have hTe (r q bz : Nat) : ∃ K K', Te r q bz = .act (.arr 5314) K ∧ K [] = .act (.await 5315) K' := ⟨_, _, rfl, rfl⟩
+  refine step3 h hρ (N := N + 4) (B := B + 319) (O := O7 h hρ) (X := X03 k d h hρ) hL2 hb0 hbin hM hh hT (fun r hr => o7_own h hρ hr) hO (fun r hr r' hr' hne l h1 h2 => o7_apart h hρ hr hr' hne l h1 h2) (fun r hr => own_x03 h hρ hr) (.inl fun _ _ _ h => h)
     (fun r M' T' => (∀ l, O7 h hρ r l → (M' l).plain) ∧ (∀ p < 8 * ((ln L r + 7) / 8), ∀ j < 2, M' (sr (blk h hρ r) (17024 + 2 * p + j)) = .num (val k d ρ L (st L r + p) / 256 ^ j % 256)) ∧ (∀ t < 2048, Holds4 M' (blk h hρ r) (528 + 4 * t) (num (ln L r) fun p => kp k d ρ L r p / 2 ^ 21 = t)) ∧
       Lst k d h hρ r (fun q => mnL k d ρ L r b0 (gvs (ln L r) q)) (fun q => mxL k d ρ L r b0 (gvs (ln L r) q)) M' ∧ ∀ q < 1024, ∃ y, cvB.gives [bh b0] y = true ∧ T' q = Te r q y)
-    (fun r hr M1 T1 hp1 hM1 hT1 => ?_) fun Ms Ts' hFn => ⟨fun r hr => ⟨5408, fun q hq => by obtain ⟨y, _, e⟩ := (hFn r hr).2.2.2.2 q hq; rw [e]; exact hTe r q y⟩, fun M' h1 h2 Ts'' hT'' => ?_⟩
+    (fun r hr M1 T1 hp1 hM1 hT1 => ?_) fun Ms Ts' hFn => ⟨fun r hr => ⟨5314, fun q hq => by obtain ⟨y, _, e⟩ := (hFn r hr).2.2.2.2 q hq; rw [e]; exact hTe r q y⟩, fun M' h1 h2 Ts'' hT'' => ?_⟩
   · have hln := ln_le (r := r) hL2.2
-    refine .inr (rec3p h hρ (own_x03 h hρ hr) (o7_own h hρ hr) (B := B + 185) (by omega) hr hL3 hL2 hb0 hbin hM1 htot hp1 (fun o h1 h2 => .inl ⟨o, by unfold tb3 at h1; split at h1 <;> omega, by unfold tb3 at h2; rw [ite_eq_right hp] at h2; omega, rfl⟩) hT1 (fun h' => absurd h' hp) fun _ M2 T2 hp2 hM2 hT2 => ?_)
+    refine .inr (rec3p h hρ (own_x03 h hρ hr) (o7_own h hρ hr) (B := B + 313) (by omega) hr hL3 hL2 hb0 hbin hM1 htot hp1 (fun o h1 h2 => .inl ⟨o, by unfold tb3 at h1; split at h1 <;> omega, by unfold tb3 at h2; rw [ite_eq_right hp] at h2; omega, rfl⟩) hT1 (fun h' => absurd h' hp) fun _ M2 T2 hp2 hM2 hT2 => ?_)
     choose! y hy hT2 using hT2
     refine cntS h hρ (B := B + 36) (n := N + 2) (b0 := b0) (cf := fun q => sgO k d h hρ L b0 r q (y q)) hF hr hL3 hL2 (by omega) (fun q _ => ⟨rfl, rfl, rfl, rfl⟩) hM2.given hp2 (fun t ht l hl => ?_) (fun l hl => x03_given h hρ (r := r) l hl) hM2.zero hT2 fun M3 T3 hp3 hk3 htb hT3 => ?_
     · exact ⟨(o7_own h hρ hr).wd (by omega) (by omega) hl, (own_x03 h hρ hr).wd (by omega) hl⟩
-    refine Cta.least h hρ (N := N) (B := B + 180) (a := fun q => sgO k d h hρ L b0 r q (y q)) (mn := fun q => mnL k d ρ L r b0 (gvs (ln L r) q)) (mx := fun q => mxL k d ρ L r b0 (gvs (ln L r) q))
+    refine Cta.least h hρ (N := N) (B := B + 308) (a := fun q => sgO k d h hρ L b0 r q (y q)) (mn := fun q => mnL k d ρ L r b0 (gvs (ln L r) q)) (mx := fun q => mxL k d ρ L r b0 (gvs (ln L r) q))
       hr (fun _ _ => mnL_lt) (fun _ _ => mxL_lt) hp3 (fun o h1 h2 => ⟨(o7_own h hρ hr).own o h1 h2, own_x03 h hρ hr o (.inl h2)⟩) (fun R hR o ho l hl => .inr ⟨R, hR, o, ho, hl⟩) hT3 fun M4 T4 hp4 hk4 hL4 hT4 => ⟨hp4, fun p hp j hj => ?_, fun t ht j hj => ?_, hL4, fun q hq => ⟨y q, hy q hq, hT4 q hq⟩⟩
     · rw [hk4 _ (fun o ho e => by have := sr_inj e; omega) fun R _ o ho hl => by obtain ⟨j', _, e⟩ := wd_mem.1 hl; simp only [sr, Loc.byte.injEq] at e; have := e.2.2; omega,
         hk3 _ fun t _ hl => by obtain ⟨j', _, e⟩ := wd_mem.1 hl; have := sr_inj e; omega]

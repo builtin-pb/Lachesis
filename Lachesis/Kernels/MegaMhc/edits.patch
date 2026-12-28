@@ -1,0 +1,150 @@
+--- a/deep_gemm/include/deep_gemm/impls/sm100_mega_mhc_inference.cuh
++++ b/deep_gemm/include/deep_gemm/impls/sm100_mega_mhc_inference.cuh
+@@ -182,7 +182,7 @@
+                     for (uint32_t k_block_idx = 0; k_block_idx < num_task_k_blocks; ++ k_block_idx) {
+                         CUTE_TIE_DECL(pipeline.advance(), stage_idx, stage_phase);
+                         empty_barriers[stage_idx].wait(stage_phase ^ 1u);
+-                        load_hidden_block(stage_idx, get_task_k_begin(split_idx) + k_block_idx * BLOCK_K, m_idx);
++                        load_hidden_block(stage_idx, stage_phase, get_task_k_begin(split_idx) + k_block_idx * BLOCK_K, m_idx);
+                     }
+                 }
+             }
+@@ -193,7 +193,7 @@
+             // Warp 0: residual and X TMA-load worker
+             run_tma_load_worker(
+                 smem.empty_io_barriers,
+-                [&](const uint32_t& stage_idx, const uint32_t& k_idx, const uint32_t& m_idx) {
++                [&](const uint32_t& stage_idx, uint32_t, const uint32_t& k_idx, const uint32_t& m_idx) {
+                     tma::copy<BLOCK_K, BLOCK_M, kSwizzleMode, nv_bfloat16, true>(
+                         &tensor_map_residual, &smem.full_io_barriers[stage_idx],
+                         reinterpret_cast<nv_bfloat16*>(smem.residual[stage_idx][0]), k_idx, m_idx);
+@@ -206,7 +206,8 @@
+             // Warp 1: Fn TMA-load worker
+             run_tma_load_worker(
+                 smem.empty_fn_barriers,
+-                [&](const uint32_t& stage_idx, const uint32_t& k_idx, const uint32_t&) {
++                [&](const uint32_t& stage_idx, uint32_t phase, const uint32_t& k_idx, const uint32_t&) {
++                    smem.full_fn_barriers[stage_idx].wait(phase ^ 1u);
+                     tma::copy<BLOCK_K, kNumRoutes * kNumHCOutputs, kSwizzleMode, float, true,
+                               static_cast<uint64_t>(cute::TMA::CacheHintSm100::EVICT_LAST)>(
+                         &tensor_map_fn, &smem.full_fn_barriers[stage_idx],
+@@ -489,7 +490,7 @@
+                         }
+ 
+                         const auto tmem_values = reinterpret_cast<const uint32_t(*)[4]>(post_values);
+-                        const uint32_t tmem_addr = tmem_base + a_stage_idx * kNumTmemColumnsPerAStage;
++                        const uint32_t tmem_addr = tmem_base + ((warp_idx % 4) << 21) + a_stage_idx * kNumTmemColumnsPerAStage;
+                         cute::SM100_TMEM_STORE_16dp256b4x::copy(
+                             tmem_values[0][0], tmem_values[0][1], tmem_values[0][2], tmem_values[0][3],
+                             tmem_values[1][0], tmem_values[1][1], tmem_values[1][2], tmem_values[1][3],
+@@ -531,20 +532,25 @@
+                 const float reduced_x1_1 = math::warp_reduce_sum<kNumLanesPerRowGroup>(
+                     x1_sqr_sums[1].x + x1_sqr_sums[1].y);
+ 
+-                smem.hc_norm_sqr_sums[kPostWorkerIdx][row_indices[0]] = reduced_hc_norm_0;
+-                smem.hc_norm_sqr_sums[kPostWorkerIdx][row_indices[1]] = reduced_hc_norm_1;
+-                smem.x1_sqr_sums[kPostWorkerIdx][row_indices[0]] = reduced_x1_0;
+-                smem.x1_sqr_sums[kPostWorkerIdx][row_indices[1]] = reduced_x1_1;
++                if (col_pair_idx == 0) {
++                    smem.hc_norm_sqr_sums[kPostWorkerIdx][row_indices[0]] = reduced_hc_norm_0;
++                    smem.hc_norm_sqr_sums[kPostWorkerIdx][row_indices[1]] = reduced_hc_norm_1;
++                    smem.x1_sqr_sums[kPostWorkerIdx][row_indices[0]] = reduced_x1_0;
++                    smem.x1_sqr_sums[kPostWorkerIdx][row_indices[1]] = reduced_x1_1;
++                }
+                 __syncwarp();
+ 
+                 if (cute::elect_one_sync())
+                     smem.full_stats_barrier.arrive();
+                 __syncwarp();
+             }
++            constexpr uint32_t barrier_id = kFirstPostWGIdx + kPostWorkerIdx;
++            asm volatile("barrier.sync %0, 128;" :: "n"(barrier_id) : "memory");
++            cutlass::arch::warpgroup_reg_dealloc<kNumLightweightRegisters>();
++            asm volatile("barrier.sync %0, 128;" :: "n"(barrier_id) : "memory");
+         };
+         warp_idx < (kFirstPostWGIdx + 1) * kNumWarpsPerWG ?
+             run_post_worker(cute::Int<0>{}) : run_post_worker(cute::Int<1>{});
+-        cutlass::arch::warpgroup_reg_dealloc<kNumLightweightRegisters>();
+     } else if (warp_idx < kMixWGIdx * kNumWarpsPerWG) {
+         // WG3: workspace-epilogue worker, draining one split accumulator block per grid-stride task
+         cutlass::arch::warpgroup_reg_dealloc<kNumLightweightRegisters>();
+@@ -577,7 +583,7 @@
+ 
+             DG_STATIC_ASSERT(BLOCK_N == 3 * kNumOutputValuesPerLoad, "Unsupported workspace output width");
+             uint32_t values[3 * kNumLanesPerRowGroup];
+-            const uint32_t tmem_addr = tmem_base + kAccumTmemStartColumn + accum_stage_idx * BLOCK_N;
++            const uint32_t tmem_addr = tmem_base + ((warp_idx % 4) << 21) + kAccumTmemStartColumn + accum_stage_idx * BLOCK_N;
+             cute::SM100_TMEM_LOAD_16dp256b2x::copy(tmem_addr, values[0], values[1], values[2], values[3],
+                                                               values[4], values[5], values[6], values[7]);
+             cute::SM100_TMEM_LOAD_16dp256b1x::copy(tmem_addr + 2 * kNumOutputValuesPerLoad,
+@@ -605,6 +611,7 @@
+             }
+ 
+             ptx::tcgen05_before_thread_sync();
++            __syncwarp();
+             if (cute::elect_one_sync())
+                 smem.empty_accum_barriers[accum_stage_idx].arrive();
+ 
+@@ -622,14 +629,15 @@
+             }
+ 
+             __syncwarp();
+-            if (cute::elect_one_sync()) {
++            const bool leader = cute::elect_one_sync();
++            if (leader)
++                smem.mix_arrival_barrier.arrive();
++            // Hold the statistics slot until Mix has a successful wait for this phase.
++            if (warp_idx_in_wg == 0)
++                smem.mix_arrival_barrier.wait(task_phase);
++            if (leader) {
+                 smem.empty_stats_barrier.arrive();
+-                smem.mix_arrival_barrier.arrive();
+-            }
+-
+-            if (warp_idx_in_wg == 0) {
+-                smem.mix_arrival_barrier.wait(task_phase);
+-                if (cute::elect_one_sync())
++                if (warp_idx_in_wg == 0)
+                     sched::mega_mhc::Mix::arrive(gmem_split_barriers, m_block_idx);
+             }
+         }
+--- a/deep_gemm/include/deep_gemm/epilogue/sm100_mega_mhc_forward.cuh
++++ b/deep_gemm/include/deep_gemm/epilogue/sm100_mega_mhc_forward.cuh
+@@ -63,7 +63,7 @@
+     float mix_value = 0.0f;
+     if (is_hc_output_lane) {
+         const uint32_t mix_scale_idx = is_pre_lane ? 0u : is_pre_or_post_lane ? 1u : 2u;
+-        const float affine_value = hc_output * hc_rms_scale * mix_args.scales[mix_scale_idx] + mix_args.bases[lane_idx];
++        const float affine_value = __fmaf_rn(hc_output * hc_rms_scale, mix_args.scales[mix_scale_idx], mix_args.bases[lane_idx]);
+         if (is_pre_or_post_lane) {
+             const float sigmoid = math::fast_rcp(1.0f + __expf(-affine_value));
+             mix_value = is_pre_lane ? sigmoid + mix_args.hc_pre_eps : sigmoid * mix_args.hc_post_scale;
+@@ -79,7 +79,7 @@
+         const float row_max = math::warp_reduce_max<kNumRoutes>(value);
+         value = __expf(value - row_max);
+         float row_sum = math::warp_reduce_sum<kNumRoutes>(value);
+-        value = value * math::fast_rcp(row_sum) + mix_args.sinkhorn_eps;
++        value = __fmaf_rn(value, math::fast_rcp(row_sum), mix_args.sinkhorn_eps);
+ 
+         const auto get_col_sum = [](const float& element) {
+             // For four routes, these XORs combine adjacent rows, then the two row pairs.
+@@ -119,7 +119,9 @@
+ 
+ // Shared normalization and FP8 output helpers.
+ CUTLASS_DEVICE nv_bfloat162 normalize_pair(const float2& input, const float2& weight, const float& scale) {
+-    return __float22bfloat162_rn(__fmul2_rn(__fmul2_rn(input, float2(scale, scale)), weight));
++    float2 pair;
++    asm("mov.b32 %0, %2; mov.b32 %1, %2;" : "=f"(pair.x), "=f"(pair.y) : "f"(scale));
++    return __float22bfloat162_rn(__fmul2_rn(__fmul2_rn(input, pair), weight));
+ }
+ 
+ CUTLASS_DEVICE nv_bfloat162 normalize_pair(const nv_bfloat162& input, const nv_bfloat162& weight, const float& scale) {
+@@ -327,7 +329,7 @@
+ 
+     cutlass::arch::warpgroup_reg_alloc<kNumRegisters>();
+     while (true) {
+-        uint32_t task_ticket;
++        uint32_t task_ticket = 0;
+         // The Norm worker control flow is warp-uniform, so lane 0 always takes the ticket
+         if (lane_idx == 0)
+             task_ticket = atomicAdd(&smem.next_norm_task_ticket, 1u);

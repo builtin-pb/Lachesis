@@ -5,11 +5,13 @@ import Kernels.TopK.D1
 namespace Lachesis.TopK
 open Front
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 /-- How many scores of block `R` fall in bin `b`; and how many of the row. -/
 noncomputable def hb (k : KLaunch) (d : KDecoded) (ρ L R b : Nat) : Nat := num (ln L R) fun p => kb k d ρ L R p = b
 noncomputable def tot (k : KLaunch) (d : KDecoded) (ρ L b : Nat) : Nat := ((List.range 8).map fun R => hb k d ρ L R b).sum
 theorem hb_le (k : KLaunch) (d : KDecoded) {ρ L R b : Nat} (hL : L ≤ 2 ^ 19) : hb k d ρ L R b ≤ 65536 := (num_le _ _).trans (ln_le hL)
+omit [Behind] in
 theorem range8 : List.range 8 = [0, 1, 2, 3, 4, 5, 6, 7] := rfl
 theorem tot_eq {ρ L b : Nat} : tot k d ρ L b = hb k d ρ L 0 b + hb k d ρ L 1 b + hb k d ρ L 2 b + hb k d ρ L 3 b + hb k d ρ L 4 b + hb k d ρ L 5 b + hb k d ρ L 6 b + hb k d ρ L 7 b := by
   unfold tot; simp [range8]; omega
@@ -19,8 +21,10 @@ theorem tot_le {ρ L b : Nat} (hL : L ≤ 2 ^ 19) : tot k d ρ L b ≤ 2 ^ 19 :=
   have := this 0; have := ‹∀ R, _› 1; have := ‹∀ R, _› 2; have := ‹∀ R, _› 3; have := ‹∀ R, _› 4; have := ‹∀ R, _› 5; have := ‹∀ R, _› 6; have := ‹∀ R, _› 7
   omega
 
+omit [Behind] in
 theorem xor_eight : ∀ q < 32, ∀ δ ∈ [4, 2, 1], (q ^^^ δ) < 32 ∧ (q ^^^ δ) / 8 = q / 8 ∧ (q ^^^ δ) % 8 = (q % 8) ^^^ δ := by decide +kernel
 
+omit [Behind] in
 /-- The exchange over four, two and one lanes adds up all eight. -/
 theorem bfly_sum {f : Nat → Nat} {q : Nat} (hq : q < 8) :
     ((f q + f (q ^^^ 4)) + (f (q ^^^ 2) + f ((q ^^^ 2) ^^^ 4))) + ((f (q ^^^ 1) + f ((q ^^^ 1) ^^^ 4)) + (f ((q ^^^ 1) ^^^ 2) + f (((q ^^^ 1) ^^^ 2) ^^^ 4))) = f 0 + f 1 + f 2 + f 3 + f 4 + f 5 + f 6 + f 7 := by
@@ -30,9 +34,11 @@ section
 variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k)
 include h hρ
 
+omit [Behind] in
 theorem blk_inj {r r' : Nat} (hr : r < 8) (hr' : r' < 8) (e : ((blk h hρ r : Fin _) : Nat) = blk h hρ r') : r = r' := by
   have h1 := blk_rk h hρ hr; have h2 := blk_rk h hρ hr'
   rw [e] at h1; omega
+omit [Behind] in
 /-- Words of two blocks, or two words of one. -/
 theorem wd_apart {R R' o o' : Nat} (hR : R < 8) (hR' : R' < 8) (hne : R ≠ R' ∨ o + 4 ≤ o' ∨ o' + 4 ≤ o) : Disj (wd (blk h hρ R) o) (wd (blk h hρ R') o') := fun l h1 h2 => by
   obtain ⟨j, hj, rfl⟩ := wd_mem.1 h1; obtain ⟨j', hj', e⟩ := wd_mem.1 h2
@@ -97,9 +103,9 @@ theorem sum_blk {F L r B : Nat} {M : Mem} {Ts : Nat → Tree} {rd : Loc → Prop
       rw [show (32 * w + (q ^^^ 4)) / 8 = (32 * w + q) / 8 by omega, show (32 * w + (q ^^^ 2)) / 8 = (32 * w + q) / 8 by omega, show (32 * w + (q ^^^ 1)) / 8 = (32 * w + q) / 8 by omega, show (32 * w + ((q ^^^ 2) ^^^ 4)) / 8 = (32 * w + q) / 8 by omega, show (32 * w + ((q ^^^ 1) ^^^ 2)) / 8 = (32 * w + q) / 8 by omega, show (32 * w + ((q ^^^ 1) ^^^ 4)) / 8 = (32 * w + q) / 8 by omega, show (32 * w + (((q ^^^ 1) ^^^ 2) ^^^ 4)) / 8 = (32 * w + q) / 8 by omega]
     let ad' (q : Nat) : Nat := dis 32 ((32 * w + q) % 8 * 2 ^ 24 + (1280 + (528 + 4 * (128 * r + (32 * w + q) / 8)))) 0
     let K3 (q x : Nat) : Tree := .act (.st .cluster 4 (ad' q) [x]) fun _ => Te (32 * w + q)
-    let K2 (q x : Nat) : Tree := bf 3772 1 q x (K3 q)
-    let K1 (q x : Nat) : Tree := bf 3770 2 q x (K2 q)
-    refine .run (n := B + 7) (fun q es T => es = [] ∧ T = bf 3768 4 q (x0 q) (K1 q)) (fun q hq => ?_) fun es' Ts' hP => ?_
+    let K2 (q x : Nat) : Tree := bf 3777 1 q x (K3 q)
+    let K1 (q x : Nat) : Tree := bf 3775 2 q x (K2 q)
+    refine .run (n := B + 7) (fun q es T => es = [] ∧ T = bf 3773 4 q (x0 q) (K1 q)) (fun q hq => ?_) fun es' Ts' hP => ?_
     · have hq1 : 32 * w + q < 1024 := by omega
       rw [hT _ hq1, T2083_next]
       refine Lw.told (n := B + 5) (hadr hq1) (by omega) (.ld (n := B + 4) (fps := [W (32 * w + q)]) (vs := [x0 q]) ?_ ?_ (fun fp hf l hl => ⟨⟨?_, (fun h => by cases h), id, by simp, fun t' ht' hne hl' => hWd ht' hq1 hne l hl' (List.mem_singleton.1 hf ▸ hl)⟩, by simp⟩) ?_)
@@ -129,7 +135,7 @@ theorem sum_blk {F L r B : Nat} {M : Mem} {Ts : Nat → Tree} {rd : Loc → Prop
       · subst he; exact .inr ⟨rfl, rfl⟩
       · exact .inl (hWd hq hq' he)
     exact ⟨fun q hq q' hq' _ x hx y hy => ag hq hq' hx hy, fun q hq => List.pairwise_of_forall_mem_list fun x hx y hy => ag hq hq hx hy⟩
-  · refine .inl ⟨.inr ⟨3775, fun q hq => by rw [(hP q hq).2]; exact T2123_arr⟩, fun R hR b hb' j hj => ?_, fun q hq => (hP q hq).2⟩
+  · refine .inl ⟨.inr ⟨3780, fun q hq => by rw [(hP q hq).2]; exact T2123_arr⟩, fun R hR b hb' j hj => ?_, fun q hq => (hP q hq).2⟩
     have := hput (8 * b + R) (by omega) (W (8 * b + R)) _ (by rw [(hP _ (by omega)).1]; exact .head _) j (sr (blk h hρ R) (528 + 4 * (128 * r + b) + j)) (by simp only [W, show (8 * b + R) % 8 = R by omega, show (8 * b + R) / 8 = b by omega]; simp [wd, hj])
     rwa [show (8 * b + R) / 8 = b by omega] at this
 end

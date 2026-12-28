@@ -30,7 +30,7 @@ theorem Counts.ph_eq : ∀ {F : List Entry} {p m : Nat}, Counts p m F → ∀ x 
 theorem plan_bars (k : KLaunch) (c w w' : Nat) : barsIn (plan k (active k) c w) = barsIn (plan k (active k) c w') := by
   unfold plan
   simp only [barsIn_append]
-  have (w : Nat) : barsIn (if c = 0 ∧ w % 2 ^ 32 = 3 then [(118, false)] else []) = 0 := by split <;> rfl
+  have (w : Nat) : barsIn (if c = 0 ∧ w % 2 ^ 32 = 3 then [(120, false)] else []) = 0 := by split <;> rfl
   rw [this, this]
 
 variable {k : KLaunch} {d : KDecoded} {runs : Thread k → List (StepOut Loc)} {E : Type} {G : Exec (ids (Thread k) Nat Nat Loc) E} {D : E → Prop}

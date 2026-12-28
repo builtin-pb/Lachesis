@@ -8,7 +8,7 @@ namespace Lachesis.AllReduceSglOneFence
 open Front Flow Exec
 
 namespace Hist
-open Host (base stop isSum Takes Arrives wordOf)
+open Host (isSum)
 variable {S : Launches} {h : Hist S} {t u : S.Thread} {e e' : h.E} {a b k n m i j : Nat} {x y : Ev (Option Nat × Loc)}
 
 theorem size_call {κ κ' : Nat} (e : κ / 24 = κ' / 24) : h.size κ = h.size κ' := by unfold Host.size; rw [e]
@@ -42,8 +42,9 @@ theorem fed (he : h.At e t a k x) (hl : h.X.In e (none, .heap m b)) (data : m < 
   have tl := t.1.isLt
   have ne {w : h.E} {u : S.Thread} {y} (hw : h.At w u 13 0 y) (lt : u.1.val < t.1.val) : w ≠ e := by
     rintro rfl; obtain ⟨rfl, -⟩ := hw.is he; omega
-  rcases he.uses hl with ⟨i, s, hi, hm, b1, b2, rfl, ⟨rfl, l⟩ | ⟨-, l⟩⟩ | ⟨⟨_, _, ⟨-, hu⟩, -⟩, hm, -⟩ | ⟨s, hn, b1, b2, rfl, ⟨rfl, hm, l⟩ | ⟨-, -, l⟩⟩
+  rcases he.uses hl with ⟨i, s, hi, hm, b1, b2, rfl, ⟨rfl, l⟩ | ⟨-, l⟩⟩ | ⟨-, hu, hm, -⟩ | ⟨s, hn, b1, b2, rfl, ⟨rfl, hm, l⟩ | ⟨-, -, l⟩⟩
   · have := tile_lt hi
+    have := h.ld_lt t hi
     unfold Host.isSum at s
     obtain ⟨u, w, y, hu, hw, w1, w2⟩ := put_at (h := h) ⟨24 * (t.1.val / 24) + m, by omega⟩ (by simp; omega) (b := b) ((show b < h.size t.1 by omega).trans_eq (size_call (by simp only; omega))) fun u hu => ended_before he s (by omega) (by rw [hu]; simp; omega)
     have hu := congrArg Fin.val hu; simp only at hu

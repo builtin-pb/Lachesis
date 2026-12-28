@@ -5,7 +5,9 @@ import Kernels.TopK.D2
 namespace Lachesis.TopK
 open Front
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
+omit [Behind] in
 /-- **The blocks' memories, put together**: where block `r` may have written, its own; elsewhere what was there. -/
 theorem glue {O : Nat → Loc → Prop} (ha : ∀ r < 8, ∀ r' < 8, r' ≠ r → ∀ l, O r l → ¬O r' l) (Ms : Nat → Mem) (M : Mem) : ∃ M' : Mem, (∀ l, (∃ r < 8, O r l ∧ (M' l).le (Ms r l)) ∨ (∀ r < 8, ¬O r l) ∧ (M' l).le (M l)) ∧
     (∀ r < 8, ∀ l, O r l → (Ms r l).plain → M' l = Ms r l) ∧ ∀ l, (∀ r < 8, ¬O r l) → (M l).plain → M' l = M l := by
@@ -31,6 +33,7 @@ theorem glue {O : Nat → Loc → Prop} (ha : ∀ r < 8, ∀ r' < 8, r' ≠ r �
   · beta_reduce
     rw [dite_eq_right fun ⟨r, hr, h⟩ => hl r hr h]; exact ite_eq_left hp
 
+omit [Behind] in
 /-- More phases may be allowed. -/
 theorem Cta.mono {e : Nat → Env Reg Loc} {M0 : Mem} {Inp rd O D : Loc → Prop} {first : Bool} {B : Nat} {Fin : Mem → (Nat → Tree) → Prop} : ∀ {n m b : Nat} {M : Mem} {Ts : Nat → Tree}, n ≤ m → Cta e M0 Inp rd O D first B Fin n b M Ts → Cta e M0 Inp rd O D first B Fin m b M Ts
   | 0, 0, _, _, _, _, h => h
@@ -52,17 +55,20 @@ abbrev Row (N B : Nat) (first : Bool) (n : Nat) (M : Mem) (Ts : Nat → Nat → 
 
 include h hρ
 
-omit h hρ in
+omit h hρ [Behind] in
 theorem Holds4.eq_of {M M' : Mem} {c o v : Nat} (hv : Holds4 M c o v) (h : ∀ l ∈ wd c o, (M l).plain → M' l = M l) : Holds4 M' c o v := fun j hj => by
   rw [h _ (wd_mem.2 ⟨j, hj, rfl⟩) (by rw [hv j hj]; trivial)]; exact hv j hj
 
+omit [Behind] in
 theorem xs_apart {r r' : Nat} (hr : r < 8) (hr' : r' < 8) (hne : r' ≠ r) (l : Loc) (h1 : Xs2 k d h hρ r l) (h2 : Xs2 k d h hρ r' l) : False := by
   obtain ⟨R, hR, b, hb, h1⟩ := h1; obtain ⟨R', hR', b', hb', h2⟩ := h2
   exact wd_apart h hρ hR hR' (by omega) l h1 h2
+omit [Behind] in
 theorem xs_shr {r : Nat} (hr : r < 8) {l : Loc} (h1 : Xs2 k d h hρ r l) : ∃ R < 8, ∃ o, 528 ≤ o ∧ o < 4624 ∧ l = sr (blk h hρ R) o := by
   obtain ⟨R, hR, b, hb, h1⟩ := h1; obtain ⟨j, hj, rfl⟩ := wd_mem.1 h1
   exact ⟨R, hR, _, by omega, by omega, rfl⟩
 
+omit [Behind] in
 theorem mapa1615 {r q : Nat} (hr : r < 8) (hq : q < 1024) : (eb h hρ r q).mapa (v1615 k (tb h hρ r q)) (v1613 k (tb h hρ r q)) = some (q % 8 * 2 ^ 24 + (1280 + (528 + 4 * (128 * r + q / 8)))) := by
   obtain ⟨e1, e2⟩ := s1615 h hρ hr hq
   rw [e1, e2, h.mapa, win_r h hρ hr]
@@ -75,7 +81,7 @@ theorem step2 {F L N B n : Nat} {M : Mem} {Ts : Nat → Nat → Tree} (hL2 : 163
     (hT : ∀ r < 8, ∀ q < 1024, Ts r q = ((T2083 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r)).next []).next [])
     (next : ∀ M Ts, Grp k d h hρ L M → (∀ R < 8, ∀ b < 1024, Holds4 M (blk h hρ R) (528 + 4 * b) (tot k d ρ L b)) → (∀ r < 8, ∀ q < 1024, Ts r q = ((T2123 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r)).next []).next []) → Row h hρ (N + 1) (B + 8) false n M Ts) :
     Row h hρ (N + 1) (B + 8) false (n + 1) M Ts := by
-  refine ⟨Xs2 k d h hρ, Xs2 k d h hρ, fun _ _ _ => none, fun _ _ => [3768, 3770, 3772, 3775], true, fun r M' Ts' => (∀ R < 8, ∀ b < 128, Holds4 M' (blk h hρ R) (528 + 4 * (128 * r + b)) (tot k d ρ L (128 * r + b))) ∧ ∀ q < 1024, Ts' q = T2123 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r), ?_⟩
+  refine ⟨Xs2 k d h hρ, Xs2 k d h hρ, fun _ _ _ => none, fun _ _ => [3773, 3775, 3777, 3780], true, fun r M' Ts' => (∀ R < 8, ∀ b < 128, Holds4 M' (blk h hρ R) (528 + 4 * (128 * r + b)) (tot k d ρ L (128 * r + b))) ∧ ∀ q < 1024, Ts' q = T2123 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r), ?_⟩
   constructor
   · refine ⟨_, fun r hr q hq => ?_, .inl fun _ _ _ h => h⟩
     have hadr := mapa1615 h hρ hr hq
@@ -96,13 +102,13 @@ theorem step2 {F L N B n : Nat} {M : Mem} {Ts : Nat → Nat → Tree} (hL2 : 163
     exact Cta.mono (by omega) this
   · exact fun r hr r' hr' hne l h1 h2 => xs_apart h hρ hr hr' hne l h1 h2
   · intro Ms Ts' hF
-    refine .inr ⟨fun _ => rfl, fun r hr => ⟨3775, fun q hq => by rw [(hF r hr).2 q hq]; exact T2123_arr⟩, ?_⟩
+    refine .inr ⟨fun _ => rfl, fun r hr => ⟨3780, fun q hq => by rw [(hF r hr).2 q hq]; exact T2123_arr⟩, ?_⟩
     obtain ⟨M', k1, k2, k3⟩ := glue (O := Xs2 k d h hρ) (fun r hr r' hr' hne l h1 h2 => xs_apart h hρ hr hr' hne l h1 h2) Ms M
     refine ⟨M', k1, fun Ts'' hT'' => next M' Ts'' ⟨fun l hl => ?_, fun R hR l hl ho => ?_, fun R hR p hp j hj => ?_, fun l hl => ?_⟩ (fun R hR b hb => ?_) fun r hr q hq => by rw [hT'' r hr q hq, (hF r hr).2 q hq]⟩
     · have h1 : ∀ r < 8, ¬Xs2 k d h hρ r l := fun r hr hl' => by
         obtain ⟨_, _, _, _, _, rfl⟩ := xs_shr h hρ hr hl'; exact not_given h (ρ := ρ) (.inl ⟨_, _, _, rfl⟩) hl
       rw [k3 l h1 ?_, hM.given l hl]
-      rw [hM.given l hl]; obtain ⟨_, hb⟩ := mem0_known h hl; rw [hb]; trivial
+      rw [hM.given l hl]; exact mem0_plain h hl
     · by_cases h1 : ∃ r < 8, Xs2 k d h hρ r l
       · obtain ⟨r, hr, h1⟩ := h1
         have hp : (Ms r l).plain := by

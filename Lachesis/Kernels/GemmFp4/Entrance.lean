@@ -8,19 +8,19 @@ open Flow (Term Valuation State)
 set_option maxRecDepth 100000
 set_option maxHeartbeats 3500000
 
-def Role.gate (r : Role) : Nat := if r.w = 4 then 378 else 644
-def Role.ahead (r : Role) : Nat := if r.w = 4 then 377 else if r.w = 0 then 643 else 641
+def Role.gate (r : Role) : Nat := if r.w = 4 then 366 else 647
+def Role.ahead (r : Role) : Nat := if r.w = 4 then 365 else if r.w = 0 then 646 else 644
 
 /-- What the walk asks for at the gate. -/
 def Role.asked (r : Role) : List Nat :=
-  if r.w = 4 then [35,50,87] else [35,46,47,74,76,97,102,110]
+  if r.w = 4 then [35,50,76,87] else [35,46,47,74,76,93,98]
 
 /-- What stands there: every register a number, but the thread's index and its warp. -/
 def Role.stands (r : Role) : World :=
   let a := r.rank * 16777216 + 1024
   let known : Nat → Term := fun
     | 35 => .lit a | 46 => .var V.tid | 47 => r.warp | 50 => .lit r.w | 74 | 76 => .lit r.rank | 87 => .lit (a+80)
-    | 97 => .lit (a+88) | 102 => .lit (a+96) | _ => .lit (1 - r.rank)
+    | 93 => .lit (a+88) | _ => .lit (a+96)
   r.asked.map fun d => (d,some (known d))
 
 noncomputable def Role.way (r : Role) : Option Leg :=
@@ -35,8 +35,8 @@ noncomputable def Role.opens (r : Role) : Bool :=
   | some g => g.next == r.gate && decide (g.regs = r.stands) && g.owed.facts.all r.legs.head.owed.facts.contains &&
     g.owed.cuts.all r.legs.head.owed.cuts.contains && decide (r.legs.head.log.take g.log.length = g.log) &&
     ((r.legs.head.log[g.log.length]?).any fun a => a.pc == r.gate && a.op.isSome) &&
-    g.log.all (fun a => a.pc != 378 && a.pc != 644) &&
-    (r.w != 0 || (g.log.any fun a => a.pc == 643 && a.op.isSome))
+    g.log.all (fun a => a.pc != 366 && a.pc != 647) &&
+    (r.w != 0 || (g.log.any fun a => a.pc == 646 && a.op.isSome))
 
 theorem Role.Ok.opens {r : Role} (ok : r.Ok) : r.opens = true := by by_roles ok
 
@@ -50,16 +50,16 @@ theorem tape_head (t : Thread ℓ) (win : Bool) {m : Nat} (hm : m < (role t win)
   simp only [Role.nest,Leg.slots,List.getElem?_map]; rfl
 
 /-- The two gates at barrier 2. -/
-theorem site378 : text.program.body[378]? = some (none,.bar (.imm 2) (.imm 160) .sync) := by by_reduction
-theorem site644 : text.program.body[644]? = some (none,.bar (.imm 2) (.imm 160) .sync) := by by_reduction
+theorem site365 : text.program.body[366]? = some (none,.bar (.imm 2) (.imm 160) .sync) := by by_reduction
+theorem site646 : text.program.body[647]? = some (none,.bar (.imm 2) (.imm 160) .sync) := by by_reduction
 
 /-- The place of the gate. -/
 def gate (t : Thread ℓ) : Spot := ⟨0,0,0,0,(role t true).gate⟩
 
 /-- **A thread whose records before the gate are known stands at the gate** with what the walk says. -/
 theorem gate_at (h : Contract ℓ text.program) (ha : ℓ.Admits text.program) (t : Thread ℓ) (win : Bool) (ne : kind t ≠ 5) : ∃ n : Nat, ∃ c : Slot, (tape t win)[n]? = some c ∧ c.spot = gate t ∧ c.op.isSome ∧
-    (∀ m < n, ∀ b : Slot, (tape t win)[m]? = some b → b.spot.pc ≠ 378 ∧ b.spot.pc ≠ 644) ∧
-    (kind t = 0 → ∃ j < n, ∃ b, (tape t win)[j]? = some b ∧ b.spot.pc = 643 ∧ b.op.isSome) ∧
+    (∀ m < n, ∀ b : Slot, (tape t win)[m]? = some b → b.spot.pc ≠ 366 ∧ b.spot.pc ≠ 647) ∧
+    (kind t = 0 → ∃ j < n, ∃ b, (tape t win)[j]? = some b ∧ b.spot.pc = 646 ∧ b.op.isSome) ∧
     ∀ {rs : List (StepOut Loc)} (x : Flow.Tape ((ℓ.prog text.program).env t) rs), x.st 0 = ((ℓ.prog text.program).env t).start →
       (∀ m < n, ∀ a : Slot, (tape t win)[m]? = some a → a.Good x m) →
       (x.st n).pc = (role t true).gate ∧

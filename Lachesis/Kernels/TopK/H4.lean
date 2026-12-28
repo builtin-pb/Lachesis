@@ -6,6 +6,7 @@ namespace Lachesis.TopK
 open Front
 noncomputable section
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 /-- What the phase leaves: the finder's words, and the table from `o` on cleared. -/
 structure Rc3 (k : KLaunch) (d : KDecoded) (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) (L r b0 o : Nat) (M : Mem) : Prop extends S3 k d h hρ L r M where
@@ -38,7 +39,7 @@ theorem rec3p {F L B b b0 : Nat} {Fin After : Mem → (Nat → Tree) → Prop} {
   let lg (q : Nat) : List Eff := [.put (wd c (o0 + 4 * q)) 0, .put (wd c (o0 + 4 * (q + 1024))) 0]
   let E1 (q y : Nat) : Tree := prB (t := tb h hρ r q) F L (st L r) (ln L r) b0 (2048 - (L - cs3 k d ρ L (b0 + 1))) (bs' y) (sg L r)
   let E2 (q y : Nat) : Tree := sgB (t := tb h hρ r q) F (st L r) (ln L r) b0 (bs' y) 0 0 0 2048 (sg L r) (2048 - (L - cs3 k d ρ L (b0 + 1))) 0
-  let P (q : Nat) (es : List Eff) (T : Tree) : Prop := es = lg q ∧ ∃ y, cvB.gives [bh b0] y = true ∧ T = if probed b0 then .act (.bar 3921) fun _ => E1 q y else .act (.bar 4552) fun _ => E2 q y
+  let P (q : Nat) (es : List Eff) (T : Tree) : Prop := es = lg q ∧ ∃ y, cvB.gives [bh b0] y = true ∧ T = if probed b0 then .act (.bar 3929) fun _ => E1 q y else .act (.bar 4610) fun _ => E2 q y
   have mem {q : Nat} {e : Eff} (he : e ∈ lg q) : ∃ i < 2, e = .put (wd c (o0 + 4 * (q + 1024 * i))) 0 := by
     simp only [lg, List.mem_cons, List.not_mem_nil, or_false] at he
     rcases he with rfl | rfl
@@ -110,12 +111,12 @@ theorem rec3p {F L B b b0 : Nat} {Fin After : Mem → (Nat → Tree) → Prop} {
     by_cases hp : probed b0
     · have e0 : o0 = 148096 := ite_eq_left hp
       rw [e0] at hrc
-      refine .inr ⟨⟨3921, fun q hq => ?_⟩, fun Ts'' hT'' => next1 hp M' Ts'' hpl hrc fun q hq => ?_⟩
+      refine .inr ⟨⟨3929, fun q hq => ?_⟩, fun Ts'' hT'' => next1 hp M' Ts'' hpl hrc fun q hq => ?_⟩
       · obtain ⟨-, y, -, e⟩ := hP q hq; rw [e, ite_eq_left hp]; exact ⟨_, rfl⟩
       · obtain ⟨-, y, hy, e⟩ := hP q hq; exact ⟨y, hy, by rw [hT'' q hq, e, ite_eq_left hp]; rfl⟩
     · have e0 : o0 = 528 := ite_eq_right hp
       rw [e0] at hrc
-      refine .inr ⟨⟨4552, fun q hq => ?_⟩, fun Ts'' hT'' => next2 hp M' Ts'' hpl hrc fun q hq => ?_⟩
+      refine .inr ⟨⟨4610, fun q hq => ?_⟩, fun Ts'' hT'' => next2 hp M' Ts'' hpl hrc fun q hq => ?_⟩
       · obtain ⟨-, y, -, e⟩ := hP q hq; rw [e, ite_eq_right hp]; exact ⟨_, rfl⟩
       · obtain ⟨-, y, hy, e⟩ := hP q hq; exact ⟨y, hy, by rw [hT'' q hq, e, ite_eq_right hp]; rfl⟩
 end

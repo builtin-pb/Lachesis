@@ -26,9 +26,9 @@ set_option maxHeartbeats 2800000
 theorem reduction (H : History S C) (h : OfText (S.prog.env t) text.line Site.pushEnd 0)
     (hr : t.1.val % 8 = r) (hx : x < 2048) (hy : y < 7) (hu : u < 128)
     (packed : PushPack R)
-    (p : T.Walk i i 606 0 (narrowed R (fields C r n x y u w)) []) :
-    T.Walk i (afterSum C (w.sum x (128*y+u)) i) 627 0 (fields C r n x y u w)
-      (publishSum t.1.val C (w.sum x (128*y+u)) i (R 581)) := by
+    (p : T.Walk i i 621 0 (narrowed R (fields C r n x y u w)) []) :
+    T.Walk i (afterSum C (w.sum x (128*y+u)) i) 642 0 (fields C r n x y u w)
+      (publishSum t.1.val C (w.sum x (128*y+u)) i (R 595)) := by
   let b := C.group r
   let l := 128*y+u
   let a := w.half*((w.twice+1)%2^32)
@@ -58,9 +58,9 @@ theorem reduction (H : History S C) (h : OfText (S.prog.env t) text.line Site.pu
   by_cases yes : o+16 ≤ 3*C.size
   · rw [ite_eq_left yes,ite_eq_left yes]
     rw [ite_eq_left (ind_zero (not_not.mpr yes))] at p
-    let s := (573,(b+o)%2^64)::fields C r n x y u w
+    let s := (587,(b+o)%2^64)::fields C r n x y u w
     have p := pack (b' := s) h p packed (by intro k hk; interval_cases k <;> rfl) (by
-      have valid : s.all (fun z => decide (z.1 < 577)) = true := rfl
+      have valid : s.all (fun z => decide (z.1 < 591)) = true := rfl
       intro z v hz
       have kv : (z,v) ∈ s := by
         obtain ⟨_,_,eq,_⟩ := List.lookup_eq_some_iff.mp hz

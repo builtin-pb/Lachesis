@@ -16,10 +16,8 @@ variable (k : KLaunch)
 def blocks : Nat := (tokens k + 1023) / 1024
 def flag : Nat := par k 0 1
 
-/-- The tiles of `x` tokens, as the kernel reckons them: by a division, or by a shift where a flag says that a tile is a power of two. -/
-def up (x : Nat) : Nat :=
-  let y := ((x + tile k) % 2 ^ 32 + 4294967295) % 2 ^ 32
-  if par k 1 1 = 0 then AluOp.apply (.div 32 true) [y, tile k] else ofInt 32 (toInt 32 y / tile k)
+/-- The tiles of `x` tokens, as the kernel reckons them. -/
+def up (x : Nat) : Nat := ((x + tile k) % 2 ^ 32 + 4294967295) % 2 ^ 32 / tile k
 
 def fin32 (n : Nat) : Fin 32 := ⟨n % 32, Nat.mod_lt _ (by decide)⟩
 /-- The lane that lane `q` hears from, `δ` below, or itself. -/
@@ -35,10 +33,9 @@ variable (c t : Nat)
 
 /-- The `i`-th tile that an expert's thread comes to, `z`, where it has counted `x` tokens and put its first tile at `off`. -/
 structure Tile (x off i z : Nat) : Prop where
-  lt : c + i * k.grid.1 < 2 ^ 32
   z_eq : z = (c + i * k.grid.1 + off) % 2 ^ 32
   most : z < tilesMost k
-  mine : ∀ j ≤ i, toInt 32 (c + j * k.grid.1) < toInt 32 (up k x)
+  mine : c + i * k.grid.1 < up k x
   far : z = (c + off) % 2 ^ 32 + i * k.grid.1
 
 /-- The numbers that the kernel stores of a tile: its expert, counted from this GPU's first, and the end of its tokens. -/
@@ -81,7 +78,7 @@ def tick (it b j : Nat) (K : Nat × Nat → Tree) : Tree :=
 
 def look (it b j : Nat) (x : Nat × Nat) (K : Tree) : Tree :=
   if tok t b j < tokens k then
-    if Local k x.1 then .act (base it + 25 + 2 * j) (.ld 4 [sh tileVar c x.1]) fun p => .free (base it + 26 + 2 * j) (TokenRegion k (tok t b j) (some ((p.headD 0 + x.2) % 2 ^ 32))) noWords K
+    if Local k x.1 then .act (base it + 25 + 2 * j) (.ld 4 [sh tileVar c x.1]) fun p => .free (base it + 26 + 2 * j) (TokenRegion k (tok t b j) (some (min (places k - 1) ((p.headD 0 + x.2) % 2 ^ 32)))) noWords K
     else .free (base it + 26 + 2 * j) (TokenRegion k (tok t b j) none) noWords K
   else K
 

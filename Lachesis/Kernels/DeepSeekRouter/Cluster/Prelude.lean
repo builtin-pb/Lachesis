@@ -18,7 +18,7 @@ abbrev warp (t : S.Thread) := tid t / 32
 structure Entry (t : S.Thread) (allow : Record → Prop) : Prop extends AcceptArgs (S := S) t allow where
   ready : allow (Dispatch.ballot (S := S) t 0 4 (warp t) (offers 4 (warp t)))
   received : ∀ u, allow (exchange (S := S) t 0 4 (warp t) 0 u) → u.ins 0 = some ⟨4,warp t⟩
-  barrier : allow (Dispatch.barrier (S := S) t 1 40 (offers 40 0))
+  barrier : allow (Dispatch.barrier (S := S) t 1 41 (offers 41 0))
 
 def gridWait : Record := ⟨[[.asyncWait .grid]],[]⟩
 
@@ -65,7 +65,7 @@ theorem prelude (H : History g S A B) (ht : t.1.val = 1) (ad : Entry (S := S) t 
   exact ⟨u,hv,p.keep _ (by repeat' first | refine ⟨rfl,?_⟩ | trivial)⟩
 
 def parameters (t : S.Thread) (k : KLaunch) : Regs :=
-  [(1,rank t),(2,8),(3,tid t%32),(6,tid t),(8,warp t),(12,rank t),
+  [(0,tid t),(1,rank t),(2,8),(3,tid t%32),(6,tid t),(8,warp t),(12,rank t),
    (13,1),(14,1),(15,Arr.padded.addr k),(16,Arr.placeOf.addr k),(17,0),(18,Arr.tokenAt.addr k),
    (19,Arr.batch.addr k),(20,Arr.limit.addr k),(21,Arr.tiles.addr k),(22,Arr.weight.addr k),
    (23,0),(24,rows k),(25,256),(26,field k 104 4),(27,tile k),(28,0),(29,0),(30,256),

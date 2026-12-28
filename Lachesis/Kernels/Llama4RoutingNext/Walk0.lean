@@ -20,10 +20,12 @@ macro_rules
 /-- The registers named are found. -/
 macro "stay" : tactic => `(tactic| (repeat first | exact trivial | refine ⟨rfl, ?_⟩))
 
+/-- Where several ways meet, the rest is proved once. -/
+theorem Go.join {n n' pc q m : Nat} {b b' : Regs} {T : Tree} (h : Go k d t cw n q m b' T → Go k d t cw n' pc m b T) (h' : Go k d t cw n q m b' T) : Go k d t cw n' pc m b T := h h'
+
 /-- The registers that stay. -/
 def keep0 (k : KLaunch) (ac : Nat) (t : Thread k) (w : Nat) : Regs :=
-  [(2, t.1.val), (3, k.grid.1), (4, 262144), (5, t.2.val), (6, t.2.val / 32), (7, w), (9, par k 0 1), (17, 1), (18, ac), (20, blocks ac), (21, par k 1 1), (24, experts k), (28, tile k), (29, tile k), (34, tilesMost k), (35, places k),
-    (36, ind (experts k ≤ t.2.val)), (38, log k)]
+  [(2, t.1.val), (3, k.grid.1), (4, 262144), (5, t.2.val), (6, t.2.val / 32), (7, w), (9, par k 0 1), (17, 1), (18, ac), (20, blocks ac), (21, par k 1 1), (24, experts k), (28, tile k), (29, tile k), (36, tilesMost k), (34, log k)]
 
 /-- What the kernel makes of the count: none below zero, and no more than the rows. -/
 theorem clamp (k : KLaunch) (hN : tokens k < 2 ^ 31) (h0 : Arr.live.addr k ≠ 0) (w : Nat) : AluOp.apply (.max 32 true) [AluOp.apply (.min 32 true) [tokens k, w], 0] = countOf k w := by
@@ -33,7 +35,7 @@ theorem clamp (k : KLaunch) (hN : tokens k < 2 ^ 31) (h0 : Arr.live.addr k ≠ 0
   unfold toInt
   split_ifs <;> omega
 
-theorem walkA (h : Setup k d) (hc : ac = countOf k cw) (next : ∀ w x, Go k d t cw K 44 1 ((39, x) :: (1, t.2.val % 32) :: keep0 k ac t w) (sums k ac t.1.val t.2.val w x)) :
+theorem walkA (h : Setup k d) (hc : ac = countOf k cw) (next : ∀ w x, Go k d t cw K 46 1 ((38, x) :: (1, t.2.val % 32) :: keep0 k ac t w) (sums k ac t.1.val t.2.val w x)) :
     Go k d t cw (K + 60) 0 0 [(0, t.2.val), (1, t.2.val % 32), (2, t.1.val), (3, k.grid.1)] (thread k ac t.1.val t.2.val) := by
   have ht := h.tid t
   have hR := h.host.tokens_lt
@@ -75,20 +77,25 @@ theorem walkA (h : Setup k d) (hc : ac = countOf k cw) (next : ∀ w x, Go k d t
       split <;> omega
     go to tokens k - min (experts k) (tokens k) by
       rw [a_sub]; unfold ofInt; omega
-    refine Go.aluTo (w := (tokens k - min (experts k) (tokens k)) / tile k) h rfl rfl rfl rfl (div_ok ?_) ?_ ?_
-    · have := h.host.tile_pos; rw [Nat.mod_eq_of_lt (by omega)]; omega
-    · rw [a_div, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
+    refine Go.experts2 h rfl rfl rfl ?_
+    have hT0 := h.host.tile_pos
+    refine Go.join (n := K + 14) (q := 37) (b' := (35, (tokens k - min (experts k) (tokens k)) / tile k) :: (31, min (experts k) (tokens k)) :: [(34, log k), (1, t.2.val % 32), (2, t.1.val), (3, k.grid.1), (4, 262144), (5, t.2.val), (6, t.2.val / 32), (7, w), (9, par k 0 1), (17, 1), (18, ac), (20, blocks ac), (21, par k 1 1), (24, experts k), (28, tile k), (29, tile k)]) (fun cont => ?_) ?_
+    · refine Go.bra (q := 36) h rfl rfl rfl (fun _ => ?_) (fun hq => ?_)
+      · refine Go.aluTo (w := (tokens k - min (experts k) (tokens k)) / tile k) h rfl rfl rfl rfl (div_ok ?_) (Flow.a_div_nat (by omega) (by omega)) ?_
+        · rw [Nat.mod_eq_of_lt (by omega)]; omega
+        exact cont.close (by omega) (by stay)
+      · have hf : par k 1 1 ≠ 0 := fun e => ind_eq.1 hq (h.host.flag_iff.2 e)
+        go to (tokens k - min (experts k) (tokens k)) / tile k by
+          exact h.host.shr hf (by omega)
+        refine Go.jump h rfl rfl ?_
+        exact cont.close (by omega) (by stay)
     go to tilesMost k by
       have := h.host.tilesMost_le; have := h.host.places_lt
-      rw [a_add, most_eq]; omega
-    go to places k by
-      have := h.host.places_lt
-      rw [a_mul, places_eq]; omega
+      rw [a_add, Nat.add_comm, most_eq]; omega
     go to ind (experts k ≤ t.2.val) by
       exact a_ges' (by omega) (by omega)
-    refine Go.experts2 h rfl rfl rfl ?_
     go
-    refine Go.bra (q := 44) h rfl rfl rfl (fun hE => ?_) (fun hE => ?_)
+    refine Go.bra (q := 46) h rfl rfl rfl (fun hE => ?_) (fun hE => ?_)
     · rw [ind_ne] at hE
       rw [ite_eq_right (show ¬t.2.val < experts k by omega)]
       exact (next w 0).close (by omega) (by stay)

@@ -85,7 +85,7 @@ theorem Right.at_word (R : W.Right) (hw : (∃ c w m, l = .meet c w full m) ∨ 
         cases ha
         case cells h _ _ _ => obtain ⟨_, _, _, -, h⟩ := h l hl; exact (nc h).elim
         case scale hf _ _ => exact (ng (hf.2 l hl)).elim
-        case ptrPut | ptr | init | test | wait | arrive | answer | stage | cols | put => exact (nb hl).elim
+        case ptrPut | ptr | init | test | query | wait | arrive | answer | stage | cols | put => exact (nb hl).elim
         all_goals rw [List.mem_singleton.1 hl]
       · obtain ⟨_, rfl⟩ := hq l hl; rcases hw with ⟨_, _, _, h⟩ | ⟨_, _, h⟩ | ⟨_, _, h⟩ <;> cases h
       · exact (ng (hq l hl)).elim

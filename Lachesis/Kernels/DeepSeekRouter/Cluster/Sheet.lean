@@ -20,10 +20,10 @@ set_option maxHeartbeats 1500000 in
 theorem sheet (H : History g S A B) (ht : t.1.val = 1)
     (ad : Gates (S := S) t allow) (ha : ScanOffers (S := S) t allow)
     (d : Contribution)
-    (p : Segment T (d.arrived t A.ℓ) (d.arrived t A.ℓ) 778 2 0 (d.retained t A.ℓ) []) :
+    (p : Segment T (d.arrived t A.ℓ) (d.arrived t A.ℓ) 782 2 0 (d.retained t A.ℓ) []) :
     ∃ s : Sheet, s.Good t A.ℓ allow ∧
-      Segment T (d.arrived t A.ℓ) (tileAt t A.ℓ d) 1070 11 3
-        ((830,rank t)::s.regs t A.ℓ d) (s.events t A.ℓ d) := by
+      Segment T (d.arrived t A.ℓ) (tileAt t A.ℓ d) 1086 11 3
+        ((851,rank t)::s.regs t A.ℓ d) (s.events t A.ℓ d) := by
   obtain ⟨a,b,p⟩ := publish H ht ad d p
   obtain ⟨u,hu,q⟩ := fetch d H ht p.resume 8 le_rfl
   let h := histograms A.ℓ u

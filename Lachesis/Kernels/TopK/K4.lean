@@ -40,8 +40,8 @@ set_option maxRecDepth 100000 in
 theorem pfX {F s rm na ne : Nat} : ((T15759 (t := t) F s rm na ne).next []).next [] = br ((AluOp.setp Cmp.ne 32 false).apply [v2 k t, 0]) (pfN (win k t) (v0 k t) (T15835 (t := t) F s rm na ne)) (T15835 (t := t) F s rm na ne) := rfl
 set_option maxRecDepth 100000 in
 theorem snX {F s rm : Nat} : (T15746 (t := t) F s rm).next [] = snN (win k t) (v2 k t) (v0 k t) rm fun na ne => T15759 (t := t) F s rm na ne := rfl
-theorem arrX {F s rm na ne : Nat} : ∃ K K', T15759 (t := t) F s rm na ne = .act (.arr 8935) K ∧ K [] = .act (.await (8935 + 1)) K' := ⟨_, _, rfl, rfl⟩
-theorem barX {F s rm na ne : Nat} : ∃ K, T15835 (t := t) F s rm na ne = .act (.bar 9010) K := ⟨_, rfl⟩
+theorem arrX {F s rm na ne : Nat} : ∃ K K', T15759 (t := t) F s rm na ne = .act (.arr 8892) K ∧ K [] = .act (.await (8892 + 1)) K' := ⟨_, _, rfl, rfl⟩
+theorem barX {F s rm na ne : Nat} : ∃ K, T15835 (t := t) F s rm na ne = .act (.bar 8967) K := ⟨_, rfl⟩
 end
 end
 end Lachesis.TopK

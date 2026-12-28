@@ -62,7 +62,7 @@
      mCurBufferLayout.numStages = numStages;
      uint4 flag = reinterpret_cast<uint4*>(bufferFlags)[0];
      mCurrentIndex = flag.x;
-@@ -279,6 +294,48 @@
+@@ -279,6 +294,34 @@
      return mCurBufferLayout.getStagePtr(bufferBasePtr, mCurrentIndex, stageIdx);
    }
  
@@ -94,24 +94,10 @@
 +    }
 +  }
 +
-+  // Empty a slot by read-modify-writes as wide as the pushes: having read the last push, each comes right
-+  // after it, and so before the next push into the slot, as long as one rank pushes a slot in every call
-+  // (one row size a workspace; 2 MiB or more a buffer). The least s32 is the sentinel.
-+  __device__ void clear(void const* bufferBasePtr, PackedType* p) const {
-+    if (holds(bufferBasePtr, p)) {
-+      int32_t old;
-+#pragma unroll
-+      for (int i = 0; i < 4; i++) {
-+        asm volatile("atom.relaxed.sys.global.min.s32 %0, [%1], %2;" : "=r"(old)
-+                     : "l"(reinterpret_cast<int32_t*>(p) + i), "r"(INT32_MIN) : "memory");
-+      }
-+    }
-+  }
-+
    // Fill the dirty lamport buffer with the init value; Use stageIdx to select the stage to clear,
    // -1 to clear all
    // FIXME: Current kernel may use less stages than the dirty numStages; How to guarantee the
-@@ -341,6 +398,8 @@
+@@ -341,6 +384,8 @@
        uint4* flagPtr = reinterpret_cast<uint4*>(mBufferFlagsPtr);
        while (*reinterpret_cast<uint32_t volatile*>(mFlagAccessPtr) < targetCount) {
        }
@@ -120,7 +106,7 @@
        // 'Current' becomes 'Dirty'
        flagPtr[0] = {(mCurrentIndex + 1) % 3,          // Current index
                      mCurrentIndex,                    // Dirty index
-@@ -354,6 +413,7 @@
+@@ -354,6 +399,7 @@
   private:
    uint32_t* mBufferFlagsPtr;
    uint32_t* mFlagAccessPtr;
@@ -128,20 +114,31 @@
  
    uint32_t mCurrentIndex, mDirtyIndex;
    // So that we can access it with uint4
-@@ -380,9 +440,9 @@
+@@ -380,9 +426,20 @@
      // Round up to the float4 boundary
      uint32_t clearBoundary = ceil_div<uint32_t>(bytesToClear, sizeof(PackedType));
      for (uint32_t packedIdx = globalTid; packedIdx < clearBoundary; packedIdx += numThreads) {
 -      reinterpret_cast<PackedType*>(
 -          mDirtyBufferLayout.getStagePtr(bufferBasePtr, dirtyIndex, stageIdx))[packedIdx] =
 -          getPackedLamportInit<PackedType, float>();
-+      clear(bufferBasePtr,
-+            &reinterpret_cast<PackedType*>(
-+                mDirtyBufferLayout.getStagePtr(bufferBasePtr, dirtyIndex, stageIdx))[packedIdx]);
++      // For m slots in this warp, lane l takes words l, m+l, 2m+l, 3m+l.
++      uint32_t first = packedIdx & ~31u;
++      uint32_t m = min(32u, clearBoundary - first);
++      PackedType* base = reinterpret_cast<PackedType*>(
++          mDirtyBufferLayout.getStagePtr(bufferBasePtr, dirtyIndex, stageIdx)) + first;
++      if (holds(bufferBasePtr, base) && holds(bufferBasePtr, base + (m - 1))) {
++        int32_t* p = reinterpret_cast<int32_t*>(base) + (packedIdx - first);
++#pragma unroll
++        for (int i = 0; i < 4; ++i) {
++          int32_t old;
++          asm volatile("atom.relaxed.sys.global.min.s32 %0, [%1], %2;" : "=r"(old)
++                       : "l"(p + i * m), "r"(INT32_MIN) : "memory");
++        }
++      }
      }
    }
  };
-@@ -404,7 +464,7 @@
+@@ -404,7 +461,7 @@
      PackedVec result;
  #pragma unroll
      for (int i = 0; i < sizeof(PackedType) / sizeof(T); i++) {
@@ -150,7 +147,7 @@
      }
      return result;
    }
-@@ -430,80 +490,58 @@
+@@ -430,80 +487,58 @@
    return *reinterpret_cast<PackedType const*>(ptr);
  }
  
@@ -273,7 +270,7 @@
  template <typename T, typename PackedType, int kELTS_PER_THREAD>
  inline __device__ void accumulatePacked(float (&accum)[kELTS_PER_THREAD],
                                          PackedVec<PackedType, T> const& value) {
-@@ -540,14 +578,17 @@
+@@ -540,14 +575,17 @@
                                                T* stagePtrLocal, int token, int tokenDim,
                                                int packedIdx) {
    static_assert(LocalRank < WorldSize);
@@ -299,7 +296,7 @@
    }
  }
  
-@@ -589,25 +630,22 @@
+@@ -589,25 +627,22 @@
  #pragma unroll 1
    for (int rankBase = 0; rankBase < WorldSize; rankBase += kRankChunk) {
      float chunkAccum[kELTS_PER_THREAD];
@@ -339,7 +336,7 @@
      }
  #pragma unroll
      for (int i = 0; i < kELTS_PER_THREAD; i++) {
-@@ -906,11 +944,9 @@
+@@ -906,11 +941,9 @@
  using utils::blockReduceMax;
  using utils::blockReduceSum;
  using utils::fromFloat;
@@ -351,7 +348,7 @@
  using utils::PackedVec;
  using utils::sanitizeLamportPayload;
  using utils::toFloat;
-@@ -1067,7 +1103,7 @@
+@@ -1067,7 +1100,7 @@
    cudaGridDependencySynchronize();
    // We only use 1 stage for the oneshot allreduce
    constexpr bool kUseLamportCGA = true;
@@ -360,7 +357,7 @@
    T* stagePtrMcast = reinterpret_cast<T*>(flag.getCurLamportBuf(params.mcastPtr, 0));
    T* stagePtrLocal = reinterpret_cast<T*>(flag.getCurLamportBuf(params.inputPtrs[params.rank], 0));
  
-@@ -1082,9 +1118,10 @@
+@@ -1082,9 +1115,10 @@
    val.packed = loadPacked<PackedType>(&params.shardPtr[threadOffset]);
    sanitizeLamportPayload<PackedType, T>(val);
  
@@ -374,7 +371,7 @@
  
    flag.ctaArrive();
    // ======================= Lamport Sync and clear the output buffer from previous iteration
-@@ -1434,9 +1471,9 @@
+@@ -1434,9 +1468,9 @@
        .shardPtr = reinterpret_cast<T const*>(params.input),
        .residualInPtr = reinterpret_cast<T const*>(params.residualIn),
        .gammaPtr = reinterpret_cast<T const*>(params.gamma),
@@ -385,7 +382,7 @@
        .nRanks = params.nRanks,
        .rank = params.rank,
        .numTokens = params.numTokens,
-@@ -1451,6 +1488,9 @@
+@@ -1451,6 +1485,9 @@
        .tmaAlignedMn = params.tmaAlignedMn,
        .bufferFlags = params.bufferFlags,
    };
@@ -395,7 +392,7 @@
  
    switch (params.nRanks) {
      case 2:
-@@ -1503,8 +1543,14 @@
+@@ -1503,8 +1540,14 @@
    int const destTokenOffset = token / WorldSize;
  
    cudaGridDependencySynchronize();
@@ -411,7 +408,7 @@
    T* scatterBufLocal = reinterpret_cast<T*>(
        flag.getCurLamportBuf(params.inputPtrs[params.rank], MNNVLTwoShotStage::SCATTER));
    T* scatterBufDest = reinterpret_cast<T*>(
-@@ -1519,9 +1565,11 @@
+@@ -1519,9 +1562,11 @@
      val.packed = loadPacked<PackedType>(&params.shardPtr[threadOffset]);
      sanitizeLamportPayload<PackedType, T>(val);
  
@@ -426,7 +423,7 @@
    }
  
    cudaTriggerProgrammaticLaunchCompletion();
-@@ -1537,8 +1585,9 @@
+@@ -1537,8 +1582,9 @@
              scatterBufLocal, localToken, params.tokenDim, tokenOffset);
      // Reduced values can round to the dirty sentinel; sanitize before broadcast polling.
      sanitizeLamportPayload<PackedType, T>(packedAccum);
@@ -438,7 +435,7 @@
    }
  
    flag.clearDirtyLamportBuf(params.inputPtrs[params.rank], MNNVLTwoShotStage::BROADCAST);
-@@ -1548,10 +1597,9 @@
+@@ -1548,10 +1594,9 @@
      flag.ctaArrive();
  
      if (inBounds) {
@@ -452,7 +449,7 @@
        reinterpret_cast<PackedType*>(&params.outputPtr[threadOffset])[0] = loaded.packed;
      }
  
-@@ -1597,7 +1645,8 @@
+@@ -1597,7 +1642,8 @@
  
    cudaTriggerProgrammaticLaunchCompletion();
  
@@ -462,7 +459,7 @@
    T* input = reinterpret_cast<T*>(
        flag.getCurLamportBuf(params.localBufferPtr, MNNVLTwoShotStage::BROADCAST));
  
-@@ -1628,10 +1677,9 @@
+@@ -1628,10 +1674,9 @@
      uint32_t const chunkOffset = (i * loadStride + threadOffset) * kELTS_PER_LOAD;
      uint32_t const tokenOffset = baseTokenOffset + chunkOffset;
      if (tokenOffset < params.tokenDim) {
@@ -476,7 +473,7 @@
        reinterpret_cast<PackedType*>(&smemInput[chunkOffset])[0] = loaded.packed;
      }
    }
-@@ -1881,9 +1929,9 @@
+@@ -1881,9 +1926,9 @@
        .shardPtr = reinterpret_cast<T const*>(params.input),
        .residualInPtr = reinterpret_cast<T const*>(params.residualIn),
        .gammaPtr = reinterpret_cast<T const*>(params.gamma),
@@ -487,7 +484,7 @@
        .nRanks = params.nRanks,
        .rank = params.rank,
        .numTokens = params.numTokens,
-@@ -1898,6 +1946,9 @@
+@@ -1898,6 +1943,9 @@
        .tmaAlignedMn = params.tmaAlignedMn,
        .bufferFlags = params.bufferFlags,
    };

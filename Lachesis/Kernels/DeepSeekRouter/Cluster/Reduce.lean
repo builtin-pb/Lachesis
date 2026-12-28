@@ -37,8 +37,8 @@ theorem lastRank (h : Nat → Nat) {x : Nat} (hx : x < 8) :
 set_option maxRecDepth 4500 in
 set_option maxHeartbeats 1100000 in
 theorem reduceRanks (H : History g S A B) (ht : t.1.val = 1)
-    (d : Contribution) (u : Nat → Word) (p : Segment T i i 967 4 2 (peersRegs A.ℓ t d u 8) []) :
-    Segment T i (i+22) 989 4 2 (totals t A.ℓ d (histograms A.ℓ u)) [] := by
+    (d : Contribution) (u : Nat → Word) (p : Segment T i i 978 4 2 (peersRegs A.ℓ t d u 8) []) :
+    Segment T i (i+22) 1000 4 2 (totals t A.ℓ d (histograms A.ℓ u)) [] := by
   have hw := text H ht
   have hr := (limits H ht).1
   let h := histograms A.ℓ u

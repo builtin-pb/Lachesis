@@ -7,7 +7,7 @@ What the kernel reads of it nobody writes; and no two stores of the product writ
 -/
 
 namespace Lachesis.MoeGemm
-open Front Exec Exec.Ring Flow
+open Front Exec GemmListener.Ring Flow
 
 section
 variable {k : KLaunch} {d : KDecoded}
@@ -81,7 +81,7 @@ local notation "Doo" => Do k d runs P ts H
 
 /-- Event `e` writes byte `l` of the output: half `b` of round `r` of a block's tile. -/
 def Puts (k : KLaunch) (d : KDecoded) (runs P : Thread k → List Rec) (ts : Thread k → List (Option Entry)) (H : Exec (ids (Thread k) Nat Nat Loc) E) (l : Loc) (e : E) : Prop :=
-  ∃ (t : Thread k) (x : Entry) (i : Nat) (i0 : E) (fp : Fp) (q : E) (r b : Nat) (rc : Rec) (b1 : Access Loc E .unit), Do k d runs P ts H t x i 0 (.issue .bulkGroup) i0 ∧ Seen k d runs P ts t i x rc ∧ wp t = 4 ∧ Lead t ∧ x.ph = 1 ∧ x.n = 64 * r + 18 + b ∧ r < 8 * its k t.1 ∧ b < 2 ∧ H.ev e = .unit i0 ⟨fp, .copy q⟩ ∧
+  ∃ (t : Thread k) (x : Entry) (i : Nat) (i0 : E) (fp : Fp) (q : E) (r b : Nat) (rc : Rec) (b1 : Access Loc E .unit), Do k d runs P ts H t x i 0 (.issue .bulkGroup) i0 ∧ Seen k d runs P ts t i x rc ∧ wp t = 4 ∧ Lead t ∧ x.ph = 1 ∧ x.n = 64 * r + 19 + b ∧ r < 8 * its k t.1 ∧ b < 2 ∧ H.ev e = .unit i0 ⟨fp, .copy q⟩ ∧
     OutBox k (tileX k (t.1 + 148 * (r / 8)) + 64 * b) (tileY k (t.1 + 148 * (r / 8)) + 16 * (r % 8)) l ∧ rc.own = [[.issue .bulkGroup]] ∧ H.ev q = .unit i0 b1 ∧ (∀ l ∈ b1.fp, ∃ p < 8192, l = sm t.1 p) ∧ ∃ v, b1.op = .read .weak (.feed .src) v
 
 include W
@@ -186,9 +186,9 @@ theorem Puts.out (h : Puts k d runs P ts H l e) : Out k l := by
   omega
 
 /-- What a given byte is read from is the host's. -/
-theorem given_src (hg : Given k d l) (hw : H.Writes e) (hl : H.In e l) : ∃ n, H.wv e = .num n := by
+theorem given_src (hg : Given k d l) (hw : H.Writes e) (hl : H.In e l) : (∃ n, H.wv e = .num n) ∨ H.wv e = .leftover := by
   by_cases hi : H.IsInit e
-  · obtain ⟨n, hn⟩ := hg.2.1; exact ⟨n, by rw [W.init_val hi hl, hn]⟩
+  · rw [W.init_val hi hl]; exact hg.2.1
   rcases W.heap_at hi hl (.inl hg.1) with h | h
   · exact (h.1 hw).elim
   · exact (out_given (Puts.out W h) hg).elim

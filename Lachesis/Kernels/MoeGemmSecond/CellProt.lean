@@ -3,7 +3,7 @@ import Kernels.MoeGemmSecond.CellOrder
 /-! # Every cell is protected -/
 
 namespace Lachesis.MoeGemmSecond
-open Front Exec Exec.Ring
+open Front Exec GemmListener.Ring
 open Flow (State)
 
 variable {k : KLaunch} {d : KDecoded}
@@ -19,7 +19,7 @@ set_option quotPrecheck false in
 local notation "Celt" => Cel k d runs P ts H
 
 /-- A copy of scales writes numbers. -/
-theorem cp_num {fp : Fp} {q : E} (he : H.ev e = .unit i0 ⟨fp, .copy q⟩) (D : Doo t x i 0 (.issue (.tcCp true)) i0) (hf : ∀ c < 148, ∀ p < 212992, H.FedAt (sm c p)) : ∃ n, H.wv e = .num n := by
+theorem cp_num {fp : Fp} {q : E} (he : H.ev e = .unit i0 ⟨fp, .copy q⟩) (D : Doo t x i 0 (.issue (.tcCp true)) i0) (hf : ∀ c < 148, ∀ p < 212992, H.FedAt' (sm c p)) : ∃ n, H.wv e = .num n := by
   rcases W.evu he with ⟨t', i', x', r, u, j, c1, b0, hw⟩ | ⟨t, r, q, v, h, h', -⟩
   · obtain ⟨⟨r1, hs⟩, hev⟩ := D
     have h1 := hw.issue
@@ -52,13 +52,13 @@ theorem cp_num {fp : Fp} {q : E} (he : H.ev e = .unit i0 ⟨fp, .copy q⟩) (D :
         simp only at h8 h10; subst h8 h10
         have : H.wv e = H.rv q := by simp [Exec.wv, he, acc?]
         rw [this]
-        refine fed_value W.ha (by simp [Exec.Reads, acc?, h7, Op.reads]) (by simp [Exec.obj, acc?, h7, Op.obj]) fun l hl => ?_
+        refine fed_value' W.ha (by simp [Exec.Reads, acc?, h7, Op.reads]) (by simp [Exec.obj, acc?, h7, Op.obj]) fun l hl => ?_
         obtain ⟨p, rfl, p1, p2⟩ := mem_by.1 (g3.1 l (by simpa [Exec.In, Exec.fp, h7] using hl))
         exact hf _ (by unfold ld; omega) p (by omega)
   · cases h'
 
 /-- What a use of a cell is as an access. -/
-theorem cel_data (h : Celt c r q e) (hu : IsUnit H e) (hf : ∀ c < 148, ∀ p < 212992, H.FedAt (sm c p)) : H.Data e ∧ (H.Writes e → ∃ n, H.wv e = .num n) ∧ H.proxy e ≠ .texture ∧ (∀ a, H.operand? e ≠ some (.map a)) := by
+theorem cel_data (h : Celt c r q e) (hu : IsUnit H e) (hf : ∀ c < 148, ∀ p < 212992, H.FedAt' (sm c p)) : H.Data e ∧ (H.Writes e → ∃ n, H.wv e = .num n) ∧ H.proxy e ≠ .texture ∧ (∀ a, H.operand? e ≠ some (.map a)) := by
   obtain ⟨i9, b9, h9⟩ := hu
   have tx : H.proxy e ≠ .texture := unit_ne_texture (i := i9) (by simp [issueOf, h9])
   cases h with
@@ -91,7 +91,7 @@ theorem cel_kind (h : Celt c r q e) : IsUnit H e ∨ (∃ t x i j n v p, Doo t x
 variable (hX : (k.prog d).Executes runs H) (hP : ∀ t, P t = runs t) {done : Prop} (hL : done → Done k d runs F' z)
 include hX hP
 
-theorem cel_cause (hc : c < 148) (hr : r < 128) (ha : ¬H.IsInit a) (hb : ¬H.IsInit b) (hla : H.In a (.cell c r q)) (hlb : H.In b (.cell c r q)) (hf : ∀ c < 148, ∀ p < 212992, H.FedAt (sm c p)) (h : H.BaseCause a b) (hne : a ≠ b) : H.Cause a b := by
+theorem cel_cause (hc : c < 148) (hr : r < 128) (ha : ¬H.IsInit a) (hb : ¬H.IsInit b) (hla : H.In a (.cell c r q)) (hlb : H.In b (.cell c r q)) (hf : ∀ c < 148, ∀ p < 212992, H.FedAt' (sm c p)) (h : H.BaseCause a b) (hne : a ≠ b) : H.Cause a b := by
   have side {e : E} (hi : ¬H.IsInit e) (hl : H.In e (.cell c r q)) : H.proxy e ≠ .texture ∧ ∀ a, H.operand? e ≠ some (.map a) := by
     have hC := (W.cel_at hP hi hl).2.2.2
     rcases W.cel_kind hC with hu | ⟨t, x, i, j, n, v, p, D, -⟩ | ⟨t, x, i, v, p, D, -⟩
@@ -101,7 +101,7 @@ theorem cel_cause (hc : c < 148) (hr : r < 128) (ha : ¬H.IsInit a) (hb : ¬H.Is
   exact h.on_cell hla hlb (by rw [(W.space_ _).1]; rfl) hne (side ha hla).2 (side hb hlb).2 (side ha hla).1 (side hb hlb).1
 
 /-- What a use of a cell reads was written, after the grant. -/
-theorem cel_source (hf : ∀ c < 148, ∀ p < 212992, H.FedAt (sm c p)) (hi : ¬H.IsInit e) (hu : IsUnit H e) (hl : H.In e (.cell c r q)) (hr : H.Reads e) : ∃ a, IsUnit H a ∧ H.Writes a ∧ H.In a (.cell c r q) ∧ a ≠ e ∧ H.Cause a e := by
+theorem cel_source (hf : ∀ c < 148, ∀ p < 212992, H.FedAt' (sm c p)) (hi : ¬H.IsInit e) (hu : IsUnit H e) (hl : H.In e (.cell c r q)) (hr : H.Reads e) : ∃ a, IsUnit H a ∧ H.Writes a ∧ H.In a (.cell c r q) ∧ a ≠ e ∧ H.Cause a e := by
   obtain ⟨hc, hr1, hq1, hC⟩ := W.cel_at hP hi hl
   have fin {a : E} {i1 : E} {b1 : Access Loc E .unit} (he : H.ev a = .unit i1 b1) (hop : (∃ n, b1.op = .write .weak n) ∨ ∃ q, b1.op = .copy q) (hla : H.In a (.cell c r q)) (hne : ¬H.Reads a) (hp : H.BaseCause a e) : ∃ a, IsUnit H a ∧ H.Writes a ∧ H.In a (.cell c r q) ∧ a ≠ e ∧ H.Cause a e := by
     have hne' : a ≠ e := by rintro rfl; exact hne hr
@@ -139,7 +139,7 @@ theorem cel_source (hf : ∀ c < 148, ∀ p < 212992, H.FedAt (sm c p)) (hi : ¬
     have hgg : 16 * (g / 8) / 16 = g / 8 := by omega
     obtain ⟨x1, i1, i3, a, b1, n, h6, h7, hlt, D', ha, hop', -, hla⟩ := W.sum_source hX D2 h2 h3 h1 hc (g := 16 * (g / 8)) (by omega) ⟨h4, by omega⟩ hr1 (q := q) (by rw [hgg]; exact hq)
     exact fin ha (.inl ⟨n, hop'⟩) hla (by simp [Exec.Reads, acc?, ha, hop', Op.reads])
-      (((W.worked (it := g / 8) D' h2 h3 rfl ⟨h6, by omega⟩ ha (by rw [hop']; rfl) hq1 (by omega) h1).path hp1).path (edge he rfl))
+      ((W.worked (it := g / 8) D' h2 h3 rfl ⟨h6, by omega⟩ ha (by rw [hop']; rfl) hq1 (by omega) h1 hla hp1).path (edge he rfl))
 
 omit hX hP in
 theorem cells_stage {rc : Rec} {fp : Fp} {v : Val} (hs : Seen k d runs P ts t i x rc) (hq : x.act = .alloc p) (hj : (rc.own[j]?).bind (·[m]?) = some (Ev.acc ⟨fp, .rmw .weak (.alloc n 16) none v⟩)) : j = 3 := by
@@ -151,7 +151,7 @@ theorem cells_stage {rc : Rec} {fp : Fp} {v : Val} (hs : Seen k d runs P ts t i 
   case allocOdd => rcases j with _ | _ | _ | _ | _ | _ | _ | j <;> rcases m with _ | _ | m <;> simp [met, allocLast, allocAgain, handWait, handPut, ptrPut] at hj
 
 /-- A grant's cells were unheld. -/
-theorem grant_cells (hf : ∀ c < 148, ∀ p < 212992, H.FedAt (sm c p)) {w : Val} (hc : c < 148) (hr : r < 128) (hq9 : q < 512) (D : Doo t x i j (.acc ⟨cells (ld c) ++ cells (ld c + 1), .rmw .weak (.alloc n 16) none w⟩) e) (hq : x.act = .alloc p) (hj : 1 < j) (h0 : ln t = 0) (hct : t.1.val = ld c) : w = .unheld := by
+theorem grant_cells (hf : ∀ c < 148, ∀ p < 212992, H.FedAt' (sm c p)) {w : Val} (hc : c < 148) (hr : r < 128) (hq9 : q < 512) (D : Doo t x i j (.acc ⟨cells (ld c) ++ cells (ld c + 1), .rmw .weak (.alloc n 16) none w⟩) e) (hq : x.act = .alloc p) (hj : 1 < j) (h0 : ln t = 0) (hct : t.1.val = ld c) : w = .unheld := by
   have hlt := W.set.cta t
   have mem {l : Loc} (hl : H.In e l) : ∃ c' r' q', l = .cell c' r' q' ∧ ld c' = ld c ∧ c' < 148 ∧ r' < 128 := by
     have hl : l ∈ cells (ld c) ++ cells (ld c + 1) := by simpa [Exec.In, Exec.fp, D.ev, Ev.fp] using hl
@@ -240,7 +240,7 @@ theorem free_one' {p' : Nat} {v v' : Val} (D : Doo t x i 2 (.acc ⟨cells c, .rm
     cases blk <;> rcases m with _ | _ | m <;> rcases m' with _ | _ | m' <;> simp [met, h0, (cells_ne (l := pairAlloc t.1) nofun).symm] at b1 b2 ⊢
 
 /-- What a free finds in its cells are numbers. -/
-theorem free_cells (hf : ∀ c < 148, ∀ p < 212992, H.FedAt (sm c p)) {w : Val} (D : Doo t x i 2 (.acc ⟨cells c, .rmw .weak (.dealloc (c % 2) 0 16) none w⟩) e) (hq : x.act = .dealloc p) (h0 : ln t = 0) (hc : t.1.val = c) : ∃ n, w = .num n := by
+theorem free_cells (hf : ∀ c < 148, ∀ p < 212992, H.FedAt' (sm c p)) {w : Val} (D : Doo t x i 2 (.acc ⟨cells c, .rmw .weak (.dealloc (c % 2) 0 16) none w⟩) e) (hq : x.act = .dealloc p) (h0 : ln t = 0) (hc : t.1.val = c) : ∃ n, w = .num n := by
   have hr : ∃ n, H.rv e = .num n := by
     refine (W.ha.wf.rv_wf e (by simp [Exec.Reads, acc?, D.ev, Op.reads])).number fun y l hrf => ?_
     obtain ⟨hw, -, hyl, hl⟩ := W.ha.wf.rf_wf _ _ _ hrf
@@ -271,7 +271,7 @@ theorem free_cells (hf : ∀ c < 148, ∀ p < 212992, H.FedAt (sm c p)) {w : Val
 
 include hL in
 /-- **Every cell is used well.** -/
-theorem protect_cell (hf : ∀ c < 148, ∀ p < 212992, H.FedAt (sm c p)) (hc : c < 148) (hr : r < 128) (hq9 : q < 512) : H.Protected (.cell c r q) done := by
+theorem protect_cell (hf : ∀ c < 148, ∀ p < 212992, H.FedAt' (sm c p)) (hc : c < 148) (hr : r < 128) (hq9 : q < 512) : H.Protected' (.cell c r q) done := by
   have hsp : H.space (.cell c r q) = .tmem := by rw [(W.space_ _).1]; rfl
   have at_ {e : E} (hi : ¬H.IsInit e) (hl : H.In e (.cell c r q)) := (W.cel_at hP hi hl).2.2.2
   have cs {a b : E} (ha : ¬H.IsInit a) (hb : ¬H.IsInit b) (hla : H.In a (.cell c r q)) (hlb : H.In b (.cell c r q)) (h : H.BaseCause a b) (hne : a ≠ b) : H.Cause a b := W.cel_cause hX hP hc hr ha hb hla hlb hf h hne
@@ -287,11 +287,11 @@ theorem protect_cell (hf : ∀ c < 148, ∀ p < 212992, H.FedAt (sm c p)) (hc : 
     by_cases hiw : H.IsInit w
     · exact .inr (.inr ⟨a, hwa, hla, W.ha.wf.co_init _ _ hiw hwa ⟨_, hl', hla⟩ (by rintro rfl; exact hia hiw), hne, hca⟩)
     rcases W.cel_kind (at_ hiw hl') with huw | ⟨t, x, i, j, n, v, p, D, hq, hj, h0, hct⟩ | ⟨t, x, i, v, p, D, hq, h0, hct⟩
-    · exact .inl ((W.cel_data (at_ hiw hl') huw hf).2.1 hw)
+    · exact .inl (.inl ((W.cel_data (at_ hiw hl') huw hf).2.1 hw))
     · have hne' : w ≠ a := by rintro rfl; obtain ⟨_, _, h⟩ := hua; rw [D.ev] at h; cases h
       exact .inr (.inr ⟨a, hwa, hla, W.ha.co_of_cause hw hwa ⟨_, hl', hla⟩ hne' (cs hiw hia hl' hla (W.cel_first (at_ hia hla) hua D hq hct) hne'), hne, hca⟩)
     · have hne' : e ≠ w := by rintro rfl; obtain ⟨_, _, h⟩ := hu; rw [D.ev] at h; cases h
-      exact .inr (.inl (cs hi hiw hl hl' (W.cel_last (at_ hi hl) hu D hq rfl hct) hne'))
+      exact .inr (.inl (cs hi hiw hl hl' (W.cel_last (at_ hi hl) hu D hq rfl hct hl) hne'))
   · rcases W.cel_kind (at_ hi hl) with hu | ⟨t, x, i, j, n, v, p, D, hq, hj, h0, hct⟩ | ⟨t, x, i, v, p, D, hq, h0, hct⟩
     · obtain ⟨ho, -, hd⟩ := (W.cel_data (at_ hi hl) hu hf).1
       exact hd op hop fun hr => hfed.value W.ha hr ho
@@ -321,14 +321,14 @@ theorem protect_cell (hf : ∀ c < 148, ∀ p < 212992, H.FedAt (sm c p)) (hc : 
     · obtain rfl := W.grant_cells hX hP hf hc hr hq9 D hq hj h0 hct
       simp [Exec.wv, acc?, D.ev, Op.mapR, Upd.eval, Val.obj] at hobj
     · have hne : b ≠ a := by rintro rfl; exact W.ha.wf.co_irrefl _ hco
-      exact W.ha.co_cycle hco (W.ha.co_of_cause hwo.1 hwa ⟨_, hl', hl⟩ hne (cs hi hia hl' hl (W.cel_last (at_ hi hl') hub D hq rfl hct) hne))
+      exact W.ha.co_cycle hco (W.ha.co_of_cause hwo.1 hwa ⟨_, hl', hl⟩ hne (cs hi hia hl' hl (W.cel_last (at_ hi hl') hub D hq rfl hct hl') hne))
   · have hho : H.home (.cell c r q) = c := by rw [(W.space_ _).2]; rfl
     rw [hho]
     have hrl := hr.2.1; have hri := hr.not_init
     rcases W.cel_kind (at_ hri hrl) with hu | ⟨t, x, i, j, n, v, p, D, hq, hj, h0, hct⟩ | ⟨t, x, i, v, p, D, hq, h0, hct⟩
     · obtain ⟨t, x, i, i0, y, b1, D, he, hct, hx⟩ := W.cel_issue (at_ hri hrl) hu
-      exact W.life (hL hd) hX hct.symm hc D (by omega) (.inr (by simp [issueOf, he])) fun u x' i' w b hu' Db => W.cel_meet (at_ hri hrl) hu Db (by rw [hu'])
-    · refine W.life (hL hd) hX (by rw [hct, ld_idem]) hc D (by rw [(W.grant_past D hq).2]; decide) (.inl rfl) fun u x' i' w b hu' Db => W.last_own Db D (by rw [(W.grant_past D hq).2]; have := W.past_big (k := k) (d := d) t.1; omega) (by rw [hct, hu', ld_idem])
+      exact W.life (hL hd) hX hct.symm hc D (by omega) (.inr (by simp [issueOf, he])) fun u x' i' w b hu' Db => .inl (W.cel_meet (at_ hri hrl) hu Db hu' hrl)
+    · refine W.life (hL hd) hX (by rw [hct, ld_idem]) hc D (by rw [(W.grant_past D hq).2]; decide) (.inl rfl) fun u x' i' w b hu' Db => .inl (W.last_own Db D (by rw [(W.grant_past D hq).2]; decide) (by rw [hct, hu', ld_idem]))
     · refine (hr.2.2.2 ?_).elim
       rw [hho, originCta, D.ev]; exact (W.cta_own D.ev).trans hct
   · rcases W.cel_kind (at_ hi hl) with hu | ⟨t, x, i, j, n, v, p, D, hq, hj, h0, hct⟩ | ⟨t, x, i, v, p, D, hq, h0, hct⟩

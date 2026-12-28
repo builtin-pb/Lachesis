@@ -100,6 +100,8 @@ inductive Act
   | init (o cnt : Nat)
   | fence (f : Fence)
   | wait (o : Nat) (odd : Bool) (rd : Rd) (s : Scope)
+  /-- One look at a barrier of the block, whose answer nobody reads. -/
+  | query (o : Nat) (odd : Bool) (s : Scope)
   /-- An arrival at a barrier of the block of rank `r`. -/
   | arrive (r o tx : Nat) (wr : Wr) (s : Scope)
   /-- The request for a square, into the answers' slot `s` of all four blocks. -/
@@ -306,6 +308,7 @@ inductive Did (c w l p m : Nat) : Act → St → Rec → Nat → St → Prop
   | init {o cnt q} (n : MbCount) (hn : n.1 = cnt) : Did c w l p m (.init o cnt) q ⟨[[.acc ⟨mb c o, .fresh n⟩]], []⟩ m q
   | fence {f q} : Did c w l p m (.fence f) q ⟨[[.fence f]], []⟩ m q
   | wait {o odd rd s q v u} : Did c w l p m (.wait o odd rd s) q ⟨[[.acc ⟨mb c o, .read (.strong .relaxed s) (.test (.parity odd)) v⟩], [.acc ⟨mb c o, .read (.strong rd s) (.wait (.parity odd)) u⟩]], []⟩ m q
+  | query {o odd s q v} : Did c w l p m (.query o odd s) q ⟨[[.acc ⟨mb c o, .read (.strong .relaxed s) (.test (.parity odd)) v⟩]], []⟩ m q
   | arrive {r o tx wr s q v} : Did c w l p m (.arrive r o tx wr s) q ⟨[[.acc ⟨mb (bl k c r) o, .rmw (.strong (.relaxed, wr) s) (.mb 1 (tx : Nat)) (some .ret) v⟩]], []⟩ m q
   | ask {s q n} {u : Nat → Val} : Did c w l p m (.ask s) q ⟨[(List.range 4).map fun _ => .issue (.tryCancel n)], (List.range 4).map fun r => [⟨by_ (bl k c r) (respAt s) 16, .write .weak n⟩, .signal (mb (bl k c r) (ansAt s)) (.mb 0 (-16)) (u r)]⟩ m q
   | answer {s v q u} : Did c w l p m (.answer s v) q ⟨[[.acc ⟨by_ c (respAt s) 16, .read .weak .ret u⟩]], []⟩ m q

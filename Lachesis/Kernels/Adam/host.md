@@ -40,7 +40,13 @@ cmp kernel.ptx "$ADAM/kernel.ptx"
 
 Before the patch the SHA-256 is `324773574b4b9775607090a25276da2227b5789308288b6710675675253de788`. The one edit, **E-mark-rn**, spells out round-to-nearest-even on 8 adds, 12 subtracts and 32 multiplies. PTX permits contracting unmarked operations (S:11663–11667,11777–11781,11893–11897). D-UNF makes the marks necessary for a kernel claim. The 24 explicit fused multiply-adds, 24 approximate divides, 8 approximate square roots and the flush-to-zero modifiers stay as compiled. Both `bra.uni` at lines 258 and 375 are unguarded branches to labels, so their uniformity is automatic (S:26346–26353, D-UNI). The proof is for the marked text.
 
-**The shipped machine code does fuse.** ptxas 13.3 for `sm_100` makes 32 fused multiply-adds of the unmarked text and 24 of the marked one: the eight more are the last step, `p - rate * update`. So the bounds here are not proved of the code that a B300 loads today. The marks' cost is to be measured on this text.
+**The shipped machine code does fuse.** ptxas 13.3 for `sm_100` makes 32 fused multiply-adds of the unmarked text and 24 of the marked one: the eight more are the last step, `p - rate * update`. So the bounds here are not proved of the code that a B300 loads today.
+
+**Time.** This kernel's own time, not a served model's, on a B300 with nothing else running, against the library's build: the mean of 5 processes, with the least and the greatest.
+
+| Load | As shipped, µs | With the edits |
+|---|---:|---:|
+| 20971520 numbers | 106.8 | −0.1 % (−0.1 to −0.1) |
 
 ## What the host gives
 

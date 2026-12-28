@@ -5,6 +5,7 @@ import Kernels.TopK.C6
 namespace Lachesis.TopK
 open Front
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 /-- The kinds of effects of the count. -/
 theorem gh_kind {ρ c L r q p x : Nat} (hp : p < 65536 + 4) {e : Eff} (he : e ∈ gh k d ρ c L r q p x) : (∃ i < 4, p = 65536 + i ∧ (e = .pol (mbp c i) ∨ e = .put (lw c q i) 1)) ∨ ∃ b < 1024, e = .tick (wd c (528 + 4 * b)) (.alu (.add 32)) 1 x := by
@@ -47,6 +48,7 @@ theorem ticks_gh {ρ c L r q b : Nat} {y : Nat → Nat} : ∀ {l : List Nat}, (t
 
 /-- No wait. -/
 def np : Eff → Bool | .pol _ => false | _ => true
+omit [Behind] in
 theorem ticks_np (fp : Fp) : ∀ l : List Eff, ticksAt fp (l.filter np) = ticksAt fp l
   | [] => rfl
   | x :: l => by
@@ -65,6 +67,7 @@ section
 variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) {r : Nat}
 include h hρ
 
+omit [Behind] in
 /-- The value-free side of the loop. -/
 theorem Free.lp3 {R A : Loc → Prop} {q F L : Nat} (hr : r < 8) (hq : q < 1024) (hL2 : 16384 < L ∧ L ≤ 2 ^ 19) (hR : ∀ i < 4, ∀ l ∈ lw (blk h hρ r) q i, R l) (hA : ∀ b < 1024, ∀ l ∈ wd (blk h hρ r) (528 + 4 * b), A l) :
     ∀ (F' i : Nat), i < sg L r → Free (eb h hρ r q) (mem0 k d) (Given k) R A [] (0 + 1024 * 0) 0 (TopK.lp3 k d h hρ r q F F' L i)
@@ -92,18 +95,18 @@ theorem Free.lp3 {R A : Loc → Prop} {q F L : Nat} (hr : r < 8) (hq : q < 1024)
       intro n
       induction n with
       | zero => exact fun _ => hX
-      | succ n ih => exact fun j => Free.br' (fun _ => .inr (.inl ⟨trivial, fun u _ => .inr (.inl ⟨trivial, fun x _ => hT (ky_lt _) (Free.br' (fun _ => hT (ky_lt _) (ih _)) fun _ => ih _)⟩)⟩)) fun _ => hX
+      | succ n ih => exact fun j => Free.br' (fun _ => .inr (.inl ⟨trivial, fun u _ => .kT (hT (kyz_lt _) (Free.br' (fun _ => hT (kyz_lt _) (ih _)) fun _ => ih _))⟩)) fun _ => hX
     exact hv 8 0
 
+omit h hρ [Behind] in
 set_option maxRecDepth 100000 in
-omit h hρ in
-theorem T2083_arr {t : Thread k} {F L s n g : Nat} : ∃ K K', T2083 (t := t) F L s n g = .act (.arr 3735) K ∧ K [] = .act (.await 3736) K' := ⟨_, _, rfl, rfl⟩
+theorem T2083_arr {t : Thread k} {F L s n g : Nat} : ∃ K K', T2083 (t := t) F L s n g = .act (.arr 3740) K ∧ K [] = .act (.await 3741) K' := ⟨_, _, rfl, rfl⟩
 
 /-- **The third phase**: each block counts its scores by their first ten bits. -/
 theorem long3 {F L B n : Nat} {Fin : Mem → (Nat → Tree) → Prop} {M : Mem} {Ts : Nat → Tree} (hF : 4 ≤ F) (hr : r < 8) (hL : L = length k ρ) (hL2 : 16384 < L ∧ L ≤ 2 ^ 19) (hM : Stg k d ρ (blk h hρ r) L r M)
     (hT : ∀ q < 1024, Ts q = (T1804 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r)).next [])
     (fin : ∀ M Ts, Cnt k d ρ (blk h hρ r) L r M → (∀ q < 1024, Ts q = T2083 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r)) → Fin M Ts) :
-    Fst h hρ r (B + 162) (n + 1) 2 Fin M Ts := by
+    Fst h hρ r (B + 290) (n + 1) 2 Fin M Ts := by
   have h4 := sg_le (r := r) hL2.2
   have hn := ln_le (r := r) hL2.2
   have hp := (sg_pos hr hL2.1).1
@@ -117,7 +120,7 @@ theorem long3 {F L B n : Nat} {Fin : Mem → (Nat → Tree) → Prop} {M : Mem} 
     rw [hT q hq]
     change br (AluOp.apply (.setp .eq 32 false) [sg L r, 0]) _ _ = _
     rw [a_eq, br_not (by omega)]; rfl
-  refine .inr ⟨fun q l => ∃ j < 4, l ∈ lw (blk h hρ r) q j, fun l => ∃ b < 1024, l ∈ wd (blk h hρ r) (528 + 4 * b), [], 0, 0, _, .inl rfl, fun l hl => ?_, ⟨_, _, .inl ⟨rfl, rfl⟩, fun q hq => ?_⟩, ⟨_, _, fun _ _ => .id, .inl fun _ _ => trivial, fun w hw => Ww.lanes (P := P) (n := B + 161) (fun q hq => ?_) fun q es T hT => ?_⟩, fun es fin Ts' hP hf => ?_, fun es fin' Ts' hP hf => ?_⟩
+  refine .inr ⟨fun q l => ∃ j < 4, l ∈ lw (blk h hρ r) q j, fun l => ∃ b < 1024, l ∈ wd (blk h hρ r) (528 + 4 * b), [], 0, 0, _, .inl rfl, fun l hl => ?_, ⟨_, _, .inl ⟨rfl, rfl⟩, fun q hq => ?_⟩, ⟨_, _, fun _ _ => .id, .inl fun _ _ => trivial, fun w hw => Ww.lanes (P := P) (n := B + 289) (fun q hq => ?_) fun q es T hT => ?_⟩, fun es fin Ts' hP hf => ?_, fun es fin' Ts' hP hf => ?_⟩
   · have hl : ∃ b < 1024, l ∈ wd (blk h hρ r) (528 + 4 * b) := by simpa using hl
     obtain ⟨b, hb, hl⟩ := hl
     exact ⟨rdF_own h hρ hr (by obtain ⟨_, _, rfl⟩ := wd_mem.1 hl; exact ⟨_, _, _, rfl⟩), fun _ h2 => by omega, fun t _ ⟨j, _, h2⟩ => hlw h2 hl⟩
@@ -206,19 +209,17 @@ theorem long3 {F L B n : Nat} {Fin : Mem → (Nat → Tree) → Prop} {M : Mem} 
     let M3 : Mem := fun l => if Sg l then .num (bt k d ρ L r l) else M1 l
     have hM3 {l : Loc} (hl : Sg l) : M3 l = .num (bt k d ρ L r l) := ite_eq_left hl
     have hM1 {l : Loc} (hl : ¬Sg l) : M3 l = M1 l := ite_eq_right hl
-    refine ⟨M3, fun l => ?_, .inl ⟨.inr ⟨3735, fun q hq => by rw [(hP q hq).2]; exact T2083_arr⟩, fin M3 Ts' ⟨fun l hl => ?_, fun l hl hl2 => ?_, fun p hp j hj => ?_, fun b hb => ?_⟩ fun q hq => (hP q hq).2⟩⟩
+    refine ⟨M3, fun l => ?_, .inl ⟨.inr ⟨3740, fun q hq => by rw [(hP q hq).2]; exact T2083_arr⟩, fin M3 Ts' ⟨fun l hl => ?_, fun l hl hl2 => ?_, fun p hp j hj => ?_, fun b hb => ?_⟩ fun q hq => (hP q hq).2⟩⟩
     · by_cases hl : Sg l
       · rw [hM3 hl]
         obtain ⟨p, hp1, j, hj, rfl⟩ := id hl
         rw [hb hj]
         have hn' : ¬Wrote es (sr (blk h hρ r) (17024 + 2 * p + j)) := fun ⟨q, hq, x, hx, h1⟩ => hS hl hq hx h1
-        rcases hM.score p hp1 j hj with e | e
-        · rw [← e]; exact .same hn'
-        · refine .got (t := 0) hn' e (by omega) ?_
-          obtain ⟨y, _, e⟩ := (hP 0 (by omega)).1.2
-          rw [e]
-          refine List.mem_flatMap.2 ⟨65536 + p / 16384, vh_mem.2 ⟨p / 16384, by omega, .inl rfl⟩, ?_⟩
-          unfold gh; rw [ite_eq_left (by omega), Nat.add_sub_cancel_left]; exact .head _
+        refine .got (t := 0) hn' (hM.score p hp1 j hj) (by omega) ?_
+        obtain ⟨y, _, e⟩ := (hP 0 (by omega)).1.2
+        rw [e]
+        refine List.mem_flatMap.2 ⟨65536 + p / 16384, vh_mem.2 ⟨p / 16384, by omega, .inl rfl⟩, ?_⟩
+        unfold gh; rw [ite_eq_left (by omega), Nat.add_sub_cancel_left]; exact .head _
       · rw [hM1 hl]
         by_cases hw : Wrote es' l
         · obtain ⟨q, hq, x, hx, h1⟩ := hw
@@ -259,7 +260,7 @@ theorem long3 {F L B n : Nat} {Fin : Mem → (Nat → Tree) → Prop} {M : Mem} 
         refine hM.plain l hl (fun hD => ?_) hl2
         obtain ⟨_, i, hi, hD⟩ := hD
         rw [blk_row h hρ r, blk_rk h hρ hr, ← hL] at hi hD
-        have hlm : lm L r i = min (ln L r - 16384 * i) 16384 := rfl
+        have hcp : cpn L r i = 16 * ((min (ln L r - 16384 * i) 16384 + 7) / 8) := rfl
         rcases hD with hD | hD
         · obtain ⟨j, hj, rfl⟩ := mbp_mem.1 hD; exact hl2 _ (by omega) rfl
         · obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hD

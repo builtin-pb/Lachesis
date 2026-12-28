@@ -1,4 +1,5 @@
-import Kernels.MoeGemmSecond.Whole
+import Kernels.MoeGemmSecond.CellProt
+import Kernels.MoeGemmSecond.Flows
 import Proofs.Kit.Value.Transfer
 
 /-! # Which write a read takes its bytes from
@@ -7,19 +8,10 @@ In a complete execution the uses of a place are in order, so a read's bytes come
 -/
 
 namespace Lachesis.MoeGemmSecond
-open Front Exec Exec.Ring
+open Front Exec GemmListener.Ring
 open Flow (State)
 
 variable {k : KLaunch} {d : KDecoded}
-
-/-- A complete admitted execution, with its threads' paths on their plans. -/
-structure Over (k : KLaunch) (d : KDecoded) (runs : Thread k → List Rec) {E : Type} (H : Exec (ids (Thread k) Nat Nat Loc) E) (P Q : Thread k → List Rec) (ts : Thread k → List (Option Entry)) (F' : Thread k → List Entry) (z : Thread k → State) : Prop where
-  W : Play k d runs runs H P Q ts F' z
-  X : (k.prog d).Executes runs H
-  whole : ∀ t, P t = runs t
-  done : Play.Done k d runs F' z
-  fed : H.Fed
-  fine : ¬H.Wrong
 
 /-- Event `e` leaves number `n` at place `l`. -/
 def Leaves {E : Type} (H : Exec (ids (Thread k) Nat Nat Loc) E) (e : E) (l : Loc) (n : Nat) : Prop := ∃ p : Nat, (H.fp e)[p]? = some l ∧ (H.wv e).part (H.space l).bits p = some n
@@ -53,14 +45,14 @@ theorem source (hrf : H.rf w l r) (hl : H.In a l) (hw : H.Writes a) (hi : ¬H.Is
 
 /-! ## The host's bytes -/
 
-theorem from_host (hg : Given k d l) (hrf : H.rf w l r) : ∃ n, H.wv w = .num n ∧ k.init d l = .num n ∧ H.fp w = [l] := by
+theorem from_host (hg : Given k d l) (hknown : k.init d l ≠ .leftover) (hrf : H.rf w l r) : ∃ n, H.wv w = .num n ∧ k.init d l = .num n ∧ H.fp w = [l] := by
   obtain ⟨hw, -, hwl, -⟩ := O.ha.wf.rf_wf _ _ _ hrf
   have hi : H.IsInit w := by
     by_contra hi
     rcases O.W.heap_at hi hwl (.inl hg.1) with h | h
     · exact h.1 hw
     · exact out_given (Play.Puts.out O.W h) hg
-  obtain ⟨n, hn⟩ := hg.2.1
+  obtain ⟨n, hn⟩ := hg.2.1.resolve_right hknown
   refine ⟨n, by rw [O.W.init_val hi hwl, hn], hn, ?_⟩
   obtain ⟨z, v, hz⟩ := hi
   have : l = z := by simpa [Exec.In, Exec.fp, hz] using hwl
@@ -173,7 +165,7 @@ theorem buffer_from (h : Play.Buf k d runs P ts H c g p 1 r) (hg : g < 8 * its k
 
 /-- Event `e` is in block `c`'s unit of the `j`-th product of step `g`. -/
 def InProd (k : KLaunch) (d : KDecoded) (runs P : Thread k → List Rec) (ts : Thread k → List (Option Entry)) (H : Exec (ids (Thread k) Nat Nat Loc) E) (c g j : Nat) (e : E) (b : Access Loc E .unit) : Prop :=
-  ∃ (t : Thread k) (x : Entry) (i : Nat) (i0 : E), Do k d runs P ts H t x i 0 (.issue (.mma (128 * (g / 16 % 2)) (256, 128))) i0 ∧ wp t = 1 ∧ Lead t ∧ t.1.val = ld c ∧ g < 16 * its k c ∧ (x.ph = 1 ∧ x.n = 64 * g + 12 + j ∧ j < 4) ∧ H.ev e = .unit i0 b
+  ∃ (t : Thread k) (x : Entry) (i : Nat) (i0 : E), Do k d runs P ts H t x i 0 (.issue (.mma (128 * (g / 16 % 2)) (256, 128))) i0 ∧ wp t = 1 ∧ Lead t ∧ t.1.val = ld c ∧ g < 16 * its k c ∧ (x.ph = 1 ∧ x.n = 64 * g + 13 + j ∧ j < 4) ∧ H.ev e = .unit i0 b
 
 /-- Event `e` is that product's write of block `c`'s sums. -/
 def SumW (k : KLaunch) (d : KDecoded) (runs P : Thread k → List Rec) (ts : Thread k → List (Option Entry)) (H : Exec (ids (Thread k) Nat Nat Loc) E) (c g j : Nat) (e : E) : Prop :=
@@ -185,7 +177,7 @@ local notation "Celt" => Play.Cel k d runs P ts H
 /-- A read of a cell takes it from `a`, if every other write there is before `a`, after the read, of its own unit, or as good. -/
 theorem cell_from {Good : E → Prop} {R : Nat} (hr : IsUnit H r) (ha : Celt c R q a) (hua : IsUnit H a) (hwa : H.Writes a) (hla : H.In a (.cell c R q)) (hne : a ≠ r) (hca : H.BaseCause a r) (hrf : H.rf w (.cell c R q) r)
     (oth : ∀ e, Celt c R q e → H.Writes e → H.In e (.cell c R q) → e ≠ a → e ≠ r → IsUnit H e → H.BaseCause e a ∨ H.BaseCause r e ∨ H.Dep r e ∨ Good e) : w = a ∨ Good w := by
-  have hf : ∀ c < 148, ∀ p < 212992, H.FedAt (sm c p) := fun c _ p _ => O.fed _
+  have hf : ∀ c < 148, ∀ p < 212992, H.FedAt' (sm c p) := fun c _ p _ => O.fed _
   obtain ⟨hw, -, hwl, hrl⟩ := O.ha.wf.rf_wf _ _ _ hrf
   have ni {e : E} (h : IsUnit H e) : ¬H.IsInit e := by obtain ⟨_, _, h⟩ := h; rintro ⟨_, _, h'⟩; rw [h] at h'; cases h'
   obtain ⟨hc, hR, hq, -⟩ := O.W.cel_at O.whole (ni hua) hla
@@ -205,7 +197,7 @@ theorem cell_from {Good : E → Prop} {R : Nat} (hr : IsUnit H r) (ha : Celt c R
     · exact .inr h
   · exact (s3 hwa' (cs s1 (ni hua) hwl hla (O.W.cel_first ha hua D hq' hct) hwa')).elim
   · obtain ⟨-, -, -, hCr⟩ := O.W.cel_at O.whole (ni hr) hrl
-    exact (s2 (cs (ni hr) s1 hrl hwl (O.W.cel_last hCr hr D hq' rfl hct) (Ne.symm hwr))).elim
+    exact (s2 (cs (ni hr) s1 hrl hwl (O.W.cel_last hCr hr D hq' rfl hct hrl) (Ne.symm hwr))).elim
 
 theorem SumW.cel {R : Nat} (h : SumW k d runs P ts H c g j e) (hl : H.In e (.cell c R q)) : Celt c R q e ∧ IsUnit H e ∧ H.Writes e ∧ 128 * (g / 16 % 2) ≤ q ∧ q < 128 * (g / 16 % 2) + 128 := by
   obtain ⟨b, ⟨t, x, i, i0, D, hw, hlead, hc, hg, hn, he⟩, ⟨n, hop⟩, hf⟩ := h
@@ -215,7 +207,7 @@ theorem SumW.cel {R : Nat} (h : SumW k d runs P ts H c g j e) (hl : H.In e (.cel
   exact ⟨.sum D hw hlead hc hg hn he hq (.inl ⟨n, hop⟩) hf, ⟨_, _, he⟩, by simp [Exec.Writes, acc?, he, hop, Op.writes], hq⟩
 
 /-- The entry of a product. -/
-theorem prod_mem (hc : c < 148) (hg : g < 16 * its k c) (hj : j < 4) : ∃ t : Thread k, t.1.val = ld c ∧ wp t = 1 ∧ Lead t ∧ (⟨1, 64 * g + 12 + j, 6 + 8 * g + g / 16 + 5, .mma (g % 8) (g / 16 % 2) (decide (4 * (g % 16) + j ≠ 0)) (4 * (g % 16) + j)⟩ : Entry) ∈ plan t := by
+theorem prod_mem (hc : c < 148) (hg : g < 16 * its k c) (hj : j < 4) : ∃ t : Thread k, t.1.val = ld c ∧ wp t = 1 ∧ Lead t ∧ (⟨1, 64 * g + 13 + j, 6 + 8 * g + g / 16 + 5, .mma (g % 8) (g / 16 % 2) (decide (4 * (g % 16) + j ≠ 0)) (4 * (g % 16) + j)⟩ : Entry) ∈ plan t := by
   have h := elected_lt (k := k) (ld c) 1
   obtain ⟨t, h1, h2⟩ := O.W.thread (ld c) (32 + Elected k (ld c) 1) (by unfold ld; omega) (by omega)
   have hw : wp t = 1 := by change t.2.val / 32 = 1; omega
@@ -310,19 +302,19 @@ theorem acc_from {b : Access Loc E .unit} {v : Val} {R : Nat} (hc : c < 148) (hR
     · exact .inr (.inl (O.prod_lt h pe (by omega) (by omega) (.inr ⟨hrr, oe'⟩)))
 
 /-- **A warp that stores takes a tile's sums from its last product.** -/
-theorem load_from {R h : Nat} {v : Val} (D : Doo t x i 0 (.issue .tcLd) i0) (hw : 3 < wp t) (hc : t.1.val = c) (hg : g < 8 * its k c) (hn : x.ph = 1 ∧ x.n = 64 * g + 5 + o + 4 * h ∧ o < 2 ∧ h < 2) (he : H.ev r = .unit i0 ⟨[.cell c R q], .read .weak (.feed .tmem) v⟩)
+theorem load_from {R h : Nat} {v : Val} (D : Doo t x i 0 (.issue .tcLd) i0) (hw : 3 < wp t) (hc : t.1.val = c) (hg : g < 8 * its k c) (hn : x.ph = 1 ∧ x.n = 64 * g + 6 + o + 4 * h ∧ o < 2 ∧ h < 2) (he : H.ev r = .unit i0 ⟨[.cell c R q], .read .weak (.feed .tmem) v⟩)
     (hR : R < 128) (hq : 128 * (g / 8 % 2) ≤ q ∧ q < 128 * (g / 8 % 2) + 128) (hrf : H.rf w (.cell c R q) r) : SumW k d runs P ts H c (16 * (g / 8) + 15) 3 w := by
   have hct : c < 148 := by rw [← hc]; exact O.W.set.cta t
   have hrd : ¬H.Writes r := by simp [Exec.Writes, acc?, he, Op.writes]
   obtain ⟨a, ha, hla⟩ := O.sum_ex hct (g := 16 * (g / 8) + 15) (j := 3) (by omega) (by decide) hR (q := q) (by rw [show (16 * (g / 8) + 15) / 16 = g / 8 by omega]; exact hq)
   obtain ⟨ca, ua, wa, -⟩ := SumW.cel O ha hla
   obtain ⟨ba, pa, ⟨na, oa⟩, -⟩ := id ha
-  have before {e : E} {b1 : Access Loc E .unit} {g1 j1 : Nat} (h1 : InProd k d runs P ts H c g1 j1 e b1) (h2 : b1.op.obj = false) (h3 : g1 / 16 ≤ g / 8) (h4 : g1 / 16 % 2 = g / 8 % 2) : H.BaseCause e r := by
+  have before {e : E} {b1 : Access Loc E .unit} {g1 j1 : Nat} (h1 : InProd k d runs P ts H c g1 j1 e b1) (h2 : b1.op.obj = false) (hin : H.In e (.cell c R q)) (h3 : g1 / 16 ≤ g / 8) (h4 : g1 / 16 % 2 = g / 8 % 2) : H.BaseCause e r := by
     obtain ⟨t', x', i', i0', D', hw', hl', hc', hg', hn', he'⟩ := h1
     obtain ⟨⟨q1, hq1, hp1⟩, -⟩ := O.W.tile_open D hc hw hg ⟨hn.1, by omega⟩
     rw [← h4] at hq1
-    exact ((O.W.worked (it := g1 / 16) D' hw' hl' rfl ⟨hn'.1, by omega⟩ he' h2 hq1 (by omega) hc').path hp1).path (Play.edge he rfl)
-  refine (O.cell_from (Good := SumW k d runs P ts H c (16 * (g / 8) + 15) 3) ⟨_, _, he⟩ ca ua wa hla (by rintro rfl; exact hrd wa) (before pa (by rw [oa]; rfl) (by omega) (by omega)) hrf fun e hC hwe hle hne hner hu => ?_).elim (fun h => h ▸ ha) id
+    exact (O.W.worked (it := g1 / 16) D' hw' hl' rfl ⟨hn'.1, by omega⟩ he' h2 hq1 (by omega) hc' hin hp1).path (Play.edge he rfl)
+  refine (O.cell_from (Good := SumW k d runs P ts H c (16 * (g / 8) + 15) 3) ⟨_, _, he⟩ ca ua wa hla (by rintro rfl; exact hrd wa) (before pa (by rw [oa]; rfl) hla (by omega) (by omega)) hrf fun e hC hwe hle hne hner hu => ?_).elim (fun h => h ▸ ha) id
   obtain ⟨g1, j1, hs, hg1, hj1⟩ := O.cel_sum hC hu hwe (by omega)
   obtain ⟨-, -, -, hq1⟩ := SumW.cel O hs hle
   obtain ⟨be, pe, ⟨ne, oe⟩, -⟩ := id hs
@@ -332,14 +324,11 @@ theorem load_from {R h : Nat} {v : Val} (D : Doo t x i 0 (.issue .tcLd) i0) (hw 
     exact .inr (.inr (.inr hs))
   · right; left
     obtain ⟨t', x', i', i0', D', hw', hl', hc', hg', hn', he'⟩ := pe
-    obtain ⟨⟨q1, hq2, hp1⟩, -⟩ := O.W.sum_open D' rfl hw' hc' hg' ⟨hn'.1, by omega⟩
-    obtain ⟨xa, ia, a1, y1, h2, h3, Da, hy, hp2⟩ := O.W.heard_tempty (u := t) (j := g / 8 / 2) hq2 (by omega) (by rw [hc]) hw
-    have hb9 := O.W.past_big (k := k) (d := d) t.1
-    exact ((O.W.load_over D hw (by rw [hc]; exact hg) hn he Da hy (by unfold Entry.at_ Entry.key; rw [h2, h3]; omega)).path (hp2.trans hp1)).path (Play.edge he' (by rw [oe]; rfl))
+    exact (O.W.loaded_before D hw hc hg hn he D' rfl hw' hc' hg' ⟨hn'.1, by omega⟩ (by omega) (by omega)).path (Play.edge he' (by rw [oe]; rfl))
 
 /-- Event `e` copies step `g`'s scales of kind `β` into a warp's rows of block `c`. -/
 def ScaleW (k : KLaunch) (d : KDecoded) (runs P : Thread k → List Rec) (ts : Thread k → List (Option Entry)) (H : Exec (ids (Thread k) Nat Nat Loc) E) (c g β : Nat) (e : E) : Prop :=
-  ∃ (t : Thread k) (x : Entry) (i : Nat) (i0 : E) (b : Access Loc E .unit) (w4 : Nat), Do k d runs P ts H t x i 0 (.issue (.tcCp true)) i0 ∧ wp t = 1 ∧ Lead t ∧ t.1.val = ld c ∧ (g < 16 * its k c ∧ g % 4 = 0) ∧ (x.ph = 1 ∧ x.n = 64 * g + 6 + β) ∧ H.ev e = .unit i0 b ∧ (∃ a, b.op = .copy a) ∧
+  ∃ (t : Thread k) (x : Entry) (i : Nat) (i0 : E) (b : Access Loc E .unit) (w4 : Nat), Do k d runs P ts H t x i 0 (.issue (.tcCp true)) i0 ∧ wp t = 1 ∧ Lead t ∧ t.1.val = ld c ∧ (g < 16 * its k c ∧ g % 4 = 0) ∧ (x.ph = 1 ∧ x.n = 64 * g + 7 + β) ∧ H.ev e = .unit i0 b ∧ (∃ a, b.op = .copy a) ∧
     w4 < 4 ∧ b.fp = (List.range 32).flatMap fun r => (List.range 4).map fun j => .cell c (32 * w4 + r) (Play.colOfB β + j)
 
 /-- **A product takes its scales from its own four steps' copy.** -/

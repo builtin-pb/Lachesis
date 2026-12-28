@@ -1,6 +1,6 @@
 # The call
 
-DeepGEMM's masked grouped FP8 product (462baad06a, `sm100_fp8_fp4_gemm_1d1d` for 32 groups, N 4096, K 7168) is **this kernel** as vLLM (082951b789) calls it for the first weight of DeepSeek-V3's experts on eight B300s. Its text is edited, in six places (`edits.patch`, below), so that it is safe in our model, which orders a few things that PTX's letter does not (What the model orders, below); the host is edited in one (`dispatch.patch`), so that the padded rows' results are determined. The claim is of one launch, whose inputs are written before it begins.
+DeepGEMM's masked grouped FP8 product (462baad06a, `sm100_fp8_fp4_gemm_1d1d` for 32 groups, N 4096, K 7168) is **this kernel** as vLLM (082951b789) calls it for the first weight of DeepSeek-V3's experts on eight B300s. The device source has the changes in `edits.patch`. The host is unchanged. The claim concerns one launch. The host supplies counts, weights, weight scales and the tokens and scales of the counted rows.
 
 vLLM serves DeepSeek-V3, stored in FP8, on eight B300s, each rank with its own requests and 32 of a layer's 256 experts (`--data-parallel-size 8 --enable-expert-parallel --all2all-backend deepep_low_latency --moe-backend deep_gemm`; the last names this library where vLLM's own choice may fall on another). In each such layer DeepEP sends every token to its eight experts, and DeepGEMM's masked grouped product multiplies what each expert got by its first weight. That product is this kernel's.
 
@@ -22,7 +22,7 @@ Files: `V` = vLLM's `fused_moe/experts/batched_deep_gemm_moe.py`, `P` = `fused_m
 | `buffers` | tokens and scales: DeepEP's; weights and their scales: made at loading; the output: the first part of vLLM's workspace. The host asks for 16-byte alignment | E:1516, 1536; V:381, 445; R, `make_tma_2d_desc` |
 | `apart` | separate tensors | as above |
 | `weights` | loaded before the first request | `DeepGemmExperts.prepare_fp8_weights` |
-| `tokens`, `tokenScales` | the rows that arrived, and zeros behind them (`dispatch.patch`) | E:1516, 1536; P:169-173 |
+| `tokens`, `tokenScales` | the rows that arrived | E:1516, 1536 and P:169–173 |
 
 **What ran before.** The receiving half of DeepEP's dispatch, on the same stream: it writes the tokens, their scales and the counts. If vLLM lets this kernel start early, it still waits (`griddepcontrol.wait`) before it reads any of them. Nothing else is waited for.
 
@@ -36,20 +36,32 @@ Files: `V` = vLLM's `fused_moe/experts/batched_deep_gemm_moe.py`, `P` = `fused_m
 
 # The text
 
-nvcc 13.3's output of the kernel for `sm_103f`, on DeepGEMM's source with `edits.patch`, the module's other declarations kept. As shipped it is not safe in our model. The first five are those of its sibling `deepgemm-fp8-gemm-1d1d`, carried to the swapped epilogue:
+The text is nvcc 13.3.73’s `sm_103f` output for the pinned source with `edits.patch` applied, by DeepJIT's options. We keep the shared declaration and the entire entry, omitting twelve unused global declarations. The user’s machine compiles DeepGEMM locally with the nvcc found at first use (vLLM `utils/deep_gemm.py:130–190`, `docker/Dockerfile:784–807`). A different compiler, including 13.2 in the image, can produce a different text. Only this entry is claimed.
 
-- `E-release-cluster`: the two cluster barriers that hand on Tensor Memory's address, and Tensor Memory for its release, now release.
-- `E-cluster-scope`: arrives on the other block's barriers, and the waits for them, at cluster scope.
-- `E-peer-load`, in its short form: a full release fence on the multiplying warp before it gives a stage back. (The cheaper form, a relay in the second block, makes the text 40 % longer.)
-- `E-drain`: the second block waits for the last returns of its eight stages before it ends.
-- `E-tmem-rows`: a warp's Tensor Memory address names its own rows.
-- `E-px-read`: a proxy fence after a store's `.read` wait, before the buffer is written again, and one before scales are loaded over scales that the products read.
-- `E-written`, in the host (`dispatch.patch`): DeepEP's two receive buffers begin as zeros. The shipped host is not wrong here: the kernel reads whole tiles, so also rows that no token filled, but the next step reads only the rows that an expert's count names. PTX gives a byte in global memory that nobody wrote an unknown value (S:6873-6876), and our model lets each read find another (D-LO); neither calls the read a fault. What the edit buys is that the padded rows end as determined numbers, zeros where weights and scales are finite, as `Result` says; it changes no token's result. It is dear for that: 470 MB of zeros for each layer and step at M 2,048.
+- **E-release-cluster.** The releasing cluster meeting after allocation orders the grant, peer pickup and address. At the end each CTA orders its uses before its free by a local barrier. The relaxed cluster meeting then holds both freeing warps until both blocks get there (S:26700–26716,26921–26937,41030–41052,41456–41462,41571–41572, D-TL).
+- **E-cluster-scope.** Use cluster scope on every word shared between blocks. The second block’s FULL is local. The relay's restricted release hands its bytes on, and the first block's full acquire takes them. Eight `fence.acquire.cluster` are all the acquires at cluster scope: one in each of the loader's four steps, after its waits on EMPTY and FULL, and one in each of the multiplying warp's, after FULL. The waits on TFULL and TEMPTY guard Tensor Memory alone and take the tcgen05 fences; the last waits guard no memory (S:7099–7108,27046–27054,41248–41265,41300–41311).
+- **E-peer-load.** Each loader arms its own FULL for 24,576 bytes and 33 arrivals including the 32 transposers. A lane of the second block listens there and signals the first block’s FULL, its 34th contribution. On reuse each loader waits for its own EMPTY for product reads and its own previous FULL for writes. PTX does not say whether the products’ signal speaks also for the fill that they had read (S:7236–7244,45128–45156). In our model it does not (D-CR, D-PLACE), so the loader hears the fill itself. Four-step unrolling bounds code size. No full release is paid per stage.
+- **E-drain.** Both loaders wait for all eight final EMPTY signals. The multiplying warp waits for both accumulator returns. The storing warp drains the last shared reads (S:1666–1670,1729–1731,23095–23100, D-EXIT). Parity 1 on an unused word follows D-FP.
+- **E-tmem-rows.** Each storing warp names its own 32 rows (S:38627–38641,41652–41675).
+- **E-px-read.** A proxy fence follows the group read wait before each store-buffer reuse. The loader also crosses proxies before reloading scales that will be transposed in place (S:20841–20843,27078–27096,41415–41421).
+- **The counts, read once.** No order needs this edit; it is what makes the full fences cheap. After `griddepcontrol.wait` every thread reads the 32 counts into registers, and the schedule picks from those. The shipped text may stop before the last counts, so the contract's word that all 32 are written is used here. The picking halves their number, right for a power of two, which the source asserts.
 
-**An arrive left as shipped.** The second block's loading lane still arrives on the first block's barrier at the default scope, `.cta` (`kernel.ptx:471`, 532, 601, 669). That is right, because this arrive has only to be counted: it hands on no memory of its own thread. The copies that the lane started report their own completion on the same barrier, at cluster scope; the scales are handed on by the transposing warp's arrive, which has cluster scope; and a step of a barrier is atomic, and seen by the wait that it completes, at any scope, which is all that the first block's lifetime needs. The checker finds the small program with two rounds of it clean.
+**Padding.** The last tile reads and writes rows past the count. The backing allocations cover whole tiles. An unwritten global byte may supply arbitrary bits at each read (S:6873–6876, D-LO). The numbers in these rows control no address or decision. Only counted rows have a product and accuracy guarantee. All writes, even on an incomplete run, must stay in the output tiles.
 
-**What the model orders and PTX's letter does not**, as shipped. A pair's second block waits at `.cta` scope for the commit that the first block's warp made for both (the wait 1848, the commit 1515). PTX asks each side's scope to take in the other's thread (S:7102-7104); the model counts a signal as given in the block whose barrier it reaches. A multiply reads a stage that another block's copy filled, and a stage is filled anew by another block than the one whose multiplies read it, where PTX's rule asks for one block (S:7349-7351): the model counts such work as done in the block whose memory it reaches (D-PLACE). Three more orders are our reading: a commit's signal hands on the products that it reports (D-CR); a barrier's setting up comes before the signal of a copy issued behind it (D-INIT); and one lane's release behind `bar.warp.sync` speaks for its whole warp (D-BW). DETAILS.md names the other departures that the claim rests on. (A bare number is a line of `kernel.ptx`.)
+**No restricted acquire (D-RACQ).** Where one block takes shared memory from another, it acquires as PTX words it: a relaxed wait that succeeds, then `fence.acquire.cluster` (S:7184–7186, 22491–22494). The readings left are those that [DETAILS.md](../../../DETAILS.md#twenty-six-production-kernels) lists: among them that a commit's or a copy's signal releases what it reports (D-CR), and that a peer's bulk work counts where its memory lies (D-PLACE).
 
-**Whose build.** The user's text is compiled on the user's machine, by the nvcc that DeepGEMM finds there when the kernel is first called: 13.2 in vLLM's image, the user's own toolkit where vLLM is installed from a wheel (read from the sources, `vllm/utils/deep_gemm.py:130-190`, `docker/Dockerfile:784-807`). The proof is of 13.3.73's text of the edited source; 13.2.78's text of that same source differs from it, names aside, by 179 instructions taken out and 161 put in, and this claim is not of that text, nor of any text of the shipped source.
+**Why the full fences cost nothing here.** ptxas 13.3 makes each `fence.acquire.cluster` one `CCTL.IVALL`, which empties the L1 cache of what was read from global memory. The shipped schedule reads the experts' counts from global memory anew for each tile, and with the cache emptied each of these reads goes the whole way. That was the price: with the same 8 fences and the counts left there the text took 1.4, 1.6 and 3.1 % more than shipped on the three inputs; with fences for shared memory alone it took 0.9 % more. Read once into 32 registers and picked by a tree of 31 selections, the counts cost no load, and the fences cost no more than restricted ones. **For other kernels:** before weakening an acquire that is dear, look for what the thread reads again from global memory after it, and keep that in registers or shared memory (here shared memory did as well). Fewer fences help less: two waits, one on the reads and one on the last fill, already share one.
 
-**Time.** What the edits cost is not known: to be measured on this text.
+**Time.** This kernel's own time, not a served model's, on a B300, against the library's build: the mean of 2 to 3 processes, with the least and the greatest.
+
+| Load | As shipped, µs | With the edits |
+|---|---:|---:|
+| 70 tokens | 156.0 | +0.5 % (+0.5 to +0.6) |
+| 2,048 tokens, a sample of real routing | 166 | +1.0 % (+1.0 to +1.0) |
+| 2,048 tokens, spread evenly | 161 | +0.8 % (+0.7 to +0.9) |
+| 16,384 tokens | 427 | +0.9 % (+0.6 to +1.2) |
+
+The counted rows of the output were the shipped kernel's byte for byte.
+
+
+

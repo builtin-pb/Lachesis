@@ -2,7 +2,7 @@ import Kernels.DeepSeekRouter.Cluster.Initialize
 
 /-! # Two independent halfword reads
 
-The weight stays in register 169. The expert passes through a signed
+The weight stays in register 172. The expert passes through a signed
 conversion. The joint tests reject exactly the unsigned halfwords ≥ 256,
 including those with the sign bit set. No requirement is made here on the
 values, their provenance or the order of the subsequent atomics. -/
@@ -25,10 +25,10 @@ def packedRead (t : S.Thread) (k : KLaunch) (o : Nat) (v : Val) : Record :=
   ⟨[[.acc ⟨arrayBytes (S := S) k t .packed (4*slot t + o) 2,.read .weak .ret v⟩]],[]⟩
 
 def reads (t : S.Thread) (k : KLaunch) (x y : Half) : Events :=
-  [(61,packedRead t k 0 x.read),(62,packedRead t k 2 y.read)]
+  [(63,packedRead t k 0 x.read),(64,packedRead t k 2 y.read)]
 
 def loaded (t : S.Thread) (k : KLaunch) (x y : Half) : Regs :=
-  [(169,x.raw),(170,y.raw)] ++ slotRegs t k
+  [(172,x.raw),(173,y.raw)] ++ slotRegs t k
 
 def extension (x : Nat) : Nat := ofInt 32 (toInt 16 x)
 
@@ -72,8 +72,8 @@ theorem packed_bytes (H : History g S A B)
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem loadSlot (H : History g S A B) (ht : t.1.val = 1)
-    (hs : slot t < 8*rows A.ℓ) (p : Segment T 56 56 192 2 0 (slotRegs t A.ℓ) []) :
-    ∃ x y, Segment T 56 63 199 2 0 (loaded t A.ℓ x y) (reads t A.ℓ x y) := by
+    (hs : slot t < 8*rows A.ℓ) (p : Segment T 57 57 194 2 0 (slotRegs t A.ℓ) []) :
+    ∃ x y, Segment T 57 65 202 2 0 (loaded t A.ℓ x y) (reads t A.ℓ x y) := by
   have h := text H ht
   have p := p.alu (ns := [0,0]) (w := 0) h rfl rfl rfl rfl rfl rfl
   have p := p.next h rfl rfl rfl
@@ -83,6 +83,8 @@ theorem loadSlot (H : History g S A B) (ht : t.1.val = 1)
   obtain ⟨lo,l⟩ := packed_bytes H hs 0 (.inl rfl)
   obtain ⟨hi,r⟩ := packed_bytes H hs 2 (.inr rfl)
   let z := Arr.packed.addr A.ℓ + 4*slot t
+  have p := p.alu (ns := [slot t,4]) (w := 4*slot t) h rfl rfl rfl rfl rfl
+    (by have := (slot_bound H ht).1; rw [mulWide32 _ (by omega) (by decide),Nat.mul_comm])
   have p := p.alu (ns := [Arr.packed.addr A.ℓ,4*slot t]) (w := z) h rfl rfl rfl rfl rfl
     (Nat.mod_eq_of_lt l)
   obtain ⟨v,f,p⟩ := p.read h rfl rfl
@@ -95,13 +97,13 @@ theorem loadSlot (H : History g S A B) (ht : t.1.val = 1)
   repeat' first | refine ⟨rfl,?_⟩ | trivial
 
 def tested (t : S.Thread) (k : KLaunch) (x y : Half) : Regs :=
-  [(66,extension y.raw),(73,0),(177,ind (256 ≤ y.bits)),(169,x.raw)] ++ slotRegs t k
+  [(67,extension y.raw),(74,0),(180,ind (256 ≤ y.bits)),(172,x.raw)] ++ slotRegs t k
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem testSlot (H : History g S A B) (ht : t.1.val = 1)
-    {x y : Half} (p : Segment T 56 63 199 2 0 (loaded t A.ℓ x y) (reads t A.ℓ x y)) :
-    Segment T 56 72 208 2 0 (tested t A.ℓ x y) (reads t A.ℓ x y) := by
+    {x y : Half} (p : Segment T 57 65 202 2 0 (loaded t A.ℓ x y) (reads t A.ℓ x y)) :
+    Segment T 57 74 211 2 0 (tested t A.ℓ x y) (reads t A.ℓ x y) := by
   have h := text H ht
   let z := extension y.raw
   let neg := ind (toInt 32 z < toInt 32 0)
@@ -121,14 +123,14 @@ theorem testSlot (H : History g S A B) (ht : t.1.val = 1)
   exact p.keep _ (by repeat' first | refine ⟨rfl,?_⟩ | trivial)
 
 def beforeAtom (t : S.Thread) (k : KLaunch) (x y : Half) : Regs :=
-  [(180,window t+1152+4*y.bits)] ++ tested t k x y
+  [(183,window t+1152+4*y.bits)] ++ tested t k x y
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
 theorem target (H : History g S A B) (ht : t.1.val = 1)
     {x y : Half} (hy : y.bits < 256)
-    (p : Segment T 56 72 208 2 0 (tested t A.ℓ x y) (reads t A.ℓ x y)) :
-    Segment T 56 76 212 2 0 (beforeAtom t A.ℓ x y) (reads t A.ℓ x y) := by
+    (p : Segment T 57 74 211 2 0 (tested t A.ℓ x y) (reads t A.ℓ x y)) :
+    Segment T 57 78 215 2 0 (beforeAtom t A.ℓ x y) (reads t A.ℓ x y) := by
   have h := text H ht
   have hr := (limits H ht).1
   have p := p.next h rfl rfl (congrArg some (ind_zero (show ¬256 ≤ y.bits by omega)))

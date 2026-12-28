@@ -36,15 +36,15 @@ theorem token_store (H : History g S A B) (t : S.Thread) {idx : Nat} {r : Record
 set_option maxRecDepth 4500 in
 set_option maxHeartbeats 1100000 in
 theorem tokenAt (H : History g S A B) (ht : t.1.val = 1) {idx : Nat}
-    (p : Segment T i j 1918 m 4 b rs)
-    (hr : b.lookup 1397 = some (highWord (slot t)))
-    (hx : b.lookup 1398 = some (slot t))
-    (hp : b.lookup 1399 = some idx)
+    (p : Segment T i j 1944 m 4 b rs)
+    (hr : b.lookup 1423 = some (highWord (slot t)))
+    (hx : b.lookup 1424 = some (slot t))
+    (hp : b.lookup 1425 = some idx)
     (hs : b.lookup 36 = some 2)
-    (hb : b.lookup 1138 = some (Arr.tokenAt.addr A.ℓ))
-    (keep : b.lookup 13 = some 1 ∧ b.lookup 41 = some (slot t) ∧ b.lookup 42 = some (8*rows A.ℓ)) :
-    ∃ r, TokenStore t A.ℓ idx r ∧ Segment T i (j+9) 1927 m 4
-      [(13,1),(41,slot t),(42,8*rows A.ℓ)] (rs ++ [(j+8,r)]) := by
+    (hb : b.lookup 1164 = some (Arr.tokenAt.addr A.ℓ))
+    (keep : b.lookup 13 = some 1 ∧ b.lookup 1163 = some (slot t) ∧ b.lookup 43 = some (8*rows A.ℓ)) :
+    ∃ r, TokenStore t A.ℓ idx r ∧ Segment T i (j+9) 1953 m 4
+      [(13,1),(1163,slot t),(43,8*rows A.ℓ)] (rs ++ [(j+8,r)]) := by
   have h := text H ht
   have hu := (slot_bound H ht).1
   have p := p.alu (ns := [highWord (slot t),slot t]) (w := slot t/2) h rfl rfl

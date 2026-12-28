@@ -43,7 +43,7 @@ theorem Broadcast.shard (bs : Broadcast B j row lane R) (hn : C.rows[j]? = some 
     (ht : row < n) (hi : lane < 896) (hq : q < 8) (k : ℕ) (hk : k < 8)
     (uni : Unicast B j row lane q (k/2)) :
     ∃ x, Number (Finds S C H.X j q .shard) (7168*row+(8*lane+k)) x ∧
-      bits (R (136+4*q+k/2)) (16*(k%2)) 16 = sent x := by
+      bits (R (150+4*q+k/2)) (16*(k%2)) 16 = sent x := by
   obtain ⟨a,e,v,w,read,load,send,hw,lo,high⟩ := uni
   obtain ⟨z,hz,small,_⟩ := T.read read
   obtain rfl := loaded_word load hz small
@@ -65,10 +65,10 @@ theorem summed (hn : C.rows[j]? = some n) (ht : row < n)
     {V : ℕ → ℕ → ℕ} (broadcast : ∀ i < 896, Broadcast B j row i (V i)) :
     ∃ x : ℕ → ℕ → ℕ,
       (∀ q < 8, ∀ h < 7168, Number (Finds S C H.X j q .shard) (7168*row+h) (x q h)) ∧
-      ∀ h < 7168, Summed ((List.range 8).map (x · h)) (bits (V (h/8) 581) (16*(h%8)) 16) := by
+      ∀ h < 7168, Summed ((List.range 8).map (x · h)) (bits (V (h/8) 595) (16*(h%8)) 16) := by
   have input (q : ℕ) (hq : q < 8) (h : ℕ) (hh : h < 7168) :
       ∃ x, Number (Finds S C H.X j q .shard) (7168*row+h) x ∧
-        bits (V (h/8) (136+4*q+h%8/2)) (16*(h%8%2)) 16 = sent x := by
+        bits (V (h/8) (150+4*q+h%8/2)) (16*(h%8%2)) 16 = sent x := by
     have hi : h/8 < 896 := by omega
     simpa only [Nat.div_add_mod] using (broadcast (h/8) hi).shard (T:=T) hn ht hi hq (h%8)
       (by omega) (unicast _ hi q hq _ (by omega))

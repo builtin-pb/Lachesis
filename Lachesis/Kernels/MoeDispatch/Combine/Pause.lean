@@ -3,7 +3,7 @@ import Kernels.MoeDispatch.Launch.Local
 
 /-! # Instructions that can block in combine
 
-Only the exchange poll, two CTA barriers and the intervening ballot
+Only the exchange poll, warp-one ballot and CTA barrier
 have a blocking access. The startup and grid waits have their own rules. -/
 
 namespace Lachesis.Dispatch.Combine
@@ -17,10 +17,9 @@ inductive Pause (p : Plan P a) : Nat → Record → Prop where
       Pause p (pollStart t.2.1.val t.2.2.val (entry t.1.val+14)+8)
         (Dispatch.spin (heapBytes t.1.val (t.1.val%8) (At.combine C.capacity t.2.2.val) 4)
           (reply p.f p.c 0) p.s)
-  | initial : Pause p (barStep (S:=S) t) (barrier (S:=S) t 0 Site.combineBar p.data.initial)
-  | voted (hn : active (S:=S) t C) (hw : t.2.2.val < 32) :
+  | voted (hn : active (S:=S) t C) (hw : t.2.2.val/32 = 1) :
       Pause p (voteStep (S:=S) t)
-        (ballot (S:=S) t 1 Site.combineVote (ind (a.active t.2.2.val)) p.data.vote)
+        (ballot (S:=S) t 0 Site.combineVote (ind (a.active (t.2.2.val%32))) p.data.vote)
   | rows (hn : active (S:=S) t C) :
       Pause p (rowsStep (S:=S) t a) (barrier (S:=S) t (rowMeet t.2.2.val) Site.combineRows p.data.rows)
 
@@ -72,26 +71,19 @@ theorem only (mem : (i,r) ∈
     exact (quiet acquire bad rfl).elim
   unfold records at back'
   split at back'
-  case isFalse =>
-    rcases List.mem_cons.mp back' with first|ex
-    · obtain ⟨rfl,rfl⟩ := Prod.mk.inj first
-      exact .initial
-    exact (quiet ex bad rfl).elim
+  case isFalse => exact (quiet back' bad rfl).elim
   rename_i hn
   rcases List.mem_append.mp back' with pre|loop'
   case inr => exact (loop_quiet loop' bad).elim
   rcases List.mem_append.mp pre with first|middle'
-  · rcases List.mem_cons.mp first with bar|arg
-    · obtain ⟨rfl,rfl⟩ := Prod.mk.inj bar
-      exact .initial
-    exact (quiet arg bad rfl).elim
+  · exact (quiet first bad rfl).elim
   rcases List.mem_append.mp middle' with warp|bar
   case inr =>
     obtain ⟨rfl,rfl⟩ := Prod.mk.inj (List.mem_singleton.mp bar)
     exact .rows hn
   split at warp
   case isFalse => contradiction
-  simp only [firstWarp,List.mem_append] at warp
+  simp only [gather,List.mem_append] at warp
   rcases warp with ((idx|vote')|count)|rank'
   · exact (quiet idx bad (by unfold fetchIndex; split <;> rfl)).elim
   · obtain ⟨rfl,rfl⟩ := Prod.mk.inj (List.mem_singleton.mp vote')
@@ -114,7 +106,7 @@ theorem finishes : P.Finishes := by
   unfold records
   split
   · exact ⟨_,List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _ (List.mem_singleton_self _)))⟩
-  · exact ⟨_,List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_singleton_self _))⟩
+  · exact ⟨_,List.mem_append_right _ (List.mem_singleton_self _)⟩
 
 end Plan
 end Lachesis.Dispatch.Combine

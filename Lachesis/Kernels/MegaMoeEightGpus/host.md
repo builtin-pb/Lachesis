@@ -42,16 +42,23 @@ We ran DeepGEMM's own host files on the CPU, with torch and the driver replaced 
 
 # The text
 
-nvcc 13.3's output of DeepGEMM's own template with this call's numbers (`tu.cu`), by DeepJIT's options, for `sm_103f`, with `edits.patch`; comments and what the kernel does not name are cut. The shipped text has 6,966 lines, this one 7,306. An earlier form of these edits gave the shipped kernel's output bit for bit on two and four B300s and took 1 to 5 % longer at 512 rows and more; this form was not run: its cost is to be measured on this text.
+nvcc 13.3's output of DeepGEMM's own template with this call's numbers (`tu.cu`), by DeepJIT's options, for `sm_103f`, with `edits.patch`; comments and what the kernel does not name are cut. The shipped text has 6,966 lines, this one 7,306. Eight ranks were not run. The same edited source built for two ranks gave the shipped one's outputs, byte for byte.
+
+**Time.** This kernel's own time, not a served model's, on two B300s with nothing else running, against the library's build: the mean of 5 processes, with the least and the greatest.
+
+| Load | As shipped, µs | With the edits |
+|---|---:|---:|
+| 1024 rows a GPU | 535 | +2.5 % (+2.3 to +2.5) |
+| 2048 rows a GPU | 976 | +1.5 % (+1.5 to +1.5) |
 
 **For the peers**, by PTX's text, but that a word read at another address orders at all is our reading (D-VA, below):
 - *The announcement.* A rank's add to an expert's total also tells the peer that the rank's rows are written: `red.release.sys` for the relaxed add, behind a `fence.proxy.alias`, since the peer reads them at another address (S:7051-7053, 7353-7354).
 - *The pull.* A `fence.proxy.async.global` once a dispatch warp has read the totals, before its first bulk copy of a peer's row (S:7343-7354).
 - *The results and the ranks' barrier.* A `fence.proxy.alias` before a rank says that its products are stored, and after it has heard that all have cleared.
 
-**Inside a GPU**, by PTX's text:
+**Inside a GPU**, by PTX's text, but for the return of a place in *Relay*, an order that PTX leaves open:
 - *Scope.* Arrives into the pair's other block, and the waits for them, are at cluster scope; at `.cta` they synchronize nothing (S:7099-7108).
-- *Relay.* Each block's copies complete on its own barrier; the second block's idle warp tells the first that they are there, and gives their places back to its own loaders; the first block's hand-back follows a release. As shipped a place's return carried the multiplies that read it, not the copies that filled it (S:7116-7119, 45128-45135).
+- *Relay.* Each block's copies complete on its own barrier; the second block's idle warp tells the first that they are there, and gives their places back to its own loaders; the first block's hand-back follows a release. As shipped only the multiplies' signal gives a place back; PTX does not say whether it speaks also for the copies that these had read (S:7240-7244, 45127-45135), and our model says not (D-CR).
 - *Task slots.* The loading and multiplying warps also hand a task's slot back; the scheduler overwrote slots that they might still read.
 - *Weights.* The loading warp, which has waited for a tile, arrives at the barrier on which the last warps wait: they read the rows' weights and origins, and had waited for nobody that knew them written.
 - *Join.* The loading, multiplying and scheduling warps meet the last ones before the blocks' barrier, so that their reads of the words come before the clearing.

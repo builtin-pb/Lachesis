@@ -19,7 +19,7 @@ private def setup : Instr Reg → Bool
   | .mbInit .. | .prefetchMap .. | .shfl .. | .asyncWait .start => true
   | _ => false
 
-private def early (pc : Nat) : Bool := pc ≤ 157 || pc == 887 || pc == 888
+private def early (pc : Nat) : Bool := pc ≤ 147 || pc == 894 || pc == 895
 
 private def checked (pc : Nat) (g : Guard Reg) (i : Instr Reg) : Bool :=
   match i with
@@ -28,17 +28,17 @@ private def checked (pc : Nat) (g : Guard Reg) (i : Instr Reg) : Bool :=
   | i => setup i && early (pc+1)
 
 private def check (code : List Flow.Line) : Bool :=
-  (List.range 158 ++ [887,888]).all fun pc => code[pc]?.all fun (g,i) => checked pc g i
+  (List.range 148 ++ [894,895]).all fun pc => code[pc]?.all fun (g,i) => checked pc g i
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 2000000 in
 private theorem prefix_ok : check dependentText.program.body ∧
     check (dependentText.program.body ++ [(none,.asyncWait .start),(none,.bra 0)]) ∧
-    dependentText.program.body.length = 887 := by decide +kernel
+    dependentText.program.body.length = 894 := by decide +kernel
 
 private theorem early_line {code : List Flow.Line} {pc : Nat} {g : Guard Reg} {i : Instr Reg}
     (h : check code) (p : early pc) (at_ : code[pc]? = some (g,i)) : checked pc g i := by
-  have mem : pc ∈ List.range 158 ++ [887,888] := by
+  have mem : pc ∈ List.range 148 ++ [894,895] := by
     simp only [early,Bool.or_eq_true,decide_eq_true_eq,beq_iff_eq] at p
     simp only [List.mem_append,List.mem_range,List.mem_cons,List.not_mem_nil,or_false]
     omega

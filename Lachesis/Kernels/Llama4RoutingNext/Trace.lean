@@ -15,7 +15,7 @@ def got (it b j : Nat) : Nat × Nat :=
   if tok t b j < ac then (ident (ans A (base it + 3 + 2 * j)), if Local k (ident (ans A (base it + 3 + 2 * j))) then ans A (base it + 4 + 2 * j) else 0) else (0, 0)
 
 /-- The place of the thread's token `j`. -/
-def placed (it b j : Nat) : Nat := (ans A (base it + 25 + 2 * j) + (got k ac t A it b j).2) % 2 ^ 32
+def placed (it b j : Nat) : Nat := min (places k - 1) ((ans A (base it + 25 + 2 * j) + (got k ac t A it b j).2) % 2 ^ 32)
 
 def tickE (it b j p m : Nat) : List Entry :=
   if tok t b j < ac then
@@ -38,8 +38,8 @@ def tallyE (it p m : Nat) : List Entry :=
 /-- The entries of iteration `it` after its first barrier. -/
 def bodyE (it b p m : Nat) : List Entry :=
   (if t < experts k then [⟨base it + 1, p, m, .act (.st (sh countVar c t) 0) (A (base it + 1))⟩] else []) ++
-  [⟨base it + 2, p, m, .act (.bar 1344) (A (base it + 2))⟩] ++ (List.range 8).flatMap (tickE k ac c t A it b · (p + 1) (m + 1)) ++
-  [⟨base it + 19, p + 1, m + 1, .act (.bar 2124) (A (base it + 19))⟩] ++ tallyE k c t A it (p + 2) (m + 2) ++
+  [⟨base it + 2, p, m, .act (.bar 1346) (A (base it + 2))⟩] ++ (List.range 8).flatMap (tickE k ac c t A it b · (p + 1) (m + 1)) ++
+  [⟨base it + 19, p + 1, m + 1, .act (.bar 2126) (A (base it + 19))⟩] ++ tallyE k c t A it (p + 2) (m + 2) ++
   [⟨base it + 24, p + 2, m + 2, .act (.bar 2140) (A (base it + 24))⟩] ++ (List.range 8).flatMap (seekE k ac c t A it b · (p + 3) (m + 3))
 
 variable {k ac c t A}
@@ -88,8 +88,8 @@ theorem body_run {it b p m : Nat} {K : Tree} : (body k ac c t it b K).run A p m 
     split
     · simp only [Tree.run, List.cons_append, List.nil_append, Act.bars, Act.meets, Nat.add_zero, ans]
     · rfl
-  have h3 {p m : Nat} : (clear k c t it (.act (base it + 2) (.bar 1344) fun _ => ticks k ac c t it b fun x => .act (base it + 19) (.bar 2124) fun _ => tally k c t it <| .act (base it + 24) (.bar 2140) fun _ => looks k ac c t it b x K)).run A p m =
-      (if t < experts k then [⟨base it + 1, p, m, .act (.st (sh countVar c t) 0) (A (base it + 1))⟩] else []) ++ (Tree.act (base it + 2) (.bar 1344) fun _ => ticks k ac c t it b fun x => .act (base it + 19) (.bar 2124) fun _ => tally k c t it <| .act (base it + 24) (.bar 2140) fun _ => looks k ac c t it b x K).run A p m := by
+  have h3 {p m : Nat} : (clear k c t it (.act (base it + 2) (.bar 1346) fun _ => ticks k ac c t it b fun x => .act (base it + 19) (.bar 2126) fun _ => tally k c t it <| .act (base it + 24) (.bar 2140) fun _ => looks k ac c t it b x K)).run A p m =
+      (if t < experts k then [⟨base it + 1, p, m, .act (.st (sh countVar c t) 0) (A (base it + 1))⟩] else []) ++ (Tree.act (base it + 2) (.bar 1346) fun _ => ticks k ac c t it b fun x => .act (base it + 19) (.bar 2126) fun _ => tally k c t it <| .act (base it + 24) (.bar 2140) fun _ => looks k ac c t it b x K).run A p m := by
     unfold clear
     split
     · simp only [Tree.run, List.cons_append, List.nil_append, Act.bars, Act.meets, Nat.add_zero]
@@ -123,7 +123,7 @@ theorem iter_run {it m : Nat} {K : Tree} : ∃ m', ∃ l : List Entry, (∀ x �
   unfold iter startOf
   split
   · exact ⟨m, [], by simp, by rw [List.nil_append]; exact body_run⟩
-  · refine ⟨m + 1, [⟨base it, Z c it - 1, m, .act (.bar 1337) (A (base it))⟩], by simp [Item.bars, Act.bars], ?_⟩
+  · refine ⟨m + 1, [⟨base it, Z c it - 1, m, .act (.bar 1342) (A (base it))⟩], by simp [Item.bars, Act.bars], ?_⟩
     have : Z c it - 1 + 1 = Z c it := by unfold Z; omega
     generalize Z c it = z at this ⊢
     have h := body_run (k := k) (ac := ac) (c := c) (t := t) (A := A) (it := it) (b := blk k c it) (p := z) (m := m + 1) (K := K)
@@ -182,14 +182,14 @@ def tot (A : Nat → List Nat) : Nat := total ((A 9).getD 0 0) ((A 9).getD 1 0) 
 variable (k c t A) in
 def headE : List Entry :=
   [⟨0, 0, 0, .act (.shfl 3 (t / 32) 0) (A 0)⟩] ++ (if t < experts k then [⟨1, 0, 1, .act (.ld 4 [word k .counts t]) (A 1)⟩] else []) ++
-  [⟨2, 0, 1, .act (.shfl 59 (part k t A 0 % 2 ^ 32) (lower (t % 32) 1)) (A 2)⟩, ⟨3, 0, 2, .act (.shfl 63 (part k t A 1 % 2 ^ 32) (lower (t % 32) 2)) (A 3)⟩,
-    ⟨4, 0, 3, .act (.shfl 67 (part k t A 2 % 2 ^ 32) (lower (t % 32) 4)) (A 4)⟩, ⟨5, 0, 4, .act (.shfl 71 (part k t A 3 % 2 ^ 32) (lower (t % 32) 8)) (A 5)⟩,
-    ⟨6, 0, 5, .act (.shfl 75 (part k t A 4 % 2 ^ 32) (lower (t % 32) 16)) (A 6)⟩] ++
+  [⟨2, 0, 1, .act (.shfl 61 (part k t A 0 % 2 ^ 32) (lower (t % 32) 1)) (A 2)⟩, ⟨3, 0, 2, .act (.shfl 65 (part k t A 1 % 2 ^ 32) (lower (t % 32) 2)) (A 3)⟩,
+    ⟨4, 0, 3, .act (.shfl 69 (part k t A 2 % 2 ^ 32) (lower (t % 32) 4)) (A 4)⟩, ⟨5, 0, 4, .act (.shfl 73 (part k t A 3 % 2 ^ 32) (lower (t % 32) 8)) (A 5)⟩,
+    ⟨6, 0, 5, .act (.shfl 77 (part k t A 4 % 2 ^ 32) (lower (t % 32) 16)) (A 6)⟩] ++
   (if t % 32 = 31 then [⟨7, 0, 6, .act (.st (sh tempVar c (t / 32)) (part k t A 5 % 2 ^ 32)) (A 7)⟩] else []) ++
-  [⟨8, 0, 6, .act (.bar 84) (A 8)⟩, ⟨9, 1, 7, .act (.ld 4 [sh tempVar c 0, sh tempVar c 1, sh tempVar c 2, sh tempVar c 3]) (A 9)⟩] ++
+  [⟨8, 0, 6, .act (.bar 87) (A 8)⟩, ⟨9, 1, 7, .act (.ld 4 [sh tempVar c 0, sh tempVar c 1, sh tempVar c 2, sh tempVar c 3]) (A 9)⟩] ++
   (if t < experts k then [⟨10, 1, 7, .act (.st (sh offsetVar c t) (off k t A * tile k % 2 ^ 32)) (A 10)⟩] else []) ++
-  [⟨11, 1, 7, .act (.bar 109) (A 11)⟩] ++
-  (if c = 0 ∧ ans A 0 % 2 ^ 32 = 3 then [⟨12, 2, 8, .act (.elect 118) (A 12)⟩] ++ (if k.leader c (t / 32) full % 32 = t % 32 then [⟨13, 2, 9, .free (SizeRegion k (tot A)) noWords⟩] else []) else []) ++
+  [⟨11, 1, 7, .act (.bar 111) (A 11)⟩] ++
+  (if c = 0 ∧ ans A 0 % 2 ^ 32 = 3 then [⟨12, 2, 8, .act (.elect 120) (A 12)⟩] ++ (if k.leader c (t / 32) full % 32 = t % 32 then [⟨13, 2, 9, .free (SizeRegion k (tot A)) noWords⟩] else []) else []) ++
   (if t < experts k then [⟨14, 2, if c = 0 ∧ ans A 0 % 2 ^ 32 = 3 then 9 else 8, .free (TileRegion k c t (cnt k t A) (off k t A)) noWords⟩] else [])
 
 theorem trace_run : ∃ m, (thread k ac c t).run A 0 0 = headE k c t A ++ (loop k ac c t (blocks ac) 0).run A 2 m := by
@@ -197,8 +197,8 @@ theorem trace_run : ∃ m, (thread k ac c t).run A 0 0 = headE k c t A ++ (loop 
   have h1 {p m : Nat} : (if t < experts k then .free 14 (TileRegion k c t (cnt k t A) (off k t A)) noWords (loop k ac c t (blocks ac) 0) else loop k ac c t (blocks ac) 0 : Tree).run A p m =
       (if t < experts k then [⟨14, p, m, .free (TileRegion k c t (cnt k t A) (off k t A)) noWords⟩] else []) ++ (loop k ac c t (blocks ac) 0).run A p m := by
     split <;> simp only [Tree.run, List.cons_append, List.nil_append]
-  have h2 : (rest k ac c t (ans A 0) (cnt k t A) (tot A) (off k t A)).run A 1 7 = [⟨11, 1, 7, .act (.bar 109) (A 11)⟩] ++
-      (if c = 0 ∧ ans A 0 % 2 ^ 32 = 3 then [⟨12, 2, 8, .act (.elect 118) (A 12)⟩] ++ (if k.leader c (t / 32) full % 32 = t % 32 then [⟨13, 2, 9, .free (SizeRegion k (tot A)) noWords⟩] else []) else []) ++
+  have h2 : (rest k ac c t (ans A 0) (cnt k t A) (tot A) (off k t A)).run A 1 7 = [⟨11, 1, 7, .act (.bar 111) (A 11)⟩] ++
+      (if c = 0 ∧ ans A 0 % 2 ^ 32 = 3 then [⟨12, 2, 8, .act (.elect 120) (A 12)⟩] ++ (if k.leader c (t / 32) full % 32 = t % 32 then [⟨13, 2, 9, .free (SizeRegion k (tot A)) noWords⟩] else []) else []) ++
       ((if t < experts k then [⟨14, 2, if c = 0 ∧ ans A 0 % 2 ^ 32 = 3 then 9 else 8, .free (TileRegion k c t (cnt k t A) (off k t A)) noWords⟩] else []) ++ (loop k ac c t (blocks ac) 0).run A 2 (if c = 0 ∧ ans A 0 % 2 ^ 32 = 3 then 9 else 8)) := by
     unfold rest totals
     simp only [Tree.run, Act.bars, Act.meets]
@@ -208,16 +208,16 @@ theorem trace_run : ∃ m, (thread k ac c t).run A 0 0 = headE k c t A ++ (loop 
       · rename_i h; simp only [Tree.run, h1, h, ↓reduceIte, List.cons_append, List.nil_append]
       · rename_i h; simp only [h1, h, ↓reduceIte, List.cons_append, List.nil_append]
     · simp only [h1, List.cons_append, List.nil_append]
-  have h3 : (middle k ac c t (ans A 0) (cnt k t A) (part k t A 0) (part k t A 5)).run A 0 6 = [⟨8, 0, 6, .act (.bar 84) (A 8)⟩, ⟨9, 1, 7, .act (.ld 4 [sh tempVar c 0, sh tempVar c 1, sh tempVar c 2, sh tempVar c 3]) (A 9)⟩] ++
+  have h3 : (middle k ac c t (ans A 0) (cnt k t A) (part k t A 0) (part k t A 5)).run A 0 6 = [⟨8, 0, 6, .act (.bar 87) (A 8)⟩, ⟨9, 1, 7, .act (.ld 4 [sh tempVar c 0, sh tempVar c 1, sh tempVar c 2, sh tempVar c 3]) (A 9)⟩] ++
       (if t < experts k then [⟨10, 1, 7, .act (.st (sh offsetVar c t) (off k t A * tile k % 2 ^ 32)) (A 10)⟩] else []) ++ (rest k ac c t (ans A 0) (cnt k t A) (tot A) (off k t A)).run A 1 7 := by
     unfold middle
     simp only [Tree.run, Act.bars, Act.meets, Nat.add_zero, Nat.zero_add]
     split
     · simp only [Tree.run, Act.bars, Act.meets, Nat.add_zero, List.cons_append, List.nil_append]; rfl
     · simp only [List.cons_append, List.nil_append]; rfl
-  have h4 : (sums k ac c t (ans A 0) (cnt k t A)).run A 0 1 = [⟨2, 0, 1, .act (.shfl 59 (part k t A 0 % 2 ^ 32) (lower (t % 32) 1)) (A 2)⟩, ⟨3, 0, 2, .act (.shfl 63 (part k t A 1 % 2 ^ 32) (lower (t % 32) 2)) (A 3)⟩,
-      ⟨4, 0, 3, .act (.shfl 67 (part k t A 2 % 2 ^ 32) (lower (t % 32) 4)) (A 4)⟩, ⟨5, 0, 4, .act (.shfl 71 (part k t A 3 % 2 ^ 32) (lower (t % 32) 8)) (A 5)⟩,
-      ⟨6, 0, 5, .act (.shfl 75 (part k t A 4 % 2 ^ 32) (lower (t % 32) 16)) (A 6)⟩] ++ (if t % 32 = 31 then [⟨7, 0, 6, .act (.st (sh tempVar c (t / 32)) (part k t A 5 % 2 ^ 32)) (A 7)⟩] else []) ++
+  have h4 : (sums k ac c t (ans A 0) (cnt k t A)).run A 0 1 = [⟨2, 0, 1, .act (.shfl 61 (part k t A 0 % 2 ^ 32) (lower (t % 32) 1)) (A 2)⟩, ⟨3, 0, 2, .act (.shfl 65 (part k t A 1 % 2 ^ 32) (lower (t % 32) 2)) (A 3)⟩,
+      ⟨4, 0, 3, .act (.shfl 69 (part k t A 2 % 2 ^ 32) (lower (t % 32) 4)) (A 4)⟩, ⟨5, 0, 4, .act (.shfl 73 (part k t A 3 % 2 ^ 32) (lower (t % 32) 8)) (A 5)⟩,
+      ⟨6, 0, 5, .act (.shfl 77 (part k t A 4 % 2 ^ 32) (lower (t % 32) 16)) (A 6)⟩] ++ (if t % 32 = 31 then [⟨7, 0, 6, .act (.st (sh tempVar c (t / 32)) (part k t A 5 % 2 ^ 32)) (A 7)⟩] else []) ++
       (middle k ac c t (ans A 0) (cnt k t A) (part k t A 0) (part k t A 5)).run A 0 6 := by
     unfold sums
     simp only [Tree.run, Act.bars, Act.meets, Nat.add_zero]

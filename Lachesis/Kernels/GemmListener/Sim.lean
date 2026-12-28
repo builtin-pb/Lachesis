@@ -168,9 +168,9 @@ variable {k d t a} {n pc m cl : Nat} {q : St} {b b' : Regs} {F F' : List Entry} 
 
 /-- Where the thread's shared memory is, among the cluster's. -/
 abbrev win {k : KLaunch} (t : Thread k) : Nat := rk k t.1 * 2 ^ 24
-theorem Setup.text (h : Setup k d) (t : Thread k) : OfText (env k d t) text.line 1952 (win t) := ⟨h.code t, h.window t⟩
+theorem Setup.text (h : Setup k d) (t : Thread k) : OfText (env k d t) text.line 1958 (win t) := ⟨h.code t, h.window t⟩
 
-theorem At.fetch (hs : At s pc m cl q b) (h : Setup k d) {l : Flow.Line} (hp : Nat.blt pc 1952 = true) (hc : text.line pc = l) : (env k d t).code[s.pc]? = some l := by
+theorem At.fetch (hs : At s pc m cl q b) (h : Setup k d) {l : Flow.Line} (hp : Nat.blt pc 1958 = true) (hc : text.line pc = l) : (env k d t).code[s.pc]? = some l := by
   rw [hs.pc, ← hc]; exact h.code t hp
 theorem At.next (h : At s pc m cl q b) : At s.adv (pc + 1) m cl q b := ⟨congrArg (· + 1) h.pc, h.mt, h.kn, h.clu⟩
 theorem At.set (h : At s pc m cl q b) (x v : Nat) : At (s.set x v) pc m cl q ((x, v) :: b) := ⟨h.pc, h.mt, h.kn.add x v, h.clu⟩
@@ -192,7 +192,7 @@ theorem next_valid {e : Env Nat Loc} {s z : State} {r : Rec} (can : ∃ r z, Val
   h.resolve_right fun hf => let ⟨_, _, hv⟩ := can; hf.noStep.2 _ _ hv
 
 /-- **A line that makes a record**: the step can be made, and what it gives is as the list has it, or stops it. -/
-theorem Go.step (h : Setup k d) (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, i)) (can : ∀ s, At s pc m cl q b → Can (env k d t) s i)
+theorem Go.step (h : Setup k d) (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, i)) (can : ∀ s, At s pc m cl q b → Can (env k d t) s i)
     (did : ∀ s r z, At s pc m cl q b → Took (env k d t) s i r z → (∃ tg q' pc' m' cl' b' F', Step k d t a s.meets q F r tg z.meets q' F' ∧ At z pc' m' cl' q' b' ∧ Go k d t a n pc' m' cl' q' b' F') ∨ Stop k d t a s.meets q z F r) :
     Go k d t a (n + 1) pc m cl q b F := fun s hs => by
   have hl := hs.fetch (t := t) h hp hc
@@ -201,7 +201,7 @@ theorem Go.step (h : Setup k d) (hp : Nat.blt pc 1952 = true) (hc : text.line pc
   exact (did s r z hs (took hl rfl (next_valid hv hn))).imp_left fun ⟨tg, q', _, _, _, _, F', hd, hz, cont⟩ => ⟨tg, q', F', hd, cont z hz⟩
 
 /-- **A line that may have no step**: then its failure alone is its record, and the thread goes on at the next line, the numbers that the line would have written being any. -/
-theorem Go.frail (h : Setup k d) (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, i)) (hf : Frail k a q F) (set : ∀ x ∈ i.srcs, ∃ v, opd (win t) b x = some v) (hh : i.holds = false)
+theorem Go.frail (h : Setup k d) (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, i)) (hf : Frail k a q F) (set : ∀ x ∈ i.srcs, ∃ v, opd (win t) b x = some v) (hh : i.holds = false)
     (did : ∀ s r z, At s pc m cl q b → Took (env k d t) s i r z → (∃ tg q' pc' m' cl' b' F', Step k d t a s.meets q F r tg z.meets q' F' ∧ At z pc' m' cl' q' b' ∧ Go k d t a n pc' m' cl' q' b' F') ∨ Stop k d t a s.meets q z F r)
     (fell : ∀ s, At s pc m cl q b → ∀ vs : Nat → Nat, ∃ tg q' m' F', Step k d t a s.meets q F (.fail ⟨[], []⟩) tg s.meets q' F' ∧ m' = s.meets + q'.slip ∧ Go k d t a n (pc + 1) m' cl q' (i.dsts.map (fun x => (x, vs x)) ++ b) F') :
     Go k d t a (n + 1) pc m cl q b F := fun s hs => by
@@ -243,7 +243,7 @@ theorem Go.frail (h : Setup k d) (hp : Nat.blt pc 1952 = true) (hc : text.line p
         rw [h1]; exact hs.kn hx
 
 /-- A line that makes no record. -/
-theorem Go.silent {pc' : Nat} (h : Setup k d) (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (g, i))
+theorem Go.silent {pc' : Nat} (h : Setup k d) (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (g, i))
     (hg : ∀ s, At s pc m cl q b → g.eval (env k d t) s = some true) (can : ∀ s, At s pc m cl q b → Can (env k d t) s i)
     (did : ∀ s r z, At s pc m cl q b → Took (env k d t) s i r z → r = ⟨[], []⟩ ∧ ∃ b', At z pc' m cl q b' ∧ Go k d t a n pc' m cl q b' F) : Go k d t a (n + 1) pc m cl q b F := fun s hs => by
   have hl := hs.fetch (t := t) h hp hc
@@ -254,7 +254,7 @@ theorem Go.silent {pc' : Nat} (h : Setup k d) (hp : Nat.blt pc 1952 = true) (hc 
   exact ⟨none, q, F, by rw [this]; exact .quiet ⟨rfl, .inl rfl⟩ fun _ h => (by cases h), cont z hz⟩
 
 /-- A line whose guard does not hold. -/
-theorem Go.skip (h : Setup k d) (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (g, i))
+theorem Go.skip (h : Setup k d) (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (g, i))
     (hg : ∀ s, At s pc m cl q b → g.eval (env k d t) s = some false) (cont : Go k d t a n (pc + 1) m cl q b F) : Go k d t a (n + 1) pc m cl q b F := fun s hs => by
   obtain ⟨can, after⟩ := Flow.skip (hs.fetch (t := t) h hp hc) (hg s hs)
   refine .inr (.inr ⟨.inl ⟨_, _, can⟩, fun r z hn => .inl ?_⟩)
@@ -277,24 +277,24 @@ theorem alu_did (h : Setup k d) (hs : At s pc m cl q b) (hv : vals (win t) b as 
   exact ⟨rfl, _, hg, (hs.set x _).next⟩
 
 /-- A line whose result the model leaves open. -/
-theorem Go.any (h : Setup k d) (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, .alu o x as)) (hs : vals (win t) b as = some ns) (hl : as.length = o.arity) (he : ∃ v, o.gives ns v)
+theorem Go.any (h : Setup k d) (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, .alu o x as)) (hs : vals (win t) b as = some ns) (hl : as.length = o.arity) (he : ∃ v, o.gives ns v)
     (cont : ∀ v, o.gives ns v → Go k d t a n (pc + 1) m cl q ((x, v) :: b) F) : Go k d t a (n + 1) pc m cl q b F :=
   .silent (pc' := pc + 1) h hp hc (fun _ _ => rfl) (fun _ ha => alu_can h ha hs hl he.choose_spec) fun _ _ _ ha ht =>
     let ⟨e1, v, hv, hz⟩ := alu_did h ha hs hl ht
     ⟨e1, _, hz, cont v hv⟩
 
-theorem Go.alu (h : Setup k d) (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, .alu o x as)) (hs : vals (win t) b as = some ns) (hl : as.length = o.arity) (hu : o.unspec ns = none) (hw : o.apply ns = w)
+theorem Go.alu (h : Setup k d) (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, .alu o x as)) (hs : vals (win t) b as = some ns) (hl : as.length = o.arity) (hu : o.unspec ns = none) (hw : o.apply ns = w)
     (cont : Go k d t a n (pc + 1) m cl q ((x, w) :: b) F) : Go k d t a (n + 1) pc m cl q b F :=
   .any h hp hc hs hl ⟨w, (gives_apply hu).2 hw.symm⟩ fun v hv => by rw [(gives_apply hu).1 hv, hw]; exact cont
 
-theorem Go.aluYes (h : Setup k d) (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (some (r, true), .alu o x as)) (hr : b.lookup r = some w) (hs : vals (win t) b as = some ns) (hl : as.length = o.arity)
+theorem Go.aluYes (h : Setup k d) (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (some (r, true), .alu o x as)) (hr : b.lookup r = some w) (hs : vals (win t) b as = some ns) (hl : as.length = o.arity)
     (hu : o.unspec ns = none) (hv : o.apply ns = v) (hw : w ≠ 0) (cont : Go k d t a n (pc + 1) m cl q ((x, v) :: b) F) : Go k d t a (n + 1) pc m cl q b F :=
   .silent (pc' := pc + 1) h hp hc (fun s ha => by rw [ha.guard hr]; simp [hw]) (fun _ ha => alu_can h ha hs hl ((gives_apply hu).2 hv.symm)) fun _ _ _ ha ht => by
     obtain ⟨e1, u, hg, hz⟩ := alu_did h ha hs hl ht
     rw [(gives_apply hu).1 hg, hv] at hz
     exact ⟨e1, _, hz, cont⟩
 
-theorem Go.unpack {y : Nat} {a' : Src Nat} (h : Setup k d) (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, .unpack 32 [x, y] a')) (ha : opd (win t) b a' = some v)
+theorem Go.unpack {y : Nat} {a' : Src Nat} (h : Setup k d) (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, .unpack 32 [x, y] a')) (ha : opd (win t) b a' = some v)
     (cont : Go k d t a n (pc + 1) m cl q ((y, bits v 32 32) :: (x, bits v 0 32) :: b) F) : Go k d t a (n + 1) pc m cl q b F := by
   refine .silent (pc' := pc + 1) h hp hc (fun _ _ => rfl) (fun s hs => ⟨.all, .all, ⟨[], []⟩, ((s.set x (bits v 0 32)).set y (bits v 32 32)).adv, by rw [Instr.step, hs.opd h ha]; rfl⟩) fun s r z hs ⟨_, _, hc⟩ => ?_
   rw [Instr.step, hs.opd h ha] at hc; cases hc
@@ -306,17 +306,17 @@ end
 section
 variable {r w j : Nat}
 
-theorem Go.jump (h : Setup k d) (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, .bra j)) (cont : Go k d t a n j m cl q b F) : Go k d t a (n + 1) pc m cl q b F := by
+theorem Go.jump (h : Setup k d) (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, .bra j)) (cont : Go k d t a n j m cl q b F) : Go k d t a (n + 1) pc m cl q b F := by
   refine .silent (pc' := j) h hp hc (fun _ _ => rfl) (fun s _ => ⟨.all, .all, _, _, rfl⟩) fun s r z ha ⟨_, _, hc⟩ => ?_
   cases hc
   exact ⟨rfl, b, ⟨rfl, ha.mt, ha.kn, ha.clu⟩, cont⟩
 
-theorem Go.taken (h : Setup k d) (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (some (r, true), .bra j)) (hr : b.lookup r = some w) (hw : w ≠ 0) (yes : Go k d t a n j m cl q b F) : Go k d t a (n + 1) pc m cl q b F := by
+theorem Go.taken (h : Setup k d) (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (some (r, true), .bra j)) (hr : b.lookup r = some w) (hw : w ≠ 0) (yes : Go k d t a n j m cl q b F) : Go k d t a (n + 1) pc m cl q b F := by
   refine .silent (pc' := j) h hp hc (fun s ha => by rw [ha.guard hr]; simp [hw]) (fun s _ => ⟨.all, .all, _, _, rfl⟩) fun s r z ha ⟨_, _, hc⟩ => ?_
   cases hc
   exact ⟨rfl, b, ⟨rfl, ha.mt, ha.kn, ha.clu⟩, yes⟩
 
-theorem Go.past (h : Setup k d) (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (some (r, true), i)) (hr : b.lookup r = some w) (hw : w = 0) (no : Go k d t a n (pc + 1) m cl q b F) : Go k d t a (n + 1) pc m cl q b F :=
+theorem Go.past (h : Setup k d) (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (some (r, true), i)) (hr : b.lookup r = some w) (hw : w = 0) (no : Go k d t a n (pc + 1) m cl q b F) : Go k d t a (n + 1) pc m cl q b F :=
   .skip h hp hc (fun s hs => by rw [hs.guard hr, hw]; rfl) no
 
 end

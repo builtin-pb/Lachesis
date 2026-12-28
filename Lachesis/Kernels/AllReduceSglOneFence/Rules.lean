@@ -65,42 +65,35 @@ theorem load {j w d X : Nat} {q : Var} (h : OfText (S.prog.env t) line N 0) (liv
     exact .inl ⟨some a, _, _, _, _, Script.did (v, p') hl (fair hg _) fun o _ => by rw [hs, ok], (hz.set d _).next, cont⟩
   · exact .inr ⟨some a, j, q, w, off, _, hq, hw, by rw [e], by rw [hX]; exact ok⟩
 
-theorem arrives {ord : Wr} (h : OfText (S.prog.env t) line N 0) (live : Nat.blt pc N = true) (hc : line pc = (none, .red (.strong (.relaxed, ord) .sys) (.sp .global) 4 1 (.alu (.add 32)) p [.reg x]))
-    (ha : opd 0 b p = some g) (hx : b.lookup x = some 1) (el : (S.prog.env t).bytes (.sp .global) 4 4 g = some fp) (hl : lo ≤ a) (hg : a < 400 ∨ far ≤ a ∨ a % 2 = 1)
-    (hs : ∀ o, s o = (a, arrive ord fp (o a)) :: s' o) (cont : Walk t n (pc + 1) m b (a + 1) s') : Walk t (n + 1) pc m b lo s := by
-  refine act (f := arrive ord fp) (regs := fun _ => b) (R := fun _ => s') h live hc (fun z hz v p' => ⟨_, ?_, hz.next⟩) hl (fair hg) hs fun _ => cont
-  simp only [Instr.step, hz.kn.opd h ha, hz.kn.opds h (as := [.reg x]) (ns := [1]) (by simp [vals, opd, hx]), Env.elems_one, el, Option.map_some, Option.bind_eq_bind, Option.bind_some]
-  simp [guard, AtomOp.arity, AluOp.arity, arrive, add, one, bits]
+theorem adds {q c v : Nat} {ord : Wr} {x : Src Nat} (h : OfText (S.prog.env t) line N 0) (live : Nat.blt pc N = true)
+    (hc : line pc = (none, .red (.strong (.relaxed, ord) (reach c)) (.sp .global) 4 1 (.alu (.add 32)) p [x]))
+    (ha : opd 0 b p = some g) (hx : opd 0 b x = some v) (hv : v < 2 ^ 32) (el : (S.prog.env t).bytes (.sp .global) 4 4 g = some (word t.1 q c)) (hl : lo ≤ a) (hg : a < 400 ∨ far ≤ a ∨ a % 2 = 1)
+    (hs : ∀ o, s o = (a, add t.1 q c ord v (o a)) :: s' o) (cont : Walk t n (pc + 1) m b (a + 1) s') : Walk t (n + 1) pc m b lo s := by
+  refine act (f := add t.1 q c ord v) (regs := fun _ => b) (R := fun _ => s') h live hc (fun z hz w p' => ⟨_, ?_, hz.next⟩) hl (fair hg) hs fun _ => cont
+  simp only [Instr.step, hz.kn.opd h ha, hz.kn.opds h (as := [x]) (ns := [v]) (by simp [vals, hx]), Env.elems_one, el, Option.map_some, Option.bind_eq_bind, Option.bind_some]
+  simpa [guard, AtomOp.arity, AluOp.arity, add, one, bits] using hv
 
-theorem takes {d : Nat} (h : OfText (S.prog.env t) line N 0) (live : Nat.blt pc N = true) (hc : line pc = (none, .atom (.strong (.acquire, .relaxed) .sys) (.sp .global) 4 (.alu (.add 32)) d p [.reg x]))
-    (ha : opd 0 b p = some g) (hx : b.lookup x = some 4294967288) (el : (S.prog.env t).bytes (.sp .global) 4 4 g = some fp) (hl : lo ≤ a) (hg : a < 400 ∨ far ≤ a ∨ a % 2 = 1)
-    (hs : ∀ o, s o = (a, take fp (o a)) :: R (o a) o) (cont : ∀ w : Answer, Walk t n (pc + 1) m ((d, (w.1.own 0).loaded 4 (w.2.num 0)) :: b) (a + 1) (R w)) : Walk t (n + 1) pc m b lo s := by
-  refine act (f := take fp) (regs := fun w => (d, (w.1.own 0).loaded 4 (w.2.num 0)) :: b) h live hc (fun z hz v p' => ⟨_, ?_, (hz.set _ _).next⟩) hl (fair hg) hs cont
-  simp only [Instr.step, hz.kn.opd h ha, hz.kn.opds h (as := [.reg x]) (ns := [4294967288]) (by simp [vals, opd, hx]), el, Option.bind_eq_bind, Option.bind_some]
-  rfl
-
-theorem looks {d : Nat} (h : OfText (S.prog.env t) line N 0) (live : Nat.blt pc N = true)
-    (hc : line pc = (none, .spin (.strong .acquire .sys) (.sp .global) 4 d p [(.setp .lt 32 true, d + 1, [.reg d, .imm 0])] (d + 1) true))
-    (ha : opd 0 b p = some g) (el : (S.prog.env t).bytes (.sp .global) 4 4 g = some fp) (hl : lo ≤ a) (hg : a < 400 ∨ far ≤ a ∨ a % 2 = 1)
-    (hs : ∀ o, s o = (a, look fp (o a)) :: s' o) (cont : ∀ v v', Walk t n (pc + 1) m ((d + 1, v') :: (d, v) :: b) (a + 1) s') : Walk t (n + 1) pc m b lo s := by
-  have step : ∀ (z : State), Flow.At (fun _ => True) z pc m b → ∀ v p', Instr.step (S.prog.env t) z v p' (.spin (.strong .acquire .sys) (.sp .global) 4 d p [(.setp .lt 32 true, d + 1, [.reg d, .imm 0])] (d + 1) true) =
-      (do guard (p'.num 0 < 2 ^ 32 ∧ owed.eval (.num (p'.num 0)) = some false)
+theorem looks {q c θ d : Nat} {x : Src Nat} (h : OfText (S.prog.env t) line N 0) (live : Nat.blt pc N = true)
+    (hc : line pc = (none, .spin (.strong .acquire (reach c)) (.sp .global) 4 d p [(.setp .lt 32 false, d + 1, [.reg d, x])] (d + 1) true))
+    (ha : opd 0 b p = some g) (hx : opd 0 b x = some θ) (diff : x.reg? ≠ some d) (pos : 0 < θ) (hθ : θ < 2 ^ 32) (el : (S.prog.env t).bytes (.sp .global) 4 4 g = some (word t.1 q c)) (hl : lo ≤ a) (hg : a < 400 ∨ far ≤ a ∨ a % 2 = 1)
+    (hs : ∀ o, s o = (a, look t.1 q c θ (o a)) :: s' o) (cont : ∀ v v', Walk t n (pc + 1) m ((d + 1, v') :: (d, v) :: b) (a + 1) s') : Walk t (n + 1) pc m b lo s := by
+  have step : ∀ (z : State), Flow.At (fun _ => True) z pc m b → ∀ v p', Instr.step (S.prog.env t) z v p' (.spin (.strong .acquire (reach c)) (.sp .global) 4 d p [(.setp .lt 32 false, d + 1, [.reg d, x])] (d + 1) true) =
+      (do guard (p'.num 0 < 2 ^ 32 ∧ (short θ).eval (.num (p'.num 0)) = some false)
           let v' := (v.own 1).loaded 4 (p'.num 1)
-          pure (look fp (v, p'), ((z.set d v').set (d + 1) (AluOp.apply (.setp .lt 32 true) [v', 0])).adv)) := by
+          pure (look t.1 q c θ (v, p'), ((z.set d v').set (d + 1) (AluOp.apply (.setp .lt 32 false) [v', θ])).adv)) := by
     intro z hz v p'
-    have diff : (Src.imm 0 : Src Nat).reg? ≠ some d := by simp [Src.reg?]
-    have h0 : z.val (S.prog.env t) (.imm 0) = some 0 := rfl
-    simp only [Instr.step, hz.kn.opd h ha, el, Cond.loop_cmp (by omega : d + 1 ≠ d) diff, iter_cmp diff, h0, Option.map_some, Option.bind_some, Option.getD_some, Option.bind_eq_bind]
+    simp only [Instr.step, hz.kn.opd h ha, el, Cond.loop_cmp (by omega : d + 1 ≠ d) diff, iter_cmp diff, hz.kn.opd h hx, Option.map_some, Option.bind_some, Option.getD_some, Option.bind_eq_bind]
     rfl
-  refine Go.step h live hc (fun z hz => ⟨.all, ⟨fun _ => 2147483648, fun _ _ _ => none⟩, ?_⟩) ?_
+  refine Go.step h live hc (fun z hz => ⟨.all, .all, ?_⟩) ?_
   · rw [step z hz]
-    have : (2147483648 < 2 ^ 32 ∧ owed.eval (.num 2147483648) = some false) := by decide
-    simp [guard, this]
+    have : (short θ).eval (.num 0) = some false := by
+      rw [short, Cond.eval_cmp]; simp [Cmp.on, Cmp.test]; omega
+    simp [guard, this, Pick.all]
   · rintro z r y hz ⟨v, p', hy⟩ -
     rw [step z hz] at hy
     simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq, Prod.mk.injEq] at hy
     obtain ⟨_, -, rfl, rfl⟩ := hy
-    have hm := ((hz.set d ((v.own 1).loaded 4 (p'.num 1))).set (d + 1) (AluOp.apply (.setp .lt 32 true) [(v.own 1).loaded 4 (p'.num 1), 0])).next
+    have hm := ((hz.set d ((v.own 1).loaded 4 (p'.num 1))).set (d + 1) (AluOp.apply (.setp .lt 32 false) [(v.own 1).loaded 4 (p'.num 1), θ])).next
     rw [hm.mt]
     exact .inl ⟨some a, _, _, _, _, Script.did (v, p') hl (fair hg _) (fun o ho => by rw [hs, ho]) (by simp [Fails, look]), hm, cont _ _⟩
 

@@ -59,12 +59,12 @@ variable {T : Track k d runs st a N} (V : View k d runs st H) (hh : Heeded runs 
 include V hh
 
 /-- The entry of the allocation. -/
-abbrev grant0 : Entry := op 791 (m0 0) .alloc
+abbrev grant0 : Entry := op 818 (m0 0) .alloc
 theorem grant_mem (hw : wp u = 0) : grant0 ∈ plan a N u := by unfold plan acts before; rw [hw]; simp
 
 /-- **Who writes the base, or the byte that it goes through.** -/
 theorem put_at {l : Loc} (hl' : (∃ p, 384 ≤ p ∧ p < 388 ∧ l = sm c p) ∨ ∃ c, l = .hand c) (hi : ¬H.IsInit e) (hw : H.Writes e) (hl : H.In e l) : ∃ (u : Thread k) (i j v n : Nat) (fp : Fp) (s : Strength Wr) (r : Rec), l ∈ fp ∧
-    H.ev e = .own u (u, i) j (.acc ⟨fp, .write s v⟩) ∧ T.tag u i = some grant0 ∧ wp u = 0 ∧ (runs u)[i]? = some r ∧ (r.own[j]?).bind (·[n]?) = some (.acc ⟨fp, .write s v⟩) ∧ ∃ q m' q', Did k d u.1 (wp u) (ln u) 791 (m0 0) .alloc q r m' q' := by
+    H.ev e = .own u (u, i) j (.acc ⟨fp, .write s v⟩) ∧ T.tag u i = some grant0 ∧ wp u = 0 ∧ (runs u)[i]? = some r ∧ (r.own[j]?).bind (·[n]?) = some (.acc ⟨fp, .write s v⟩) ∧ ∃ q m' q', Did k d u.1 (wp u) (ln u) 818 (m0 0) .alloc q r m' q' := by
   have nsm {c' o n : Nat} (h : l ∈ by_ c' o n) (hr : o + n ≤ 384 ∨ 388 ≤ o) : False := by
     obtain ⟨p, h, h1, h2⟩ := mem_by.1 h
     rcases hl' with ⟨p', h3, h4, rfl⟩ | ⟨_, rfl⟩
@@ -86,7 +86,7 @@ theorem put_at {l : Loc} (hl' : (∃ p, 384 ≤ p ∧ p < 388 ∧ l = sm c p) �
       have hO := off (Track.mem ht)
       -- the record is the allocation's
       have fin (hx : x.act = .alloc) (hop : ∃ s v, b.op = .write s v) : ∃ (u' : Thread k) (i' j' v n : Nat) (fp : Fp) (s : Strength Wr) (r : Rec), l ∈ fp ∧
-          (.own u (u, i) j (.acc b) : Event (ids (Thread k) Nat Nat Loc) E) = .own u' (u', i') j' (.acc ⟨fp, .write s v⟩) ∧ T.tag u' i' = some grant0 ∧ wp u' = 0 ∧ (runs u')[i']? = some r ∧ (r.own[j']?).bind (·[n]?) = some (.acc ⟨fp, .write s v⟩) ∧ ∃ q m' q', Did k d u'.1 (wp u') (ln u') 791 (m0 0) .alloc q r m' q' := by
+          (.own u (u, i) j (.acc b) : Event (ids (Thread k) Nat Nat Loc) E) = .own u' (u', i') j' (.acc ⟨fp, .write s v⟩) ∧ T.tag u' i' = some grant0 ∧ wp u' = 0 ∧ (runs u')[i']? = some r ∧ (r.own[j']?).bind (·[n]?) = some (.acc ⟨fp, .write s v⟩) ∧ ∃ q m' q', Did k d u'.1 (wp u') (ln u') 818 (m0 0) .alloc q r m' q' := by
         rw [hx] at hF
         obtain ⟨hF, h0⟩ := hF
         rw [h0] at hF; subst hF
@@ -115,7 +115,7 @@ theorem put_at {l : Loc} (hl' : (∃ p, 384 ≤ p ∧ p < 388 ∧ l = sm c p) �
       case ptrPut => exact fin hx ⟨_, _, rfl⟩
       case cells => obtain ⟨_, _, _, -, h⟩ := (‹∀ l ∈ _, ∃ c' r q, Pair k _ c' ∧ l = .cell c' r q›) _ hl2; exact (nel (.inr (.inl ⟨_, _, _, h⟩))).elim
       case scale => simp [Op.writes] at hw2
-      case test | wait | answer | ptr | cols | meetW | cluW | barW => simp [Op.writes] at hw2
+      case test | query | wait | answer | ptr | cols | meetW | cluW | barW => simp [Op.writes] at hw2
       case meetA => exact (nel (.inl ⟨_, _, _, List.mem_singleton.1 hl2⟩)).elim
       case tmem => exact (nel (.inr (.inr (.inl ⟨_, _, List.mem_singleton.1 hl2⟩)))).elim
       case cluA | barA => have h := List.mem_singleton.1 hl2; rcases hl' with ⟨p', h3, h4, rfl⟩ | ⟨_, rfl⟩ <;> (try rw [sm_eq] at h) <;> cases h
@@ -260,8 +260,8 @@ theorem base_zero_of (ht : T.tag t i = some y) (hy : y.act = .ptr) (hd0 : ∀ {j
         exact ⟨a, b', ⟨i0, j0, ha⟩, hb', ((V.path ha ha1 (.inl hi0) rfl htc).trans (hs.base hb1 hb2)).trans hp⟩
       rcases hF with ⟨rfl, hw⟩ | ⟨rfl, hw⟩
       · -- through the warp's barrier
-        have hmem : op 792 (m0 0 + 1) .wbar ∈ plan a N t := by unfold plan acts before; rw [hw]; simp
-        obtain ⟨i1, hi1, ht1⟩ := Track.Came.all V (.inl ht) hmem (.inr ⟨rfl, .inr ⟨rfl, show 792 < 796 by decide⟩⟩) rfl
+        have hmem : op 819 (m0 0 + 1) .wbar ∈ plan a N t := by unfold plan acts before; rw [hw]; simp
+        obtain ⟨i1, hi1, ht1⟩ := Track.Came.all V (.inl ht) hmem (.inr ⟨rfl, .inr ⟨rfl, show 819 < 823 by decide⟩⟩) rfl
         obtain ⟨r1, hr1⟩ := Track.tag_rec ht1
         have hfl := fine_at V hh (same_none T) ht1 rfl (.inl rfl) hr1 (hf.le (by omega))
         have : ∃ v, r1.own[1]? = some [.acc ⟨[.meet t.1 (wp t) full (m0 0 + 1)], .read (.strong .acquire .cta) (.wait (.reached 32)) v⟩] := by
@@ -271,7 +271,7 @@ theorem base_zero_of (ht : T.tag t i = some y) (hy : y.act = .ptr) (hd0 : ∀ {j
           | stray h _ _ => exact absurd h.1 (by simp [op])
           | did hmm hd _ _ =>
             rw [hz1.2, Nat.add_zero] at hmm; subst hmm
-            have hd : Did k d t.1 (wp t) (ln t) 792 (m0 0 + 1) .wbar _ r1 _ _ := hd
+            have hd : Did k d t.1 (wp t) (ln t) 819 (m0 0 + 1) .wbar _ r1 _ _ := hd
             generalize T.told t i1 = q at hd; generalize T.told t (i1 + 1) = q' at hd
             cases hd with
             | wbar => exact ⟨_, rfl⟩
@@ -280,10 +280,10 @@ theorem base_zero_of (ht : T.tag t i = some y) (hy : y.act = .ptr) (hd0 : ∀ {j
         obtain ⟨v1, h1⟩ := this
         obtain ⟨b2, hb2⟩ := V.there hf (by omega) hr1 (j := 1) (n := 0) (by rw [h1]; rfl)
         obtain ⟨a1, i2, j2, s', v', ha1, hcm, -, hs⟩ := met_all V hh (same_none T) (u := u) (.inl ht1) rfl (.inl rfl) hb2 rfl (by rw [hu0, hw])
-        exact fin hcm (.inr ⟨rfl, .inr ⟨rfl, show 791 < 792 by decide⟩⟩) ha1 rfl (hs rfl) (not_restrictedFence_acc ha1) (not_restrictedFence_acc hb2) (V.path hb2 he (.inl hi1))
+        exact fin hcm (.inr ⟨rfl, .inr ⟨rfl, show 818 < 819 by decide⟩⟩) ha1 rfl (hs rfl) (not_restrictedFence_acc ha1) (not_restrictedFence_acc hb2) (V.path hb2 he (.inl hi1))
       · -- through the block's barrier
-        have hmem : op 1049 (m0 (wp t)) (.barSync 6 160) ∈ plan a N t := by unfold plan acts before; rw [ite_eq_right (show ¬wp t = 0 by omega), ite_eq_left hw]; simp
-        obtain ⟨i1, hi1, ht1⟩ := Track.Came.all V (.inl ht) hmem (.inr ⟨rfl, .inr ⟨rfl, show 1049 < 1050 by decide⟩⟩) rfl
+        have hmem : op 1094 (m0 (wp t)) (.barSync 6 160) ∈ plan a N t := by unfold plan acts before; rw [ite_eq_right (show ¬wp t = 0 by omega), ite_eq_left hw]; simp
+        obtain ⟨i1, hi1, ht1⟩ := Track.Came.all V (.inl ht) hmem (.inr ⟨rfl, .inr ⟨rfl, show 1094 < 1095 by decide⟩⟩) rfl
         obtain ⟨r1, hr1⟩ := Track.tag_rec ht1
         have hfl := fine_at V hh (same_none T) ht1 rfl (.inl rfl) hr1 (hf.le (by omega))
         obtain ⟨v0, -, h1⟩ := bar_rec V hh ht1 hr1 (.inl hfl) (.inr rfl)
@@ -293,7 +293,7 @@ theorem base_zero_of (ht : T.tag t i = some y) (hy : y.act = .ptr) (hd0 : ∀ {j
         refine fin (.inl ht2) ?_ ha1 rfl hs (not_restrictedFence_acc ha1) (not_restrictedFence_acc hb2) (V.path hb2 he (.inl hi1))
         have hF := (stands (Track.mem ht2)).2
         rcases hx2 with hx2 | hx2 <;> rw [hx2] at hF
-        · rw [hF.1, hu0]; exact .inr ⟨rfl, .inr ⟨rfl, show 791 < 795 by decide⟩⟩
+        · rw [hF.1, hu0]; exact .inr ⟨rfl, .inr ⟨rfl, show 818 < 822 by decide⟩⟩
         · have := hF.1; rw [hu0] at this; omega
     obtain ⟨a, b', ⟨i0, j0, ha⟩, hb', hp⟩ := key
     have hne : a ≠ e := by rintro rfl; have := ha.symm.trans he; simp at this

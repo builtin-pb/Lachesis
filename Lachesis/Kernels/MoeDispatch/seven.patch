@@ -1,0 +1,65 @@
+--- a/csrc/nv_internal/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu
++++ b/csrc/nv_internal/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu
+@@ -531,16 +531,50 @@
+         }
+         // Publish the destination table to all payload-copying warps.
+-        __syncthreads();
+-
+-        // Perform a single source load and TOP_K fanout per payload
+-        for (int payload_idx = 0; payload_idx < num_payloads; payload_idx++)
+-        {
+-            uint8_t const* src_data = static_cast<uint8_t const*>(ptrs.src_data_ptrs[payload_idx]);
+-            int bytes_per_token = ptrs.payload_bytes_per_token[payload_idx];
+-            uint8_t const* src_ptr = src_data + local_token_idx * bytes_per_token;
+-            vectorized_dispatch<TOP_K, USE_RANK_COMPACT_ROUTING>(
+-                src_ptr, bytes_per_token, ep_size, destinations[payload_idx]);
+-        }
+-
++        // Seven warps own two 16-byte vectors apiece per lane. Warp 7 owns scales, IDs and weights.
++        if (blockDim.x == 256 && num_payloads == 4 && ptrs.payload_bytes_per_token[0] == 7168
++            && ptrs.payload_bytes_per_token[1] == 224 && ptrs.payload_bytes_per_token[2] == 32
++            && ptrs.payload_bytes_per_token[3] == 32)
++        {
++            int const p = thread_idx < 224 ? 0 : thread_idx < 238 ? 1 : thread_idx < 240 ? 2 : 3;
++            int const start = p == 0 ? 0 : p == 1 ? 224 : p == 2 ? 238 : 240;
++            int const pos = thread_idx - start;
++            auto row = static_cast<uint8_t const*>(ptrs.src_data_ptrs[p])
++                + local_token_idx * ptrs.payload_bytes_per_token[p];
++            int4 lo, hi;
++            if (thread_idx < 242)
++                lo = reinterpret_cast<int4 const*>(row)[pos];
++            if (thread_idx < 224)
++                hi = reinterpret_cast<int4 const*>(row)[pos + 224];
++            __syncthreads();
++            if (thread_idx < 242)
++            {
++#pragma unroll
++                for (int k = 0; k < (USE_RANK_COMPACT_ROUTING ? ep_size : TOP_K); ++k)
++                {
++                    auto dst = reinterpret_cast<int4*>(destinations[p][k]);
++                    if (dst != nullptr)
++                    {
++                        __stwb(dst + pos, lo);
++                        if (thread_idx < 224)
++                            __stwb(dst + pos + 224, hi);
++                    }
++                }
++            }
++        }
++        else
++        {
++            __syncthreads();
++
++            // Perform a single source load and TOP_K fanout per payload
++            for (int payload_idx = 0; payload_idx < num_payloads; payload_idx++)
++            {
++                uint8_t const* src_data = static_cast<uint8_t const*>(ptrs.src_data_ptrs[payload_idx]);
++                int bytes_per_token = ptrs.payload_bytes_per_token[payload_idx];
++                uint8_t const* src_ptr = src_data + local_token_idx * bytes_per_token;
++                vectorized_dispatch<TOP_K, USE_RANK_COMPACT_ROUTING>(
++                    src_ptr, bytes_per_token, ep_size, destinations[payload_idx]);
++            }
++
++        }
+         __syncthreads();
+     }

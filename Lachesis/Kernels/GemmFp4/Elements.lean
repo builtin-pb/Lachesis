@@ -46,13 +46,13 @@ theorem origin (complete : (ℓ.prog text.program).Complete runs) (hi : i < M �
   -- what it computed
   have here : Passed t (strips V q) m := D.slot.imp fun _ x => ⟨x.1,x.2.2⟩
   have turn : V / 8 < turns ℓ (pair t) := by have := S.inside; omega
-  obtain ⟨m₀,m₁,x,y,w,A₀,A₁,xreg,hy,hw,scaled⟩ := half_word trace (i := V/8) (k := V%8) low turn (Nat.mod_lt _ (by decide)) ((by decide : ∀ q ∈ rows, 808 ≤ q) q mem) rfl here
+  obtain ⟨m₀,m₁,x,y,w,A₀,A₁,xreg,hy,hw,scaled⟩ := half_word trace (i := V/8) (k := V%8) low turn (Nat.mod_lt _ (by decide)) ((by decide : ∀ q ∈ rows, 812 ≤ q) q mem) rfl here
     (P := 4*c+d) (h := j%2) (by omega) (Nat.mod_lt _ (by decide))
-  obtain ⟨r₀,D₀,run₀⟩ := A₀.did adm h trace (show 734 ∈ [157,734] by decide)
-  obtain ⟨r₁,D₁,run₁⟩ := A₁.did adm h trace (show 157 ∈ [157,734] by decide)
+  obtain ⟨r₀,D₀,run₀⟩ := A₀.did adm h trace (show 738 ∈ [147,738] by decide)
+  obtain ⟨r₁,D₁,run₁⟩ := A₁.did adm h trace (show 147 ∈ [147,738] by decide)
   obtain ⟨f,g,x',t',sum,hg,iss,fpf,rvf,hx',rf,same,last⟩ := strip_loaded adm h hr hx ad key inj total low D₀ (Nat.mod_lt _ (by decide)) run₀ (e := e) (by omega)
   obtain ⟨b,y',⟨_,evb⟩,rvb,hy',len,bytes⟩ := alpha_loaded adm h hr hx ad key inj total D₁ run₁
-  rw [show 684 + 2*(4*c+d) + j%2 = 684 + e by omega,hx'] at xreg
+  rw [show 685 + 2*(4*c+d) + j%2 = 685 + e by omega,hx'] at xreg
   obtain rfl := Option.some.inj xreg
   obtain rfl := Option.some.inj (hy'.symm.trans hy)
   have corner : Stage.corner ℓ t V = (j - e,i - i % 128) := by
@@ -81,7 +81,7 @@ theorem origin (complete : (ℓ.prog text.program).Complete runs) (hi : i < M �
       unfold bits
       rcases Nat.mod_two_eq_zero_or_one j with e | e <;> rw [e] <;> omega
     rw [this]; exact scaled
-  · exact D₀.after hx D (by rw [Spot.lt_def]; have := (by decide : ∀ q ∈ rows, 734 < q) q mem; unfold strips; dsimp only; omega) hg evs
+  · exact D₀.after hx D (by rw [Spot.lt_def]; have := (by decide : ∀ q ∈ rows, 738 < q) q mem; unfold strips; dsimp only; omega) hg evs
   · exact D₁.after hx D (by rw [Spot.lt_def]; exact .inl Nat.one_pos) evb evs
 
 

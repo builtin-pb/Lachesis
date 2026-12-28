@@ -44,7 +44,7 @@ theorem returned : ∀ b < 4,
     obtain ⟨_,_,at_,_⟩ := put
     exact List.mem_of_getElem? at_
   have now : H.X.launchAt f/48 = j := by unfold launch at at_; split at at_ <;> omega
-  obtain ⟨ne,cause⟩ := (R.output_read hq low high put.1 ni mem U hr idx ev heard).1 now.le
+  obtain ⟨ne,cause⟩ := (R.output_read hq low high put.1 ni mem U plansT hr idx ev heard).1 now.le
   refine ⟨f,ni,at_,put,?_,cause⟩
   refine H.latest (by simp [Reads,acc?,ev,Op.reads]) ?_ put ni ne cause ?_
   · rw [In,H.heap_own ev (H.buffers_at t.1 hq).memory]
@@ -54,7 +54,7 @@ theorem returned : ∀ b < 4,
   · rcases R.output_le hq low high wg ng hit put.1 ni mem (le.trans now.ge) with eq|h
     · exact .inl eq
     exact .inr (.inl h)
-  exact .inr (.inr ((R.output_read hq low high wg ng hit U hr idx ev heard).2 lt))
+  exact .inr (.inr ((R.output_read hq low high wg ng hit U plansT hr idx ev heard).2 lt))
 
 theorem parts :
     ∃ y, v = .num y ∧ y < 2^32 ∧ ∀ b < 4,

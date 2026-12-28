@@ -37,7 +37,7 @@ theorem shared_safe (hk : κ/8%6 = 1) (c : Nat) (name : String) (b : Nat) :
   constructor
   · rintro ⟨a,e,wa,re,na,ne,ma,me,hu,hat,nc,_,diff⟩
     rcases re with read|write
-    · obtain ⟨t,ht,d,k,x,hn,hd,hx,he,_,_,_,_⟩ := D.table_read hk ne read me
+    · obtain ⟨t,ht,d,x,hn,hd,hx,he,_,_,_,_⟩ := D.table_read hk ne read me
       obtain ⟨w,idx,cta,lane⟩ := H.send_lane ht (u:=x) (by omega)
       obtain ⟨f,pub,cause,same⟩ := D.supplied hn hd hx he idx cta lane
       obtain rfl := D.only_publisher (by omega) pub _ (same.symm ▸ me) na wa ma
@@ -53,7 +53,7 @@ theorem shared_safe (hk : κ/8%6 = 1) (c : Nat) (name : String) (b : Nat) :
     apply diff
     simp [SameWrite,WriteOnly,Reads,Writes,acc?,wv,fp,ha,he,Op.reads,Op.writes]
   · intro e a re ne _ me wa ma
-    obtain ⟨t,ht,d,k,x,hn,hd,hx,he,_,_,_,_⟩ := D.table_read hk ne re me
+    obtain ⟨t,ht,d,x,hn,hd,hx,he,_,_,_,_⟩ := D.table_read hk ne re me
     obtain ⟨w,idx,cta,lane⟩ := H.send_lane ht (u:=x) (by omega)
     obtain ⟨f,pub,cause,same⟩ := D.supplied hn hd hx he idx cta lane
     have mf : H.X.In f (some κ,.byte name (some (c,none)) b) := by rw [In,same]; exact me

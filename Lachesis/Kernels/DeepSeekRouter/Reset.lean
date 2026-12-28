@@ -33,14 +33,14 @@ namespace Watch
 variable (D : Watch H)
 
 include D in
-theorem bar_after_reset (ht : t.1.val = 1) (hi : i < (D.path t).cut) (h : H.barAt t i) : 41 < i := by
+theorem bar_after_reset (ht : t.1.val = 1) (hi : i < (D.path t).cut) (h : H.barAt t i) : 42 < i := by
   by_contra! le
   obtain ⟨pc,m,v,r⟩ := h
   have eq := Option.some.inj (((D.path t).agree _ hi).symm.trans r)
   have mt : Warp.MeetR ((D.path t).recd i) ((S.prog.env t).meet full m) ⟨pc,0⟩ v.ins :=
     ⟨0,0,by rw [eq]; rfl⟩
   let V := D.view t ht
-  have lt := strict (P:=D.path t) mt (fun _ _ h => V.cta.prior _ h) (show i < 42 by omega)
+  have lt := strict (P:=D.path t) mt (fun _ _ h => V.cta.prior _ h) (show i < 43 by omega)
   rw [V.cta.valid.ordinal] at lt
   obtain rfl := same_step V.toPublisher.shuffle.valid (Nat.eq_zero_of_le_zero
     (Nat.le_of_lt_succ lt)) hi.le mt V.toPublisher.shuffle.prior
@@ -51,13 +51,13 @@ theorem bar_after_reset (ht : t.1.val = 1) (hi : i < (D.path t).cut) (h : H.barA
 
 include D in
 theorem zero_add (ht : t.1.val = 1) (hu : u.1.val = 1) (eq : rank t = rank u)
-    (ha : H.X.ev a = .own t (t,41) 0 (.acc ⟨Region.hist.word r p,.write .weak 0⟩))
-    (hb : H.X.ev b = .own u (u,76) 0 (.acc ⟨Region.hist.word r p,addOne y⟩)) :
+    (ha : H.X.ev a = .own t (t,42) 0 (.acc ⟨Region.hist.word r p,.write .weak 0⟩))
+    (hb : H.X.ev b = .own u (u,78) 0 (.acc ⟨Region.hist.word r p,addOne y⟩)) :
     H.X.Cause a b := by
   have lt := D.before hu hb rfl
-  have first : H.barAt u 42 := ⟨40,1,(D.view u hu).block,
-    ((D.path u).agree _ (show 42 < (D.path u).cut by omega)).trans (congrArg some (D.view u hu).record_block)⟩
-  have idx := Nat.lt_of_le_of_lt (Nat.zero_le _) (H.barIndex_lt u first (by decide : 42 < 76))
+  have first : H.barAt u 43 := ⟨41,1,(D.view u hu).block,
+    ((D.path u).agree _ (show 43 < (D.path u).cut by omega)).trans (congrArg some (D.view u hu).record_block)⟩
+  have idx := Nat.lt_of_le_of_lt (Nat.zero_le _) (H.barIndex_lt u first (by decide : 43 < 78))
   obtain ⟨c,arr,_,path⟩ := H.prior_arrival hb (t:=t) (Fin.ext (ht.trans hu.symm)) eq idx
     (by rw [tcgen05,hb])
   obtain ⟨m,_,atM,_,_,hc⟩ := H.bar_arrival u arr
@@ -71,13 +71,13 @@ theorem zero_add (ht : t.1.val = 1) (hu : u.1.val = 1) (eq : rank t = rank u)
 
 include D in
 theorem unique_zero (ht : t.1.val = 1) (hu : u.1.val = 1)
-    (ha : H.X.ev a = .own t (t,41) 0 (.acc ⟨Region.hist.word (rank t) (tid t),.write .weak 0⟩))
-    (hb : H.X.ev b = .own u (u,41) 0 (.acc ⟨Region.hist.word (rank u) (tid u),.write .weak 0⟩))
+    (ha : H.X.ev a = .own t (t,42) 0 (.acc ⟨Region.hist.word (rank t) (tid t),.write .weak 0⟩))
+    (hb : H.X.ev b = .own u (u,42) 0 (.acc ⟨Region.hist.word (rank u) (tid u),.write .weak 0⟩))
     (eq : rank t = rank u) (word : tid t = tid u) : a = b := by
   have same := thread_ext (ht.trans hu.symm) eq word
   subst u
   have lt := D.before ht ha rfl
-  have step : (D.path t).recd 41 = zero (S:=S) t :=
+  have step : (D.path t).recd 42 = zero (S:=S) t :=
     ((D.view t ht).path.path.record (by simp [headEvents,cleared])).2.2
   exact H.same_event ha hb ⟨_,((D.path t).agree _ lt).trans (congrArg some step),rfl⟩
 

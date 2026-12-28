@@ -18,16 +18,16 @@ theorem Contract.clu_same (h : Contract ℓ text.program) (same : pair s = pair 
   change ℓ.clusters.cta s.1 0 = ℓ.clusters.cta t.1 0
   rw [h.cta_eq,h.cta_eq,same]
 
-theorem gated (t : Thread ℓ) (win : Bool) : Made t win (heading 124) ∧ Made t win (heading 125) ∧ Made t win (heading 156) :=
-  ⟨(made_iff (by decide : 124 ∈ control)).mpr (.inl ⟨rfl,rfl⟩),(made_iff (by decide : 125 ∈ control)).mpr (.inl ⟨rfl,rfl⟩),
-    (made_iff (by decide : 156 ∈ control)).mpr (.inl ⟨rfl,rfl⟩)⟩
+theorem gated (t : Thread ℓ) (win : Bool) : Made t win (heading 120) ∧ Made t win (heading 121) ∧ Made t win (heading 146) :=
+  ⟨(made_iff (by decide : 120 ∈ control)).mpr (.inl ⟨rfl,rfl⟩),(made_iff (by decide : 121 ∈ control)).mpr (.inl ⟨rfl,rfl⟩),
+    (made_iff (by decide : 146 ∈ control)).mpr (.inl ⟨rfl,rfl⟩)⟩
 
 variable (a : ℓ.Admits text.program) (h : Contract ℓ text.program)
   (hr : (ℓ.prog text.program).Runs runs) (hx : Window ℓ text.program runs X stop) (ad : X.Admitted)
 include a h hr hx ad
 
 theorem Window.at_round {r : StepOut Loc} (le : m ≤ stop t) (row : (runs t)[m]? = some r)
-    (slot : (tape t (wins ℓ t))[m]? = some c) (op : c.op.isSome) (low : c.spot.pc ≤ 156) :
+    (slot : (tape t (wins ℓ t))[m]? = some c) (op : c.op.isSome) (low : c.spot.pc ≤ 146) :
     ∃ s z : State, s.clu = countAt c.spot.pc ∧ Took Eₜ s (callAt t c.spot (data s)) r z := by
   obtain ⟨_,run⟩ := hr.1 t
   obtain ⟨x,_⟩ := Flow.of_run run
@@ -48,7 +48,7 @@ theorem Window.at_round {r : StepOut Loc} (le : m ≤ stop t) (row : (runs t)[m]
 theorem Window.last_arrival (named : ∀ e, (ℓ.prog text.program).evAt runs (name e) = some ((X.ev e).mapE name))
     (arr : X.Arrival (.cround u 2) e) :
     ∃ t i o x, name e = .own t i 2 0 ∧ i ≤ stop t ∧
-      (∃ c : Slot, (tape t (wins ℓ t))[i]? = some c ∧ c.spot = heading 125) ∧ ℓ.clusters.clu t.1 = u ∧
+      (∃ c : Slot, (tape t (wins ℓ t))[i]? = some c ∧ c.spot = heading 121) ∧ ℓ.clusters.clu t.1 = u ∧
       X.ev e = .own t (t,i) 2 (.acc ⟨[.cround u 2],.rmw (.strong (.relaxed,o) .cluster) .rendezvousArrive none x⟩) := by
   obtain ⟨t,_,j,sm,x,ev⟩ := arr
   obtain ⟨i,k,rfl,key,here⟩ := Prog.own_name named ev
@@ -58,14 +58,14 @@ theorem Window.last_arrival (named : ∀ e, (ℓ.prog text.program).evAt runs (n
     (Touch.own hit (show Loc.cround u 2 ∈ [_] from List.mem_singleton_self _))
   obtain ⟨g,b,line,form⟩ := mark
   have lines : Static.lines (fun n gi => !(gi.2 matches .cluArrive _ | .cluWait) ||
-      [97,98,115,116,125,156].contains n) 0 text.program.body := by by_reduction
-  have which : c.spot.pc ∈ [97,98,115,116,125,156] := by
+      [93,94,111,112,121,146].contains n) 0 text.program.body := by by_reduction
+  have which : c.spot.pc ∈ [93,94,111,112,121,146] := by
     rw [← pc]
     cases b <;> cases form <;> simpa using Static.lines.get lines line
   simp only [List.mem_cons,List.not_mem_nil,or_false] at which
   obtain ⟨v,z,cl,took⟩ := hx.at_round a h hr ad le row slot op (by omega)
   have alt : callAt t c.spot (data v) = .cluWait ∨
-      callAt t c.spot (data v) = .cluArrive .relaxed ∧ c.spot.pc ∈ [97,115,125] := by
+      callAt t c.spot (data v) = .cluArrive .relaxed ∧ c.spot.pc ∈ [93,111,121] := by
     unfold callAt
     rcases which with e|e|e|e|e|e <;> rw [e] <;> first | exact .inl rfl | exact .inr ⟨rfl,by decide⟩
   obtain ⟨told,pick,step⟩ := took
@@ -79,12 +79,12 @@ theorem Window.last_arrival (named : ∀ e, (ℓ.prog text.program).evAt runs (n
       rcases j with _|_|_|j <;> rcases k with _|_|k <;>
         simp [syncEvs,meetEv,env_meet,env_round] at hit
   obtain ⟨⟨eq,two⟩,rfl,rfl⟩ := hit
-  have line125 : c.spot.pc = 125 := by
+  have line121 : c.spot.pc = 121 := by
     rw [cl] at two
     simp only [List.mem_cons,List.not_mem_nil,or_false] at arrives
     rcases arrives with l|l|l <;> rw [l] at two <;> first | contradiction | assumption
   have made : Made t (wins ℓ t) c.spot := ⟨_,List.mem_of_getElem? slot,op,rfl⟩
-  locate made line125 with site
+  locate made line121 with site
   exact ⟨t,i,_,_,key,le,⟨_,slot,site⟩,eq,ev⟩
 
 /-- **A returned wait of the last round saw every thread of its pair arrive.** -/
@@ -92,7 +92,7 @@ theorem Window.round_seen (named : ∀ e, (ℓ.prog text.program).evAt runs (nam
     (inj : Function.Injective name) {j : Nat} {z : Val} (same : pair s = pair t)
     (eb : X.ev q = .own t (t,j) 2 (.acc ⟨[((ℓ.prog text.program).env t).round 2],
       .read (.strong .acquire .cluster) (.wait (.reached ((ℓ.prog text.program).env t).cluSize)) z⟩)) :
-    ∃ a o x i, i ≤ stop s ∧ (∃ c : Slot, (tape s (wins ℓ s))[i]? = some c ∧ c.spot = heading 125) ∧
+    ∃ a o x i, i ≤ stop s ∧ (∃ c : Slot, (tape s (wins ℓ s))[i]? = some c ∧ c.spot = heading 121) ∧
       X.ev a = .own s (s,i) 2 (.acc ⟨[((ℓ.prog text.program).env t).round 2],.rmw (.strong (.relaxed,o) .cluster) .rendezvousArrive none x⟩) ∧ X.Obs a q := by
   let P := ℓ.prog text.program
   let peers := Finset.univ.filter fun y => P.clu (P.cta y) = P.clu (P.cta t)

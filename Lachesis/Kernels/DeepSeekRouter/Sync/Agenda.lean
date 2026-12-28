@@ -55,7 +55,7 @@ private theorem complete_walk {P : Cluster.Start H t} (D : Cluster.Survey P)
   · have before : Cluster.tileAt t A.ℓ D.d < P.cut := by
       rcases lt_trichotomy (Cluster.tileAt t A.ℓ D.d) P.cut with lt|eq|gt
       · exact lt
-      · rw [← eq,Exited,D.front.here.pc,(Cluster.text H ht).1 (pc:=1070) (by decide)] at ex
+      · rw [← eq,Exited,D.front.here.pc,(Cluster.text H ht).1 (pc:=1086) (by decide)] at ex
         contradiction
       exact ((D.early.at_step (Nat.zero_le _) gt).1 ex).elim
     have h := early i (by omega) (by omega)

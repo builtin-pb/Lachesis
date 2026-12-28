@@ -51,7 +51,7 @@ theorem offsets_word (c p : Nat) : Broadcast H .offsets c p where
     have eq := thread_ext (ht.trans hu.symm) (tc.trans uc.symm) (tp.trans up.symm)
     subst u
     have seen := D.before ht ev rfl
-    have step := (D.view t ht).offset_record (Nat.lt_of_le_of_lt (Nat.le_add_right _ 7) seen)
+    have step := (D.view t ht).offset_record (Nat.lt_of_le_of_lt (Nat.le_add_right _ 8) seen)
     exact H.same_event ev ev' ⟨_,((D.path t).agree _ seen).trans (congrArg some step),rfl⟩
   sent := by
     intro b l hl rd hit

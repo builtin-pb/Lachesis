@@ -17,12 +17,12 @@ variable {ℓ : KLaunch} {t : Thread ℓ} {ps : List (StepOut Loc)}
 local notation "T" => tape t (wins ℓ t)
 local notation "Eₜ" => Prog.env (ℓ.prog text.program) t
 
-theorem at_barrier (site : s.pc = 378 ∨ s.pc = 644)
+theorem at_barrier (site : s.pc = 366 ∨ s.pc = 647)
     (v : Valid Eₜ s r z) : Took Eₜ s (.bar (.imm 2) (.imm 160) .sync) r z := by
   have at_ : (Eₜ).code[s.pc]? = some (none,.bar (.imm 2) (.imm 160) .sync) := by
     rcases site with e|e <;> rw [e]
-    · exact site378
-    exact site644
+    · exact site365
+    exact site646
   rw [Valid,at_] at v
   exact ((post_of_step v).resolve_right (by rintro ⟨no,_⟩; cases no)).2
 
@@ -34,10 +34,10 @@ theorem lane_zero (h : Contract ℓ text.program) (zero : t.2.val = 0) : (Eₜ).
   decide
 
 private theorem loader_misses {c : Slot} (hc : c ∈ T) (five : kind t = 5) :
-    c.spot.pc ≠ 378 ∧ c.spot.pc ≠ 644 := by
+    c.spot.pc ≠ 366 ∧ c.spot.pc ≠ 647 := by
   have each {r : Role} (ok : r.Ok) :
-      (r.w != 5 || r.legs.logs.all fun l => l.log.all fun a => a.pc != 378 && a.pc != 644) = true := by
-    refine Role.Ok.all (f := fun r => r.w != 5 || r.legs.logs.all fun l => l.log.all fun a => a.pc != 378 && a.pc != 644) ok ?_
+      (r.w != 5 || r.legs.logs.all fun l => l.log.all fun a => a.pc != 366 && a.pc != 647) = true := by
+    refine Role.Ok.all (f := fun r => r.w != 5 || r.legs.logs.all fun l => l.log.all fun a => a.pc != 366 && a.pc != 647) ok ?_
     by_computation
   have check := each (Contract.kind_role t (wins ℓ t))
   rw [show (role t (wins ℓ t)).w = 5 from five,bne_self_eq_false,Bool.false_or] at check
@@ -71,11 +71,11 @@ theorem prior_slot {m : Nat} (lt : m < ps.length) (read : ps[m]? = some r) :
 
 include early in
 theorem earlier_no_gate {m : Nat} (lt : m < ps.length) :
-    (x.st m).pc ≠ 378 ∧ (x.st m).pc ≠ 644 := by
+    (x.st m).pc ≠ 366 ∧ (x.st m).pc ≠ 647 := by
   have step := slot_steps h a t (wins ℓ t) x ans
   have hit := List.getElem?_eq_getElem (lt.trans_le (thread_checked h a t _ x ans).1)
   by_contra! bad
-  have bad : (x.st m).pc = 378 ∨ (x.st m).pc = 644 := by omega
+  have bad : (x.st m).pc = 366 ∨ (x.st m).pc = 647 := by omega
   have v := x.step (List.getElem?_eq_getElem lt)
   obtain ⟨_,_,took⟩ := at_barrier bad v
   have away := Early.away h a early lt hit (fun j hj b hb =>
@@ -105,7 +105,7 @@ theorem next_slot (v : Valid Eₜ (x.st ps.length) r z) :
   exact ⟨_,now,at_⟩
 
 include early in
-theorem reached_gate (site : (x.st ps.length).pc = 378 ∨ (x.st ps.length).pc = 644)
+theorem reached_gate (site : (x.st ps.length).pc = 366 ∨ (x.st ps.length).pc = 647)
     (v : Valid Eₜ (x.st ps.length) r z) :
     kind t ≠ 5 ∧ (x.st ps.length).pc = (role t true).gate ∧
     FitsFields (rho ℓ (rank t) (kind t) t.2.val (pair t) 0 0) (role t true).stands (x.st ps.length) ∧
@@ -114,7 +114,7 @@ theorem reached_gate (site : (x.st ps.length).pc = 378 ∨ (x.st ps.length).pc =
   have prior : ∀ m < ps.length, ∀ b, (T)[m]? = some b → b.Good x m :=
     fun m lt b hit => (step _ lt.le _ hit).2 lt
   obtain ⟨head,now,at_⟩ := next_slot h a ans v
-  have bad : ∀ c : Slot, (T)[ps.length]? = some c → c.spot.pc ≠ 378 ∧ c.spot.pc ≠ 644 → False := by
+  have bad : ∀ c : Slot, (T)[ps.length]? = some c → c.spot.pc ≠ 366 ∧ c.spot.pc ≠ 647 → False := by
     intro c hit avoid
     cases hit.symm.trans now
     rw [← show (x.st ps.length).pc = head.spot.pc from at_.1] at avoid
@@ -132,7 +132,7 @@ theorem reached_gate (site : (x.st ps.length).pc = 378 ∨ (x.st ps.length).pc =
   subst n
   obtain ⟨pc,fit⟩ := gate x x.start prior
   refine ⟨ne,pc,fit,fun zero => ?_⟩
-  obtain ⟨j,hj,b,hb,at643,op⟩ := alloc (by simp [kind,zero])
+  obtain ⟨j,hj,b,hb,at645,op⟩ := alloc (by simp [kind,zero])
   have read := List.getElem?_eq_getElem hj
   obtain ⟨b',hit',_,ok,no|yes⟩ := prior_slot h a ans hj read
   · cases hb.symm.trans hit'
@@ -140,7 +140,7 @@ theorem reached_gate (site : (x.st ps.length).pc = 378 ∨ (x.st ps.length).pc =
     cases op
   cases hb.symm.trans hit'
   unfold callAt at yes
-  rw [at643] at yes
+  rw [at645] at yes
   exact ⟨j,hj,_,read,lane_zero h zero,ok,_,_,yes⟩
 
 end Lachesis.GemmFp4

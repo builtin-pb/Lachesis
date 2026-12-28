@@ -27,7 +27,7 @@ private theorem high_fields {x : ℕ} {s : Bool} {r : ℕ} (hr : r < 2 ^ 23) (hx
     change x / 2 ^ 0 % 2 ^ 32 = _; rw [pow_zero, Nat.div_one]
   rw [Model.expField_eq_internal_apply, Model.fracField_eq_internal_apply, Model.Internal.expField, Model.Internal.fracField, hv, Nat.shiftRight_eq_div_pow, show f32.expAllOnesNat = 2 ^ 8 - 1 from rfl, show f32.fracMaskNat = 2 ^ 23 - 1 from rfl,
     Nat.and_two_pow_sub_one_eq_mod, Nat.and_two_pow_sub_one_eq_mod]
-  have hs := Model.signBit_eq_true_iff_signMaskNat_le (f32.model x)
+  have hs := signBit_iff (f32.model x)
   rw [hv] at hs
   change _ ↔ 2 ^ 31 ≤ x % 2 ^ 32 at hs
   change _ ∧ x % 2 ^ 32 / 2 ^ 23 % 2 ^ 8 = 255 ∧ x % 2 ^ 32 % 2 ^ 23 = r

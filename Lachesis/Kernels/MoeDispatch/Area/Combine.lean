@@ -19,12 +19,12 @@ include R
 theorem Ready.early (hk : t.1.val/8%6=5) (P : H.Prefix t (fun _ => True)) : Static.Early P := by
   intro i k x a lo he
   rcases R with all | accept
-  · apply across_bar all t hk P i lo
+  · apply through_selection (all t) hk P i lo
     obtain ⟨n,j,eq,ho⟩ := H.own he
     obtain rfl : i = n := (Prod.mk.inj eq).2
     obtain ⟨_,hr,_⟩ := Option.bind_eq_some_iff.mp ho
     exact (List.getElem?_eq_some_iff.mp hr).1
-  exact (P.aligned checks_none (accept _ _ P) P.agrees_none).seen he
+  exact (P.aligned checks_none.guard (accept _ _ P) P.agrees_none).seen he
 
 theorem Ready.post {j s r} (ha : Announced H j s r e) :
     H.X.fp e = globalBytes r (At.combine C.capacity s) 4 := by
@@ -34,11 +34,11 @@ theorem Ready.post {j s r} (ha : Announced H j s r e) :
   obtain ⟨P⟩ := H.of_issued t (fun _ => True)
   obtain ⟨p⟩ := prelude P (fun _ _ _ _ => trivial) hk
   have small : t.2.2.val < 32 := by omega
-  have lo : entry t.1.val+14+18 < Static.limit (S:=S) t := by
-    simp [Static.limit,Combine.barAt,acquireAt,pollStart,blk,small,hr]
+  have lo : entry t.1.val+14+17 < Static.limit (S:=S) t := by
+    simp [Static.limit,Combine.checkAt,acquireAt,pollStart,blk,small,hr]
   have at_ := R.early hk P lo ev
   obtain ⟨n,l,eq,h⟩ := H.own ev
-  obtain rfl : entry t.1.val+14+18 = n := (Prod.mk.inj eq).2
+  obtain rfl : entry t.1.val+14+17 = n := (Prod.mk.inj eq).2
   rw [ownAt,P.agree _ at_,Option.bind_some,p.store hr blk] at h
   cases l <;> simp at h
   subst y

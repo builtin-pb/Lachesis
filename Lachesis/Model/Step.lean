@@ -213,9 +213,9 @@ program is undefined there. `k` is the number of CTAs given by `Env.sides`, one 
 (`MmaKind.elt`, `arith`) in one CTA, M = 64, N = 128 or 256, K-major A, no lane mask, A and D at lane zero
 (S:38766–38788, S:42865–42877, S:44723–44731, D229). Layout E uses all lanes, N/2 columns (`splitD`).
 
-Otherwise only an unscaled A in shared memory can use the smaller M or be MN-major. On one CTA:
+Otherwise only an unscaled A in shared memory can be MN-major. On one CTA:
 
-* An A in Tensor Memory only for `.kind::f16` and `.kind::tf32` (T1620), M = 128, K-major, at lane 0.
+* A in Tensor Memory K-major, at D's lane alignment, for `.kind::f16` at M = 128 or `.kind::tf32` at either M.
 * M of 64 or 128.
 * N up to 256 in steps of 8, or of 16 for an MN-major 8-bit B or a `.kind::i8` N above 32 (Table 48, S:38700–39092;
   Table 63, S:42596–42609).
@@ -247,19 +247,20 @@ function in every cell (T1571), and the block-scaled kinds' at M = 256 (T1570). 
 both issuers, FP16 and BF16, at M = 128 and 256 (`hardware/b300-2026-12-27/paired-transposed-a/`). It is read here only for
 `.kind::f16` at M = 128, the form FlashAttention's backward pass issues. A paired block-scaled MMA of M = 128 still has no step.
 
-Outside `.ws`, an A in Tensor Memory is read only for `.kind::f16` and `.kind::tf32` at M = 128 per CTA, K-major, from lane 0 (D229;
-S:42385, S:42719–42830, S:42996–43008): `Env.mmaReads` places A's row `r` at lane `r`, 32 bits a cell, which is Layout
-D's placement. The B300 read a `.kind::tf32` A so, and at M = 64 at D's lanes (Layout F,
-T1620). -/
+Outside `.ws`, `Env.mmaReads` reads A in Tensor Memory at the lanes of D's rows (S:42385, S:42879–42903,
+S:42949–42952). The B300 read a `.kind::tf32` A there, one element a cell, at M = 128 and at M = 64, N = 32,
+lane 0 (T1620). At M = 64 it used Layout F at N = 24 and 32, lanes 0 and 16
+(`hardware/b300-2026-12-27/tf32-64-rows/`). The remaining widths of S:38818–38836 are a reading. -/
 def ok (x : Mma) (k : Nat := 1) : Bool :=
   let step := 8 * k * (if x.kind.bits == 8 && x.transB || x.kind == .i8 && (k == 2 || 32 < x.n) then 2 else 1)
   let unscaledShared := !x.aTmem && x.scales.isNone
-  (!x.aTmem || tmemLane x.a == 0 && tmemCol x.a + 8 ≤ tmemCols) &&
+  (!x.aTmem || tmemLane x.a == tmemLane x.d && tmemCol x.a + 8 ≤ tmemCols) &&
   (if x.kind == .wsF16 then
     k == 1 && x.m == 64 && (x.n == 128 || x.n == 256) && !x.transA && tmemLane x.d == 0 && x.masks.isEmpty
    else
     (!x.aTmem || x.kind == .f16 || x.kind == .tf32) &&
-    (x.m == 64 * k && unscaledShared || x.m == 128 * k) && (!x.transA || unscaledShared && (k == 1 || x.kind == .f16 && x.m == 128)) &&
+    (x.m == 64 * k && (unscaledShared || k == 1 && x.kind == .tf32) || x.m == 128 * k) &&
+    (!x.transA || unscaledShared && (k == 1 || x.kind == .f16 && x.m == 128)) &&
     (x.kind != .tf32 || !x.transA && !x.transB) &&
     step ≤ x.n && x.n ≤ 256 && x.n % step == 0 &&
     (tmemLane x.d == 0 || x.m == 64 && tmemLane x.d == 16)) &&
@@ -285,9 +286,9 @@ the row at its D lane in Tensor Memory. PV used the same shared row for both hal
 def dAt (x : Mma) (r n : Nat) (k : Nat := 1) : Nat × Nat :=
   if x.splitD k then (r + 64 * (n / (x.n / 2)), n % (x.n / 2)) else (x.dRow r, n)
 
-/-- A shared A uses the logical row, a Tensor Memory A the lane holding the result
-(S:44779–44784, S:42996–43019, `dAt`; B300 `ws.cu`, lines 14–61 of the record). -/
-def aRow (x : Mma) (r n k : Nat) : Nat := if x.aTmem then (x.dAt r n k).1 else r
+/-- A's row in the packed read (`Env.mmaReads`). Only a split D with A in Tensor Memory
+has a separate row for each half (S:44779–44784, S:43009–43019, `dAt`). -/
+def aRow (x : Mma) (r n k : Nat) : Nat := if x.aTmem && x.splitD k then (x.dAt r n k).1 else r
 
 /-- Whether the disable-output-lane mask leaves lane `l` of the `h`-th CTA the MMA spans (`Env.sides`, the even CTA
 first) enabled: bit `128·h + l` of the mask clear. Each bit is a lane, the least significant of the first word lane 0
@@ -352,8 +353,7 @@ end Mma
 
 /-- The Tensor Memory cells of `m` lanes by `c` columns from address `a` (`tmemAt`), lane by lane; none where one is no
 location (`Env.locate`). An allocation of `k` units grants, and a deallocation frees, every lane's `32·k` columns
-("When a column is allocated, all 128 lanes of the column are allocated", S:38655–38656; 128 lanes, S:38618–38619). An
-MMA's A in Tensor Memory covers 8 columns per lane (`Env.mmaReads`). -/
+("When a column is allocated, all 128 lanes of the column are allocated", S:38655–38656; 128 lanes, S:38618–38619). -/
 def Env.span (env : Env R L) (a m c : Nat) : Option (List L) :=
   ((List.range m).flatMap fun r => (List.range c).map (tmemAt a r)).mapM (env.locate (.sp .tmem) 1)
 
@@ -389,9 +389,9 @@ def Env.mmaCells (env : Env R L) (x : Mma) (tm : L → Option L := some) (k : Na
 
 /-- An MMA's reads by the unit of the `h`-th CTA it spans (`Env.sides`), in order, each with its footprint and operand.
 
-* A: that CTA's `M/k` rows, each K elements in 256 bits. In Tensor Memory, all 128 lanes (including both halves
-  of Layout E, S:42865–42877, `Mma.dAt`), 8 32-bit cells a row (`Env.span`,
-  S:38618–38641, `.tmem`); otherwise the row's bytes, through its descriptor (S:39864–39968), in that CTA's shared
+* A: that CTA's `M/k` rows, each K elements in 256 bits. In Tensor Memory, 8 cells at each row's D lane
+  (`Mma.dRow`, only 16 lanes per warp in Layout F, T1620), or all 128 lanes for split rows (both halves
+  of Layout E, S:42865–42891, S:38618–38641, `.tmem`); otherwise the row's bytes, through its descriptor (S:39864–39968), in that CTA's shared
   memory (`.src`). Elements narrower than `MmaKind.bits` lie packed from the start of each 16 bytes, and the rest is
   padding (S:42783–42807), which the unit does not read: E2M1 under `kind::mxf8f6f4` in the first 8, as the B300 read
   them, random padding changing no cell (T1760).
@@ -415,12 +415,14 @@ def Env.mmaReads (env : Env R L) (x : Mma) (ss : List (Side L) := [.own]) (h : N
     ((List.range (x.kind.k * x.kind.bits / 8 / e)).filter fun k =>
         k * e % 16 * x.kind.bits < 16 * x.kind.width code).flatMap fun k => (List.range e).map fun j =>
       env.window + dc.address tr e r k + j).mapM fun a => do let (w, a) ← c.sh a; env.locate w 1 a
-  let as ← if x.aTmem then (do (← env.span x.a tmemLanes (x.kind.k * x.kind.bits / 32)).mapM c.tm).map (·, .tmem)
+  let tm (ts : List Nat) := do (← ts.mapM (env.locate (.sp .tmem) 1)).mapM c.tm
+  let as ← if x.aTmem then
+      let lanes := if x.splitD ss.length then List.range tmemLanes else (List.range (x.m / ss.length)).map x.dRow
+      (tm (lanes.flatMap fun r => (List.range 8).map (tmemAt x.a r))).map (·, .tmem)
     else (sh c x.a x.transA (x.m / ss.length) x.atype).map (·, .src)
   let bs ← ss.mapM fun c => (sh c x.b x.transB (x.n / ss.length) x.btype).map (·, .src)
   let cs ← if x.accumulate then (env.mmaCells x c.tm ss.length h).map fun ds => if ds.isEmpty then [] else [(ds, .acc)]
     else pure []
-  let tm (ts : List Nat) := do (← ts.mapM (env.locate (.sp .tmem) 1)).mapM c.tm
   let fs ← match x.scales with
     | none => pure []
     | some s => pure [(← tm ((List.range (x.m / ss.length)).map fun r => tmemAt s.a r (r / 32)), .tmem),

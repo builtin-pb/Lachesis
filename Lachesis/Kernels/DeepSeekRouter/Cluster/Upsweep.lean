@@ -30,8 +30,8 @@ theorem repeatValue (p : Segment T i j pc m c b rs) (hv : b.lookup d = some z) :
   exact h
 
 theorem conditional {s : Shot} {x : Nat} {a : Src Reg}
-    (p : Segment T i j pc m c b rs) (h : OfText (S.prog.env t) cluster.line 2228 W)
-    (hp : Nat.blt pc 2228 = true)
+    (p : Segment T i j pc m c b rs) (h : OfText (S.prog.env t) cluster.line 2254 W)
+    (hp : Nat.blt pc 2254 = true)
     (hc : cluster.line pc = (some (r,true),.alu (.add 32) d [.reg d,a]))
     (hr : b.lookup r = some s.predicate) (hd : b.lookup d = some s.word)
     (ha : opd W b a = some x) :
@@ -44,16 +44,16 @@ theorem conditional {s : Shot} {x : Nat} {a : Src Reg}
     (by simp only [vals,ha]; simp only [opd,hd]) rfl rfl rfl
 
 theorem up {x n a k d p : Nat}
-    (q : Segment T i j (1006+4*n) (5+n) 3 b rs)
-    (h : OfText (S.prog.env t) cluster.line 2228 W)
+    (q : Segment T i j (1017+4*n) (5+n) 3 b rs)
+    (h : OfText (S.prog.env t) cluster.line 2254 W)
     (ha : ScanOffers (S := S) t allow) (hn : n < 5)
-    (hs : cluster.line (1006+4*n) = (none,.shfl .up d p (.reg a) (.reg k) (.reg 770) (.reg 771)))
-    (hc : cluster.line (1006+4*n+1) = (some (p,true),.alu (.add 32) d [.reg d,.reg a]))
+    (hs : cluster.line (1017+4*n) = (none,.shfl .up d p (.reg a) (.reg k) (.reg 781) (.reg 782)))
+    (hc : cluster.line (1017+4*n+1) = (some (p,true),.alu (.add 32) d [.reg d,.reg a]))
     (hx : b.lookup a = some x) (hk : b.lookup k = some (2^n))
-    (hz : b.lookup 770 = some 0) (hm : b.lookup 771 = some full)
+    (hz : b.lookup 781 = some 0) (hm : b.lookup 782 = some full)
     (hd : a ≠ d) (hp : a ≠ p) (dp : d ≠ p) :
     ∃ s : Shot, s.correct t allow n x ∧
-      Segment T i (j+2) (1006+4*n+2) (5+n+1) 3
+      Segment T i (j+2) (1017+4*n+2) (5+n+1) 3
         ((d,s.after x)::(p,s.predicate)::(d,s.word)::b) (rs ++ [(j,s.record t n x)]) := by
   obtain ⟨y,ok⟩ := ha n hn (x%2^32)
   obtain ⟨u,v,z,hg,ht,q⟩ := q.shuffle (x := x) (k := 2^n) (n := 0) (y := y) h
@@ -67,16 +67,16 @@ theorem up {x n a k d p : Nat}
 end Segment
 
 def sweepRegs (t : S.Thread) (k : KLaunch) (d : Contribution) (h : Nat → Nat) (z : Nat) : Regs :=
-  (790,z)::(768,tid t%32)::scanIn t k d h
+  (801,z)::(779,tid t%32)::scanIn t k d h
 
 set_option maxRecDepth 4500 in
 set_option maxHeartbeats 1100000 in
 theorem upsweep (H : History g S A B) (ht : t.1.val = 1)
     (ha : ScanOffers (S := S) t allow) (d : Contribution) (h : Nat → Nat)
-    (p : Segment T i i 1006 5 3 (scanStart t A.ℓ d h) []) :
+    (p : Segment T i i 1017 5 3 (scanStart t A.ℓ d h) []) :
     let x := rounded A.ℓ (partialSum h 8)
     ∃ u : Nat → Shot, (∀ n < 5, (u n).correct t allow n (swept x u n)) ∧
-      Segment T i (i+19) 1025 10 3 (sweepRegs t A.ℓ d h (swept x u 5)) (sweepEvents t i x u) := by
+      Segment T i (i+19) 1036 10 3 (sweepRegs t A.ℓ d h (swept x u 5)) (sweepEvents t i x u) := by
   have hw := text H ht
   let x := rounded A.ℓ (partialSum h 8)
   obtain ⟨s₀,h₀,p⟩ := p.up (n := 0) (x := x) hw ha (by decide) rfl rfl rfl rfl rfl rfl

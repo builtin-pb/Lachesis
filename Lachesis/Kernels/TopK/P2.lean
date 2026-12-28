@@ -12,18 +12,18 @@ variable {t : Thread k}
 /-- What follows the cluster's sum of PROBE1's table, from its second barrier on. -/
 def T11446 (F L s n b0 rm g bz : Nat) : Tree := (((((((((((((((((T11372 (t := t) F L s n b0 rm g bz).next []).next []).next []).next [0]).next [0]).next [0]).next [0]).next [0]).next [0]).next []).next [0]).next [0]).next [0]).next [0]).next [0]).next [0]).next []
 /-- PROBE1's second round of the cluster's sum. -/
-def prU (F L s n b0 rm g bz : Nat) : Tree := told (v9491 k t) (v1613 k t) fun a => sm1 4434 (dis 32 a 0) (t.2.val % 32) (T11446 (t := t) F L s n b0 rm g bz)
+def prU (F L s n b0 rm g bz : Nat) : Tree := told (v9491 k t) (v1613 k t) fun a => sm1 4490 (dis 32 a 0) (t.2.val % 32) (T11446 (t := t) F L s n b0 rm g bz)
 set_option maxRecDepth 100000 in
-theorem T11372_next (F L s n b0 rm g bz : Nat) : (((T11372 (t := t) F L s n b0 rm g bz).next []).next []).next [] = told (v9458 k t) (v1613 k t) fun a => sm1 4397 (dis 32 a 0) (t.2.val % 32) (prU (t := t) F L s n b0 rm g bz) := by
+theorem T11372_next (F L s n b0 rm g bz : Nat) : (((T11372 (t := t) F L s n b0 rm g bz).next []).next []).next [] = told (v9458 k t) (v1613 k t) fun a => sm1 4453 (dis 32 a 0) (t.2.val % 32) (prU (t := t) F L s n b0 rm g bz) := by
   unfold prU T11446 T11372; rfl
 set_option maxRecDepth 100000 in
-theorem T11446_arr {F L s n b0 rm g bz : Nat} : ∃ K K', T11446 (t := t) F L s n b0 rm g bz = .act (.arr 4441) K ∧ K [] = .act (.await 4442) K' := ⟨_, _, rfl, rfl⟩
+theorem T11446_arr {F L s n b0 rm g bz : Nat} : ∃ K K', T11446 (t := t) F L s n b0 rm g bz = .act (.arr 4497) K ∧ K [] = .act (.await 4498) K' := ⟨_, _, rfl, rfl⟩
 set_option maxRecDepth 100000 in
-theorem T11446_next (F L s n b0 rm g bz : Nat) : ((T11446 (t := t) F L s n b0 rm g bz).next []).next [] = pfT 4447 4450 4453 4456 4459 (t.2.val % 32) (v393 k t) (v398 k t) (v403 k t) (v408 k t) (v413 k t) (v416 k t) (dis 32 (v9521 k t) 148096) (dis 32 (v418 k t) 400)
+theorem T11446_next (F L s n b0 rm g bz : Nat) : ((T11446 (t := t) F L s n b0 rm g bz).next []).next [] = pfT 4503 4506 4509 4512 4515 (t.2.val % 32) (v393 k t) (v398 k t) (v403 k t) (v408 k t) (v413 k t) (v416 k t) (dis 32 (v9521 k t) 148096) (dis 32 (v418 k t) 400)
     fun a0 a1 x => T11479 (t := t) F L s n b0 rm a0 a1 x g bz := by
   unfold T11446 T11372; rfl
 set_option maxRecDepth 100000 in
-theorem T11479_next (F L s n b0 rm g bz a0 a1 x : Nat) : (T11479 (t := t) F L s n b0 rm a0 a1 x g bz).next [] = w0T 4473 4476 4479 4482 4485 (t.2.val % 32) (v393 k t) (v398 k t) (v403 k t) (v408 k t) (v413 k t) (v3548 k t) (dis 32 (v421 k t) 400)
+theorem T11479_next (F L s n b0 rm g bz a0 a1 x : Nat) : (T11479 (t := t) F L s n b0 rm a0 a1 x g bz).next [] = w0T 4529 4532 4535 4538 4541 (t.2.val % 32) (v393 k t) (v398 k t) (v403 k t) (v408 k t) (v413 k t) (v3548 k t) (dis 32 (v421 k t) 400)
     (T11507 (t := t) F L s n b0 rm a0 a1 x g bz) := by
   unfold T11479; rfl
 set_option maxRecDepth 100000 in
@@ -48,8 +48,8 @@ theorem mapa_own {R o' : Nat} (hr : r < 8) (hR : R < 8) (ho : o' ≤ 156416) : (
   rw [g1, g2, ite_eq_left ⟨hr, by omega⟩]
 
 /-- PROBE1's two words, as `sum2` has them. -/
-theorem prb_sum {F L s n b0 rm g bz : Nat} (hr : r < 8) (hq : q < 1024) : Mp (eb h hρ r q) ((((T11372 (t := tb h hρ r q) F L s n b0 rm g bz).next []).next []).next []) (sm1 4397 (q % 8 * 2 ^ 24 + (1280 + (148096 + 4 * (256 * r + q / 8)))) (q % 32) (prU (t := tb h hρ r q) F L s n b0 rm g bz)) ∧
-    Mp (eb h hρ r q) (prU (t := tb h hρ r q) F L s n b0 rm g bz) (sm1 4434 (q % 8 * 2 ^ 24 + (1280 + (148096 + 4 * (256 * r + 128 + q / 8)))) (q % 32) (T11446 (t := tb h hρ r q) F L s n b0 rm g bz)) := by
+theorem prb_sum {F L s n b0 rm g bz : Nat} (hr : r < 8) (hq : q < 1024) : Mp (eb h hρ r q) ((((T11372 (t := tb h hρ r q) F L s n b0 rm g bz).next []).next []).next []) (sm1 4453 (q % 8 * 2 ^ 24 + (1280 + (148096 + 4 * (256 * r + q / 8)))) (q % 32) (prU (t := tb h hρ r q) F L s n b0 rm g bz)) ∧
+    Mp (eb h hρ r q) (prU (t := tb h hρ r q) F L s n b0 rm g bz) (sm1 4490 (q % 8 * 2 ^ 24 + (1280 + (148096 + 4 * (256 * r + 128 + q / 8)))) (q % 32) (T11446 (t := tb h hρ r q) F L s n b0 rm g bz)) := by
   have hw := win_r h hρ (q := q) hr
   have h2 : v2 k (tb h hρ r q) = q := th_val h hq
   have hl : (tb h hρ r q).2.val % 32 = q % 32 := by rw [show (tb h hρ r q).2.val = q from h2]
@@ -109,15 +109,15 @@ theorem prb2 {F L s n b0 rm g bz x m B b : Nat} {rd O D : Loc → Prop} {Fin : M
     Cta (eb h hρ r) (mem0 k d) (Given k) rd O D false (B + 9) Fin (m + 4) b M Ts := by
   have hl (q : Nat) (hq : q < 1024) : (tb h hρ r q).2.val % 32 = q % 32 := by rw [show (tb h hρ r q).2.val = q from th_val h hq]
   have rg (q : Nat) (hq : q < 1024) := prb_regs h hρ hr hq
-  refine pre2k h hρ (b := b) (n := m + 3) (B := B) (site := 4464) (o := 148096) (H := H) (v1 := fun q => v393 k (tb h hρ r q)) (v2 := fun q => v398 k (tb h hρ r q)) (v3 := fun q => v403 k (tb h hρ r q)) (v4 := fun q => v408 k (tb h hρ r q)) (v5 := fun q => v413 k (tb h hρ r q)) (v6 := fun q => v416 k (tb h hρ r q))
+  refine pre2k h hρ (b := b) (n := m + 3) (B := B) (site := 4520) (o := 148096) (H := H) (v1 := fun q => v393 k (tb h hρ r q)) (v2 := fun q => v398 k (tb h hρ r q)) (v3 := fun q => v403 k (tb h hρ r q)) (v4 := fun q => v408 k (tb h hρ r q)) (v5 := fun q => v413 k (tb h hρ r q)) (v6 := fun q => v416 k (tb h hρ r q))
     (ad := fun q => dis 32 (v9521 k (tb h hρ r q)) 148096) (ad' := fun q => dis 32 (v418 k (tb h hρ r q)) 400) (Nx := fun q a0 a1 x => T11479 (t := tb h hρ r q) F L s n b0 rm a0 a1 x g bz) hr Fr hpl hs hH
     (lnc_of (l := fun q => v47 k (tb h hρ r q)) (fun q hq => (rg q hq).1) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)) (fun q hq => ?_) (fun q hq => (rg q hq).2.2.1) (fun q hq => (rg q hq).2.2.2.1) (fun q hq => by rw [hT q hq, T11446_next, hl q hq]) (fun q _ a0 a1 x => ⟨_, rfl⟩) fun M1 T1 hp1 hf1 hw1 hT1 => ?_
   · beta_reduce; rw [v416, (rg q hq).1, a_ne]; exact ind_iff (by omega)
-  refine pre2k0 h hρ (b := b + 1) (n := m + 2) (B := B) (site := 4490) (o := 148096) (H := H) (v1 := fun q => v393 k (tb h hρ r q)) (v2 := fun q => v398 k (tb h hρ r q)) (v3 := fun q => v403 k (tb h hρ r q)) (v4 := fun q => v408 k (tb h hρ r q)) (v5 := fun q => v413 k (tb h hρ r q)) (v6 := fun q => v3548 k (tb h hρ r q))
+  refine pre2k0 h hρ (b := b + 1) (n := m + 2) (B := B) (site := 4546) (o := 148096) (H := H) (v1 := fun q => v393 k (tb h hρ r q)) (v2 := fun q => v398 k (tb h hρ r q)) (v3 := fun q => v403 k (tb h hρ r q)) (v4 := fun q => v408 k (tb h hρ r q)) (v5 := fun q => v413 k (tb h hρ r q)) (v6 := fun q => v3548 k (tb h hρ r q))
     (ad := fun q => dis 32 (v421 k (tb h hρ r q)) 400) (Nx := fun q => T11507 (t := tb h hρ r q) F L s n b0 rm (H (2 * q)) (H (2 * q + 1)) (cuH H (2 * q + 2) - cuH H (64 * (q / 32))) g bz) hr Fr hp1 hs hw1
     (lnc_of (l := fun q => v47 k (tb h hρ r q)) (fun q hq => (rg q hq).1) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)) (fun q hq => ?_) (fun q hq => (rg q hq).2.2.2.2.1) (fun q hq => by rw [hT1 q hq, T11479_next, hl q hq]) (fun q _ => ⟨_, rfl⟩) fun M2 T2 hp2 hf2 hw2 hT2 => ?_
   · beta_reduce; rw [v3548, (rg q hq).2.1, a_ne]; exact ind_iff (by omega)
-  refine mgn2k h hρ (b := b + 1 + 1) (n := m + 1) (B := B + 5) (site := 4512) (o := 148096) (H := H) (x := x) (rm := rm) (v6 := fun q => v3578 k (tb h hρ r q)) (ad := fun q => dis 32 (v418 k (tb h hρ r q)) 396) (i1 := fun q => v3587 k (tb h hρ r q)) (i0 := fun q => v1342 k (tb h hρ r q))
+  refine mgn2k h hρ (b := b + 1 + 1) (n := m + 1) (B := B + 5) (site := 4568) (o := 148096) (H := H) (x := x) (rm := rm) (v6 := fun q => v3578 k (tb h hρ r q)) (ad := fun q => dis 32 (v418 k (tb h hρ r q)) 396) (i1 := fun q => v3587 k (tb h hρ r q)) (i0 := fun q => v1342 k (tb h hρ r q))
     (Nx := fun q => T11529 (t := tb h hρ r q) F L s n b0 rm g bz) hr Fr hp2 hs hrm hx hb hw2 (fun q hq => ?_) (fun q hq _ => (rg q hq).2.2.2.2.2.1) (fun q hq => (rg q hq).2.2.2.2.2.2) (fun q hq => by rw [hT2 q hq, T11507_next]) (fun q _ => ⟨_, rfl⟩) fun M3 T3 hp3 hf3 hw3 hT3 => ?_
   · beta_reduce; rw [v3578, (rg q hq).2.1, a_eq]; exact ind_iff (by omega)
   -- thread 0 turns the finder's words into the probe's
@@ -173,7 +173,7 @@ theorem prb2 {F L s n b0 rm g bz x m B b : Nat} {rd O D : Loc → Prop} {Fin : M
     obtain ⟨_, i, hi, rfl⟩ := mem hx
     obtain ⟨j, hj, e⟩ := wd_mem.1 hl'; exact hl _ (by omega) (by omega) e
   have hPk : Pk2 (blk h hρ r) H x rm M' := ⟨get 0 (by omega), get 1 (by omega), get 2 (by omega), get 3 (by omega)⟩
-  refine .inr ⟨⟨4518, fun q hq => by rw [(hP q hq).2]; exact ⟨_, rfl⟩⟩, fun T5 hT5 => ?_⟩
+  refine .inr ⟨⟨4574, fun q hq => by rw [(hP q hq).2]; exact ⟨_, rfl⟩⟩, fun T5 hT5 => ?_⟩
   exact next M' T5 hpl' hoff hPk fun q hq => by rw [hT5 q hq, (hP q hq).2]
 end
 end

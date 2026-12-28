@@ -32,11 +32,11 @@ private theorem cells_nonempty {env : Env Reg Loc} {ss : List (Side Loc)} {a : N
     simp [nonzero]
 
 theorem take_owned (h : Contract ℓ text.program) (zero : kind t = 0)
-    (run : Took Eₜ s (callAt t grantAt (data s)) r z) (ok : r.fails = false) : Owned 643 t.1.val r := by
+    (run : Took Eₜ s (callAt t grantAt (data s)) r z) (ok : r.fails = false) : Owned 646 t.1.val r := by
   obtain ⟨told,key,b,cs,late,mapped,other,fit,eq⟩ := (take_record h zero run).2 (.inl ok)
-  have base {n : Nat} : Own 643 t.1.val (bytes t.1 hand 4) (.write .weak n) :=
+  have base {n : Nat} : Own 646 t.1.val (bytes t.1 hand 4) (.write .weak n) :=
     .data (hand_direct (wr := true) rfl) rfl
-  have grant (lead : t.2.val = 0) (even : rank t ≠ 1) : Own 643 t.1.val cs (.rmw .weak (.alloc b 16) none (told.own 4)) := by
+  have grant (lead : t.2.val = 0) (even : rank t ≠ 1) : Own 646 t.1.val cs (.rmw .weak (.alloc b 16) none (told.own 4)) := by
     obtain ⟨ss,ls,hs,hl,rfl⟩ := mapped lead (by have := rank_lt t; omega)
     exact .cells other (cells_nonempty (by cases Option.some.inj ((h.sides t).symm.trans hs); simp) hl) (.inl ⟨_,_,rfl⟩) (by decide)
   rw [Owned,eq]
@@ -51,7 +51,7 @@ theorem take_owned (h : Contract ℓ text.program) (zero : kind t = 0)
   all_goals repeat' first | apply And.intro | exact .sync trivial | exact base | exact grant lead odd | exact .pool rfl nofun | exact .hand (fun _ => ⟨_,_,_,rfl⟩) | exact .hand nofun
 
 theorem leave_owned (h : Contract ℓ text.program) (zero : kind t = 0) {pc : Nat}
-    (site : pc = 872 ∨ pc = 881)
+    (site : pc = 875 ∨ pc = 888)
     (run : Took Eₜ s (callAt t (farewell t pc) (data s)) r z) (ok : r.fails = false) : Owned pc t.1.val r := by
   obtain ⟨told,key,x,y,blk,rest,last,_,eq⟩ := (leave_record h zero site run).2 (.inl ok)
   have extra : ∀ b : Access Loc Empty .thread, Ev.acc b ∈ rest → Own pc t.1.val b.fp b.op := by

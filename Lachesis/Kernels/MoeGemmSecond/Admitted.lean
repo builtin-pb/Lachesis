@@ -1,9 +1,9 @@
-import Kernels.MoeGemmSecond.Right
+import Kernels.MoeGemmSecond.Words
 
 /-! # The runs of the threads: none comes to a line that has no step, and all are right -/
 
 namespace Lachesis.MoeGemmSecond
-open Front Exec Exec.Ring
+open Front Exec GemmListener.Ring
 open Flow (State)
 
 variable {k : KLaunch} {d : KDecoded}

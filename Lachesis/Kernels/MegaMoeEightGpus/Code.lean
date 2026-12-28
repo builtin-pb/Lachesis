@@ -1,5 +1,4 @@
 import Kernels.MegaMoeEightGpus.Contract
-import Lean
 
 /-! # The decoded texts, line by line
 

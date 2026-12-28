@@ -68,11 +68,10 @@ theorem shl (hf : par k 1 1 ≠ 0) {x : Nat} : AluOp.apply (.shl 32) [x, log k] 
   change (x <<< Nat.min (log k % 2 ^ 32) 32) % 2 ^ 32 = _
   rw [e, Nat.shiftLeft_eq, h1]
 
-theorem sar (hf : par k 1 1 ≠ 0) {x : Nat} : AluOp.apply (.shr 32 true) [x, log k] = ofInt 32 (toInt 32 x / tile k) := by
+/-- With the flag the kernel divides by a shift. -/
+theorem shr (hf : par k 1 1 ≠ 0) {x : Nat} (hx : x < 2 ^ 32) : AluOp.apply (.shr 32 false) [x, log k] = x / tile k := by
   obtain ⟨h1, h2⟩ := h.flagged hf
-  have e : Nat.min (log k % 2 ^ 32) 32 = log k := by rw [Nat.mod_eq_of_lt (by omega)]; exact Nat.min_eq_left (by omega)
-  change ofInt 32 (toInt 32 x / 2 ^ Nat.min (log k % 2 ^ 32) 32) = _
-  rw [e, h1]; push_cast; rfl
+  rw [a_shr_div (P := tile k) (by rw [Nat.mod_eq_of_lt (by omega), h1]; congr 1; exact Nat.min_eq_left (by omega)), Nat.mod_eq_of_lt hx]
 
 /-- What the kernel selects by the flag, a shift or a product, is the product. -/
 theorem sel {x : Nat} :
@@ -81,6 +80,8 @@ theorem sel {x : Nat} :
   · rfl
   · rename_i hn; exact h.shl fun e => hn (h.flag_iff.2 e)
 end Contract
+
+theorem up_lt (k : KLaunch) (x : Nat) : up k x < 2 ^ 32 := (Nat.div_le_self _ _).trans_lt (Nat.mod_lt _ (by norm_num))
 
 theorem toInt_lt {x : Nat} (hx : x < 2 ^ 31) : toInt 32 x = x := toInt_small hx
 theorem a_ges' {x y : Nat} (hx : x < 2 ^ 31) (hy : y < 2 ^ 31) : AluOp.apply (.setp .ge 32 true) [x, y] = ind (y ≤ x) := by
@@ -127,6 +128,16 @@ theorem addr_le {x : Arr} (hx : x.addr k ≠ 0) : x.addr k + 4 * x.len k ≤ 2 ^
   obtain ⟨A, hA, -, hh⟩ := (h.host.arrays x hx).2
   exact hh.trans (h.admits.below A hA).le
 
+/-- An array is given unless its address is null. -/
+theorem null (x : Arr) : x.addr k % 2 ^ 64 = 0 % 2 ^ 64 ↔ x.addr k = 0 := by
+  refine ⟨fun e => ?_, fun e => by rw [e]⟩
+  by_contra h0
+  have h1 := h.addr_le h0
+  have : 0 < x.len k := by
+    have h2 := h.host.tokens_; have h3 := h.host.experts_pos; have h4 := h.host.tilesMost_pos; have h5 := h.host.tilesMost_le
+    cases x <;> simp only [Arr.len] <;> omega
+  omega
+
 /-- Word `i` of an array, at its address. -/
 theorem wordAt {x : Arr} (hx : x.addr k ≠ 0) {i a : Nat} (hi : i < x.len k) (ha : x.addr k + 4 * i < 2 ^ 64 → a = x.addr k + 4 * i) :
     (env k d t).bytes (.sp .global) 4 4 a = some (word k x i) := by
@@ -134,6 +145,18 @@ theorem wordAt {x : Arr} (hx : x.addr k ≠ 0) {i a : Nat} (hi : i < x.len k) (h
   obtain ⟨hd, hb⟩ := h.host.arrays x hx
   rw [ha (by omega)]
   exact h.global t hb (by omega) (by omega) (by decide) (by omega)
+
+/-- The same word through a generic address. -/
+theorem wordGen {x : Arr} (hx : x.addr k ≠ 0) {i a : Nat} (hi : i < x.len k) (ha : x.addr k + 4 * i < 2 ^ 64 → a = x.addr k + 4 * i) :
+    (env k d t).bytes .generic 4 4 a = some (word k x i) := by
+  rw [← h.wordAt t hx hi ha]
+  have := h.addr_le hx
+  obtain ⟨hd, hb⟩ := h.host.arrays x hx
+  obtain rfl := ha (by omega)
+  have e (al) {j : Nat} (hj : j < 4) := h.generic t hb al (a := x.addr k + 4 * i + j) (by omega) (by omega)
+  simp only [Env.bytes, show List.range 4 = [0, 1, 2, 3] from rfl, List.mapM_cons, List.mapM_nil, e 4 (j := 0) (by decide), e 1 (j := 0) (by decide), e 1 (j := 1) (by decide), e 1 (j := 2) (by decide), e 1 (j := 3) (by decide),
+    show (env k d t).locate .generic 4 (x.addr k + 4 * i) = _ from e 4 (j := 0) (by decide)]
+  rfl
 
 /-- The upper half of token `i`'s word. -/
 theorem halfAt {i a : Nat} (hi : i < tokens k) (ha : Arr.packed.addr k + 4 * i + 2 < 2 ^ 64 → a = Arr.packed.addr k + 4 * i + 2) :
@@ -157,11 +180,11 @@ theorem a_shl2 {x : Nat} (hx : x < 2 ^ 30) : AluOp.apply (.shl 32) [x, 2] = 4 * 
   rw [Nat.shiftLeft_eq]; omega
 
 /-- A store of one word of an array in the region. -/
-theorem Go.stWord {k : KLaunch} {d : KDecoded} {t : Thread k} {n pc m : Nat} {b : Regs} {T : Tree} {R D : Words} {σ : Nat} (h : Setup k d) (x : Arr) (i : Nat) {addr v u : Nat} {a y : Src Reg}
-    (hp : Nat.blt pc PC.size = true) (hc : line pc = (none, .st .weak (.sp .global) 4 a [y])) (ha : opd 0 b a = some addr) (hv : opd 0 b y = some v)
+theorem Go.stWord {k : KLaunch} {d : KDecoded} {t : Thread k} {n pc m : Nat} {b : Regs} {T : Tree} {R D : Words} {σ : Nat} (h : Setup k d) (x : Arr) (i : Nat) {addr v u : Nat} {w : Win} {a y : Src Reg}
+    (hp : Nat.blt pc PC.size = true) (hc : line pc = (none, .st .weak w 4 a [y])) (ha : opd 0 b a = some addr) (hv : opd 0 b y = some v)
     (hx : x.addr k ≠ 0) (hi : i < x.len k) (haddr : x.addr k + 4 * i < 2 ^ 64 → addr = x.addr k + 4 * i) (hu : v % 2 ^ 32 = u) (hR : R (word k x i) u)
-    (cont : Go k d t n (pc + 1) m b (.free σ R (fun f w => D f w ∨ (f = word k x i ∧ w = u)) T)) : Go k d t (n + 1) pc m b (.free σ R D T) :=
-  .stFree h hp hc ha (vs := [v]) (by simp [vals, hv]) (by rw [List.length_singleton, Env.elems_one, h.wordAt t hx hi haddr]; rfl) (by subst hu; simpa using hR) (by subst hu; simp) cont
+    (cont : Go k d t n (pc + 1) m b (.free σ R (fun f w => D f w ∨ (f = word k x i ∧ w = u)) T)) (hw : w = .sp .global ∨ w = .generic := by simp) : Go k d t (n + 1) pc m b (.free σ R D T) :=
+  .stFree h hp hc ha (vs := [v]) (by simp [vals, hv]) (by rw [List.length_singleton, Env.elems_one, show (env k d t).bytes w 4 4 addr = some (word k x i) from by rcases hw with rfl | rfl; exacts [h.wordAt t hx hi haddr, h.wordGen t hx hi haddr]]; rfl) (by subst hu; simpa using hR) (by subst hu; simp) cont
 
 theorem a_add4 {a i : Nat} (h : a + 4 * i < 2 ^ 64) : AluOp.apply (.add 64) [a, 4 * i] = a + 4 * i := Nat.mod_eq_of_lt h
 

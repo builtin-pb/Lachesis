@@ -40,7 +40,7 @@ variable {ℓ : KLaunch} {r : Role} {tid z i k : Nat}
 
 /-- The last shuffles say whether another turn follows. -/
 def closes (last : Bool) : Nat × Instr Term → Bool
-  | (332,j) | (632,j) | (864,j) => match j with
+  | (319,j) | (635,j) | (867,j) => match j with
     | .shfl _ _ _ (.reg (.lit v)) .. => v == (!last).toNat
     | _ => false
   | _ => true

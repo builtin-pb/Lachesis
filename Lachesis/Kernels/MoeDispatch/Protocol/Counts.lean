@@ -26,7 +26,7 @@ private theorem traffic : Traffic D := by
   exact D.traffic P.ready A
 
 def receipts : Receipts D F :=
-  P.traffic.receipts P.updates (D.ticks P.ready) P.prep (D.counters P.ready).election
+  P.traffic.receipts (D.ticks P.ready) P.prep (D.counters P.ready).election
     P.fences P.sent
 
 include P in

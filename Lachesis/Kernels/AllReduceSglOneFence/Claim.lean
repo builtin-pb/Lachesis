@@ -7,9 +7,9 @@ What the call is and what the host gives: `host.md`, `Contract.lean`. `claim` is
 
 1. **What a thread does** is a list of actions with growing labels, a wait or a loop written once (`Kernel`); the two texts follow it line by line (`Walk`, `Follow`), so each event of a run has a thread and a label (`Run`).
 2. **Across launches.** A launch sees all that the rank did before it (`Order`), a block's threads all that any did before their barrier (`Bar`).
-3. **The count.** A word holds the arrivals less eight for each take (`Word`). So behind a wait that has passed there are eight arrivals for each wait so far; and one of a rank that is ahead has behind it, by induction on base causality, every rank's arrival at this wait (`Count.heard`). No arrival stands for another that is still to come.
+3. **The count.** The word for all ranks holds the arrivals, 7 before a sum and 8 after it, less 15 for each call taken (`Word`). So behind a wait that has passed in call `j`, counted from 0, there are 15 `j` + 7 arrivals or 15 `j` + 15 (`Count.enough`); and one of a rank that is ahead has behind it, by induction on base causality, every rank's arrival at this wait (`Count.heard`). No arrival stands for another that is still to come. A rank's own word, where its 32 blocks meet, is counted alike (`Count.joined`).
 4. **Safe.** Hence the rounds come after all copies in of their call and before all that a rank does next (`Rounds`): two accesses to a byte are in order (`Races`), and what is read has been written (`Feed`, `Safe`). In a hang the least wait of the first launches that have not ended has all that it waits for (`Final`, `Stall`). A safe program has a run that ends (`Launches.realizable`).
-5. **What it computes** (`Results`). In `time`, eight launches after eight and loads before stores, a byte's stores come one by one; so a load takes the last before it (`Values`), and a number can be followed from the summands to the outputs. A word has at the end eight arrivals and one take for each wait: zero (`Final`). -/
+5. **What it computes** (`Results`). In `time`, eight launches after eight and loads before stores, a byte's stores come one by one; so a load takes the last before it (`Values`), and a number can be followed from the summands to the outputs. At the end the two words have had 15 arrivals and 32 for each call, and as many taken: zero (`Final`). -/
 
 namespace Lachesis.AllReduceSglOneFence
 open Front Exec
@@ -17,14 +17,14 @@ open Front Exec
 variable {S : Launches}
 
 /-- A thread takes no more steps than its text allows. -/
-theorem Hist.length_le (h : Hist S) (hx : S.prog.Executes h.runs h.X) (t : S.Thread) : (h.runs t).length ≤ 12 * 2 ^ 20 + 92 := by
+theorem Hist.length_le (h : Hist S) (hx : S.prog.Executes h.runs h.X) (t : S.Thread) : (h.runs t).length ≤ 1002 := by
   refine (Script.trace (h.follows t) (h.script_inc t) (h.final_spec t)).1.resolve_right ?_
   rintro ⟨j, _, hz, m, p, w, off, v, hq, -, rfl, ne⟩
   obtain ⟨e, he⟩ := hx.own_event (t := t) (i := j) (k := 0) (j := 0) (x := .acc ⟨par t.1 p.name w off, .read .weak .ret v⟩) (by rw [ownAt, hz]; rfl)
   exact ne (h.param_load hq he)
 
 theorem Host.safe (H : Host S) : S.prog.Safe := by
-  refine ⟨⟨12 * 2 ^ 20 + 92, fun runs hi E X he ok => ?_⟩, no_hang H⟩
+  refine ⟨⟨1002, fun runs hi E X he ok => ?_⟩, no_hang H⟩
   let h := Hist.whole H hi he ok
   obtain ⟨-, right, rest⟩ := Hist.right (h := h) he
   exact ⟨h.length_le he, right, fun all bad => bad.elim right fun b => b.elim (rest all).1 (rest all).2⟩

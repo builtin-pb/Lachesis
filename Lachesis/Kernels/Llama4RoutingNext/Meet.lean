@@ -190,20 +190,20 @@ theorem run_take {env : Env Reg Loc} : ∀ {rs : List (StepOut Loc)} {s z : TSta
 /-- The number in register 15 on line 15 is `cw`. -/
 def At15 (cw : Nat) (s : TState Reg) (_ : Rec) : Prop := s.pc = 15 → ∀ v, s.regs 15 = some v → v = cw
 
-theorem Setup.next (h : Setup k d) {s z : TState Reg} {r : Rec} (hv : Valid (env k d t) s r z) (hr : r.fails = false) : z.pc ∈ Warp.succs s.pc (line s.pc).1 (line s.pc).2 ∨ z.pc = 2746 := by
+theorem Setup.next (h : Setup k d) {s z : TState Reg} {r : Rec} (hv : Valid (env k d t) s r z) (hr : r.fails = false) : z.pc ∈ Warp.succs s.pc (line s.pc).1 (line s.pc).2 ∨ z.pc = 2919 := by
   obtain ⟨g, i, hc, hF⟩ := Warp.stepFacts hv
-  have hp : s.pc < 2746 := by rw [← h.length t]; exact (List.getElem?_eq_some_iff.1 hc).1
+  have hp : s.pc < 2919 := by rw [← h.length t]; exact (List.getElem?_eq_some_iff.1 hc).1
   have e := (h.code t (i := s.pc) (Nat.ble_eq_true_of_le hp)).symm.trans hc
   have e := Option.some.inj e
   rw [e, ← h.length t]
   exact Warp.nextPc_mem (hF.pc hr)
 
-theorem lines_after : (List.range 2746).all (fun i => Nat.blt i 15 || (Warp.succs i (line i).1 (line i).2).all (Nat.ble 16 ·)) = true := by decide +kernel
+theorem lines_after : (List.range 2919).all (fun i => Nat.blt i 15 || (Warp.succs i (line i).1 (line i).2).all (Nat.ble 16 ·)) = true := by decide +kernel
 theorem lines_before : (List.range 14).all (fun i => (Warp.succs i (line i).1 (line i).2).all (fun j => Nat.ble j 14 || Nat.ble 16 j)) = true := by decide +kernel
 
 theorem Setup.after (h : Setup k d) {s z : TState Reg} {r : Rec} (hv : Valid (env k d t) s r z) (hr : r.fails = false) (hs : 15 ≤ s.pc) : 16 ≤ z.pc := by
   obtain ⟨g, i, hc, -⟩ := Warp.stepFacts hv
-  have hp : s.pc < 2746 := by rw [← h.length t]; exact (List.getElem?_eq_some_iff.1 hc).1
+  have hp : s.pc < 2919 := by rw [← h.length t]; exact (List.getElem?_eq_some_iff.1 hc).1
   have := List.all_eq_true.1 lines_after s.pc (List.mem_range.2 hp)
   rw [Bool.or_eq_true] at this
   rcases h.next hv hr with hn | hn

@@ -37,7 +37,7 @@ theorem safe
   · have hb : b < 4 := by unfold Area.atByte at tag; split_ifs at tag; omega
     have hl : byte m b ∈ globalBytes m 0 4 :=
       AllReduce.globalBytes.mem.mpr ⟨b,hb,by simp [byte]⟩
-    exact (P.clock.safe hm hl (D.phase_read P.ready A P.updates (D.ticks P.ready) hm hl)).1 race
+    exact (P.clock.safe hm hl (D.phase_read P.ready A P.prep (D.ticks P.ready) hm hl)).1 race
   · have range : 4 ≤ b ∧ b < 8 := by
       unfold Area.atByte at tag; split_ifs at tag; omega
     have hb : b-4 < 4 := by omega

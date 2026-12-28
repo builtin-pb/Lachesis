@@ -11,7 +11,7 @@ namespace World
 variable {E : Type} {W : World k d E} {t u : Thread k} {i i' j j' m n c r q v v' : Nat} {x x' : Entry} {y : Ev Loc} {e a b i0 : E}
 
 /-- **The first product of a square writes all of its accumulator**, before what its thread does behind it. -/
-theorem first_sum (R : W.Right) (hc : c < k.nctas) (D : W.Do t i x j y e) (hw : wp t = 0) (hl : ln t = el t) (hct : t.1.val = fst k c) (hv : v < W.sq (clu t)) (hx : x.v = v + 1 ∧ (1 < x.j ∨ x.j = 1 ∧ 894 < x.i)) (hr : r < 128) (hq : 128 * (v % 4) ≤ q ∧ q < 128 * (v % 4) + 128) :
+theorem first_sum (R : W.Right) (hc : c < k.nctas) (D : W.Do t i x j y e) (hw : wp t = 0) (hl : ln t = el t) (hct : t.1.val = fst k c) (hv : v < W.sq (clu t)) (hx : x.v = v + 1 ∧ (1 < x.j ∨ x.j = 1 ∧ 938 < x.i)) (hr : r < 128) (hq : 128 * (v % 4) ≤ q ∧ q < 128 * (v % 4) + 128) :
     ∃ a i1 x1 rc n0 b0 i0 b1 s n, W.Unit t i1 x1 rc n0 (.mma (128 * (v % 4)) (256, 128)) b0 i0 a b1 ∧ x1.act = .mma s (v % 4) false 0 ∧ x1.v = v + 1 ∧ x1.lt x ∧ b1.op = .write .weak n ∧ W.H.In a (.cell c r q) := by
   have he : rk k t.1 % 2 = 0 := by rw [hct]; exact even_fst W.set hc
   have hS : 0 < steps k := by have := W.set.host.depth.1; unfold steps; omega
@@ -63,7 +63,7 @@ theorem cel_source (R : W.Right) (hc : c < k.nctas) (hi : ¬W.H.IsInit e) (hu : 
   cases hC with
   | grant D | free D => obtain ⟨_, _, h⟩ := hu; rw [D.ev] at h; cases h
   | @sum t i x rc b0 i0 b1 s q0 v acc U hx hct hv hq hop =>
-    obtain ⟨hf, o, hop⟩ : ¬(x.j = 1 ∧ x.i = 894) ∧ ∃ o, b1.op = .read .weak (.feed .acc) o := by
+    obtain ⟨hf, o, hop⟩ : ¬(x.j = 1 ∧ x.i = 938) ∧ ∃ o, b1.op = .read .weak (.feed .acc) o := by
       rcases hop with ⟨n, h⟩ | h
       · simp [Exec.Reads, acc?, U.ev, h, Op.reads, Op.rv?] at hrd
       · exact h

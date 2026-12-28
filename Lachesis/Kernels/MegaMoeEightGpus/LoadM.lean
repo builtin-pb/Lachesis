@@ -2,6 +2,8 @@ import Kernels.MegaMoeEightGpus.LoadE
 import Kernels.MegaMoeEightGpus.CellsA
 import Kernels.MegaMoeEightGpus.OwnFront
 import Kernels.MegaMoeEightGpus.Rooms
+import Kernels.MegaMoeEightGpus.RingR
+import Kernels.MegaMoeEightGpus.RingS
 import Kernels.MegaMoeEightGpus.WordM
 
 /-! # The loaders' stages in shared memory are safe -/

@@ -14,7 +14,7 @@ structure Seen (H : History S C) (t : S.Thread) (i k : Nat) (e : H.E) (r : Recor
   loc : ∃ l, H.X.In e l ∧ H.X.space l = .global
   event : ∃ x, H.X.ev e = .own t (t,i) k x ∧ ∃ j : Nat, (r.own[k]?).bind (·[j]?) = some x
 
-theorem Global.seen {P : H.Prefix t (fun _ => True)} {m n rs}
+theorem Global.seen {allow : Record → Prop} {P : H.Prefix t allow} {m n rs}
     (g : H.Global t i k e) (ha : P.Aligned)
     (p : P.toTrack.Walk 0 n (S.prog.env t).code.length m [] rs) :
     (i,P.recd i) ∈ rs ∧ H.Seen t i k e (P.recd i) := by

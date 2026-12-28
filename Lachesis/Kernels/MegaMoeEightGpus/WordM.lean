@@ -1,5 +1,4 @@
-import Kernels.MegaMoeEightGpus.RingR
-import Kernels.MegaMoeEightGpus.RingS
+import Kernels.MegaMoeEightGpus.Ring.Window
 import Proofs.Kit.ByLocation
 
 /-! # Safety of a place that the pair's other block uses too

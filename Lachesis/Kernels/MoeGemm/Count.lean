@@ -1,4 +1,4 @@
-import Kernels.MoeGemm.Follows
+import Kernels.MoeGemm.Sim
 
 /-! # The plan's entries are in order and count their meetings, the same for every lane of a warp -/
 
@@ -62,13 +62,13 @@ theorem numSteps {st : Nat → List Entry} {f : Nat → Nat} (h : ∀ g, Num (f 
   | 0, _ => rfl
   | n + 1, g => (h g).append (by have := numSteps h n (g + 1); rwa [Nat.add_right_comm, Nat.add_assoc] at this)
 
-theorem numFin (m : Nat) : Num m (fin w m) (m + if w = 0 then 3 else 2) := by unfold fin; split <;> num
-theorem numStart : Num 0 (start w e) (m0 w) := by
+theorem numFin (m : Nat) : Num m (fin w m) (m + if w = 0 then 4 else 3) := by unfold fin; split <;> num
+theorem numStart : Num 0 (start c w e) (m0 w) := by
   have hi : ∀ L : List ((Nat × Nat) × Nat), Num 4 (L.map (fun (p, i) => (⟨0, 4 + i, 4, .init p.1 p.2⟩ : Entry))) 4 := fun L => by
     induction L with
     | nil => rfl
     | cons a L ih => exact ⟨rfl, ih⟩
-  have h1 : Num 3 (⟨0, 3, 3, .elect 51⟩ :: only e (inits.zipIdx.map (fun (p, i) => (⟨0, 4 + i, 4, .init p.1 p.2⟩ : Entry)) ++ [⟨0, 40, 4, .fence (.restricted .mbarInit)⟩])) 4 := by
+  have h1 : Num 3 (⟨0, 3, 3, .elect 50⟩ :: only e ((inits c).zipIdx.map (fun (p, i) => (⟨0, 4 + i, 4, .init p.1 p.2⟩ : Entry)) ++ [⟨0, 40, 4, .fence (.restricted .mbarInit)⟩])) 4 := by
     refine ⟨rfl, ?_⟩
     unfold only; split
     · exact (hi _).append ⟨rfl, rfl⟩
@@ -85,40 +85,43 @@ theorem numProg : ∃ b, Num 0 (prog k c w e) b := by
   unfold prog main
   split
   · rename_i hw; subst hw
-    refine ⟨9, (numStart 0 e).append (b := 5) ⟨rfl, ?_⟩⟩
+    refine ⟨10, (numStart c 0 e).append (b := 5) ⟨rfl, ?_⟩⟩
     refine Num.append (b := 6) ?_ (numFin 0 6)
     unfold only; split
     · refine Num.append (b := 6) (numSteps (f := fun _ => 6) (num0 k c) _ 0) ?_
-      split
-      · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · rfl
+      exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
     · rfl
   · split
     · rename_i hw; subst hw
       split
-      · refine ⟨6 + 449 * its k c + if 1 = 0 then 3 else 2, (numStart 1 e).append (b := 6) ?_⟩
+      · refine ⟨6 + 449 * its k c + if 1 = 0 then 4 else 3, (numStart c 1 e).append (b := 6) ?_⟩
         refine Num.append (b := 6 + 449 * its k c) ?_ (numFin 1 _)
         refine Num.append (b := 6 + 449 * its k c) ?_ ?_
         · have := numSteps (f := fun g => 6 + 8 * g + g / 56) (num1 e) (56 * its k c) 0
           rwa [show 6 + 8 * 0 + 0 / 56 = 6 from rfl, show 6 + 8 * (0 + 56 * its k c) + (0 + 56 * its k c) / 56 = 6 + 449 * its k c by omega] at this
-        · split
-          · rfl
-          · exact ⟨rfl, rfl⟩
-      · exact ⟨_, (numStart 1 e).append (b := 6) (numFin 1 6)⟩
+        · exact ⟨rfl, rfl, rfl⟩
+      · refine ⟨_, (numStart c 1 e).append (b := 6) (c := 7 + if 1 = 0 then 4 else 3) ⟨rfl, ?_⟩⟩
+        refine Num.append (b := 7) ?_ (numFin 1 7)
+        unfold only; split
+        · exact numSteps (f := fun _ => 7) (fun g => by unfold stepR; num) _ 0
+        · rfl
     · split
       · rename_i hw; subst hw
-        refine ⟨6 + 28 * its k c + if 2 = 0 then 3 else 2, (numStart 2 e).append (b := 6) ?_⟩
+        refine ⟨6 + 28 * its k c + if 2 = 0 then 4 else 3, (numStart c 2 e).append (b := 6) ?_⟩
         refine Num.append (b := 6 + 28 * its k c) ?_ (numFin 2 _)
         have := numSteps (f := fun g => 6 + 2 * ((g + 3) / 4)) (num2 c) (56 * its k c) 0
         rwa [show 6 + 2 * ((0 + 3) / 4) = 6 from rfl, show 6 + 2 * ((0 + 56 * its k c + 3) / 4) = 6 + 28 * its k c by omega] at this
       · split
         · rename_i hw; subst hw
-          exact ⟨_, (numStart 3 e).append (b := 5) (numFin 3 5)⟩
+          exact ⟨_, (numStart c 3 e).append (b := 5) (numFin 3 5)⟩
         · have hm : m0 w = 5 := ite_eq_right (by omega)
-          have h0 := numStart w e
+          have h0 := numStart c w e
           rw [hm] at h0
-          refine ⟨_, h0.append (b := 5) (c := 5 + (if w = 4 then 12 else 11) * (8 * its k c) + if w = 0 then 3 else 2) ⟨rfl, ?_⟩⟩
-          · exact Num.append (numSteps (num3 k c w e) (8 * its k c) 0) (by rw [Nat.zero_add]; exact numFin w _)
+          refine ⟨_, h0.append (b := 5) (c := 5 + (if w = 4 then 12 else 11) * (8 * its k c) + if w = 0 then 4 else 3) ⟨rfl, ?_⟩⟩
+          · refine Num.append (b := 5 + (if w = 4 then 12 else 11) * (8 * its k c)) ?_ (numFin w _)
+            refine Num.append (b := 5 + (if w = 4 then 12 else 11) * (8 * its k c)) ?_ ?_
+            · simpa only [show Act.ptr.meets = 0 by rfl, Nat.zero_add, Nat.mul_zero, Nat.add_zero] using numSteps (f := fun r => 5 + (if w = 4 then 12 else 11) * r) (num3 k c w e) (8 * its k c) 0
+            · by_cases hw : w = 4 <;> simp only [hw, ↓reduceIte] <;> num <;> rfl
 
 /-! ## The meetings are the same for every lane -/
 
@@ -136,8 +139,8 @@ theorem mts3 (r : Nat) : mts (step3 k c w e r) = mts (step3 k c w e' r) := by
   unfold step3 only
   by_cases h1 : e <;> by_cases h2 : e' <;> by_cases h3 : w = 4 <;> by_cases h4 : r % 8 = 0 <;> by_cases h5 : r % 8 = 7 <;> same
 theorem mts0 (g : Nat) : mts (step0 k c g) = [] := by unfold step0; by_cases h1 : g % 4 = 0 <;> same
-theorem mtsStart : mts (start w e) = mts (start w e') := by
-  have h1 : ∀ {e : Prop} [Decidable e], mts (only e (inits.zipIdx.map (fun (p, i) => (⟨0, 4 + i, 4, .init p.1 p.2⟩ : Entry)) ++ [⟨0, 40, 4, .fence (.restricted .mbarInit)⟩])) = [] := by
+theorem mtsStart : mts (start c w e) = mts (start c w e') := by
+  have h1 : ∀ {e : Prop} [Decidable e], mts (only e ((inits c).zipIdx.map (fun (p, i) => (⟨0, 4 + i, 4, .init p.1 p.2⟩ : Entry)) ++ [⟨0, 40, 4, .fence (.restricted .mbarInit)⟩])) = [] := by
     intro e _; unfold only; split
     · refine List.filter_eq_nil_iff.2 fun y hy => ?_
       rcases List.mem_append.1 hy with hy | hy
@@ -152,29 +155,30 @@ theorem mtsStart : mts (start w e) = mts (start w e') := by
   · rfl
 theorem mts_prog : mts (prog k c w e) = mts (prog k c w e') := by
   unfold prog main
-  rw [mts_append, mts_append, mtsStart w e e']
+  rw [mts_append, mts_append, mtsStart c w e e']
   congr 1
-  have h0 : ∀ {e : Prop} [Decidable e], mts (only e (steps (step0 k c) (56 * its k c) 0 ++ if c % 2 = 1 then (List.range 8).map (fun i => (⟨1, 64 * (56 * its k c + i), 6, .wait (emptyAt i) (odd (7 * its k c)) .cta⟩ : Entry)) else [])) = [] := by
+  have empty : ∀ n g, steps (fun _ => []) n g = [] := fun n => by induction n with | zero => intro; rfl | succ n ih => intro g; exact ih (g + 1)
+  have h0 : ∀ {e : Prop} [Decidable e], mts (only e (steps (step0 k c) (56 * its k c) 0 ++ tail0 (its k c))) = [] := by
     intro e _; unfold only; split
-    · rw [mts_append, mts_steps (st' := fun _ => []) (fun g => mts0 k c g)]
-      have : ∀ n g, steps (fun _ => []) n g = [] := fun n => by induction n with | zero => intro; rfl | succ n ih => intro g; exact ih (g + 1)
-      rw [this]
-      split
-      · refine List.filter_eq_nil_iff.2 fun y hy => ?_
-        obtain ⟨_, -, rfl⟩ := List.mem_map.1 hy; simp [Act.site]
-      · rfl
+    · rw [mts_append, mts_steps (st' := fun _ => []) (fun g => mts0 k c g), empty]
+      rfl
+    · rfl
+  have hR : ∀ {e : Prop} [Decidable e], mts (only e (steps (stepR c) (56 * its k c) 0)) = [] := by
+    intro e _; unfold only; split
+    · rw [mts_steps (st' := fun _ => []) (fun g => show mts (stepR c g) = [] from rfl), empty]
+      rfl
     · rfl
   split
   · change mts ([_] ++ (only e _ ++ _)) = mts ([_] ++ (only e' _ ++ _)); simp only [mts_append, h0]
   split
   · split
     · simp only [mts_append]; rw [mts_steps (mts1 e e')]
-    · rfl
+    · change mts ([_] ++ (only e _ ++ _)) = mts ([_] ++ (only e' _ ++ _)); simp only [mts_append, hR]
   split
   · rfl
   split
   · rfl
-  · change mts ([_] ++ (steps _ _ _ ++ _)) = mts ([_] ++ (steps _ _ _ ++ _)); simp only [mts_append]; rw [mts_steps (mts3 k c w e e')]
+  · change mts ([_] ++ (steps _ _ _ ++ _ ++ _)) = mts ([_] ++ (steps _ _ _ ++ _ ++ _)); simp only [mts_append]; rw [mts_steps (mts3 k c w e e')]
 
 /-- **At one meeting, all lanes of a warp are at the same entry.** -/
 theorem same_meet {k : KLaunch} {c w : Nat} {e e' : Prop} [Decidable e] [Decidable e'] {y z : Entry} (hy : y ∈ prog k c w e) (hz : z ∈ prog k c w e') (h1 : y.act.site.isSome) (h2 : z.act.site.isSome) (hm : y.m = z.m) : y = z := by
@@ -203,15 +207,18 @@ theorem mem_steps {st : Nat → List Entry} {y : Entry} : ∀ {n g : Nat}, y ∈
 
 /-- Where an entry of a trace stands. -/
 inductive Has (k : KLaunch) (c w : Nat) (e : Prop) [Decidable e] (y : Entry) : Prop
-  | start (h : y ∈ start w e)
-  | elect (hw : w = 0) (h : y = ⟨0, 52, 5, .elect 137⟩)
+  | start (h : y ∈ start c w e)
+  | elect (hw : w = 0) (h : y = ⟨0, 52, 5, .elect 170⟩)
   | step0 (hw : w = 0) (he : e) {g : Nat} (hg : g < 56 * its k c) (h : y ∈ step0 k c g)
-  | drain0 (hw : w = 0) (he : e) (hc : c % 2 = 1) {i : Nat} (hi : i < 8) (h : y = ⟨1, 64 * (56 * its k c + i), 6, .wait (emptyAt i) (odd (7 * its k c)) .cta⟩)
+  | drain0 (hw : w = 0) (he : e) (h : y ∈ tail0 (its k c))
   | step1 (hw : w = 1) (hc : c % 2 = 0) {g : Nat} (hg : g < 56 * its k c) (h : y ∈ step1 e g)
-  | drain1 (hw : w = 1) (hc : c % 2 = 0) (hn : 0 < its k c) (h : y = ⟨1, 64 * (56 * its k c), 6 + 449 * its k c, .wait (temptyAt ((its k c - 1) % 2)) (odd ((its k c - 1) / 2 + 1)) .cluster⟩)
+  | drain1 (hw : w = 1) (hc : c % 2 = 0) (h : y ∈ tail1 (its k c))
+  | electR (hw : w = 1) (hc : c % 2 = 1) (h : y = ⟨0, 52, 6, .elect 1090⟩)
+  | stepR (hw : w = 1) (hc : c % 2 = 1) (he : e) {g : Nat} (hg : g < 56 * its k c) (h : y ∈ stepR c g)
   | step2 (hw : w = 2) {g : Nat} (hg : g < 56 * its k c) (h : y ∈ step2 c g)
   | ptr (hw : 3 < w) (h : y = ⟨0, 60, 5, .ptr⟩)
   | step3 (hw : 3 < w) {r : Nat} (hr : r < 8 * its k c) (h : y ∈ step3 k c w e r)
+  | drain3 (hw : w = 4) (h : y = ⟨1, 64 * (8 * its k c), 5 + 12 * (8 * its k c), .waitRead 0⟩)
   | fin {m : Nat} (h : y ∈ fin w m)
 
 theorem has {y : Entry} (hy : y ∈ prog k c w e) : Has k c w e y := by
@@ -227,9 +234,7 @@ theorem has {y : Entry} (hy : y ∈ prog k c w e) : Has k c w e y := by
       · rename_i he
         rcases List.mem_append.1 hy with hy | hy
         · obtain ⟨g, -, hg, hy⟩ := mem_steps.1 hy; exact .step0 hw he (by omega) hy
-        · split at hy
-          · obtain ⟨i, hi, rfl⟩ := List.mem_map.1 hy; exact .drain0 hw he ‹_› (List.mem_range.1 hi) rfl
-          · cases hy
+        · exact .drain0 hw he hy
       · cases hy
     · exact .fin hy
   split at hy
@@ -239,11 +244,15 @@ theorem has {y : Entry} (hy : y ∈ prog k c w e) : Has k c w e y := by
       rcases List.mem_append.1 hy with hy | hy
       · rcases List.mem_append.1 hy with hy | hy
         · obtain ⟨g, -, hg, hy⟩ := mem_steps.1 hy; exact .step1 hw hc (by omega) hy
-        · split at hy
-          · cases hy
-          · exact .drain1 hw hc (by omega) (List.mem_singleton.1 hy)
+        · exact .drain1 hw hc hy
       · exact .fin hy
-    · exact .fin hy
+    · rcases List.mem_cons.1 hy with hy | hy
+      · exact .electR hw (by omega) hy
+      rcases List.mem_append.1 hy with hy | hy
+      · unfold only at hy; split at hy
+        · obtain ⟨g, -, hg, hy⟩ := mem_steps.1 hy; exact .stepR hw (by omega) ‹_› (by omega) hy
+        · cases hy
+      · exact .fin hy
   split at hy
   · rename_i hw
     rcases List.mem_append.1 hy with hy | hy
@@ -254,8 +263,26 @@ theorem has {y : Entry} (hy : y ∈ prog k c w e) : Has k c w e y := by
   · rcases List.mem_cons.1 hy with hy | hy
     · exact .ptr (by omega) hy
     rcases List.mem_append.1 hy with hy | hy
-    · obtain ⟨r, -, hr, hy⟩ := mem_steps.1 hy; exact .step3 (by omega) (by omega) hy
+    · rcases List.mem_append.1 hy with hy | hy
+      · obtain ⟨r, -, hr, hy⟩ := mem_steps.1 hy; exact .step3 (by omega) (by omega) hy
+      · split at hy
+        · exact .drain3 ‹_› (List.mem_singleton.1 hy)
+        · cases hy
     · exact .fin hy
+
+theorem has_fin : ∃ m, ∀ y ∈ fin w m, y ∈ prog k c w e := by
+  unfold prog main
+  by_cases h0 : w = 0
+  · subst h0; exact ⟨6, fun y hy => by simp [hy]⟩
+  by_cases h1 : w = 1
+  · subst h1; by_cases hc : c % 2 = 0
+    · exact ⟨6 + 449 * its k c, fun y hy => by simp [hy, hc]⟩
+    · exact ⟨7, fun y hy => by simp [hy, hc]⟩
+  by_cases h2 : w = 2
+  · subst h2; exact ⟨6 + 28 * its k c, fun y hy => by simp [hy]⟩
+  by_cases h3 : w = 3
+  · subst h3; exact ⟨5, fun y hy => by simp [hy]⟩
+  · exact ⟨5 + (if w = 4 then 12 else 11) * (8 * its k c), fun y hy => by simp only [h0, h1, h2, h3, ↓reduceIte, List.mem_append, List.mem_cons]; exact .inr (.inr (.inr hy))⟩
 
 /-! A property of all entries of a step, by going through them. -/
 section
@@ -268,10 +295,10 @@ end
 
 /-- Where a pair's barrier is come to and waited at. -/
 def Cl (y : Entry) : Prop := match y.act with
-  | .clu (some o) _ n => n = 0 ∧ y.ph = 0 ∧ y.n = 0 ∨ n = 1 ∧ y.ph = 0 ∧ y.n = 50 ∧ o = .release ∨ n = 2 ∧ y.ph = 2 ∧ y.n = 0 ∧ o = .release
-  | .clu none _ n => n = 0 ∧ y.ph = 0 ∧ y.n = 1 ∨ n = 1 ∧ y.ph = 0 ∧ y.n = 51 ∨ n = 2 ∧ y.ph = 2 ∧ y.n = 1
+  | .clu (some o) _ n => n = 0 ∧ y.ph = 0 ∧ y.n = 0 ∨ n = 1 ∧ y.ph = 0 ∧ y.n = 50 ∧ o = .release ∨ n = 2 ∧ y.ph = 2 ∧ y.n = 1 ∧ o = .relaxed
+  | .clu none _ n => n = 0 ∧ y.ph = 0 ∧ y.n = 1 ∨ n = 1 ∧ y.ph = 0 ∧ y.n = 51 ∨ n = 2 ∧ y.ph = 2 ∧ y.n = 2
   | _ => True
-theorem Cl.start : ∀ y ∈ start w e, Cl y := by
+theorem Cl.start : ∀ y ∈ start c w e, Cl y := by
   unfold MoeGemm.start
   simp only [List.forall_mem_append]
   refine ⟨⟨⟨by simp [Cl], all_if (fun hw => ?_) (by simp)⟩, all_if (fun _ => by simp [Cl]) (by simp)⟩, by simp [Cl]⟩
@@ -288,8 +315,7 @@ theorem Cl.step3 (r : Nat) : ∀ y ∈ step3 k c w e r, Cl y := by
   refine ⟨⟨⟨⟨⟨⟨all_if (fun _ => by simp [Cl]) (by simp), all_if (fun _ => by simp [Cl]) (by simp)⟩, by simp [Cl]⟩, all_if (fun _ => by simp [Cl]) (by simp)⟩, by simp [Cl]⟩, all_if (fun hw => List.forall_mem_cons.2 ⟨?_, all_only fun _ => by simp [Cl]⟩) (by simp)⟩, by simp [Cl]⟩
   exact trivial
 theorem Cl.step0 (g : Nat) : ∀ y ∈ step0 k c g, Cl y := by
-  unfold MoeGemm.step0
-  exact List.forall_mem_cons.2 ⟨trivial, List.forall_mem_append.2 ⟨all_if (fun _ => by simp [Cl]) (by simp), by simp [Cl]⟩⟩
+  unfold MoeGemm.step0; by_cases h : g % 4 = 0 <;> simp [Cl, h]
 theorem Cl.step2 (g : Nat) : ∀ y ∈ step2 c g, Cl y := by
   unfold MoeGemm.step2
   exact List.forall_mem_cons.2 ⟨trivial, List.forall_mem_append.2 ⟨all_if (fun _ => by simp [Cl]) (by simp), by simp [Cl]⟩⟩
@@ -297,13 +323,18 @@ theorem Cl.fin (m : Nat) : ∀ y ∈ fin w m, Cl y := by
   unfold MoeGemm.fin; exact List.forall_mem_append.2 ⟨by simp [Cl], all_if (fun _ => by simp [Cl]) (by simp)⟩
 theorem clu_at {y : Entry} (hy : y ∈ prog k c w e) : Cl y := by
   cases has k c w e hy with
-  | start h => exact Cl.start w e y h
+  | start h => exact Cl.start c w e y h
   | elect hw h => subst hw h; trivial
   | step0 hw he hg h => exact Cl.step0 k c _ y h
   | step1 hw hc hg h => exact Cl.step1 e _ y h
   | step2 hw hg h => exact Cl.step2 c _ y h
   | step3 hw hr h => exact Cl.step3 k c w e _ y h
   | fin h => exact Cl.fin w _ y h
-  | drain0 _ _ _ _ h | drain1 _ _ _ h | ptr _ h => subst h; trivial
+  | stepR _ _ _ _ h => unfold stepR at h; simp at h; rcases h with rfl | rfl | rfl <;> trivial
+  | drain0 _ _ h =>
+    obtain ⟨i, -, rfl⟩ := List.mem_map.1 h
+    trivial
+  | drain1 _ _ h => unfold tail1 at h; simp at h; rcases h with rfl | rfl <;> trivial
+  | electR _ _ h | drain3 _ h | ptr _ h => subst h; trivial
 end
 end Lachesis.MoeGemm

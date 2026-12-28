@@ -61,11 +61,11 @@ variable (k : KLaunch) (ac c : Nat)
 
 def planLoop : Nat → Nat → List (Nat × Bool)
   | 0, _ => []
-  | n + 1, it => if c + it * k.grid.1 < blocks ac then (if c + it * k.grid.1 = 0 then [] else [(1337, true)]) ++ [(1344, true), (2124, true), (2140, true)] ++ planLoop n (it + 1) else []
+  | n + 1, it => if c + it * k.grid.1 < blocks ac then (if c + it * k.grid.1 = 0 then [] else [(1342, true)]) ++ [(1346, true), (2126, true), (2140, true)] ++ planLoop n (it + 1) else []
 
-def firsts : List (Nat × Bool) := [(3, false), (59, false), (63, false), (67, false), (71, false), (75, false), (84, true), (109, true)]
+def firsts : List (Nat × Bool) := [(3, false), (61, false), (65, false), (69, false), (73, false), (77, false), (87, true), (111, true)]
 /-- The lines of the meetings of a warp of number `w` in CTA `c`. -/
-def plan (w : Nat) : List (Nat × Bool) := firsts ++ (if c = 0 ∧ w % 2 ^ 32 = 3 then [(118, false)] else []) ++ planLoop k ac c (blocks ac) 0
+def plan (w : Nat) : List (Nat × Bool) := firsts ++ (if c = 0 ∧ w % 2 ^ 32 = 3 then [(120, false)] else []) ++ planLoop k ac c (blocks ac) 0
 
 variable {k ac c} {t : Nat} {A : Nat → List Nat}
 
@@ -84,9 +84,9 @@ theorem looks_meets {it b : Nat} {x} {K : Tree} {L} (h : Meets A K L) : Meets A 
   iterate 8 refine look_meets ?_
   exact h
 theorem last_meets {it : Nat} : Meets A (last k it) [] := fun _ _ => rfl
-theorem body_meets {it b : Nat} {K : Tree} {L} (h : Meets A K L) : Meets A (body k ac c t it b K) ([(1344, true), (2124, true), (2140, true)] ++ L) := by
-  have h1 : Meets A (.act (base it + 2) (.bar 1344) fun _ => ticks k ac c t it b fun x => .act (base it + 19) (.bar 2124) fun _ => tally k c t it <| .act (base it + 24) (.bar 2140) fun _ => looks k ac c t it b x K) ([(1344, true), (2124, true), (2140, true)] ++ L) := by
-    refine .meet (s := (1344, true)) (ticks_meets fun x => .meet (s := (2124, true)) ?_ rfl) rfl
+theorem body_meets {it b : Nat} {K : Tree} {L} (h : Meets A K L) : Meets A (body k ac c t it b K) ([(1346, true), (2126, true), (2140, true)] ++ L) := by
+  have h1 : Meets A (.act (base it + 2) (.bar 1346) fun _ => ticks k ac c t it b fun x => .act (base it + 19) (.bar 2126) fun _ => tally k c t it <| .act (base it + 24) (.bar 2140) fun _ => looks k ac c t it b x K) ([(1346, true), (2126, true), (2140, true)] ++ L) := by
+    refine .meet (s := (1346, true)) (ticks_meets fun x => .meet (s := (2126, true)) ?_ rfl) rfl
     have h2 : Meets A (.act (base it + 24) (.bar 2140) fun _ => looks k ac c t it b x K) ((2140, true) :: L) := .meet (s := (2140, true)) (looks_meets h) rfl
     unfold tally
     exact .ite (.act (.act (.act (.act h2 rfl) rfl) rfl) rfl) h2
@@ -100,19 +100,19 @@ theorem loop_meets : ∀ n it, Meets A (loop k ac c t n it) (planLoop k ac c n i
     · unfold iter
       split
       · exact body_meets (loop_meets n (it + 1))
-      · exact .meet (s := (1337, true)) (body_meets (loop_meets n (it + 1))) rfl
+      · exact .meet (s := (1342, true)) (body_meets (loop_meets n (it + 1))) rfl
     · exact last_meets
 
-theorem rest_meets {w x tot off : Nat} : Meets A (rest k ac c t w x tot off) ((109, true) :: ((if c = 0 ∧ w % 2 ^ 32 = 3 then [(118, false)] else []) ++ planLoop k ac c (blocks ac) 0)) := by
+theorem rest_meets {w x tot off : Nat} : Meets A (rest k ac c t w x tot off) ((111, true) :: ((if c = 0 ∧ w % 2 ^ 32 = 3 then [(120, false)] else []) ++ planLoop k ac c (blocks ac) 0)) := by
   have h : Meets A (if t < experts k then .free 14 (TileRegion k c t x off) noWords (loop k ac c t (blocks ac) 0) else loop k ac c t (blocks ac) 0) (planLoop k ac c (blocks ac) 0) := .ite (.free (loop_meets _ _)) (loop_meets _ _)
-  refine .meet (s := (109, true)) ?_ rfl
+  refine .meet (s := (111, true)) ?_ rfl
   unfold totals
   split
-  · exact .meet (s := (118, false)) (.ite (.free h) h) rfl
+  · exact .meet (s := (120, false)) (.ite (.free h) h) rfl
   · exact h
 
-theorem middle_meets {w x s0 s5 : Nat} : Meets A (middle k ac c t w x s0 s5) ((84, true) :: (109, true) :: ((if c = 0 ∧ w % 2 ^ 32 = 3 then [(118, false)] else []) ++ planLoop k ac c (blocks ac) 0)) :=
-  .meet (s := (84, true)) (.act (.ite (.act rest_meets rfl) rest_meets) rfl) rfl
+theorem middle_meets {w x s0 s5 : Nat} : Meets A (middle k ac c t w x s0 s5) ((87, true) :: (111, true) :: ((if c = 0 ∧ w % 2 ^ 32 = 3 then [(120, false)] else []) ++ planLoop k ac c (blocks ac) 0)) :=
+  .meet (s := (87, true)) (.act (.ite (.act rest_meets rfl) rest_meets) rfl) rfl
 
 theorem append_one {α : Type} {P Q Q' : List α} {q : Nat} {z z' : α} (h : (P ++ Q)[q]? = some z) (h' : (P ++ Q')[q]? = some z') (hQ : Q[q - P.length]? = some z → Q'[q - P.length]? = some z' → z = z') : z = z' := by
   rcases Nat.lt_or_ge q P.length with hq | hq
@@ -136,8 +136,8 @@ theorem plan_one {ac' w q : Nat} {z z'} (h : (plan k ac c w)[q]? = some z) (h' :
 
 /-- **A thread's meetings**, given what its first told it. -/
 theorem thread_meets : Meets A (thread k ac c t) (plan k ac c ((A 0).headD 0)) := by
-  have h (x : Nat) : Meets A (sums k ac c t ((A 0).headD 0) x) ([(59, false), (63, false), (67, false), (71, false), (75, false), (84, true), (109, true)] ++ (if c = 0 ∧ (A 0).headD 0 % 2 ^ 32 = 3 then [(118, false)] else []) ++ planLoop k ac c (blocks ac) 0) :=
-    .meet (s := (59, false)) (.meet (s := (63, false)) (.meet (s := (67, false)) (.meet (s := (71, false)) (.meet (s := (75, false)) (.ite (.act middle_meets rfl) middle_meets) rfl) rfl) rfl) rfl) rfl
+  have h (x : Nat) : Meets A (sums k ac c t ((A 0).headD 0) x) ([(61, false), (65, false), (69, false), (73, false), (77, false), (87, true), (111, true)] ++ (if c = 0 ∧ (A 0).headD 0 % 2 ^ 32 = 3 then [(120, false)] else []) ++ planLoop k ac c (blocks ac) 0) :=
+    .meet (s := (61, false)) (.meet (s := (65, false)) (.meet (s := (69, false)) (.meet (s := (73, false)) (.meet (s := (77, false)) (.ite (.act middle_meets rfl) middle_meets) rfl) rfl) rfl) rfl) rfl
   exact .meet (s := (3, false)) (.ite (.act (h _) rfl) (h _)) rfl
 
 end Lachesis.Llama4RoutingNext

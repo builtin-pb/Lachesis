@@ -10,7 +10,7 @@ For the remaining lanes in the warp the program supplies the sentinel.
 namespace Lachesis.Dispatch
 open Front Exec Send
 variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread}
-    {P : H.Prefix t (fun _ => True)} {j r n z u m i k : Nat} {e : H.E} {x : Ev Location}
+    {P : H.Prefix t (Router.PairSupplied (S:=S) t.1)} {j r n z u m i k : Nat} {e : H.E} {x : Ev Location}
 
 def Send.idValue (C : Calls) (j r z u : Nat) : Nat :=
   ((List.range 4).map fun b => (C.data (localMem j r 2) (32*z+4*u+b)).val * 256^b).sum

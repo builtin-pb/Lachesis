@@ -6,6 +6,7 @@ namespace Lachesis.TopK
 open Front
 noncomputable section
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 section
 variable {t : Thread k}
@@ -48,11 +49,11 @@ theorem T12985_next (F m i p rm : Nat) : (rsD t c i p rm (T12985 (t := t) F (T12
     (rsD t c i p rm (T12991 (t := t) F (T12956 (t := t) F m) F) (AluOp.apply (.add 32) [p, c.bz]) (AluOp.apply (.add 32) [AluOp.apply (.add 32) [p, c.bz], 2047]) 0 c.nl) (rsD t c i p rm (T13546 (t := t) F (T12956 (t := t) F m)) (AluOp.apply (.add 32) [p, c.bz]) c.nl) := by
   unfold rsD T12985
   dsimp only [Tree.next]
-theorem T12985_bar {F m i p rm : Nat} : ∃ K, rsD t c i p rm (T12985 (t := t) F (T12956 (t := t) F m)) c.nl = .act (.bar 6192) K := ⟨_, rfl⟩
-theorem T13546_bar {F m i p rm lo : Nat} : ∃ K, rsD t c i p rm (T13546 (t := t) F (T12956 (t := t) F m)) lo c.nl = .act (.bar 6752) K := ⟨_, rfl⟩
+theorem T12985_bar {F m i p rm : Nat} : ∃ K, rsD t c i p rm (T12985 (t := t) F (T12956 (t := t) F m)) c.nl = .act (.bar 6098) K := ⟨_, rfl⟩
+theorem T13546_bar {F m i p rm lo : Nat} : ∃ K, rsD t c i p rm (T13546 (t := t) F (T12956 (t := t) F m)) lo c.nl = .act (.bar 6658) K := ⟨_, rfl⟩
 theorem T13546_next (F m i p rm lo : Nat) : (rsD t c i p rm (T13546 (t := t) F (T12956 (t := t) F m)) lo c.nl).next [] = rsD t c i p rm (T13548 (t := t) F (T12956 (t := t) F m) F) lo (v2 k t) c.nl := rfl
 /-- A thread's word of the table goes on, or is cleared where its key is not of the bin. -/
-def zbT (w b0 s j : Nat) (W : Tree) : Tree := .act (.pick cvS [unk s]) fun a => br ((AluOp.setp Cmp.eq 32 false).apply [b0, scB (a.getD 0 0)]) (.act (.st (.sp .shared) 4 (dis 32 ((AluOp.add 32).apply [w + 1280, (AluOp.shl 32).apply [j, 2]]) 528) [0]) fun _ => W) W
+def zbT (w b0 s j : Nat) (W : Tree) : Tree := kS (unk s) fun B => br ((AluOp.setp Cmp.eq 32 false).apply [B, b0]) (.act (.st (.sp .shared) 4 (dis 32 ((AluOp.add 32).apply [w + 1280, (AluOp.shl 32).apply [j, 2]]) 528) [0]) fun _ => W) W
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 100000 in
 theorem T13548_eq (F m m' i p rm lo j : Nat) : rsD t c i p rm (T13548 (t := t) F (T12956 (t := t) F m) (m' + 1)) lo j c.nl = .tau (zbT (win k t) c.b0 (AluOp.apply (.add 32) [j, lo]) j
@@ -64,7 +65,9 @@ end
 
 /-- The log of the turns of the places `l`, each told what it is told. -/
 def VsG {β : Type} (g : Nat → β → List Eff) (l : List Nat) (es : List Eff) : Prop := ∃ y : Nat → β, es = l.flatMap fun p => g p (y p)
+omit [Behind] in
 theorem VsG.nil {β : Type} [Inhabited β] {g : Nat → β → List Eff} : VsG g [] [] := ⟨fun _ => default, rfl⟩
+omit [Behind] in
 theorem VsG.step {β : Type} {g : Nat → β → List Eff} {l : List Nat} {es : List Eff} (h : VsG g l es) {i : Nat} (hi : i ∉ l) (x : β) : VsG g (l ++ [i]) (es ++ g i x) := by
   obtain ⟨y, rfl⟩ := h
   refine ⟨fun j => if j = i then x else y j, ?_⟩
@@ -137,9 +140,9 @@ theorem Lw.vloopG {β : Type} {lp : Nat → Nat → Tree} {Z : Tree} {E : Nat �
 end
 
 /-- The exact key of the score at place `p` of the block. -/
-def kp (k : KLaunch) (d : KDecoded) (ρ L r p : Nat) : Nat := ek (val k d ρ L (st L r + p))
+noncomputable def kp (k : KLaunch) (d : KDecoded) (ρ L r p : Nat) : Nat := ek (val k d ρ L (st L r + p))
 /-- What a turn of the exact count logs: its ticket `y.1`, what lay in its slot `y.2.1`, what the table's word had `y.2.2`. -/
-def gb2 (k : KLaunch) (d : KDecoded) (ρ c L r lo p : Nat) (y : Nat × Nat × Nat) : List Eff :=
+noncomputable def gb2 (k : KLaunch) (d : KDecoded) (ρ c L r lo p : Nat) (y : Nat × Nat × Nat) : List Eff :=
   if lo + 2047 < kp k d ρ L r p then .tick (wd c 128) (.alu (.add 32)) 1 y.1 :: if y.1 < 2048 then [.tick (wd c (148096 + 4 * y.1)) .exch p y.2.1] else []
   else if lo ≤ kp k d ρ L r p then (.tick (wd c 256) (.alu (.add 32)) 1 y.1 :: if y.1 < 2048 then [.tick (wd c (156284 - 4 * y.1)) .exch p y.2.1] else []) ++ [.tick (wd c (528 + 4 * (kp k d ρ L r p - lo))) (.alu (.add 32)) 1 y.2.2] else []
 
@@ -492,8 +495,8 @@ theorem cnt2 {F m0 L x rm B n b : Nat} {cf : Nat → RsP} {b0 : Nat} {rd O D : L
     (hM : S3 k d h hρ L r M) (hpl : ∀ l, O l → (M l).plain) (hO : ∀ o, Co2 o → ∀ l ∈ wd (blk h hρ r) o, O l ∧ rd l) (hrd : ∀ l, Ixs k d h hρ L r l → rd l) (h1 : Holds4 M (blk h hρ r) 128 0) (h2 : Holds4 M (blk h hρ r) 256 0) (h0 : ∀ t < 2048, Holds4 M (blk h hρ r) (528 + 4 * t) 0) (hsl : ∀ y < 2048, ∃ v < 2 ^ 32, Holds4 M (blk h hρ r) (148096 + 4 * y) v)
     (hT : ∀ q < 1024, Ts q = (rsD (tb h hρ r q) (cf q) 1 (2048 * x) rm (T12985 (t := tb h hρ r q) F (T12956 (t := tb h hρ r q) F m0)) (cf q).nl).next [])
     (next : ∀ M' Ts, S3 k d h hρ L r M' → (∀ l, O l → (M' l).plain) → (∀ l, (∀ o, Co2 o → l ∉ wd (blk h hρ r) o) → M' l = M l) → Ex2 (blk h hρ r) (ln L r) (kp k d ρ L r) (bs b0 + 2048 * x) M' → (∀ t < 2048, Holds4 M' (blk h hρ r) (528 + 4 * t) (num (ln L r) fun p => kp k d ρ L r p = bs b0 + 2048 * x + t)) →
-      (∀ q < 1024, Ts q = (rsD (tb h hρ r q) (cf q) 1 (2048 * x) rm (T13546 (t := tb h hρ r q) F (T12956 (t := tb h hρ r q) F m0)) (bs b0 + 2048 * x) (cf q).nl).next []) → Cta (eb h hρ r) (mem0 k d) (Given k) rd O D false (B + 270) Fin n (b + 1) M' Ts) :
-    Cta (eb h hρ r) (mem0 k d) (Given k) rd O D false (B + 270) Fin (n + 1) b M Ts := by
+      (∀ q < 1024, Ts q = (rsD (tb h hρ r q) (cf q) 1 (2048 * x) rm (T13546 (t := tb h hρ r q) F (T12956 (t := tb h hρ r q) F m0)) (bs b0 + 2048 * x) (cf q).nl).next []) → Cta (eb h hρ r) (mem0 k d) (Given k) rd O D false (B + 398) Fin n (b + 1) M' Ts) :
+    Cta (eb h hρ r) (mem0 k d) (Given k) rd O D false (B + 398) Fin (n + 1) b M Ts := by
   have h4 := sg_le (r := r) hL2.2
   have hn := ln_le (r := r) hL2.2
   have hsg : sg L r = (ln L r + 16383) / 16384 := rfl
@@ -525,11 +528,11 @@ theorem cnt2 {F m0 L x rm B n b : Nat} {cf : Nat → RsP} {b0 : Nat} {rd O D : L
     · omega
     · omega
     · exact ⟨h8, by omega⟩
-  refine Cta.phaseX (B := B + 270) (R := fun _ _ => False) (A := fun l => ∃ o, Co2 o ∧ l ∈ wd (blk h hρ r) o) (x := []) (v0 := 0) (r0 := 0) (bd := fun _ _ => True) (cp := fun _ T => T) P hpl (fun _ _ h => by cases h) (.inl rfl) (fun l hl => by
+  refine Cta.phaseX (B := B + 398) (R := fun _ _ => False) (A := fun l => ∃ o, Co2 o ∧ l ∈ wd (blk h hρ r) o) (x := []) (v0 := 0) (r0 := 0) (bd := fun _ _ => True) (cp := fun _ T => T) P hpl (fun _ _ h => by cases h) (.inl rfl) (fun l hl => by
     obtain ⟨o, ho, hl⟩ := hl.resolve_right (by simp); exact ⟨(hO o ho l hl).2, (fun h => by cases h), fun _ _ => id⟩) (.inl ⟨rfl, rfl⟩) (fun q hq => ?_) (fun _ _ => .id) (.inl fun _ _ => trivial) (fun w hw => ?_) (fun q hq es T hP x hx => ?_) (fun es fin Ts' hP hf' => ?_) fun es fin Ts' M' hP hf' hpl' hs hO' hput htick => ?_
   · rw [hT' q hq]
     exact Free.bgl h hρ hr hq hL2 (hc q hq).1 (hc q hq).2.1 hlo
-  · refine Ww.lanes (P := P) (n := B + 269) (fun q hq => ?_) fun q es T hT => by rw [hT.2]; exact hTe.2
+  · refine Ww.lanes (P := P) (n := B + 397) (fun q hq => ?_) fun q es T hT => by rw [hT.2]; exact hTe.2
     have hq1 : 32 * w + q < 1024 := by omega
     generalize 32 * w + q = q' at *
     beta_reduce
@@ -602,7 +605,7 @@ theorem cnt2 {F m0 L x rm B n b : Nat} {cf : Nat → RsP} {b0 : Nat} {rd O D : L
           simp only [Eff.tick.injEq] at e; have := wd_inj e.1; omega
       · cases hx
   have qof {q p : Nat} (hq : q < 1024) (hp : p ∈ vz (sg L r) (ln L r) q) : q = p % 1024 := by obtain ⟨_, _, _, _, _, e⟩ := vz_mem.1 hp; omega
-  refine .inr ⟨⟨6752, fun q hq => by rw [(hP q hq).2]; exact T13546_bar⟩, fun Ts'' hT'' => next M' Ts'' (hM.co2 h hρ hn (fun o ho l hl => hpl' l (hO o ho l hl).1) fun l hl => ?_) hpl' (fun l hl => ?_) ⟨?_, ?_, fun y hy => (sl y hy).1, fun hAE => ?_, fun hAE => ?_⟩ (fun t ht => ?_) fun q hq => by rw [hT'' q hq, (hP q hq).2]⟩
+  refine .inr ⟨⟨6658, fun q hq => by rw [(hP q hq).2]; exact T13546_bar⟩, fun Ts'' hT'' => next M' Ts'' (hM.co2 h hρ hn (fun o ho l hl => hpl' l (hO o ho l hl).1) fun l hl => ?_) hpl' (fun l hl => ?_) ⟨?_, ?_, fun y hy => (sl y hy).1, fun hAE => ?_, fun hAE => ?_⟩ (fun t ht => ?_) fun q hq => by rw [hT'' q hq, (hP q hq).2]⟩
   · refine hs l ?_
     rintro ⟨q, hq, x, hx, hl'⟩
     obtain ⟨o, op, a, v, rfl, ho, _⟩ := hk (hP q hq) hx; exact hl o ho hl'
@@ -657,7 +660,7 @@ theorem ctr2 {F m0 x rm B n b : Nat} {cf : Nat → RsP} {rd O D : Loc → Prop} 
     simp only [lg] at he; split at he
     · exact ⟨‹_›, by simpa using he⟩
     · cases he
-  have hTe {q : Nat} : ∃ K, Te q = .act (.bar 6192) K := T12985_bar
+  have hTe {q : Nat} : ∃ K, Te q = .act (.bar 6098) K := T12985_bar
   have hw (q : Nat) := win_r h hρ (q := q) hr
   have hT' (q : Nat) (hq : q < 1024) : Ts q = br (ind (¬q = 0)) (.act (.st (.sp .shared) 4 (win k (tb h hρ r q) + 1408) [0]) fun _ => .act (.st (.sp .shared) 4 (win k (tb h hρ r q) + 1536) [0]) fun _ => Te q) (Te q) := by
     rw [hT q hq, T12969_pb F m0 1 _ rm 0 0 _ (hc q hq).1, br_zero (hc q hq).2]
@@ -696,7 +699,7 @@ theorem ctr2 {F m0 x rm B n b : Nat} {cf : Nat → RsP} {rd O D : Loc → Prop} 
       · exact .inl (wd_disj (by omega))
       · exact .inr ⟨rfl, rfl⟩
     exact ⟨fun q hq q' hq' _ x hx y hy => ag hq hq' hx hy, fun q hq => List.pairwise_of_forall_mem_list fun x hx y hy => ag hq hq hx hy⟩
-  · refine .inr ⟨⟨6192, fun q hq => by rw [(hP q hq).2]; exact hTe⟩, fun Ts'' hT'' => next M' Ts'' hpl' (fun l h1 h2 => ?_) (fun j hj => ?_) (fun j hj => ?_) fun q hq => by rw [hT'' q hq, (hP q hq).2]⟩
+  · refine .inr ⟨⟨6098, fun q hq => by rw [(hP q hq).2]; exact hTe⟩, fun Ts'' hT'' => next M' Ts'' hpl' (fun l h1 h2 => ?_) (fun j hj => ?_) (fun j hj => ?_) fun q hq => by rw [hT'' q hq, (hP q hq).2]⟩
     · refine hs l ?_
       rintro ⟨q, hq, x, hx, hl⟩
       rw [(hP q hq).1] at hx
@@ -708,14 +711,9 @@ theorem ctr2 {F m0 x rm B n b : Nat} {cf : Nat → RsP} {rd O D : Loc → Prop} 
 
 omit h hρ in
 /-- The bin of the score that has the key `K`, as the text turns the key back. -/
-def kbn (K : Nat) : Nat := scB (AluOp.gives_total cvS (by decide) [unk K]).choose
+noncomputable def kbn (K : Nat) : Nat := bS (unk K)
 omit h hρ in
-theorem kbn_eq {K y : Nat} (hy : cvS.gives [unk K] y = true) : scB y = kbn K := scB_det hy (AluOp.gives_total cvS (by decide) [unk K]).choose_spec
-omit h hρ in
-theorem kbn_ek {x : Nat} (hx : x < 65536) : kbn (ek x) = sbn x := scB_key hx (AluOp.gives_total cvS (by decide) [unk (ek x)]).choose_spec
-omit h hρ in
-theorem kbn_lt (K : Nat) : kbn K < 2 ^ 32 := by
-  unfold kbn scB; rw [show ∀ z, (AluOp.cvt 32 16 false).apply [z] = z % 2 ^ 16 % 2 ^ 32 from fun _ => rfl]; omega
+theorem kbn_ek {x : Nat} (hx : x < 65536) : kbn (ek x) = sbn x := bS_key hx
 
 omit h hρ in
 /-- The words whose key is not of the bin count nothing of the bin. -/
@@ -741,8 +739,8 @@ theorem zer2 {F m0 L x rm B n b b0 : Nat} {cf : Nat → RsP} {rd O D : Loc → P
     (hT : ∀ q < 1024, Ts q = (rsD (tb h hρ r q) (cf q) 1 (2048 * x) rm (T13546 (t := tb h hρ r q) F (T12956 (t := tb h hρ r q) F m0)) (bs b0 + 2048 * x) (cf q).nl).next [])
     (next : ∀ M' Ts, S3 k d h hρ L r M' → (∀ l, O l → (M' l).plain) → (∀ l, (∀ t < 2048, l ∉ wd (blk h hρ r) (528 + 4 * t)) → M' l = M l) → Ex2 (blk h hρ r) (ln L r) (kp k d ρ L r) (bs b0 + 2048 * x) M' → (∀ t < 2048, Holds4 M' (blk h hρ r) (528 + 4 * t) (H1t k d ρ L r b0 x t)) →
       (∀ q < 1024, Ts q = (rsA (tb h hρ r q) (cf q) 1 (2048 * x) rm (num (ln L r) fun p => bs b0 + 2048 * x ≤ kp k d ρ L r p ∧ kp k d ρ L r p ≤ bs b0 + 2048 * x + 2047) (num (ln L r) fun p => bs b0 + 2048 * x + 2047 < kp k d ρ L r p) (T14632 (t := tb h hρ r q) F (T12956 (t := tb h hρ r q) F m0)) (cf q).nl).next []) →
-        Cta (eb h hρ r) (mem0 k d) (Given k) rd O D false (B + 9) Fin n (b + 1) M' Ts) :
-    Cta (eb h hρ r) (mem0 k d) (Given k) rd O D false (B + 9) Fin (n + 1) b M Ts := by
+        Cta (eb h hρ r) (mem0 k d) (Given k) rd O D false (B + 13) Fin n (b + 1) M' Ts) :
+    Cta (eb h hρ r) (mem0 k d) (Given k) rd O D false (B + 13) Fin (n + 1) b M Ts := by
   have hn := ln_le (r := r) hL2.2
   obtain ⟨F, rfl⟩ : ∃ F', F = F' + 1 + 1 := ⟨F - 2, by omega⟩
   generalize hlo' : bs b0 + 2048 * x = lo at *
@@ -771,28 +769,28 @@ theorem zer2 {F m0 L x rm B n b b0 : Nat} {cf : Nat → RsP} {rd O D : Loc → P
   have hadr {q j : Nat} (hj : j < 2048) : dis 32 ((AluOp.add 32).apply [win k (tb h hρ r q) + 1280, (AluOp.shl 32).apply [j, 2]]) 528 = win k (tb h hρ r q) + (1280 + (528 + 4 * j)) := by
     have := win_r h hρ (q := q) hr
     exact (bg_adr (y := 0) (x := j) (by omega) (by omega) (by omega)).2.2
-  refine Cta.phase (B := B + 9) (R := fun q l => ∃ i < 2, l ∈ wd (blk h hρ r) (528 + 4 * (q + 1024 * i))) (A := fun _ => False) (fun q es T => es = lg q ∧ T = Te q nE nA) hpl (fun _ _ h => by cases h) (fun _ h => h.elim) (fun q hq => ?_) (fun w hw => ?_) (fun q hq es T hP => ?_) (fun es fin Ts' hP _ => ?_) fun es fin Ts' M' hP hf hpl' hs hO hput htick => ?_
+  refine Cta.phase (B := B + 13) (R := fun q l => ∃ i < 2, l ∈ wd (blk h hρ r) (528 + 4 * (q + 1024 * i))) (A := fun _ => False) (fun q es T => es = lg q ∧ T = Te q nE nA) hpl (fun _ _ h => by cases h) (fun _ h => h.elim) (fun q hq => ?_) (fun w hw => ?_) (fun q hq es T hP => ?_) (fun es fin Ts' hP _ => ?_) fun es fin Ts' M' hP hf hpl' hs hO hput htick => ?_
   · rw [hT' q hq]
     have zf {i : Nat} (hi : i < 2) {W : Tree} {s : Nat} (hW : Free (eb h hρ r q) (mem0 k d) (Given k) (fun l => ∃ i < 2, l ∈ wd (blk h hρ r) (528 + 4 * (q + 1024 * i))) (fun _ => False) [] (0 + 1024 * 0) 0 W) :
         Free (eb h hρ r q) (mem0 k d) (Given k) (fun l => ∃ i < 2, l ∈ wd (blk h hρ r) (528 + 4 * (q + 1024 * i))) (fun _ => False) [] (0 + 1024 * 0) 0 (zbT (win k (tb h hρ r q)) b0 s (q + 1024 * i) W) := by
-      refine .inr (.inl ⟨trivial, fun a _ => Free.br' (fun _ => .inr (.inl ⟨?_, fun _ _ => hW⟩)) fun _ => hW⟩)
+      refine Free.kS (Free.br' (fun _ => .inr (.inl ⟨?_, fun _ _ => hW⟩)) fun _ => hW)
       rw [hadr (by omega)]
       refine st_intoR h hρ (vs := [0]) (o := 528 + 4 * (q + 1024 * i)) rfl (show 528 + 4 * (q + 1024 * i) + 4 * 1 ≤ 156416 by omega) (.inl rfl) (show (528 + 4 * (q + 1024 * i)) % 4 = 0 by omega) fun i' hi' l hl => ⟨i, hi, ?_⟩
       obtain rfl : i' = 0 := by simpa using hi'
       exact hl
     exact zf (i := 0) (by omega) (zf (i := 1) (by omega) (.inr (.inl ⟨trivial, fun _ _ => .inr (.inl ⟨trivial, fun _ _ => .inl rfl⟩)⟩)))
-  · refine Ww.lanes (P := fun q es T => es = lg q ∧ T = Te q nE nA) (n := B + 8) (fun q hq => ?_) fun q es T hT => by rw [hT.2]; exact rfl
+  · refine Ww.lanes (P := fun q es T => es = lg q ∧ T = Te q nE nA) (n := B + 12) (fun q hq => ?_) fun q es T hT => by rw [hT.2]; exact rfl
     have hq1 : 32 * w + q < 1024 := by omega
     generalize 32 * w + q = q' at *
     beta_reduce
     rw [hT' q' hq1]
     have hw' := win_r h hρ (q := q') hr
     have zr {j n' : Nat} {es : List Eff} {W : Tree} (hj : j < 2048) (hW : Lw (eb h hρ r) M (fun t l => rd l ∧ (false = true → b ≤ 1 → ¬D l) ∧ ¬False ∧ l ∉ ([] : Fp) ∧ ∀ t' < 1024, t' ≠ t → ¬∃ i < 2, l ∈ wd (blk h hρ r) (528 + 4 * (t' + 1024 * i))) q' (fun es T => es = lg q' ∧ T = Te q' nE nA) n' (es ++ z1 j) W) :
-        Lw (eb h hρ r) M (fun t l => rd l ∧ (false = true → b ≤ 1 → ¬D l) ∧ ¬False ∧ l ∉ ([] : Fp) ∧ ∀ t' < 1024, t' ≠ t → ¬∃ i < 2, l ∈ wd (blk h hρ r) (528 + 4 * (t' + 1024 * i))) q' (fun es T => es = lg q' ∧ T = Te q' nE nA) (n' + 2) es (zbT (win k (tb h hρ r q')) b0 (lo + j) j W) := by
-      refine Lw.pick (AluOp.gives_total _ (by decide) _) fun y hy => ?_
-      have := kbn_lt (lo + j)
+        Lw (eb h hρ r) M (fun t l => rd l ∧ (false = true → b ≤ 1 → ¬D l) ∧ ¬False ∧ l ∉ ([] : Fp) ∧ ∀ t' < 1024, t' ≠ t → ¬∃ i < 2, l ∈ wd (blk h hρ r) (528 + 4 * (t' + 1024 * i))) q' (fun es T => es = lg q' ∧ T = Te q' nE nA) (n' + 4) es (zbT (win k (tb h hρ r q')) b0 (lo + j) j W) := by
+      refine Lw.kS ?_
+      have : kbn (lo + j) < 2 ^ 32 := (bS_lt _).trans (by decide)
       beta_reduce
-      rw [List.getD_cons_zero, kbn_eq hy, a_eq, Nat.mod_eq_of_lt this, Nat.mod_eq_of_lt (show b0 < 2 ^ 32 by omega), ind_iff (show b0 = kbn (lo + j) ↔ kbn (lo + j) = b0 from eq_comm)]
+      rw [show bS (unk (lo + j)) = kbn (lo + j) from rfl, a_eq, Nat.mod_eq_of_lt this, Nat.mod_eq_of_lt (show b0 < 2 ^ 32 by omega)]
       refine Lw.br' (fun hc => ?_) fun hc => ?_
       · have hc := ind_eq.1 hc
         rw [hadr hj]
@@ -806,7 +804,7 @@ theorem zer2 {F m0 L x rm B n b b0 : Nat} {cf : Nat → RsP} {rd O D : Loc → P
       ⟨hrd l (by rcases ho with rfl | rfl; exacts [.inl hl, .inr hl]), (fun h => by cases h), id, by simp, fun t' _ _ ⟨i, _, hl'⟩ => wd_disj (o := o) (o' := 528 + 4 * (t' + 1024 * i)) (by omega) l hl hl'⟩
     have hof {o : Nat} (ho : o = 128 ∨ o = 256) : ∀ l ∈ wd (blk h hρ r) o, ∀ y ∈ lg q', l ∉ y.locs := fun l hl y hy => by
       obtain ⟨i, _, _, rfl⟩ := mem hy; exact wd_disj (o := o) (o' := 528 + 4 * (q' + 1024 * i)) (by omega) l hl
-    refine .tau (n := B + 7) (zr (n' := B + 5) (es := []) (j := q') (by omega) (.tau (n := B + 4) (zr (n' := B + 2) (es := [] ++ z1 q') (j := q' + 1024) (by omega) ?_)))
+    refine .tau (n := B + 11) (zr (n' := B + 7) (es := []) (j := q') (by omega) (.tau (n := B + 6) (zr (n' := B + 2) (es := [] ++ z1 q') (j := q' + 1024) (by omega) ?_)))
     rw [List.nil_append]
     refine Lw.ldR h hρ (n := B + 1) (o := 128) (m := 1) (x := fun _ => nA) (by omega) (by omega) (by omega) (by omega) (fun i hi => ⟨?_, by omega⟩) (fun i hi l hl => ?_) (Lw.ldR h hρ (n := B) (o := 256) (m := 1) (x := fun _ => nE) (by omega) (by omega) (by omega) (by omega) (fun i hi => ⟨?_, by omega⟩) (fun i hi l hl => ?_) (.stop ⟨rfl, rfl⟩ rfl))
     · obtain rfl : i = 0 := by omega
@@ -834,7 +832,7 @@ theorem zer2 {F m0 L x rm B n b b0 : Nat} {cf : Nat → RsP} {rd O D : Loc → P
     have keep {o v : Nat} (ho : o + 4 ≤ 528 ∨ 8720 ≤ o) (hv : Holds4 M (blk h hρ r) o v) : Holds4 M' (blk h hρ r) o v := fun j hj => by
       rw [hs' _ fun t ht hl => ?_]; exact hv j hj
       obtain ⟨_, _, e⟩ := wd_mem.1 hl; have := sr_inj e; omega
-    refine .inr ⟨⟨7827, fun q hq => by rw [(hP q hq).2]; exact rs_arr0⟩, fun Ts'' hT'' => next M' Ts'' (hM.tab h hρ (fun t ht l hl => hpl' l (hOt t ht l hl)) hs') hpl' hs' ⟨keep (by omega) hE.a, keep (by omega) hE.e, fun y hy => ?_, fun hAE => ?_, fun hAE => ?_⟩ (fun t ht => ?_) fun q hq => by rw [hT'' q hq, (hP q hq).2]⟩
+    refine .inr ⟨⟨7784, fun q hq => by rw [(hP q hq).2]; exact rs_arr0⟩, fun Ts'' hT'' => next M' Ts'' (hM.tab h hρ (fun t ht l hl => hpl' l (hOt t ht l hl)) hs') hpl' hs' ⟨keep (by omega) hE.a, keep (by omega) hE.e, fun y hy => ?_, fun hAE => ?_, fun hAE => ?_⟩ (fun t ht => ?_) fun q hq => by rw [hT'' q hq, (hP q hq).2]⟩
     · obtain ⟨v, h1, h2⟩ := hE.slot y hy; exact ⟨v, h1, keep (by omega) h2⟩
     · obtain ⟨f, h1, h2⟩ := hE.front hAE; exact ⟨f, fun y hy => ⟨(h1 y hy).1, (h1 y hy).2.1, keep (by omega) (h1 y hy).2.2⟩, h2⟩
     · obtain ⟨f, h1, h2⟩ := hE.back hAE; exact ⟨f, fun y hy => ⟨(h1 y hy).1, (h1 y hy).2.1, keep (by omega) (h1 y hy).2.2⟩, h2⟩

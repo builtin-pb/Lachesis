@@ -8,7 +8,7 @@ At the end of every complete run the output holds, for each token of each expert
 
 **Who reads it.** vLLM's `persistent_masked_m_silu_mul_quant` (`fused_moe/experts/batched_deep_gemm_moe.py`, the step after this product in `BatchedDeepGemmExperts.apply`): of expert `g` the first `count g` rows, all 4,096 columns, as `(32, M, 4096)` packed bf16; and the counts once more, which this kernel must leave as they were. The next step of the model reads the weights and their scales again. `Confined` says so of all three: nothing but the output is written, and by `Contract.apart` nothing of theirs lies there.
 
-**The rows behind an expert's count.** The kernel works in tiles of 128 tokens, so it also computes the rows from `count g` to `tiled g`, by the same rule, from whatever the token buffer holds there: with zeros there (`host.md`, `dispatch.patch`) they end as zeros where the weights and the scales are finite. `Result` states them with the others. The rows from `tiled g` to `M` keep what they held before. The reader reads neither.
+**The rows behind an expert's count.** The rows from `count g` to `tiled g` are written too, with values that the claim does not give; nobody reads them. The rows from `tiled g` to `M` keep what they held before.
 
 **What a run may choose.** Where a number that is infinite or not a number enters an element's sum, PTX does not say what the tensor cores give, and the model takes any value (D37): there `product` is `none`, and `Result` says only that the element ends as some one 16-bit value, itself perhaps a NaN. It is so for each element by itself: a NaN in a token or its scales spoils that token's row, one in a row of weight or its scales that column for all of the expert's tokens, and nothing else. Elsewhere the run chooses nothing: not the block that works a tile, nor the order of the tiles, shows in the output. A sum is cut to single precision, and is infinite only where it is past the largest number after that; at the last 32 terms that infinity is the result, before them the element is any value. A sum that single precision holds is then rounded to bf16, and ends as an infinity only where the rounded number is past the largest bf16.
 -/
@@ -22,7 +22,7 @@ variable (k : KLaunch)
 
 /-! ## The numbers that the host gave -/
 
-/-- The byte that the host wrote at address `a`; 0 where it wrote none, which `Contract` excludes for all that is read here. -/
+/-- The byte that the host wrote at address `a`; 0 where it wrote none, which `Contract` excludes for every row that the claim names. -/
 def byteAt (a : Nat) : Nat := (((k.allocs.find? fun A => A.base ≤ a ∧ a < A.base + A.size).bind fun A => A.init (a - A.base)).map Fin.val).getD 0
 
 /-- The address of byte `b` of a matrix's element at a row and a column, and what the host wrote there. -/
@@ -57,8 +57,8 @@ def product (g m n : Nat) : Option Nat := (sum k g m n 224).bind fun s => bf16.r
 
 variable {E : Type} (G : Exec (ids (Fin k.nctas × Fin k.nthreads) Nat Nat Loc) E)
 
-/-- **What a complete run leaves**: each element of each expert's tiles ends as one value, the product wherever there is one. -/
-def Result : Prop := ∀ g < 32, ∀ m < tiled k g, ∀ n < 4096, ∃ ls w, bytesAt k (Mat.out.addr k (g * M k + m) n 0) 2 = some ls ∧
+/-- **What a complete run leaves**: each element in a counted row ends as one value, the product wherever there is one. -/
+def Result : Prop := ∀ g < 32, ∀ m < count k g, ∀ n < 4096, ∃ ls w, bytesAt k (Mat.out.addr k (g * M k + m) n 0) 2 = some ls ∧
   (∀ v, Ends G ls v ↔ v = w) ∧ ∀ v, product k g m n = some v → w = v
 
 /-- **Nothing else is written** in global memory: not even by a run that is stopped. -/

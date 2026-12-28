@@ -1,4 +1,5 @@
-import Lean
+import Lean.AddDecl
+import Lean.Meta.AppBuilder
 /-! `twin N roots c [h₁, h₂, …]`: a copy `N.c` of the definition `c` in which each closed term on the left of an equation `hᵢ` is
 replaced by its right, through every definition of the namespaces `roots` below `c`; and `N.c.eq : c = N.c`, by congruence. -/
 namespace Lachesis

@@ -1,0 +1,22 @@
+--- a/csrc/nv_internal/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu
++++ b/csrc/nv_internal/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu
+@@ -448 +448,2 @@
+-        uint32_t const next_round = *flag_val_ptr + 1;
++        // Reserve both phases. Dispatch announces the preceding odd value.
++        uint32_t const next_round = *flag_val_ptr + 2U;
+@@ -650 +651 @@
+-            uint32_t expected_value = *ptrs.flag_val;
++            uint32_t expected_value = *ptrs.flag_val - 1U;
+@@ -1604 +1605 @@
+-// Advance flag_val to the combine phase and prepare valid tokens in the requested range.
++// Prepare valid tokens. The even combine phase is already in flag_val.
+@@ -1618,3 +1619 @@
+-    uint32_t phase;
+-    asm volatile("ld.relaxed.gpu.global.u32 %0, [%1];" : "=r"(phase) : "l"(flag_val_ptr));
+-    uint32_t const parity = round_parity(phase);
++    uint32_t const parity = round_parity(*flag_val_ptr);
+@@ -1622,4 +1620,0 @@
+-    if (blockIdx.x == 0 && threadIdx.x == 0)
+-    {
+-        asm volatile("st.relaxed.gpu.global.u32 [%0], %1;" :: "l"(flag_val_ptr), "r"(phase + 1) : "memory");
+-    }

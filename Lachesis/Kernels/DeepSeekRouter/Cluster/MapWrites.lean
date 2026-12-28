@@ -73,7 +73,7 @@ theorem map_write (H : History g S A B) (ht : t.1.val = 1)
   · contradiction
 
 theorem counter_write (H : History g S A B)
-    (h : (i,r) ∈ counters t A.ℓ (R.j+8) R.s.total R.z.election)
+    (h : (i,r) ∈ counters t A.ℓ (R.j+9) R.s.total R.z.election)
     (hit : (r.own[stage]?).bind (·[l]?) = some (.acc ⟨ls,.write sem val⟩)) :
     stage = 0 ∧ sem = .weak ∧ R.Store (g := g) i l ls val := by
   unfold counters at h

@@ -42,12 +42,14 @@ private theorem pulling (_hc : t.1.val/8%6 = 5) (h : Access H t i k e)
   | poll lane _ _ ev => exact (before ev hit lo (by unfold At.combine; omega)).elim
   | rank lane row _ ev => exact (before ev hit lo (by unfold At.combine; omega)).elim
   | index lane row _ ev => exact (before ev hit lo (by unfold At.combine; omega)).elim
-  | pull _ _ _ _ _ _ bar late ev =>
-    exact ⟨lt_of_le_of_lt (Nat.zero_le _) (H.barIndex_lt t bar late),_,_,ev⟩
+  | pull _ _ _ _ _ _ after ev =>
+    exact ⟨after,_,_,ev⟩
   | signal _ _ _ _ ev | output _ _ _ _ ev => simp [Reads,acc?,ev,Op.reads] at rd
 
 theorem return_safe (scope : H.PullOnly) (cov : H.Covers 5 (Access H))
-    (R : RowWrites F) (U : Fences F) (heard : AfterBar F)
+    (R : RowWrites F) (U : Fences F)
+    (plansT : ∀ t : S.Thread, t.1.val/8%6 = 4 → ∃ P : H.Prefix t (fun _ => True), P.Aligned)
+    (heard : AfterBar F)
     (hq : q < 8) (lo : At.contributions C.capacity ≤ z) (hi : z < At.size C.capacity) :
     ¬H.X.RaceAt (byte q z) := by
   rintro ⟨w,e,ww,mem,ni,ne,wl,el,diff,weak,ab,ba,_⟩
@@ -56,7 +58,7 @@ theorem return_safe (scope : H.PullOnly) (cov : H.Covers 5 (Access H))
     obtain ⟨past,_,_,ev⟩ := pulling hc (cov hc hg) rd el lo
     have hr : t.1.val%8 < 8 := Nat.mod_lt _ (by decide)
     have idx : t.1.val = launch (t.1.val/48) 5 (t.1.val%8) := by unfold launch; omega
-    have h := R.output_read hq lo hi ww ni wl U hr idx ev
+    have h := R.output_read hq lo hi ww ni wl U plansT hr idx ev
       (heard hq hr idx ev past (by simp [tcgen05,ev]))
     rcases le_or_gt (H.X.launchAt w/48) (t.1.val/48) with le|lt
     · exact ab (h.1 le).2

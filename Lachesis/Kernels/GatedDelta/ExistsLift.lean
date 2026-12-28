@@ -1,4 +1,3 @@
-import Lean
 import Proofs.Exist.Theorem
 
 /-! # Reusing the serial proof under a change of record invariant

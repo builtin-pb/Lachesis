@@ -41,7 +41,7 @@ structure Paused (t : Thread ℓ) (c : Slot) (k : Nat) : Prop where
       s.meets = (beats ((tape t (wins ℓ t)).take (C.stop t))).length ∧
       Valid ((ℓ.prog text.program).env t) s r z ∧
       c.At ((ℓ.prog text.program).env t) s ∧ Took ((ℓ.prog text.program).env t) s (callAt t c.spot (data s)) r z ∧
-      (s.pc ≤ 156 → s.clu = countAt s.pc)
+      (s.pc ≤ 146 → s.clu = countAt s.pc)
 
 include a h C
 

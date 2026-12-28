@@ -26,11 +26,13 @@ theorem direct_can {z i k p : Nat} {x : Nat → Nat} (is : direct (call ℓ (ran
         | (unfold factorB; exact h.factor (by decide) (lines.2 _ (five _) _ (by decide)))
         | exact h.multiply (five _) (by decide) (by decide) (by decide)
         | exact h.init_can (by decide) (by decide) rfl
+        | exact h.init_can (by decide) (by decide) (by rcases (by omega : rank t = 0 ∨ rank t = 1) with e | e <;> simp [e,mbCount])
         | exact h.wait_can (by simp only [empty',full',accEmpty,accFull,paired]; omega) (by simp only [empty',full',accEmpty,accFull,paired]; omega)
         | exact h.wait_can (by decide) (by decide)
         | exact h.commit_can (by decide) (by decide)
         | exact h.arrive_can .own (by unfold full'; omega) (by unfold full'; omega)
         | exact h.arrive_can (.pair _ (by omega)) (by decide) (by decide)
+        | exact h.arrive_can (.pair _ (by omega)) (by unfold full'; omega) (by unfold full'; omega)
         | exact h.commit_can (by simp only [empty']; omega) (by simp only [empty']; omega)
         | exact h.keep_can (by omega) (by decide) rfl
         | exact h.prefetch_can (by decide)

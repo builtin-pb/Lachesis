@@ -30,7 +30,7 @@ def parName (i : Nat) : String := (pars[i]?.map (·.name)).getD ""
 def smemVar : Var := ⟨smem, .shared, 1024, 0, 1024, []⟩
 
 structure Decoded (d : KDecoded) : Prop where
-  body : d.body = (List.range 1536).map line
+  body : d.body = (List.range 1750).map line
   sregs : d.sregs = [.clusterCtarank, .tid .x, .laneid, .ctaid .x]
   peers : d.peers = true
   paired : d.paired = true
@@ -48,7 +48,7 @@ theorem Decoded.of {d : KDecoded} (hd : decodeKernelText text = .ok d) : Decoded
     { body := text.body, sregs := rfl, peers := rfl, paired := rfl, ext := rfl, vars := by decide +kernel, params := by decide +kernel, nonshared := by decide +kernel, shared := fun _ h => by subst h; decide +kernel
       names := by decide +kernel, shape := by decide +kernel, unfused := by decide +kernel }
 
-example : line 141 = (some (93, true), .bra 1525) := rfl
+example : line 174 = (some (126, true), .bra 1209) := rfl
 
 #print axioms Decoded.of
 end Lachesis.MoeGemmSecond

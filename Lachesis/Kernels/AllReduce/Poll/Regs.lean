@@ -8,7 +8,7 @@ open Front Flow
 def outRegs (d n : Nat) (V : Values) : Regs :=
   (List.range (4*n)).map fun i => (d+i,V (i/4) (i%4))
 
-def pushOutRegs (V : Values) := outRegs 136 8 V
+def pushOutRegs (V : Values) := outRegs 150 8 V
 
 def normOutRegs (V : Nat → Nat) := outRegs 68 1 (fun _ => V)
 
@@ -42,9 +42,9 @@ private theorem kept (lo : x < d ∨ d+4*n ≤ x) (hit : saved.lookup x = some v
     exact ih (fun _ h => mem _ (List.mem_cons_of_mem _ h))
 
 theorem push_lookup (hq : q < 8) (hw : w < 4) :
-    (pushOutRegs V ++ saved).lookup (136+4*q+w) = some (V q w) := lookup hq hw
+    (pushOutRegs V ++ saved).lookup (150+4*q+w) = some (V q w) := lookup hq hw
 
-theorem push_kept (lo : x < 136) (hit : saved.lookup x = some v) :
+theorem push_kept (lo : x < 150) (hit : saved.lookup x = some v) :
     (pushOutRegs V ++ saved).lookup x = some v := kept (.inl lo) hit
 
 theorem norm_lookup {U : Nat → Nat} (hw : w < 4) :

@@ -57,10 +57,10 @@ theorem Lw.told {e : Nat → Env Reg Loc} {M : Mem} {rd : Nat → Loc → Prop} 
 noncomputable def T2123 {t : Thread k} (F L s n g : Nat) : Tree := ((((((((((T2083 (t := t) F L s n g).next []).next []).next [0]).next [0]).next [0]).next [0]).next [0]).next [0]).next [])
 set_option maxRecDepth 100000 in
 theorem T2083_next {t : Thread k} (F L s n g : Nat) : ((T2083 (t := t) F L s n g).next []).next [] = told (v1615 k t) (v1613 k t) fun a => .act (.ld .cluster 4 1 (dis 32 a 0)) fun a1 =>
-    bf 3768 4 (t.2.val % 32) (a1.getD 0 0) fun x => bf 3770 2 (t.2.val % 32) x fun x => bf 3772 1 (t.2.val % 32) x fun x => .act (.st .cluster 4 (dis 32 a 0) [x]) fun _ => T2123 (t := t) F L s n g := by
+    bf 3773 4 (t.2.val % 32) (a1.getD 0 0) fun x => bf 3775 2 (t.2.val % 32) x fun x => bf 3777 1 (t.2.val % 32) x fun x => .act (.st .cluster 4 (dis 32 a 0) [x]) fun _ => T2123 (t := t) F L s n g := by
   unfold T2123 T2083; rfl
 set_option maxRecDepth 100000 in
-theorem T2123_arr {t : Thread k} {F L s n g : Nat} : ∃ K K', T2123 (t := t) F L s n g = .act (.arr 3775) K ∧ K [] = .act (.await 3776) K' := ⟨_, _, rfl, rfl⟩
+theorem T2123_arr {t : Thread k} {F L s n g : Nat} : ∃ K K', T2123 (t := t) F L s n g = .act (.arr 3780) K ∧ K [] = .act (.await 3781) K' := ⟨_, _, rfl, rfl⟩
 
 section
 variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) {r q : Nat}

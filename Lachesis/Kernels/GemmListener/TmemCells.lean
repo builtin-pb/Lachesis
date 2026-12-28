@@ -13,7 +13,7 @@ inductive Cel {E : Type} (W : World k d E) (c q : Nat) (e : E) : Prop
   | grant {t i} {b : Nat} {o : Val} (D : W.Do t i grantAt 3 (.acc ⟨cells (fst k c) ++ cells (oth k (fst k c)), .rmw .weak (.alloc b 16) none o⟩) e) (hw : wp t = 0) (h0 : ln t = 0) (hc : t.1.val = fst k c)
   | free {t i x} {o : Val} (D : W.Do t i x 2 (.acc ⟨cells c, .rmw .weak (.dealloc (rk k c % 2) 0 16) none o⟩) e) (hx : x.act = .dealloc) (hw : wp t = 0) (h0 : ln t = 0) (hc : t.1.val = c)
   | sum {t i x rc b0 i0 b1 s q0 v} {acc : Bool} (U : W.Unit t i x rc (rk k c % 2) (.mma (128 * (v % 4)) (256, 128)) b0 i0 e b1) (hx : x.act = .mma s (v % 4) acc q0) (hc : t.1.val = fst k c) (hv : x.v = v + 1) (hq : 128 * (v % 4) ≤ q ∧ q < 128 * (v % 4) + 128)
-      (hop : (∃ n, b1.op = .write .weak n) ∨ ¬(x.j = 1 ∧ x.i = 894) ∧ ∃ o, b1.op = .read .weak (.feed .acc) o)
+      (hop : (∃ n, b1.op = .write .weak n) ∨ ¬(x.j = 1 ∧ x.i = 938) ∧ ∃ o, b1.op = .read .weak (.feed .acc) o)
   | load {t i x rc n b0 i0 b1 v n0} {o : Val} (U : W.Unit t i x rc n .tcLd b0 i0 e b1) (hx : x.act = .tcld n0) (hc : t.1.val = c) (hv : x.v = v + 1) (hq : 128 * (v % 4) ≤ q ∧ q < 128 * (v % 4) + 128) (hop : b1.op = .read .weak (.feed .tmem) o)
 
 variable {E : Type} {W : World k d E} {t u : Thread k} {i i' j j' m n c r q v v' : Nat} {x x' : Entry} {y : Ev Loc} {e a b i0 : E}
@@ -38,7 +38,7 @@ theorem cel_at (R : W.Right) (hi : ¬W.H.IsInit e) (hl : W.H.In e (.cell c r q))
     all_goals cases List.mem_singleton.1 hl
   · have hm := (R.mem U.doo).1
     generalize hx : x.act = a at hU
-    have acc_ {s a q0 n : Nat} {b : Bool} (hu : n < 2) (hx : x.act = .mma s a b q0) (hl : Loc.cell c r q ∈ accFp (bl k t.1 (lead (rk k t.1) + n)) a) : r < 128 ∧ q < 512 ∧ ∃ v, a = v % 4 ∧ n = rk k c % 2 ∧ t.1.val = fst k c ∧ x.v = v + 1 ∧ (128 * (v % 4) ≤ q ∧ q < 128 * (v % 4) + 128) ∧ (b = true → ¬(x.j = 1 ∧ x.i = 894)) := by
+    have acc_ {s a q0 n : Nat} {b : Bool} (hu : n < 2) (hx : x.act = .mma s a b q0) (hl : Loc.cell c r q ∈ accFp (bl k t.1 (lead (rk k t.1) + n)) a) : r < 128 ∧ q < 512 ∧ ∃ v, a = v % 4 ∧ n = rk k c % 2 ∧ t.1.val = fst k c ∧ x.v = v + 1 ∧ (128 * (v % 4) ≤ q ∧ q < 128 * (v % 4) + 128) ∧ (b = true → ¬(x.j = 1 ∧ x.i = 938)) := by
       obtain ⟨-, hr, -, v, hv, j, hj, hq, hp, rfl, hb⟩ := at_mma hm hx
       obtain ⟨r', hr', q', hq', h⟩ := mem_acc.1 hl
       have hrt := W.set.rk_lt t.1

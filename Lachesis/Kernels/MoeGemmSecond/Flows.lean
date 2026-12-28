@@ -1,4 +1,5 @@
-import Kernels.MoeGemmSecond.Values
+import Kernels.MoeGemmSecond.World
+import Kernels.SparseScores.ByLoc
 import Proofs.Kit.Value.Registers.Trace
 import Proofs.Kit.Warp.Lanes
 
@@ -8,22 +9,18 @@ Between a warp's loads and the store of what they brought no line branches in or
 -/
 
 namespace Lachesis.MoeGemmSecond
-open Front Exec Exec.Ring Flow
+open Front Exec GemmListener.Ring Flow
 
 variable {k : KLaunch} {d : KDecoded}
 
 /-- The halves of the store rounds: the line of the first load of cells, how many lines on the matrix store is, and the first registers of the loads and of what is stored. -/
-def halves : List (Nat × Nat × Nat × Nat) := [(1147, 8, 916, 925), (1157, 8, 930, 939), (1193, 8, 957, 966), (1203, 8, 971, 980), (1241, 8, 1000, 1009), (1251, 8, 1014, 1023), (1288, 8, 1042, 1051), (1298, 8, 1056, 1065), (1336, 8, 1085, 1094), (1346, 8, 1099, 1108), (1383, 8, 1127, 1136), (1393, 8, 1141, 1150), (1431, 8, 1170, 1179), (1441, 8, 1184, 1193), (1479, 8, 1213, 1222), (1489, 12, 1227, 1239)]
-
-/-- Where the warp that turns scales loads four words, how far apart the loads are, how many lines on the store is, and the first register: twice in each quarter of a tile. -/
-def turns : List (Nat × Nat × Nat × Nat) := [(884, 3, 11, 705), (898, 3, 11, 717), (936, 3, 13, 749), (952, 3, 13, 763), (990, 1, 5, 795), (996, 1, 5, 799), (1018, 1, 5, 815), (1024, 1, 5, 819)]
-def turnAt (z β : Nat) : Nat × Nat × Nat × Nat := turns.getD (2 * z + (β - 2)) (0, 0, 0, 0)
+def halves : List (Nat × Nat × Nat × Nat) := [(1349, 8, 1127, 1136), (1359, 8, 1141, 1150), (1395, 8, 1168, 1177), (1405, 8, 1182, 1191), (1443, 8, 1211, 1220), (1453, 8, 1225, 1234), (1490, 8, 1253, 1262), (1500, 8, 1267, 1276), (1538, 8, 1296, 1305), (1548, 8, 1310, 1319), (1585, 8, 1338, 1347), (1595, 8, 1352, 1361), (1633, 8, 1381, 1390), (1643, 8, 1395, 1404), (1681, 8, 1424, 1433), (1691, 12, 1438, 1450)]
 
 /-- A line within a stretch that is only entered from its top. -/
-def within (q : Nat) : Bool := (turns.any fun a => a.1 < q && q ≤ a.1 + a.2.2.1) || halves.any fun a => a.1 < q && q ≤ a.1 + a.2.1
+def within (q : Nat) : Bool := (998 < q && q ≤ 1028) || halves.any fun a => a.1 < q && q ≤ a.1 + a.2.1
 
-theorem only_down : ∀ p < 1536, ∀ q ∈ Warp.succs p (line p).1 (line p).2, within q = true → q = p + 1 := by
-  have : ((List.range 1536).all fun p => (Warp.succs p (line p).1 (line p).2).all fun q => !within q || q == p + 1) = true := by decide +kernel
+theorem only_down : ∀ p < 1750, ∀ q ∈ Warp.succs p (line p).1 (line p).2, within q = true → q = p + 1 := by
+  have : ((List.range 1750).all fun p => (Warp.succs p (line p).1 (line p).2).all fun q => !within q || q == p + 1) = true := by decide +kernel
   intro p hp q hq hw
   have h := List.all_eq_true.1 (List.all_eq_true.1 this p (List.mem_range.2 hp)) q hq
   rw [hw] at h; simpa using h
@@ -47,9 +44,9 @@ section
 variable {rs : List Rec} {t : Thread k} (h : Setup k d) (x : Tape (env k d t) rs) (calm : ∀ r ∈ rs, r.fails = false) {i p n : Nat}
 include h calm
 
-theorem at_line (hi : i < rs.length) : (x.st i).pc < 1536 ∧ (env k d t).code[(x.st i).pc]? = some (line (x.st i).pc) := by
+theorem at_line (hi : i < rs.length) : (x.st i).pc < 1750 ∧ (env k d t).code[(x.st i).pc]? = some (line (x.st i).pc) := by
   have hv := x.step (List.getElem?_eq_getElem hi)
-  have hp : (x.st i).pc < 1536 := by
+  have hp : (x.st i).pc < 1750 := by
     unfold Valid at hv; split at hv
     · rename_i hc; have := (List.getElem?_eq_some_iff.1 hc).1; rwa [codeLen h] at this
     · exact hv.elim
@@ -207,26 +204,27 @@ theorem half_at : ∀ q < 16, HalfAt (halves.getD q (0, 0, 0, 0)).1 (halves.getD
   interval_cases q
   all_goals exact ⟨by decide, ⟨_, rfl⟩, ⟨_, rfl⟩, cv ⟨rfl, rfl, rfl, rfl⟩, ⟨_, rfl⟩, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
-/-- What such a stretch is: loads into `ρ + σ q`, a meeting, the store, and between them only arithmetic. -/
-structure TurnAt (pc σ N ρ : Nat) : Prop where
-  gap : σ = 1 ∨ σ = 3
-  long : 3 * σ + 1 < N
-  ld : ∀ q < 4, ∃ a, line (pc + σ * q) = (none, .ld .weak (.sp .shared) 4 [ρ + σ * q] a)
-  st : ∃ a, line (pc + N) = (none, .st .weak (.sp .shared) 4 a [.reg (ρ + σ * 0), .reg (ρ + σ * 1), .reg (ρ + σ * 2), .reg (ρ + σ * 3)])
-  keep : ∀ q < 4, ∀ m < N, σ * q < m → (Instr.dsts (line (pc + m)).2).contains (ρ + σ * q) = false
-  mute : ∀ m < N, (m % σ ≠ 0 ∧ m ≠ 3 * σ + 1 ∨ 3 * σ + 1 < m) → ((line (pc + m)).1.isNone && MoeGemmSecond.mute (line (pc + m)).2) = true
-  flat : ∀ m < N, Warp.isBranch (line (pc + m)).2 = false
-  within : ∀ m < 3 * σ + 1, MoeGemmSecond.within (pc + m + 1) = true
+/-- Where the warp that turns scales loads those of kind `β`, and the registers. -/
+def turnPc (β : Nat) : Nat := if β = 2 then 998 else 1015
+def turnLen (β : Nat) : Nat := if β = 2 then 14 else 13
+def turnReg (β q : Nat) : Nat := (if β = 2 then 826 else 841) + 3 * q
+theorem turn_lines : ∀ β, (β = 2 ∨ β = 3) → (∀ q < 4, ∃ a, line (turnPc β + 3 * q) = (none, .ld .weak (.sp .shared) 4 [turnReg β q] a)) ∧ (∃ a, line (turnPc β + turnLen β) = (none, .st .weak (.sp .shared) 4 a [.reg (turnReg β 0), .reg (turnReg β 1), .reg (turnReg β 2), .reg (turnReg β 3)])) ∧
+    (∀ q < 4, ∀ m < turnLen β, 3 * q < m → (Instr.dsts (line (turnPc β + m)).2).contains (turnReg β q) = false) ∧ (∀ m ∈ [1, 2, 4, 5, 7, 8, 11, 12, 13], m < turnLen β → ((line (turnPc β + m)).1.isNone && mute (line (turnPc β + m)).2) = true) ∧ (∀ m < turnLen β, 10 ≤ m → Warp.isBranch (line (turnPc β + m)).2 = false) ∧ ∀ m < 10, within (turnPc β + m + 1) = true := by
+  rintro β (rfl | rfl)
+  · refine ⟨fun q hq => ?_, ⟨_, rfl⟩, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
+    obtain rfl | rfl | rfl | rfl : q = 0 ∨ q = 1 ∨ q = 2 ∨ q = 3 := by omega
+    all_goals exact ⟨_, rfl⟩
+  · refine ⟨fun q hq => ?_, ⟨_, rfl⟩, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
+    obtain rfl | rfl | rfl | rfl : q = 0 ∨ q = 1 ∨ q = 2 ∨ q = 3 := by omega
+    all_goals exact ⟨_, rfl⟩
 
-theorem turn_lines : ∀ z < 4, ∀ β, (β = 2 ∨ β = 3) → TurnAt (turnAt z β).1 (turnAt z β).2.1 (turnAt z β).2.2.1 (turnAt z β).2.2.2 ∧ (turnAt z β).1 + (3 * (turnAt z β).2.1 + 1) = if β = 2 then pick [894, 946, 994, 1022] z else pick [908, 962, 1000, 1028] z := by
-  have go (pc σ N ρ : Nat) (h1 : σ = 1 ∨ σ = 3) (h2 : 3 * σ + 1 < N) (h3 : (∃ a, line (pc + σ * 0) = (none, .ld .weak (.sp .shared) 4 [ρ + σ * 0] a)) ∧ (∃ a, line (pc + σ * 1) = (none, .ld .weak (.sp .shared) 4 [ρ + σ * 1] a)) ∧
-      (∃ a, line (pc + σ * 2) = (none, .ld .weak (.sp .shared) 4 [ρ + σ * 2] a)) ∧ ∃ a, line (pc + σ * 3) = (none, .ld .weak (.sp .shared) 4 [ρ + σ * 3] a)) (h4 h5 h6 h7 h8) : TurnAt pc σ N ρ :=
-    ⟨h1, h2, fun q hq => by
-      obtain rfl | rfl | rfl | rfl : q = 0 ∨ q = 1 ∨ q = 2 ∨ q = 3 := by omega
-      exacts [h3.1, h3.2.1, h3.2.2.1, h3.2.2.2], h4, h5, h6, h7, h8⟩
-  intro z hz β hβ
-  interval_cases z <;> rcases hβ with rfl | rfl
-  all_goals exact ⟨go _ _ _ _ (by decide) (by decide) ⟨⟨_, rfl⟩, ⟨_, rfl⟩, ⟨_, rfl⟩, ⟨_, rfl⟩⟩ ⟨_, rfl⟩ (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel), rfl⟩
+/-- A complete admitted execution, with its threads' paths on their plans. -/
+structure Over (k : KLaunch) (d : KDecoded) (runs : Thread k → List Rec) {E : Type} (H : Exec (ids (Thread k) Nat Nat Loc) E) (P Q : Thread k → List Rec) (ts : Thread k → List (Option Entry)) (F' : Thread k → List Entry) (z : Thread k → State) : Prop where
+  W : Play k d runs runs H P Q ts F' z
+  X : (k.prog d).Executes runs H
+  whole : ∀ t, P t = runs t
+  done : Play.Done k d runs F' z
+  fed : H.Fed'
 
 namespace Over
 variable {runs : Thread k → List Rec} {E : Type} {H : Exec (ids (Thread k) Nat Nat Loc) E} {P Q : Thread k → List Rec} {ts : Thread k → List (Option Entry)} {F' : Thread k → List Entry} {z : Thread k → State}
@@ -305,39 +303,36 @@ theorem shared_loud {env' : Env Reg Loc} {n : Nat} {fp : Fp} {v : Val} (he : env
 /-- **A lane that turns scales stores the words that it loaded.** -/
 theorem turned_from (hs : Seen k d runs P ts t i x rc) (hw : wp t = 2) (hg : g < 16 * its k t.1) (h4 : g % 4 = 0) (hβ : β = 2 ∨ β = 3) (hn : x.ph = 1 ∧ x.n = 64 * g + 6 * (β - 1)) (hq : q < 4) {fp : Fp} (hev : (rc.own[0]?).bind (·[q]?) = some (.acc ⟨fp, .write .weak n⟩)) :
     ∃ i' x' rc' v m, Seen k d runs P ts t i' x' rc' ∧ x'.ph = 1 ∧ x'.n = 64 * g + (6 * β - 11) + q ∧ rc'.own = [[.acc ⟨by_ t.1 (offB β (g % 8) + 128 * q + 4 * ln t) 4, .read .weak .ret v⟩]] ∧ Loaded 4 v m ∧ n = m % 2 ^ 32 := by
-  obtain ⟨⟨hσ, hlen, L1, ⟨as, L2⟩, L3, L4, L5, L6⟩, hpick⟩ := turn_lines (g / 4 % 4) (Nat.mod_lt _ (by decide)) β hβ
-  generalize (turnAt (g / 4 % 4) β).1 = pc at *; generalize (turnAt (g / 4 % 4) β).2.1 = σ at *; generalize (turnAt (g / 4 % 4) β).2.2.1 = N at *; generalize (turnAt (g / 4 % 4) β).2.2.2 = ρ at *
+  obtain ⟨L1, ⟨as, L2⟩, L3, L4, L5, L6⟩ := turn_lines β hβ
+  have hlen : turnLen β = 13 ∨ turnLen β = 14 := by rcases hβ with rfl | rfl <;> decide
+  generalize turnLen β = N at *
   obtain ⟨T⟩ := O.tape t
   have hh := O.W.set
   -- the meeting between
-  obtain ⟨mm, hbar⟩ : ∃ mm, (⟨1, 64 * g + 6 * (β - 1) - 1, mm, .wbar (pc + (3 * σ + 1))⟩ : Entry) ∈ plan t := by
-    rw [hpick]
+  obtain ⟨mm, hbar⟩ : ∃ mm, (⟨1, 64 * g + 6 * (β - 1) - 1, mm, .wbar (turnPc β + 10)⟩ : Entry) ∈ plan t := by
     rcases hβ with rfl | rfl
-    · exact ⟨_, in2 k t.1 (wp t) _ hw hg (y := ⟨1, 64 * g + 5, 6 + 2 * (g / 4), .wbar (pick [894, 946, 994, 1022] (g / 4 % 4))⟩) (by unfold step2; simp [h4])⟩
-    · exact ⟨_, in2 k t.1 (wp t) _ hw hg (y := ⟨1, 64 * g + 11, 6 + 2 * (g / 4) + 1, .wbar (pick [908, 962, 1000, 1028] (g / 4 % 4))⟩) (by unfold step2; simp [h4])⟩
+    · exact ⟨_, in2 k t.1 (wp t) _ hw hg (y := ⟨1, 64 * g + 5, 6 + 2 * (g / 4), .wbar 1008⟩) (by unfold step2; simp [h4])⟩
+    · exact ⟨_, in2 k t.1 (wp t) _ hw hg (y := ⟨1, 64 * g + 11, 6 + 2 * (g / 4) + 1, .wbar 1025⟩) (by unfold step2; simp [h4])⟩
   obtain ⟨i5, r5, hlt, h5⟩ := O.W.past_ hs hbar (by unfold Entry.key; rw [hn.1, hn.2]; simp only; omega)
   have hil : i < (runs t).length := (List.getElem?_eq_some_iff.1 (O.rec_at hs)).1
-  have p5 : (T.st i5).pc = pc + (3 * σ + 1) := O.at_site T h5 rfl
-  obtain ⟨j0, rfl, hd⟩ := down hh T (O.done.fine _) (by omega) (3 * σ + 1) _ p5 L6
-  clear hpick hbar
-  have h0σ : 0 < σ := by omega
-  have hle4 : ∀ q < 4, σ * q ≤ σ * 3 := fun q hq => Nat.mul_le_mul_left _ (by omega)
+  have p5 : (T.st i5).pc = turnPc β + 10 := O.at_site T h5 rfl
+  obtain ⟨j0, rfl, hd⟩ := down hh T (O.done.fine _) (by omega) 10 _ p5 L6
   -- the store
-  have hempty {m : Nat} (hl : j0 + m < (runs t).length) (hpc : (T.st (j0 + m)).pc = pc + m) (hm : m < N) (h1 : m % σ ≠ 0 ∧ m ≠ 3 * σ + 1 ∨ 3 * σ + 1 < m) : (runs t)[j0 + m]? = some ⟨[], []⟩ := by
+  have hempty {m : Nat} (hl : j0 + m < (runs t).length) (hpc : (T.st (j0 + m)).pc = turnPc β + m) (hm : m < N) (h1 : m ∈ [1, 2, 4, 5, 7, 8, 11, 12, 13]) : (runs t)[j0 + m]? = some ⟨[], []⟩ := by
     rw [List.getElem?_eq_getElem hl]
-    exact congrArg some (mute_rec hh T (O.done.fine _) (List.getElem?_eq_getElem hl) (by rw [hpc]; exact (Bool.and_eq_true_iff.1 (L4 m hm h1)).imp_left Option.isNone_iff_eq_none.1))
+    exact congrArg some (mute_rec hh T (O.done.fine _) (List.getElem?_eq_getElem hl) (by rw [hpc]; exact (Bool.and_eq_true_iff.1 (L4 m h1 hm)).imp_left Option.isNone_iff_eq_none.1))
   have hge : j0 + N ≤ i := by
     by_contra h
-    obtain ⟨m, rfl⟩ : ∃ m, i = j0 + (3 * σ + 1) + m := ⟨i - (j0 + (3 * σ + 1)), by omega⟩
-    have h7 := onward hh T (O.done.fine _) m hil p5 (fun m' hm' => by have := L5 (3 * σ + 1 + m') (by omega); rwa [← Nat.add_assoc] at this) m le_rfl
-    have h8 := hempty (m := 3 * σ + 1 + m) (by omega) (by rw [← Nat.add_assoc, h7]; omega) (by omega) (.inr (by omega))
+    obtain ⟨m, rfl⟩ : ∃ m, i = j0 + 10 + m := ⟨i - (j0 + 10), by omega⟩
+    have h7 := onward hh T (O.done.fine _) m hil p5 (fun m' hm' => by have := L5 (10 + m') (by omega) (by omega); rwa [← Nat.add_assoc] at this) m le_rfl
+    have h8 := hempty (m := 10 + m) (by omega) (by rw [← Nat.add_assoc, h7]; omega) (by omega) (by simp only [List.mem_cons, List.not_mem_nil, or_false]; omega)
     rw [← Nat.add_assoc, O.rec_at hs] at h8
     exact O.not_empty hs (Option.some.inj h8)
-  have up := onward hh T (O.done.fine _) (N - (3 * σ + 1)) (by omega) p5 fun m' hm' => by have := L5 (3 * σ + 1 + m') (by omega); rwa [← Nat.add_assoc] at this
-  have pcs : ∀ m ≤ N, (T.st (j0 + m)).pc = pc + m := fun m hm => by
-    by_cases h : m ≤ 3 * σ + 1
+  have up := onward hh T (O.done.fine _) (N - 10) (by omega) p5 fun m' hm' => by have := L5 (10 + m') (by omega) (by omega); rwa [← Nat.add_assoc] at this
+  have pcs : ∀ m ≤ N, (T.st (j0 + m)).pc = turnPc β + m := fun m hm => by
+    by_cases h : m ≤ 10
     · exact hd m h
-    · have := up (m - (3 * σ + 1)) (by omega); rw [show j0 + (3 * σ + 1) + (m - (3 * σ + 1)) = j0 + m by omega] at this; omega
+    · have := up (m - 10) (by omega); rw [show j0 + 10 + (m - 10) = j0 + m by omega] at this; omega
   have hrN := List.getElem?_eq_getElem (show j0 + N < (runs t).length by omega)
   obtain ⟨hcN, -⟩ := step_at hh T (O.done.fine _) hrN (pcs N le_rfl) L2
   obtain ⟨ls, ns, hls, hns, hrr, -⟩ := valid_stv hcN (T.step hrN)
@@ -358,16 +353,15 @@ theorem turned_from (hs : Seen k d runs P ts t i x rc) (hw : wp t = 2) (hg : g <
     have h3 := (List.getElem?_zip_eq_some.1 h1).2
     rw [List.getElem?_eq_getElem (by omega)] at h3
     cases h2; cases h3; rfl
-  have hreg : (T.st (j0 + N)).regs (ρ + σ * q) = some (ns[q]'(by omega)) := by
+  have hreg : (T.st (j0 + N)).regs (turnReg β q) = some (ns[q]'(by omega)) := by
     have := (Front.mapM_getElem? hns).2 q
     rw [List.getElem?_eq_getElem (by omega : q < ns.length)] at this
     obtain rfl | rfl | rfl | rfl : q = 0 ∨ q = 1 ∨ q = 2 ∨ q = 3 := by omega
     all_goals exact this
   -- the loads
-  have load (q : Nat) (hq : q < 4) : ∃ fp v m, (runs t)[j0 + σ * q]? = some ⟨[[.acc ⟨fp, .read .weak .ret v⟩]], []⟩ ∧ Loaded 4 v m ∧ (T.st (j0 + σ * q + 1)).regs (ρ + σ * q) = some m ∧ ¬QuietEv k (.acc ⟨fp, .read .weak .ret v⟩) := by
+  have load (q : Nat) (hq : q < 4) : ∃ fp v m, (runs t)[j0 + 3 * q]? = some ⟨[[.acc ⟨fp, .read .weak .ret v⟩]], []⟩ ∧ Loaded 4 v m ∧ (T.st (j0 + 3 * q + 1)).regs (turnReg β q) = some m ∧ ¬QuietEv k (.acc ⟨fp, .read .weak .ret v⟩) := by
     obtain ⟨a, hl⟩ := L1 q hq
-    have hb := hle4 q hq
-    have hr := List.getElem?_eq_getElem (show j0 + σ * q < (runs t).length by omega)
+    have hr := List.getElem?_eq_getElem (show j0 + 3 * q < (runs t).length by omega)
     obtain ⟨hc, -⟩ := step_at hh T (O.done.fine _) hr (pcs _ (by omega)) hl
     obtain ⟨fp, v, m, h1, h2, h3, h4⟩ := valid_ld hc (T.step hr)
     exact ⟨fp, v, m, by rw [hr, h1], h3, by rw [h4]; simp [TState.adv, TState.set], O.shared_loud rfl h2⟩
@@ -382,8 +376,8 @@ theorem turned_from (hs : Seen k d runs P ts t i x rc) (hw : wp t = 2) (hg : g <
     · exact ⟨fun q => sfbAt (g % 8) + 256 + 4 * q, 6 + 2 * (g / 4) + 1, in2 k t.1 (wp t) _ hw hg (by unfold step2; simp [h4]), rfl⟩
     · exact ⟨fun q => sfaAt (g % 8) + 384 + 4 * q, 6 + 2 * (g / 4), in2 k t.1 (wp t) _ hw hg (by unfold step2; simp [h4]), rfl⟩
     · exact ⟨fun q => sfbAt (g % 8) + 384 + 4 * q, 6 + 2 * (g / 4) + 1, in2 k t.1 (wp t) _ hw hg (by unfold step2; simp [h4]), rfl⟩
-  have there (q : Nat) (hq : q < 4) : ∃ x' rc', Seen k d runs P ts t (j0 + σ * q) x' rc' ∧ x'.ph = 1 ∧ x'.n = 64 * g + (6 * β - 11) + q ∧ ∃ v m, rc'.own = [[.acc ⟨by_ t.1 (offB β (g % 8) + 128 * q + 4 * ln t) 4, .read .weak .ret v⟩]] ∧ Loaded 4 v m ∧ (T.st (j0 + σ * q + 1)).regs (ρ + σ * q) = some m := by
-    have go : ∀ f q, q + f = 3 → ∃ x' rc', Seen k d runs P ts t (j0 + σ * q) x' rc' ∧ x'.ph = 1 ∧ x'.n = 64 * g + (6 * β - 11) + q ∧ ∃ v m, rc'.own = [[.acc ⟨by_ t.1 (offB β (g % 8) + 128 * q + 4 * ln t) 4, .read .weak .ret v⟩]] ∧ Loaded 4 v m ∧ (T.st (j0 + σ * q + 1)).regs (ρ + σ * q) = some m := by
+  have there (q : Nat) (hq : q < 4) : ∃ x' rc', Seen k d runs P ts t (j0 + 3 * q) x' rc' ∧ x'.ph = 1 ∧ x'.n = 64 * g + (6 * β - 11) + q ∧ ∃ v m, rc'.own = [[.acc ⟨by_ t.1 (offB β (g % 8) + 128 * q + 4 * ln t) 4, .read .weak .ret v⟩]] ∧ Loaded 4 v m ∧ (T.st (j0 + 3 * q + 1)).regs (turnReg β q) = some m := by
+    have go : ∀ f q, q + f = 3 → ∃ x' rc', Seen k d runs P ts t (j0 + 3 * q) x' rc' ∧ x'.ph = 1 ∧ x'.n = 64 * g + (6 * β - 11) + q ∧ ∃ v m, rc'.own = [[.acc ⟨by_ t.1 (offB β (g % 8) + 128 * q + 4 * ln t) 4, .read .weak .ret v⟩]] ∧ Loaded 4 v m ∧ (T.st (j0 + 3 * q + 1)).regs (turnReg β q) = some m := by
       intro f
       induction f with
       | zero =>
@@ -391,30 +385,28 @@ theorem turned_from (hs : Seen k d runs P ts t i x rc) (hw : wp t = 2) (hg : g <
         obtain rfl : q = 3 := by omega
         obtain ⟨fp, v, m, h1, h2, h3, h6⟩ := load 3 (by decide)
         obtain ⟨f, mm, hm, hf⟩ := entries 3 (by decide)
-        have hs9 := O.step_back (i := j0 + σ * 3) (n := 1) (by rw [show j0 + σ * 3 + 1 = j0 + (3 * σ + 1) by omega]; exact h5) rfl hm rfl (by simp only; omega) h1 (.inr ⟨_, List.mem_singleton_self _, _, List.mem_singleton_self _, h6⟩) (by decide) (fun m h1 h2 => by omega)
+        have hs9 := O.step_back (i := j0 + 9) (n := 1) h5 rfl hm rfl (by simp only; omega) h1 (.inr ⟨_, List.mem_singleton_self _, _, List.mem_singleton_self _, h6⟩) (by decide) (fun m h1 h2 => by omega)
         have hd := hs9.is
         unfold Is at hd
         cases hd with
         | ld => exact ⟨_, _, hs9, rfl, rfl, _, m, by rw [hf], h2, h3⟩
       | succ f ih =>
         intro q hqf
-        have hb := hle4 (q + 1) (by omega); rw [Nat.mul_succ] at hb
         obtain ⟨x1, rc1, hs1, a1, a2, -⟩ := ih (q + 1) (by omega)
         obtain ⟨fp, v, m, h1, h2, h3, h6⟩ := load q (by omega)
         obtain ⟨f, mm, hm, hf⟩ := entries q (by omega)
-        have hs9 := O.step_back (i := j0 + σ * q) (n := σ) (by rw [show j0 + σ * q + σ = j0 + σ * (q + 1) by rw [Nat.mul_succ]; omega]; exact hs1) a1 hm rfl (by rw [a2]; simp only; omega) h1 (.inr ⟨_, List.mem_singleton_self _, _, List.mem_singleton_self _, h6⟩) (by omega) (fun m h1 h2 => by
-          rw [Nat.add_assoc]; exact hempty (by omega) (pcs _ (by omega)) (by omega) (.inl ⟨by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt h2]; omega, by omega⟩))
+        have hs9 := O.step_back (i := j0 + 3 * q) (n := 3) (by rw [show j0 + 3 * q + 3 = j0 + 3 * (q + 1) by omega]; exact hs1) a1 hm rfl (by rw [a2]; simp only; omega) h1 (.inr ⟨_, List.mem_singleton_self _, _, List.mem_singleton_self _, h6⟩) (by decide) (fun m h1 h2 => by
+          rw [Nat.add_assoc]; exact hempty (by omega) (pcs _ (by omega)) (by omega) (by simp only [List.mem_cons, List.not_mem_nil, or_false]; omega))
         have hd := hs9.is
         unfold Is at hd
         cases hd with
         | ld => exact ⟨_, _, hs9, rfl, rfl, _, m, by rw [hf], h2, h3⟩
     exact go (3 - q) q (by omega)
   obtain ⟨x', rc', h6, h7, h8, v, m, h9, h10, h11⟩ := there q hq
-  have hb := hle4 q hq
   refine ⟨_, x', rc', v, m, h6, h7, h8, h9, h10, ?_⟩
-  have := kept hh T (O.done.fine _) (j := j0 + σ * q + 1) (n := N - 1 - σ * q) (p := pc + (σ * q + 1)) (by omega) (fun m hm => by rw [show j0 + σ * q + 1 + m = j0 + (σ * q + 1 + m) by omega, pcs _ (by omega)]; omega) (a := ρ + σ * q)
-    (fun m hm h => by have := L3 q hq (σ * q + 1 + m) (by omega) (by omega); rw [show pc + (σ * q + 1 + m) = pc + (σ * q + 1) + m by omega] at this; exact absurd (List.contains_iff_mem.2 h) (by rw [this]; decide))
-  rw [show j0 + σ * q + 1 + (N - 1 - σ * q) = j0 + N by omega, hreg, h11] at this
+  have := kept hh T (O.done.fine _) (j := j0 + 3 * q + 1) (n := N - 1 - 3 * q) (p := turnPc β + (3 * q + 1)) (by omega) (fun m hm => by rw [show j0 + 3 * q + 1 + m = j0 + (3 * q + 1 + m) by omega, pcs _ (by omega)]; omega) (a := turnReg β q)
+    (fun m hm h => by have := L3 q hq (3 * q + 1 + m) (by omega) (by omega); rw [show turnPc β + (3 * q + 1 + m) = turnPc β + (3 * q + 1) + m by omega] at this; exact absurd (List.contains_iff_mem.2 h) (by rw [this]; decide))
+  rw [show j0 + 3 * q + 1 + (N - 1 - 3 * q) = j0 + N by omega, hreg, h11] at this
   rw [hnq, Option.some.inj this]
 
 /-- A meeting's number is how many the thread has made. -/
@@ -452,8 +444,8 @@ theorem meets_on (T : Tape (env k d t) (runs t)) {b : Bool} (hi : i + 1 < (runs 
 def halfOf (r h : Nat) : Nat × Nat × Nat × Nat := halves.getD (2 * (r % 8) + h) (0, 0, 0, 0)
 
 /-- **A warp that stores rounds two and two of the cells that it loaded in the same half round.** -/
-theorem stored_from {r h : Nat} (hs : Seen k d runs P ts t i x rc) (hw : 3 < wp t) (hg : r < 8 * its k t.1) (hh : h < 2) (hn : x.ph = 1 ∧ x.n = 64 * r + 8 + 6 * h) (hj : j < 8) {fp : Fp} (hev : (rc.own[2]?).bind (·[j]?) = some (.acc ⟨fp, .write .weak n⟩)) :
-    ∃ i1 x1 rc1 l v m m' W, Seen k d runs P ts t i1 x1 rc1 ∧ x1.ph = 1 ∧ x1.n = 64 * r + 5 + j / 4 + 4 * h ∧ (∃ σ, x1.act = .tcld σ ((wp t - 4) * 2 ^ 21 + 128 * (r / 8 % 2) + 16 * (r % 8) + 8 * h + 2 ^ 20 * (j / 4))) ∧
+theorem stored_from {r h : Nat} (hs : Seen k d runs P ts t i x rc) (hw : 3 < wp t) (hg : r < 8 * its k t.1) (hh : h < 2) (hn : x.ph = 1 ∧ x.n = 64 * r + 9 + 6 * h) (hj : j < 8) {fp : Fp} (hev : (rc.own[2]?).bind (·[j]?) = some (.acc ⟨fp, .write .weak n⟩)) :
+    ∃ i1 x1 rc1 l v m m' W, Seen k d runs P ts t i1 x1 rc1 ∧ x1.ph = 1 ∧ x1.n = 64 * r + 6 + j / 4 + 4 * h ∧ (∃ σ, x1.act = .tcld σ ((wp t - 4) * 2 ^ 21 + 128 * (r / 8 % 2) + 16 * (r % 8) + 8 * h + 2 ^ 20 * (j / 4))) ∧
       (rc1.unit[0]?).bind (·[j % 4]?) = some ⟨[l], .read .weak (.feed .tmem) v⟩ ∧ Loaded 4 v m ∧ toBf.gives (if j % 2 = 0 then [m', m] else [m, m']) W ∧ n = bits W (16 * (j % 2)) 16 := by
   obtain ⟨T⟩ := O.tape t
   have hS := O.W.set
@@ -463,11 +455,11 @@ theorem stored_from {r h : Nat} (hs : Seen k d runs P ts t i x rc) (hw : 3 < wp 
   rw [hσ] at hA; simp only at hA
   -- the entries
   have q8 : r % 8 < 8 := Nat.mod_lt _ (by decide)
-  obtain ⟨mm, hm⟩ : ∃ mm, (⟨1, 64 * r + 8 + 6 * h, mm + 3, .stmat (σ + N) fun l => 4096 * (r % 8 % 2) + 1024 * h + rowAt (wp t) l⟩ : Entry) ∈ plan t ∧
-      ∀ u < 2, (⟨1, 64 * r + 5 + u + 4 * h, mm + u, .tcld (σ + 2 * u) ((wp t - 4) * 2 ^ 21 + 128 * (r / 8 % 2) + 16 * (r % 8) + 8 * h + 2 ^ 20 * u)⟩ : Entry) ∈ plan t := by
-    have e0 : ∀ q < 8, ∀ h < 2, (halves.getD (2 * q + h) (0, 0, 0, 0)).1 = (if h = 0 then pick [1147, 1193, 1241, 1288, 1336, 1383, 1431, 1479] q else pick [1157, 1203, 1251, 1298, 1346, 1393, 1441, 1489] q) ∧
-        (halves.getD (2 * q + h) (0, 0, 0, 0)).1 + 2 = (if h = 0 then pick [1149, 1195, 1243, 1290, 1338, 1385, 1433, 1481] q else pick [1159, 1205, 1253, 1300, 1348, 1395, 1443, 1491] q) ∧
-        (halves.getD (2 * q + h) (0, 0, 0, 0)).1 + (halves.getD (2 * q + h) (0, 0, 0, 0)).2.1 = (if h = 0 then pick [1155, 1201, 1249, 1296, 1344, 1391, 1439, 1487] q else pick [1165, 1211, 1259, 1306, 1354, 1401, 1449, 1501] q) := by decide +kernel
+  obtain ⟨mm, hm⟩ : ∃ mm, (⟨1, 64 * r + 9 + 6 * h, mm + 3, .stmat (σ + N) fun l => 4096 * (r % 8 % 2) + 1024 * h + rowAt (wp t) l⟩ : Entry) ∈ plan t ∧
+      ∀ u < 2, (⟨1, 64 * r + 6 + u + 4 * h, mm + u, .tcld (σ + 2 * u) ((wp t - 4) * 2 ^ 21 + 128 * (r / 8 % 2) + 16 * (r % 8) + 8 * h + 2 ^ 20 * u)⟩ : Entry) ∈ plan t := by
+    have e0 : ∀ q < 8, ∀ h < 2, (halves.getD (2 * q + h) (0, 0, 0, 0)).1 = (if h = 0 then pick [1349, 1395, 1443, 1490, 1538, 1585, 1633, 1681] q else pick [1359, 1405, 1453, 1500, 1548, 1595, 1643, 1691] q) ∧
+        (halves.getD (2 * q + h) (0, 0, 0, 0)).1 + 2 = (if h = 0 then pick [1351, 1397, 1445, 1492, 1540, 1587, 1635, 1683] q else pick [1361, 1407, 1455, 1502, 1550, 1597, 1645, 1693] q) ∧
+        (halves.getD (2 * q + h) (0, 0, 0, 0)).1 + (halves.getD (2 * q + h) (0, 0, 0, 0)).2.1 = (if h = 0 then pick [1357, 1403, 1451, 1498, 1546, 1593, 1641, 1689] q else pick [1367, 1413, 1461, 1508, 1556, 1603, 1651, 1703] q) := by decide +kernel
     obtain ⟨e1, e2, e3⟩ := e0 _ q8 h hh
     rw [hσ] at e1 e2 e3; simp only at e1 e2 e3
     obtain rfl | rfl : h = 0 ∨ h = 1 := by omega
@@ -510,7 +502,7 @@ theorem stored_from {r h : Nat} (hs : Seen k d runs P ts t i x rc) (hw : 3 < wp 
       simp only [a0, a3, show ¬m ≤ 2 by omega, show ¬m + 1 = 0 by omega, show ¬m + 1 ≤ 2 by omega, show ¬m + 1 = 3 by omega, ↓reduceIte, Bool.false_eq_true, Nat.add_zero]
   have hj0 : (T.st j0).meets = mm := by have := cnt N le_rfl; rw [hmt] at this; split at this <;> (try split at this) <;> (try split at this) <;> omega
   -- the loads' records are those entries'
-  have load (u : Nat) (hu : u < 2) : ∃ rc', Seen k d runs P ts t (j0 + 2 * u) ⟨1, 64 * r + 5 + u + 4 * h, mm + u, .tcld (σ + 2 * u) ((wp t - 4) * 2 ^ 21 + 128 * (r / 8 % 2) + 16 * (r % 8) + 8 * h + 2 ^ 20 * u)⟩ rc' ∧
+  have load (u : Nat) (hu : u < 2) : ∃ rc', Seen k d runs P ts t (j0 + 2 * u) ⟨1, 64 * r + 6 + u + 4 * h, mm + u, .tcld (σ + 2 * u) ((wp t - 4) * 2 ^ 21 + 128 * (r / 8 % 2) + 16 * (r % 8) + 8 * h + 2 ^ 20 * u)⟩ rc' ∧
       ∀ j < 4, ∃ l v m, (rc'.unit[0]?).bind (·[j]?) = some ⟨[l], .read .weak (.feed .tmem) v⟩ ∧ Loaded 4 v m ∧ (T.st (j0 + 2 * u + 1)).regs (α + 5 * u + j) = some m := by
     have hr := List.getElem?_eq_getElem (show j0 + 2 * u < (runs t).length by omega)
     have hregs : ∀ j < 4, ∃ l v m, ((runs t)[j0 + 2 * u].unit[0]?).bind (·[j]?) = some ⟨[l], .read .weak (.feed .tmem) v⟩ ∧ Loaded 4 v m ∧ (T.st (j0 + 2 * u + 1)).regs (α + 5 * u + j) = some m := by
@@ -555,7 +547,7 @@ theorem stored_from {r h : Nat} (hs : Seen k d runs P ts t i x rc) (hw : 3 < wp 
       rcases (show j / 2 = 0 ∨ j / 2 = 1 ∨ j / 2 = 2 ∨ j / 2 = 3 by omega) with h | h | h | h <;> rw [h] <;> rfl
     rw [e, hC] at hw1; exact Option.some.inj hw1
   -- what the conversion took
-  have arg (j' : Nat) (hj' : j' < 8) (hjj : j' / 2 = j / 2) : ∃ rc' l v m, Seen k d runs P ts t (j0 + 2 * (j' / 4)) ⟨1, 64 * r + 5 + j' / 4 + 4 * h, mm + j' / 4, .tcld (σ + 2 * (j' / 4)) ((wp t - 4) * 2 ^ 21 + 128 * (r / 8 % 2) + 16 * (r % 8) + 8 * h + 2 ^ 20 * (j' / 4))⟩ rc' ∧
+  have arg (j' : Nat) (hj' : j' < 8) (hjj : j' / 2 = j / 2) : ∃ rc' l v m, Seen k d runs P ts t (j0 + 2 * (j' / 4)) ⟨1, 64 * r + 6 + j' / 4 + 4 * h, mm + j' / 4, .tcld (σ + 2 * (j' / 4)) ((wp t - 4) * 2 ^ 21 + 128 * (r / 8 % 2) + 16 * (r % 8) + 8 * h + 2 ^ 20 * (j' / 4))⟩ rc' ∧
       (rc'.unit[0]?).bind (·[j' % 4]?) = some ⟨[l], .read .weak (.feed .tmem) v⟩ ∧ Loaded 4 v m ∧ (T.st (j0 + (N - 4 + j / 2))).regs (α + j' + j' / 4) = some m := by
     obtain ⟨rc', h1, h2⟩ := load (j' / 4) (by omega)
     obtain ⟨l, v, m, h3, h4, h5⟩ := h2 (j' % 4) (Nat.mod_lt _ (by decide))

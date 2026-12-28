@@ -116,11 +116,11 @@ theorem Gives.updates {p : Spot} (h : Contract ℓ text.program) (g : Gives t p 
     exact ⟨at_word (Word.bounds real).2,at_word (Word.bounds real).2⟩
   | load hi big pay brings into placed box =>
     obtain ⟨ls,ld,lf,_,_,rfl,_,_⟩ := h.box_record hi into placed box run
-    have := (Word.bounds (w := .full (pair t) _) (ℓ := ℓ) ⟨big,hi⟩).2
+    have := (Word.bounds (w := .full t.1.val _) (ℓ := ℓ) ⟨big,hi⟩).2
     cases lf.isEmpty <;> simp [Updates,Access.signal,UpdateAt] <;> exact at_word this
 
 private theorem pool_edits {p : Spot} (h : Contract ℓ text.program) (zero : kind t = 0)
-    (site : p = grantAt ∨ p = farewell t 872 ∨ p = farewell t 881)
+    (site : p = grantAt ∨ p = farewell t 875 ∨ p = farewell t 888)
     (run : Took Eₜ s (callAt t p (data s)) r z) (ok : r.fails = false) : Updates r := by
   rcases site with rfl|rfl|rfl
   · have record := take_record h zero run

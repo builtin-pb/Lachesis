@@ -35,8 +35,8 @@ def Ok : Wd → Prop
 
 /-- How it counts: arrivals, and the parts that the first of them announces. -/
 def mode : Wd → Mode
-  | full c _ => .ring (2 - rk k c % 2) [8192, 8192, 8192] | empty _ _ => .ring 4 [] | tfull _ _ => .ring 1 [] | tempty _ _ => .ring 256 [] | ans _ _ => .ring 1 [16]
-  | back _ _ => .ring 928 [] | go _ _ | asked _ _ | gone _ => .ring 32 [] | bar _ i => if i = 6 then .bar 160 160 else .bar 128 128
+  | full c _ => .ring (2 - rk k c % 2) [8192, 8192, 8192] | empty c _ => .ring (2 + 2 * (rk k c % 2)) [] | tfull _ _ => .ring 1 [] | tempty _ _ => .ring 256 [] | ans _ _ => .ring 1 [16]
+  | back _ _ => .ring 802 [] | go _ _ | asked _ _ | gone _ => .ring 32 [] | bar _ i => if i = 6 then .bar 160 160 else .bar 128 128
 
 /-- A copy's part of a stage's phase. -/
 theorem upd_full {r q : Nat} (hq : q < 3) : (Mode.ring (2 - r % 2) [8192, 8192, 8192]).upd (2 - r % 2 + q) = .mb 0 (-(8192 : Nat)) := by
@@ -45,14 +45,14 @@ theorem upd_full {r q : Nat} (hq : q < 3) : (Mode.ring (2 - r % 2) [8192, 8192, 
 /-- The copies that fill a stage of a block of rank `r`: the block that loads, and which of its loads (0: rows, 1: columns). -/
 def sources (r : Nat) : List (Nat × Nat) := [(r % 2, 0), (r % 2 + 2, 0), (r, 1)]
 /-- Which of a step's loads a line has. -/
-def part (i : Nat) : Nat := if i = 456 ∨ i = 502 then 0 else 1
+def part (i : Nat) : Nat := if i = 471 ∨ i = 529 then 0 else 1
 
-/-- The seat of a lane that reads the answers: all warps of the first block, then all of the others' but their warp 1. -/
-def readAt (r w l : Nat) : Nat := 32 * (if r = 0 then w else 8 + 7 * (r - 1) + (w - 1)) + l
+/-- The seat of a thread that reads the answers: the warps of the first block but the listening one, then the others' without their warp 1, last the two listeners. -/
+def readAt (r w l : Nat) : Nat := if w = 3 then 800 + r / 2 else 32 * (if r = 0 then w - w / 4 else 7 + 6 * (r - 1) + (w - 1 - w / 4)) + l
 
 /-- Which phase of its block's barrier 1 a storing thread's entry belongs to: it comes there eight times a square, once more if the columns have scales of their own. -/
 def lap (x : Entry) : Nat :=
-  let L := (if field k 1304 1 = 1 then [1324] else []) ++ [1466, 1476, 1576, 1587, 1687, 1698, 1804, 1817]
+  let L := (if field k 1304 1 = 1 then [1369] else []) ++ [1513, 1523, 1623, 1634, 1734, 1745, 1851, 1864]
   (x.v - 1) * L.length + L.idxOf x.i
 
 variable {k} in
@@ -90,11 +90,11 @@ def bars : Ring.Plan Wd E where
   arr w m p e := w.Ok k ∧ p < (w.mode k).slots ∧ ∃ t i x i0, w.Seat m p t x ∧ W.Hit t i x (w.place) ((w.mode k).upd p) e i0
   wait w m e := w.Ok k ∧ ∃ t i x j s c v, W.Do t i x j (.acc ⟨w.place, .read s (.wait c) v⟩) e ∧ t.1 = w.blk ∧ match w with
     | .full _ s => x.v ≠ 0 ∧ (x.v - 1) * steps k + (x.j - 1) + 8 = 8 * m + s ∧ (wp t = 0 ∧ rk k t.1 % 2 = 0 ∨ wp t = 3)
-    | .empty _ s => wp t = 2 ∧ x.v ≠ 0 ∧ if x.j ≠ 0 then (x.v - 1) * steps k + (x.j - 1) = 8 * m + s else ∃ i < 8, x.i = 622 + 9 * i ∧ (x.v - 1) * steps k + i = 8 * m + s
+    | .empty _ s => wp t = 2 ∧ x.v ≠ 0 ∧ if x.j ≠ 0 then (x.v - 1) * steps k + (x.j - 1) = 8 * m + s else ∃ i < 8, x.i = 649 + 9 * i ∧ (x.v - 1) * steps k + i = 8 * m + s
     | .tfull _ s => 4 ≤ wp t ∧ x.v ≠ 0 ∧ x.v - 1 + 4 = 4 * m + s
-    | .tempty _ s => wp t = 0 ∧ x.v ≠ 0 ∧ if x.i = 856 then x.v - 1 = 4 * m + s else ∃ i < 4, x.i = 996 + 9 * i ∧ x.v - 1 + i = 4 * m + s
+    | .tempty _ s => wp t = 0 ∧ x.v ≠ 0 ∧ if x.i = 890 then x.v - 1 = 4 * m + s else ∃ i < 4, x.i = 1041 + 9 * i ∧ x.v - 1 + i = 4 * m + s
     | .ans _ s => x.v ≠ 0 ∧ x.v - 1 + 2 = 2 * m + s
-    | .back _ s => wp t = 1 ∧ x.v ≠ 0 ∧ if x.i = 784 then x.v = 2 * m + s else x.v - 1 = 2 * m + s
+    | .back _ s => wp t = 1 ∧ x.v ≠ 0 ∧ if x.i = 811 then x.v = 2 * m + s else x.v - 1 = 2 * m + s
     | .go _ s => wp t = 1 ∧ x.v ≠ 0 ∧ x.v - 1 + 2 = 2 * m + s
     | .asked _ s => wp t = 2 ∧ x.v ≠ 0 ∧ x.v - 1 = 2 * m + s
     | .gone _ => wp t = 0 ∧ m = 1

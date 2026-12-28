@@ -24,7 +24,7 @@ theorem map_access {st : Nat} {v w : Told}
     exact hit.barrier.elim
   split at warp
   case isFalse => contradiction
-  simp only [firstWarp,List.mem_append] at warp
+  simp only [gather,List.mem_append] at warp
   rcases warp with ((idx|vote')|count)|rank'
   · unfold fetchIndex at idx
     split at idx
@@ -56,31 +56,33 @@ theorem map_access {st : Nat} {v w : Told}
 theorem Plan.last (p : Plan P a) : P.cut ≤ endStep (S:=S) t C a :=
   P.upper (p.front.join p.back)
 
-theorem Plan.initial (p : Plan P a) :
-    P.recd (barStep (S:=S) t) = barrier (S:=S) t 0 Site.combineBar p.data.initial :=
-  (p.back.path.record (by unfold records; split <;> simp)).2.2
+theorem Plan.rows (p : Plan P a) (hn : active (S:=S) t C) :
+    rowsStep (S:=S) t a < endStep (S:=S) t C a ∧
+    P.recd (rowsStep (S:=S) t a) = barrier (S:=S) t (rowMeet t.2.2.val) Site.combineRows p.data.rows :=
+  (p.back.path.record (by simp [records,hn,compaction,rowsStep])).2
+
+theorem Plan.after_rows (p : Plan P a) (hn : active (S:=S) t C)
+    (cut : rowsStep (S:=S) t a < P.cut)
+    (late : rowsStep (S:=S) t a < i) : 0 < H.barIndex t i := by
+  have bar : H.barAt t (rowsStep (S:=S) t a) :=
+    ⟨Site.combineRows,rowMeet t.2.2.val,p.data.rows,(P.agree _ cut).trans (congrArg some (p.rows hn).2)⟩
+  exact lt_of_le_of_lt (Nat.zero_le _) (H.barIndex_lt t bar late)
 
 theorem Plan.access (p : Plan P a) (align : P.Aligned) (hc : t.1.val/8%6 = 5)
     (hg : H.Global t i k e) : Access H t i k e := by
   obtain ⟨b,hb,hit⟩ := issued hg
   have seen := align.seen hg.1.choose_spec
   rw [← Option.some.inj ((P.agree _ seen).symm.trans hb)] at hit
-  by_cases before : i < barStep (S:=S) t
+  by_cases before : i < checkStep (S:=S) t
   · rcases (p.front.path.at_step (Nat.zero_le i) before).2 with eq | mem
     · rw [eq] at hit; exact hit.silent.elim
     exact front_access hc hit mem
-  have later : barStep (S:=S) t < i := by
-    rcases (Nat.le_of_not_lt before).eq_or_lt with eq|lt
-    · rw [← eq,p.initial] at hit; exact hit.barrier.elim
-    exact lt
-  rcases (p.back.path.at_step later.le (seen.trans_le p.last)).2 with eq | mem
+  rcases (p.back.path.at_step (Nat.le_of_not_lt before) (seen.trans_le p.last)).2 with eq | mem
   · rw [eq] at hit; exact hit.silent.elim
   unfold records at mem
   split at mem
   case isFalse =>
-    rcases List.mem_cons.mp mem with bar|ex
-    · rw [(Prod.mk.inj bar).2] at hit; exact hit.barrier.elim
-    rw [(Prod.mk.inj (List.mem_singleton.mp ex)).2] at hit
+    rw [(Prod.mk.inj (List.mem_singleton.mp mem)).2] at hit
     exact (hit.empty rfl).elim
   rename_i hn
   unfold active at hn
@@ -88,16 +90,11 @@ theorem Plan.access (p : Plan P a) (align : P.Aligned) (hc : t.1.val/8%6 = 5)
     have := (H.combine_dims t hc).1; omega
   rcases List.mem_append.mp mem with earlier|loops
   · rcases List.mem_append.mp earlier with early|middle
-    · rcases List.mem_cons.mp early with bar|param
-      · rw [(Prod.mk.inj bar).2] at hit; exact hit.barrier.elim
-      rw [(Prod.mk.inj (List.mem_singleton.mp param)).2] at hit
+    · rw [(Prod.mk.inj (List.mem_singleton.mp early)).2] at hit
       exact (hit.field hc).elim
     exact map_access hc hx hit middle
-  have arrived : H.barAt t (barStep (S:=S) t) := by
-    refine ⟨Site.combineBar,0,p.data.initial,?_⟩
-    rw [P.agree _ (later.trans seen),p.initial]
-    rfl
-  exact loop_access hc hx (Routes.compact_valid p.valid) arrived later hit loops
+  exact loop_access hc hx (Routes.compact_valid p.valid)
+    (fun lt => p.after_rows hn (Nat.lt_trans lt seen) lt) hit loops
 
 def Plans (H : History S C) : Prop :=
   ∀ {t : S.Thread}, t.1.val/8%6 = 5 →

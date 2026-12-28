@@ -16,9 +16,9 @@ def InPh (runs : Thread k → List Rec) (n : Thread k → Nat) (c b σ : Nat) (t
 def IsPol (G : Exec (ids (Thread k) Nat Nat Loc) E) (fp : Fp) (e : E) : Prop := ∃ (t : Thread k) (i k' : Nat) (o : Op Empty .thread), G.ev e = .own t (t, i) k' (.acc ⟨fp, o⟩) ∧ (o = .read (.strong .relaxed .cta) (.test (.parity false)) o.rvd ∨ o = .read (.strong .acquire .cta) (.wait (.parity false)) o.rvd)
 
 /-- An event is well: a parameter's load; of a number, read from numbers; or an mbarrier's, begun before it. -/
-inductive Well (G : Exec (ids (Thread k) Nat Nat Loc) E) (e : E) (l : Loc) : Prop
+inductive Well (G : Exec (ids (Thread k) Nat Nat Loc) E) (Inp : Loc → Prop) (e : E) (l : Loc) : Prop
   | par (hl : IsPar l) {t : Thread k} {i k' : Nat} {fp : Fp} {v : Val} (he : G.ev e = .own t (t, i) k' (.acc ⟨fp, .read .weak .ret v⟩))
-  | data (ho : G.obj e = false) (hd : ∀ a ∈ G.acc? e, a.2.defined = true) (hs : ∀ w l, G.rf w l e → ∃ z, G.wv w = .num z) (hv : G.Writes e → (G.wv e).obj = false)
+  | data (ho : G.obj e = false) (hd : ∀ a ∈ G.acc? e, a.2.defined = true) (hs : ∀ w l, G.rf w l e → (G.wv w).obj = false ∧ (G.wv w = .leftover → Inp l)) (hv : G.Writes e → (G.wv e).obj = false)
   | begun {t : Thread k} {i : Nat} {fp : Fp} {cnt : MbCount} (he : G.ev e = .own t (t, i) 0 (.acc ⟨fp, .fresh cnt⟩)) (hl : l ∈ fp)
   | mb {t : Thread k} {i : Nat} {fp : Fp} {cnt : MbCount} {w : E} (hw : G.ev w = .own t (t, i) 0 (.acc ⟨fp, .fresh cnt⟩)) (hl : l ∈ fp) (hc : G.Cause w e) (he : IsPol G fp e ∨ cnt.1 = 1 ∧ ∃ tx : Nat, IsExp G fp tx e ∨ IsSig G fp tx e)
 
@@ -28,7 +28,7 @@ structure Sound (k : KLaunch) (d : KDecoded) (runs : Thread k → List Rec) (G :
   own : ∀ (t : Thread k) (i : Nat) (e : E) (l : Loc), InPh runs n c b σ t i → Of G e t i → G.In e l → IsB l → G.Writes e → O l
   reads : ∀ (t : Thread k) (i : Nat) (e : E) (l : Loc), InPh runs n c b σ t i → Of G e t i → G.In e l → IsB l → ¬G.Writes e → (IsPar l ∨ Inp l) ∨ Open k d runs G n Gx D c b σ l ∧ Z l
   recs : ∀ (t : Thread k) (i : Nat) (r : Rec), InPh runs n c b σ t i → (runs t)[i]? = some r → Quiet r ∨ ∃ a ans, Did (env k d t) (mc (runs t) i) (cc (runs t) i) a ans r ∧ (a.meets = 1 ∨ ∃ xs, Effs (env k d t) a ans xs)
-  well : ∀ (t : Thread k) (i : Nat) (e : E) (l : Loc), InPh runs n c b σ t i → Of G e t i → G.In e l → IsB l → Well G e l
+  well : ∀ (t : Thread k) (i : Nat) (e : E) (l : Loc), InPh runs n c b σ t i → Of G e t i → G.In e l → IsB l → Well G Inp e l
   /-- An mbarrier is begun in the first phase, before anything else is where copies go. -/
   first : ∀ (t : Thread k) (i : Nat) (e : E) (fp : Fp) (cnt : MbCount), InPh runs n c b σ t i → G.ev e = .own t (t, i) 0 (.acc ⟨fp, .fresh cnt⟩) → σ = 0 ∧ b = 0
   early : σ = 0 → b = 0 → ∀ (t : Thread k) (i : Nat) (e : E) (l : Loc), InPh runs n c b σ t i → Of G e t i → G.In e l → IsB l → D c l → IsPar l ∨ ∃ fp cnt, G.ev e = .own t (t, i) 0 (.acc ⟨fp, .fresh cnt⟩)
@@ -64,27 +64,22 @@ theorem Hyp.tick_src {q i : Nat} {e : E} {fp : Fp} {op a v'} (he : G.ev e = .own
   · obtain ⟨z', _, hz', hlt', -⟩ := hl.value W.adm w h
     exact ⟨_, (hl.facts h).2.2.2 z' hlt' hz'⟩
 
-/-- What a copy reads are numbers. -/
+/-- A copy reads a number, no object, and what nobody wrote only from the input. -/
 theorem Hyp.rd_num {es : Nat → List Eff} (hG : Good M Inp (D c) (σ = 0 ∧ b ≤ 1) es) {q i : Nat} (hq : q < 1024) {xs : Nat → List Eff} (hxs : H.Tells es q xs) {ls ld mb : Fp} (hx : .cpy ls ld mb ∈ xs i) {e j : E} {v' : Val} (he : G.ev e = .unit j ⟨ls, .read .weak (.feed .src) v'⟩) :
-    (∃ z, G.rv e = .num z) ∧ ∀ w l, G.rf w l e → ∃ z, G.wv w = .num z := by
+    (∃ z, G.rv e = .num z) ∧ ∀ w l, G.rf w l e → (G.wv w).obj = false ∧ (G.wv w = .leftover → Inp l) := by
   have W := H.ru.world
   have hrdr : G.Reads e := by simp [Exec.Reads, Exec.acc?, he, Op.reads]
-  have hs : ∀ w l, G.rf w l e → ∃ z, G.wv w = .num z := fun w l' hrf => by
+  have hs : ∀ w l, G.rf w l e → (G.wv w).obj = false ∧ (G.wv w = .leftover → Inp l) := fun w l' hrf => by
     obtain ⟨hww, -, hwl, hel'⟩ := W.adm.wf.rf_wf w l' e hrf
     have hl' : l' ∈ ls := by simpa [Exec.In, Exec.fp, he] using hel'
     obtain ⟨hye, hyh⟩ := hxs.mem i _ hx
-    obtain ⟨z, hz⟩ := hyh.2.2 l' hl'
-    have hcell := H.mem l'; rw [hz] at hcell
-    obtain ⟨-, hBl, w1, k3, k4, k5, ⟨_, m, _, hm, _⟩, k7⟩ := hcell
-    have only {w : E} (h1 : G.Writes w) (h2 : G.In w l') : G.IsInit w := by
+    obtain ⟨hBl, hC⟩ := H.mem.clean (hyh.2.2 l' hl')
+    have hwi : G.IsInit w := by
       by_contra hn
-      obtain ⟨_, _, hwa⟩ := W.write_at h1 h2 hBl hn
+      obtain ⟨_, _, hwa⟩ := W.write_at hww hwl hBl hn
       exact (H.ru.inp hwa).1 (hG.src q hq _ _ _ hye l' hl')
-    have hwi := only hww hwl
-    rcases k7 w (.inl hwi) hww hwl with rfl | hco
-    · exact ⟨m, hm⟩
-    · exact (W.adm.co_cycle hco (W.adm.wf.co_init w1 w (only k4 k5) hww ⟨l', k5, hwl⟩ (by rintro rfl; exact W.adm.wf.co_irrefl _ hco))).elim
-  exact ⟨(W.adm.wf.rv_wf e hrdr).number fun w l h => by obtain ⟨z, hz⟩ := hs w l h; rw [hz]; rfl, hs⟩
+    exact ⟨(hC w (.inl hwi) hww hwl).1, fun _ => hG.src q hq _ _ _ hye l' hl'⟩
+  exact ⟨(W.adm.wf.rv_wf e hrdr).number fun w l h => (hs w l h).1, hs⟩
 
 theorem Hyp.uniq {es : Nat → List Eff} (hF : Compat es) {xs : Nat → Nat → List Eff} (hxs : ∀ q < 1024, H.Tells es q (xs q)) {q q' i i' : Nat} (hq : q < 1024) (hq' : q' < 1024) {y z : Eff} (hy : y ∈ xs q i) (hz : z ∈ xs q' i') (h1 : ¬Together y z) (h2 : ¬Follow y z) (h3 : ¬Follow z y) : q = q' ∧ i = i' := by
   have T := hxs q hq
@@ -222,7 +217,7 @@ theorem Hyp.sound (hTd : Tidy k runs G n Inp D c b σ) {es : Nat → List Eff} (
       obtain ⟨z, hz⟩ := hrv
       have : v' = .num z := by simpa [Exec.rv, Exec.acc?, he, Op.rv?] using hz
       subst this
-      exact .data (by simp [Exec.obj, Exec.acc?, he, Op.obj]) (by simp [Exec.acc?, he, Op.defined, Val.obj]) (fun w l h => hs w l h) (fun h => (reads_only he h).elim)
+      exact .data (by simp [Exec.obj, Exec.acc?, he, Op.obj]) (by simp [Exec.acc?, he, Op.defined, Val.obj]) (fun w l h => by obtain ⟨z, hz⟩ := hs w l h; rw [hz]; exact ⟨rfl, nofun⟩) (fun h => (reads_only he h).elim)
     | @put fp v' hx he hl =>
       exact .data (by simp [Exec.obj, Exec.acc?, he, Op.obj]) (by simp [Exec.acc?, he, Op.defined]) (fun w l h => (by have := (W.adm.wf.rf_wf w l e h).2.1; simp [Exec.Reads, Exec.acc?, he, Op.reads] at this)) (fun _ => by simp [Exec.wv, Exec.acc?, he, Val.obj])
     | @tick fp op a v' y hx he hl =>
@@ -231,7 +226,7 @@ theorem Hyp.sound (hTd : Tidy k runs G n Inp D c b σ) {es : Nat → List Eff} (
       obtain ⟨-, z', hz'⟩ := H.atom_num he hi h1 h2 hv
       have : v' = .num z := by simpa [Exec.rv, Exec.acc?, he, atomOp, Op.rv?] using hz
       subst this
-      exact .data (by simp [Exec.obj, Exec.acc?, he, atomOp, Op.obj, Upd.obj]) (by simp [Exec.acc?, he, atomOp, Op.defined, Upd.eval]) (fun w l h => hs w l h) (fun _ => by rw [hz']; rfl)
+      exact .data (by simp [Exec.obj, Exec.acc?, he, atomOp, Op.obj, Upd.obj]) (by simp [Exec.acc?, he, atomOp, Op.defined, Upd.eval]) (fun w l h => by obtain ⟨z, hz⟩ := hs w l h; rw [hz]; exact ⟨rfl, nofun⟩) (fun _ => by rw [hz']; rfl)
     | mbI hx he hl => exact .begun he hl
     | @exp fp v' tx hx he hl =>
       have hM := ((hxs q hq).mem i _ hx).2 l hl

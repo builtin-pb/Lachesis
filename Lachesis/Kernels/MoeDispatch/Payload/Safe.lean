@@ -82,7 +82,7 @@ theorem workspace (hq : q < 8) (hb : b < At.size C.capacity) :
   · exact D.map_safe P.ready A maps
   · exact P.input_safe hq lo hi
   exact Combine.return_safe (D.pull_only P.ready A) (Combine.Plans.covers (A.plans P.ready))
-    P.rows P.fences P.afterBar hq back hb
+    P.rows P.fences (P.ready.plans (by decide) (by decide)) P.afterBar hq back hb
 
 theorem race_free : ¬H.X.Race := by
   rintro ⟨l,race⟩

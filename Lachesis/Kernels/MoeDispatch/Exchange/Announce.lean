@@ -29,11 +29,6 @@ theorem phase (hu : u < 8) :
   rw [name]
   rfl
 
-theorem alias_fence (hu : u < 8) (hx : x = 0) :
-    P.recd (entry t.1.val+14+17) = ⟨[[.fence .aliased]],[]⟩ := by
-  apply fun hm => (p.front.path.record hm).2.2
-  simp [announce,show u < 32 by omega,hx,hu,signal]
-
 omit p in
 private theorem store_singleton (k q o z : Nat) :
     (writeVec (heapVec k q o 4 1) (.strong .release .sys) 4 [z]).own[0]? = some
@@ -42,10 +37,10 @@ private theorem store_singleton (k q o z : Nat) :
   rfl
 
 theorem store (hu : u < 8) (hx : x = 0) :
-    (P.recd (entry t.1.val+14+18)).own[0]? = some
+    (P.recd (entry t.1.val+14+17)).own[0]? = some
     [.acc ⟨heapBytes t.1.val u (At.combine C.capacity r) 4,
       .write (.strong .release .sys) (reply p.f p.c 0%2^32)⟩] := by
-  have name := (p.front.path.record (k := entry t.1.val+14+18)
+  have name := (p.front.path.record (k := entry t.1.val+14+17)
     (r := writeVec (heapVec t.1.val u (At.combine C.capacity r) 4 1) (.strong .release .sys) 4 [reply p.f p.c 0])
     (by simp [announce,show u < 32 by omega,hx,hu,signal])).2.2
   rw [name]
@@ -67,7 +62,7 @@ theorem phase_value (hu : u < 8) (K : Clock H) (pa : P.Aligned)
     {e i k y} (he : H.X.ev e = .own t (t,i) k y) (lt : entry t.1.val+14+5 < i) :
     reply p.f p.c 0 = tag C.before (2*j+1) := by
   obtain ⟨a,ha,_⟩ := previous pa he lt (p.phase hu)
-  have tag := K.phase (i:=2*j+1) hr (.inl (by rwa [Exchange.combine])) ha
+  have tag := K.phase (j:=j) (s:=5) hr idx (by decide) (by decide) ha
     (past pa ha (by omega) p.waited)
   rw [reply,tag,Val.loaded]
   exact Nat.mod_eq_of_lt (tag_lt _ _)

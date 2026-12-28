@@ -47,14 +47,14 @@ def Past (t : Thread ℓ) (s : State) : Prop :=
 
 theorem past_start (ne : kind t ≠ 5) (pc : s.pc = (role t true).gate)
     (fit : FitsFields (rho ℓ (rank t) (kind t) t.2.val (pair t) 0 0) (role t true).stands s)
-    (site : s.pc = 378 ∨ s.pc = 644) (v : Valid Eₜ s r z) : Past t z := by
+    (site : s.pc = 366 ∨ s.pc = 647) (v : Valid Eₜ s r z) : Past t z := by
   have all := sure (Contract.kind_role t true) ne
   change (role t true).sure = true at all
   simp only [Role.sure,Bool.and_eq_true] at all
   have step := at_barrier site v
   obtain ⟨told,pick,took⟩ := step
   have F := instr_facts (g := none) rfl took
-  have next : z.pc = s.pc + 1 ∨ z.pc = 885 := by
+  have next : z.pc = s.pc + 1 ∨ z.pc = 892 := by
     have cnt : (Eₜ).barCount 160 true = some 160 := by simp [Env.barCount]
     simp only [Instr.step,TState.val,show s.barId (Eₜ) (.imm 2) = some 2 by rfl,
       show 160 % 2^32 = 160 by rfl,show (BarForm.sync (R := Nat) != .arrive) = true by rfl,
@@ -100,7 +100,7 @@ theorem Past.record (h : Contract ℓ text.program) (past : Past t s) (run : Iss
 
 theorem Past.address (h : Contract ℓ text.program) (past : Past t s)
     {g : Guard Nat} {i : Instr Nat} (site : text.program.body[s.pc]? = some (g,i)) :
-    s.pc ≠ 378 ∧ s.pc ≠ 644 ∧ s.pc ≠ 643 ∧
+    s.pc ≠ 366 ∧ s.pc ≠ 647 ∧ s.pc ≠ 646 ∧
     (mute i = true ∨ ∃ w a len q o v, aims i = some (w,a,len) ∧ s.val Eₜ a = some (place q o) ∧ Names t w q v ∧
         clear o len = true ∧ (w = .sp .shared → 1024 ≤ o ∧ o + len ≤ 33792)) := by
   have all := sure (Contract.kind_role t true) past.1

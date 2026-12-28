@@ -21,7 +21,7 @@ inductive Takes (W : World k d E) (c p g : Nat) (e : E) : Prop
       (he : W.H.ev e = .unit i0 ⟨fp, .read .weak (.feed .src) z⟩) (hl : sm c p ∈ fp) (hf : ∀ l ∈ fp, l ∈ by_ c (rowsAt s) 16384 ∨ l ∈ by_ c (colsAt s) 8192)
 
 /-- Where a product stands. -/
-theorem mma_step (R : W.Right) {a : Nat} {b : Bool} (D : W.Do t i x j' y e) (hx : x.act = .mma s a b n) : wp t = 0 ∧ rk k t.1 % 2 = 0 ∧ ln t = el t ∧ ∃ v < W.sq (World.clu t), ∃ j < steps k, x.v = v + 1 ∧ x.j = j + 1 ∧ 868 < x.i ∧ x.i < 955 ∧ s = (v * steps k + j) % 8 := by
+theorem mma_step (R : W.Right) {a : Nat} {b : Bool} (D : W.Do t i x j' y e) (hx : x.act = .mma s a b n) : wp t = 0 ∧ rk k t.1 % 2 = 0 ∧ ln t = el t ∧ ∃ v < W.sq (World.clu t), ∃ j < steps k, x.v = v + 1 ∧ x.j = j + 1 ∧ 905 < x.i ∧ x.i < 999 ∧ s = (v * steps k + j) % 8 := by
   have ⟨hw, hl⟩ : wp t < 8 ∧ ln t < 32 := ⟨W.set.wp_lt t, ln_lt t⟩
   have h := at_acts hw hl (R.mem D).1
   unfold At at h; rw [hx] at h
@@ -61,15 +61,6 @@ theorem Lc.cause (h : Lc W c e) (h' : Lc W c e') (hne : e ≠ e') (hb : W.H.Base
 theorem as_use (hw : wp m = 0) (hr : rk k m.1 % 2 = 0) (hv : v < W.sq (World.clu m)) (hj : j < steps k) (h : x ∈ use1 k v j) : x ∈ W.prog m := by
   unfold prog; rw [hw]; exact use_mem hr hv hj h
 
-/-- Behind the wait of its step, and the fence, the warp that multiplies knows that the stage is full. -/
-theorem waited_full (R : W.Right) (D : W.Do m i x j' y e) (hw : wp m = 0) (hr : rk k m.1 % 2 = 0) (hv : v < W.sq (World.clu m)) (hj : j < steps k) (hxv : x.v = v + 1) (hxj : x.j = j + 1) (hi : 867 < x.i) :
-    ∃ i' x' q G, i' < i ∧ W.Do m i' x' 0 (.fence (.restricted (.sharedCluster false))) G ∧ Back W m (fullAt ((v * steps k + j) % 8)) q .relaxed G ∧ W.bars.wait (.full m.1 ((v * steps k + j) % 8)) ((v * steps k + j) / 8 + 1) q := by
-  obtain ⟨i1, r1, h1, O1⟩ := R.past D (as_use hw hr hv hj (.tail _ (.head _))) nofun (.inr ⟨hxv.symm, .inr ⟨hxj.symm, hi⟩⟩)
-  obtain ⟨G, DG⟩ := O1.fence rfl
-  obtain ⟨i', r, h, O⟩ := R.past DG (as_use hw hr hv hj (.head _)) nofun (lt_line rfl rfl (show 866 < 867 by decide))
-  obtain ⟨z, q, Dq⟩ := O.wait rfl
-  exact ⟨i1, _, q, G, h1, DG, .fence Dq DG h, ⟨m.1.isLt, Nat.mod_lt _ (by decide)⟩, m, i', _, _, _, _, _, Dq, rfl, Nat.succ_ne_zero _, by simp only [Nat.add_sub_cancel]; omega, .inl ⟨hw, hr⟩⟩
-
 /-- Before it copies, the loader has come back from its wait until the stage is free, and past the fence. -/
 theorem waited_empty (R : W.Right) {b : Arr} {X Y Z : Nat} (D : W.Do t i x 0 (.issue .bulkMb) i0) (hx : x.act = .load ds o o' b X Y Z) :
     ∃ q G, Back W t (emptyAt (x.g k % 8)) q .relaxed G ∧ W.bars.wait (.empty t.1 (x.g k % 8)) (x.g k / 8) q ∧ W.H.BasePath G i0 := by
@@ -84,7 +75,7 @@ theorem waited_empty (R : W.Right) {b : Arr} {X Y Z : Nat} (D : W.Do t i x 0 (.i
   exact ⟨q, G, .fence Dq DG hn', ⟨⟨t.1.isLt, Nat.mod_lt _ (by decide)⟩, t, n', _, _, _, _, _, Dq, rfl, hw, Nat.succ_ne_zero _, by rw [ite_eq_left (Nat.succ_ne_zero _)]; simp only [Nat.add_sub_cancel]; omega⟩, W.path DG.ev D.ev (.inl hn)⟩
 
 /-- The line of a copy, by its part. -/
-theorem load_line (R : W.Right) {b : Arr} {X Y Z : Nat} (D : W.Do t i x j y e) (hx : x.act = .load ds o o' b X Y Z) : x.i = if x.j ≤ 8 then (if Wd.part x.i = 0 then 456 else 462) else if Wd.part x.i = 0 then 502 else 508 := by
+theorem load_line (R : W.Right) {b : Arr} {X Y Z : Nat} (D : W.Do t i x j y e) (hx : x.act = .load ds o o' b X Y Z) : x.i = if x.j ≤ 8 then (if Wd.part x.i = 0 then 471 else 477) else if Wd.part x.i = 0 then 529 else 535 := by
   have h := R.stand D
   unfold Stand at h; rw [hx] at h
   obtain ⟨-, -, -, -, -, ⟨h, -⟩ | ⟨h, -⟩⟩ := h <;> rw [h] <;> by_cases h8 : x.j ≤ 8 <;> simp [h8, Wd.part]
@@ -127,7 +118,7 @@ theorem one_entry {a a' : Access Loc E .unit} {i1 : E} (D : W.Do t i x j y i0) (
   obtain ⟨rfl, h, -⟩ := Event.own.inj (D.ev.symm.trans D'.ev)
   exact do_eq D D' (congrArg Prod.snd h)
 
-/-- **The last filling of a stage lands before its next**: the listener of its block has waited for it and told the loader. -/
+/-- **The last filling of a stage lands before its next**: the thread that waits for it in its block has told the loader. -/
 theorem refill (R : W.Right) (F : Fills W c p g e) (F' : Fills W c p g' e') (hg : g < g') (hs : g % 8 = g' % 8) : W.H.Cause e e' := by
   have hc := F.lc; have hc' := F'.lc
   obtain @⟨t, _, _, _, _, _, _, _, _, _, _, _, _, D, hx, rfl, hu, -, hb, he, ho, -, -⟩ := id F'
@@ -165,35 +156,39 @@ theorem Takes.fills (R : W.Right) (T : Takes W c p g e) (F' : Fills W c p g' e')
   rintro rfl
   exact absurd (one_entry Dt D het he ▸ hgt ▸ hg) (lt_irrefl _)
 
-/-- The wait of a product's step: behind it stand its fence and that of Tensor Memory's instructions, then the product. -/
-theorem Takes.waited (R : W.Right) (T : Takes W c p g e) : ∃ (m : Thread k) (q G : E), m.1.val = bl k c (lead (rk k c)) ∧ Of (g % 8) p ∧ Back W m (fullAt (g % 8)) q .relaxed G ∧ W.bars.wait (.full m.1 (g % 8)) (g / 8 + 1) q ∧ W.H.BasePath G e := by
+/-- The two waits of a product's step: behind each stand its fence, the one for Tensor Memory's instructions, and the product. -/
+theorem Takes.waited (R : W.Right) (T : Takes W c p g e) : ∃ (m : Thread k) (q q1 G : E), m.1.val = bl k c (lead (rk k c)) ∧ Of (g % 8) p ∧ (Back W m (fullAt (g % 8)) q .acquire q ∧ W.bars.wait (.full m.1 (g % 8)) (g / 8 + 1) q ∧ W.H.BasePath q e) ∧
+    Back W m (fullAt (g % 8)) q1 .relaxed G ∧ W.bars.wait (.full m.1 (g % 8)) (g / 8 + 1) q1 ∧ W.H.BasePath G e := by
   obtain @⟨t, _, h, _, _, _, x, _, _, _, _, _, _, D, hx, rfl, hh, hct, he, hl, hf⟩ := T
   obtain ⟨hw, hr, -, v, hv, j, hj, hxv, hxj, hi, -, rfl⟩ := mma_step R D hx
   have h4 := W.set.rk_lt t.1
   have hG : x.g k = v * steps k + j := by unfold Entry.g; rw [hxv, hxj, Nat.add_sub_cancel, Nat.add_sub_cancel]
-  obtain ⟨iF, rF, hiF, OF⟩ := R.past D (as_use hw hr hv hj (.tail _ (.tail _ (.head _)))) nofun (.inr ⟨hxv.symm, .inr ⟨hxj.symm, hi⟩⟩)
+  obtain ⟨iF, rF, hiF, OF⟩ := R.past D (as_use hw hr hv hj (waits_mem (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))) nofun (.inr ⟨hxv.symm, .inr ⟨hxj.symm, hi⟩⟩)
   obtain ⟨F, DF⟩ := OF.fence rfl
-  obtain ⟨iG, xG, q, G, hiG, DG, B, hq⟩ := waited_full R DF hw hr hv hj rfl rfl (by simp)
-  rw [← hG] at B hq hf
-  refine ⟨t, q, G, ?_, (hf _ hl).imp (fun h => (sm_mem.1 h).2) fun h => (sm_mem.1 h).2, B, hq, ?_⟩
-  · rw [← hct, W.set.rk_bl t.1.isLt (by unfold lead; omega), W.set.bl_bl t.1.isLt (by unfold lead; omega) (by unfold lead; omega), show lead (lead (rk k t.1) + h) = rk k t.1 by unfold lead; omega, W.set.bl_rk t.1.isLt]
-  · have h1 : W.H.CausalPo G F := .of (W.po DG.ev DF.ev (.inl hiG)) (.inr (.inr (.inl (by simp [tcAfterFence, DF.ev])))) (allocator_fence DG.ev)
+  obtain ⟨q, iG, xG, G, B, hq, hiG, DG, hp⟩ := waited_full R DF ⟨⟨Nat.succ_pos _, hv⟩, Nat.succ_pos _, hj⟩ (.inl ⟨hw, hr, by simp⟩)
+  obtain ⟨q1, i1, x1, G1, B1, hq1, hi1, D1⟩ := waited_first R DF ⟨⟨Nat.succ_pos _, hv⟩, Nat.succ_pos _, hj⟩ hw hr (by simp)
+  simp only [Entry.g, Nat.add_sub_cancel] at B hq B1 hq1
+  rw [← hG] at B hq B1 hq1 hf
+  have on {G : E} {j : Nat} {x' : Entry} {r : Restrict} (DG : W.Do t j x' 0 (.fence (.restricted r)) G) (h : j < iF) : W.H.BasePath G e := by
+    have h1 : W.H.CausalPo G F := .of (W.po DG.ev DF.ev (.inl h)) (.inr (.inr (.inl (by simp [tcAfterFence, DF.ev])))) (allocator_fence DG.ev)
     have h2 : W.H.CausalPo F _ := .of (W.po DF.ev D.ev (.inl hiF)) (.inl (by rw [tc_own DF.ev, tc_own D.ev]; rfl)) (allocator_fence DF.ev)
     exact (h1.base.trans h2.base).trans (IssueEdge.base ⟨by simp [Exec.obj, acc?, he, Op.obj], by simp [issueOf, he]⟩)
+  refine ⟨t, q, q1, G1, ?_, (hf _ hl).imp (fun h => (sm_mem.1 h).2) fun h => (sm_mem.1 h).2, ⟨B, hq, hp.trans (on DG hiG)⟩, B1, hq1, on D1 hi1⟩
+  rw [← hct, W.set.rk_bl t.1.isLt (by unfold lead; omega), W.set.bl_bl t.1.isLt (by unfold lead; omega) (by unfold lead; omega), show lead (lead (rk k t.1) + h) = rk k t.1 by unfold lead; omega, W.set.bl_rk t.1.isLt]
 
 /-- **A filling comes before each product that reads it**, or a later one of the stage: in a pair's second block by way of its listener. -/
 theorem Fills.takes (R : W.Right) (hcl : c < k.nctas) (F : Fills W c p g e) (T : Takes W c p g' e') (hg : g ≤ g') (hs : g % 8 = g' % 8) : W.H.Cause e e' := by
-  obtain ⟨m, q, G, hm, -, B, hq, hp⟩ := T.waited R
-  rw [← hs] at B hq
+  obtain ⟨m, q, q1, G, hm, -, ⟨B, hq, hp⟩, B1, hq1, hp1⟩ := T.waited R
+  rw [← hs] at B hq B1 hq1
   have hrc := W.set.rk_lt c
   have hkm : rk k m.1 = lead (rk k c) := by rw [hm, W.set.rk_bl hcl (lead_lt W.set c).1]
-  have hG : W.H.BaseCause e G := by
+  have hG : W.H.BaseCause e e' := by
     by_cases hr : rk k c % 2 = 0
-    · exact F.near R (by rw [hm, show lead (rk k c) = rk k c by unfold lead; omega, W.set.bl_rk hcl]) B hq (by omega)
-    · obtain ⟨u, q', hu, B', hq', h⟩ := heard_mate R B hq (by omega) (by rw [hkm]; exact (lead_lt W.set c).2)
+    · exact (F.near R (by rw [hm, show lead (rk k c) = rk k c by unfold lead; omega, W.set.bl_rk hcl]) B hq (by omega)).path hp
+    · obtain ⟨u, q', hu, B', hq', h⟩ := heard_mate R B1 hq1 (by omega) (by rw [hkm]; exact (lead_lt W.set c).2)
       have hu : u.1.val = c := by rw [hu, hkm, hm, W.set.bl_bl hcl (lead_lt W.set c).1 (by unfold lead; omega), show lead (rk k c) + 1 = rk k c by unfold lead; omega, W.set.bl_rk hcl]
-      exact (F.near R hu B' hq' (Nat.lt_succ_self _)).trans (h e (by rw [hu]; exact F.lc))
-  refine F.lc.cause T.lc ?_ (hG.path hp)
+      exact (F.near R hu B' hq' (Nat.lt_succ_self _)).trans (h e (by rw [hu]; exact F.lc)) |>.path hp1
+  refine F.lc.cause T.lc ?_ hG
   rintro rfl
   obtain ⟨-, -, -, -, -, -, h, ho, -⟩ := F
   obtain ⟨-, -, -, -, -, h', -⟩ := T

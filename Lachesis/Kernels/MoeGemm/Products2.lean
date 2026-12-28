@@ -55,7 +55,7 @@ theorem unit_of {L c' s a : Nat} {acc : Bool} {A B0 B1 : Fp} {vs : List Val} {n 
   · obtain ⟨v, hv⟩ := zip_mem (x := (scaleB c', AsyncOperand.tmem)) (by simp [readList]) hl
     exact ⟨v, List.mem_map.2 ⟨_, hv, rfl⟩⟩
 
-theorem Go.mma (h : Setup k d) {ph q mm i u a a' st s' A B I e : Nat} {acc : Bool} {dd aa bb ii en sa sb : Src Reg} (hp : Nat.blt pc 1465 = true) (hc : line pc = (none, .mma .mxf8f6f4 dd 0 aa none bb ii [] (some ((sa, 0), sb, 0)) en)) (hm : mm = m)
+theorem Go.mma (h : Setup k d) {ph q mm i u a a' st s' A B I e : Nat} {acc : Bool} {dd aa bb ii en sa sb : Src Reg} (hp : Nat.blt pc 1753 = true) (hc : line pc = (none, .mma .mxf8f6f4 dd 0 aa none bb ii [] (some ((sa, 0), sb, 0)) en)) (hm : mm = m)
     (hd : opd (win t) b dd = some (128 * a)) (hA : opd (win t) b aa = some A) (hB : opd (win t) b bb = some B) (hI : opd (win t) b ii = some I) (he : opd (win t) b en = some e)
     (hsa : opd (win t) b sa = some 260) (hsb : opd (win t) b sb = some 256) (eA : A = (4672 + 1024 * st + 2 * i) + 2 ^ 32 * hiDesc) (eB : B = (576 + 512 * st + 2 * i) + 2 ^ 32 * hiDesc) (hs : st < 8 ∧ i < 4 ∧ u < 4 ∧ a < 2) (eI : I = iDesc u)
     (e1 : s' = st) (e2 : a' = a) (e3 : acc = (e != 0)) {q' : Nat} (e4 : i = q' % 4 ∧ u = q' / 4 % 4) (cont : Go k d t n (pc + 1) m cl b F) : Go k d t (n + 1) pc m cl b (⟨ph, q, mm, .mma s' a' acc q'⟩ :: F) := by
@@ -79,7 +79,7 @@ theorem Go.mma (h : Setup k d) {ph q mm i u a a' st s' A B I e : Nat} {acc : Boo
   rw [harch] at hf
   exact ⟨.mma (unit_of (.inl rfl) a0 b0 b1 l0) (unit_of (.inr rfl) a1 c0 c1 l1) ⟨_, _, _, _, _, f, hf, rfl, l0, v0.1, v0.2, p0, p1, p2⟩ ⟨_, _, _, _, _, f, hf, rfl, l1, v1.1, v1.2, q0, q1, q2⟩, _, hs.next, cont⟩
 
-theorem Go.commit (h : Setup k d) {ph q mm o o' : Nat} {a cm : Src Reg} (hp : Nat.blt pc 1465 = true) (hc : line pc = (none, .commit a (some cm))) (hm : mm = m) (ha : opd (win t) b a = some (adr t.1 o)) (h3 : opd (win t) b cm = some 3)
+theorem Go.commit (h : Setup k d) {ph q mm o o' : Nat} {a cm : Src Reg} (hp : Nat.blt pc 1753 = true) (hc : line pc = (none, .commit a (some cm))) (hm : mm = m) (ha : opd (win t) b a = some (adr t.1 o)) (h3 : opd (win t) b cm = some 3)
     (ho : o + 8 ≤ smBytes ∧ o % 8 = 0) (e : o' = o) (cont : Go k d t n (pc + 1) m cl b F) : Go k d t (n + 1) pc m cl b (⟨ph, q, mm, .commit o'⟩ :: F) := by
   subst e
   have w (r : Nat) (hr : r < 2) : (env k d t).mapa (adr t.1 o') r = some (adr (MoeGemm.ld t.1 + r) o') := by

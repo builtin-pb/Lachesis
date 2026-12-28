@@ -37,21 +37,21 @@ theorem late (w : P.toTrack.Path 0 (endAt t A.ℓ D.d j)
       omega
     have : m = 11 := by rw [counterMeet,ite_eq_left hw] at le; omega
     subst m
-    have nn := Named.ballot (S:=S) t 11 1548 0 z.election
-    refine ⟨0,nn.found w (i:=j+8+8) ?_ (Intake.later nn.first (by decide))⟩
+    have nn := Named.ballot (S:=S) t 11 1571 0 z.election
+    refine ⟨0,nn.found w (i:=j+9+8) ?_ (Intake.later nn.first (by decide))⟩
     simp [Suffix.events,counters]; exact .inr (.inl hw)
   split
   · subst m
-    refine ⟨0,(Named.barrier (S:=S) t _ 1559 z.block).found w
-      (i:=readyAt t j+1) ?_ (Intake.bar _ _ _ _)⟩
+    refine ⟨0,(Named.barrier (S:=S) t _ 1585 z.block).found w
+      (i:=readyAt t j+4) ?_ (Intake.bar _ _ _ _)⟩
     simp [Suffix.events,readyOffsets]
   split
   · subst m
-    refine ⟨0,(wait_named (S:=S) t _ 1560 1 z.wait).found w
-      (i:=readyAt t j+2) ?_ (Intake.wait _ _ _ _ _)⟩
+    refine ⟨0,(wait_named (S:=S) t _ 1586 1 z.wait).found w
+      (i:=readyAt t j+5) ?_ (Intake.wait _ _ _ _ _)⟩
     simp [Suffix.events,readyOffsets]
   obtain rfl : m = counterMeet t+2 := by omega
-  refine ⟨0,(Named.barrier (S:=S) t _ 2213 z.endGate).found w
+  refine ⟨0,(Named.barrier (S:=S) t _ 2239 z.endGate).found w
     (i:=finishAt t A.ℓ D.d j+3) ?_ (Intake.bar _ _ _ _)⟩
   simp [Suffix.events,done]
 

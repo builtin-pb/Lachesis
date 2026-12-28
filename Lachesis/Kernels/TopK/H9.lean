@@ -6,21 +6,25 @@ namespace Lachesis.TopK
 open Front
 noncomputable section
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 -- the key's arithmetic is nowhere to be looked through
 attribute [local irreducible] k16
 
 /-- The threads' visits that `P` picks out, by thread and place. -/
 def cV (V : Nat → List Nat) (n : Nat) (P : Nat → Prop) [DecidablePred P] : Finset (Nat × Nat) := (Finset.range 1024 ×ˢ Finset.range n).filter fun a => a.2 ∈ V a.1 ∧ P a.2
+omit [Behind] in
 theorem cV_mem {V : Nat → List Nat} {n : Nat} (hV : Cover n V) {P : Nat → Prop} [DecidablePred P] {q p : Nat} : (q, p) ∈ cV V n P ↔ q < 1024 ∧ p ∈ V q ∧ P p := by
   unfold cV
   simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range]
   exact ⟨fun ⟨⟨h1, _⟩, h2⟩ => ⟨h1, h2⟩, fun ⟨h1, h2⟩ => ⟨⟨h1, hV.lt h1 h2.1⟩, h2⟩⟩
 /-- **A list in shared memory**: from place `o` on `m` numbers below `n` of which `C` holds, no two alike. -/
 def Listed (M : Mem) (c o m n : Nat) (C : Nat → Prop) : Prop := ∃ f : Nat → Nat, (∀ y < m, f y < n ∧ C (f y) ∧ Holds4 M c (o + 4 * y) (f y)) ∧ ∀ y < m, ∀ y' < m, f y = f y' → y = y'
+omit [Behind] in
 theorem Listed.keep {M M' : Mem} {c o m n : Nat} {C : Nat → Prop} (h : Listed M c o m n C) (hk : ∀ y < m, ∀ v, Holds4 M c (o + 4 * y) v → Holds4 M' c (o + 4 * y) v) : Listed M' c o m n C :=
   let ⟨f, h1, h2⟩ := h; ⟨f, fun y hy => ⟨(h1 y hy).1, (h1 y hy).2.1, hk y hy _ (h1 y hy).2.2⟩, h2⟩
 
+omit [Behind] in
 theorem flat_disj {V : Nat → List Nat} {N : Nat} (h : ((List.range N).flatMap V).Nodup) {a b x : Nat} (ha : a < N) (hb : b < N) (h1 : x ∈ V a) (h2 : x ∈ V b) : a = b := by
   have hd := List.pairwise_iff_getElem.1 (List.nodup_flatMap.1 h).2
   have key {a b : Nat} (ha : a < N) (hb : b < N) (hab : a < b) (h1 : x ∈ V a) (h2 : x ∈ V b) : False := by
@@ -59,6 +63,7 @@ def g2 (c N rm : Nat) (C T : Nat → Prop) [DecidablePred C] [DecidablePred T] (
 
 section
 variable {c N rm : Nat} {C T : Nat → Prop} [DecidablePred C] [DecidablePred T]
+omit [Behind] in
 theorem g2_mem {p y : Nat} {e : Eff} (he : e ∈ g2 c N rm C T p y) : (C p ∧ (e = .tick (wd c 128) (.alu (.add 32)) 1 y ∨ e = .put (wd c (148096 + 4 * ff N y)) p)) ∨ (¬C p ∧ T p ∧ (e = .tick (wd c 256) (.alu (.add 32)) 1 y ∨ y < rm ∧ e = .put (wd c (528 + 4 * y)) p)) := by
   unfold g2 at he
   split at he
@@ -71,6 +76,7 @@ theorem g2_mem {p y : Nat} {e : Eff} (he : e ∈ g2 c N rm C T p y) : (C p ∧ (
     · exact .inr ⟨‹_›, List.mem_singleton.1 he⟩
     · cases he
   · cases he
+omit [Behind] in
 theorem ticks_g2 (hCT : ∀ p, C p → ¬T p) {y : Nat → Nat} : ∀ {l : List Nat}, ticksAt (wd c 128) (l.flatMap fun p => g2 c N rm C T p (y p)) = (l.filter fun p => C p).map (fun p => (.alu (.add 32), 1, y p)) ∧
     ticksAt (wd c 256) (l.flatMap fun p => g2 c N rm C T p (y p)) = (l.filter fun p => T p).map fun p => (.alu (.add 32), 1, y p)
   | [] => ⟨rfl, rfl⟩
@@ -97,6 +103,7 @@ end
 def t2 (f : List Nat → Nat) (z pv rm p u : Nat) (K : Tree) : Tree :=
   br (ind (k16 u ≤ pv)) (.act (.atom (.alu (.add 32)) (z + 128) 1) fun a => .act (.st (.sp .shared) 4 (dis 32 ((AluOp.add 32).apply [z, (AluOp.shl 32).apply [f a, 2]]) 148096) [p]) fun _ => K)
     (br (ind (¬k16 u = pv)) (.act (.atom (.alu (.add 32)) (z + 256) 1) fun a => br ((AluOp.setp Cmp.ge 32 false).apply [a.getD 0 0, rm]) (.act (.st (.sp .shared) 4 (dis 32 ((AluOp.add 32).apply [z, (AluOp.shl 32).apply [a.getD 0 0, 2]]) 528) [p]) fun _ => K) K) K)
+omit [Behind] in
 theorem cap_vT {e : Env Reg Loc} {x : Fp} {N q m : Nat} {E E' : Nat → Nat → Tree → Tree} {a : Nat → Nat} {X : Tree} (hE : ∀ j u K, cap e x N (E j u K) = E' j u (cap e x N K)) : ∀ n j, cap e x N (vT E a q m X n j) = vT E' a q m (cap e x N X) n j
   | 0, _ => rfl
   | n + 1, j => by
@@ -108,6 +115,7 @@ section
 variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) {M : Mem} {rd : Nat → Loc → Prop} {Q : List Eff → Tree → Prop} {r q : Nat}
 include h hρ
 
+omit [Behind] in
 theorem t2_adr {y : Nat} (hr : r < 8) (hy : y < 2 ^ 21) : dis 32 ((AluOp.add 32).apply [win k (tb h hρ r q) + 1280, (AluOp.shl 32).apply [y, 2]]) 148096 = win k (tb h hρ r q) + (1280 + (148096 + 4 * y)) ∧ dis 32 ((AluOp.add 32).apply [win k (tb h hρ r q) + 1280, (AluOp.shl 32).apply [y, 2]]) 528 = win k (tb h hρ r q) + (1280 + (528 + 4 * y)) := by
   have hw := win_r h hρ (q := q) hr
   rw [a_shl, a_add, show Nat.min (2 % 2 ^ 32) 32 = 2 from rfl, Nat.mod_eq_of_lt (show y * 2 ^ 2 < 2 ^ 32 by omega), Nat.mod_eq_of_lt (by omega)]
@@ -115,6 +123,7 @@ theorem t2_adr {y : Nat} (hr : r < 8) (hy : y < 2 ^ 21) : dis 32 ((AluOp.add 32)
 
 /-- What a ticket is taken for in the bent tree. -/
 def fN (k : KLaunch) (d : KDecoded) (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) (r q N : Nat) (a : List Nat) : Nat := (bendA (eb h hρ r q) (wd (blk h hρ r) 128) N (.atom (.alu (.add 32)) (win k (tb h hρ r q) + 1280 + 128) 1) a).getD 0 0
+omit [Behind] in
 theorem fN_eq {N y : Nat} : fN k d h hρ r q N [y] = ff N y := by
   unfold fN bendA ff
   by_cases hyN : y < N
@@ -123,6 +132,7 @@ theorem fN_eq {N y : Nat} : fN k d h hρ r q N [y] = ff N y := by
   · rw [ite_eq_right hyN]; (try simp only)
     rw [ite_eq_left ⟨byt h hρ (o := 128) (by omega) (by omega) (by omega), y, rfl, hyN⟩]; rfl
 
+omit [Behind] in
 theorem cap_t2 {N pv rm p u : Nat} {K : Tree} : cap (eb h hρ r q) (wd (blk h hρ r) 128) N (t2 (·.getD 0 0) (win k (tb h hρ r q) + 1280) pv rm p u K) = t2 (fN k d h hρ r q N) (win k (tb h hρ r q) + 1280) pv rm p u (cap (eb h hρ r q) (wd (blk h hρ r) 128) N K) := by
   have hne : (eb h hρ r q).bytes (.sp .shared) 4 4 (win k (tb h hρ r q) + 1280 + 256) ≠ some (wd (blk h hρ r) 128) := by
     rw [byt h hρ (o := 256) (by omega) (by omega) (by omega)]
@@ -213,8 +223,8 @@ theorem Cta.pick2 {L pv rm F B N b : Nat} (hr : r < 8) (hL2 : 16384 < L ∧ L �
     (hT : ∀ q < 1024, Ts q = lp q F 0)
     (next : ∀ M' Ts', (∀ l, O l → (M' l).plain) → (∀ l, (∀ o, (32 ≤ o ∧ o < 17024 ∨ 148096 ≤ o ∧ o < 156416) → l ≠ sr (blk h hρ r) o) → M' l = M l) →
       (∀ o v, 260 ≤ o → o + 4 ≤ 528 → Holds4 M (blk h hρ r) o v → Holds4 M' (blk h hρ r) o v) → Pk k d (blk h hρ r) (ln L r) rm (fun p => pv < ek (val k d ρ L (TopK.st L r + p))) (fun p => ek (val k d ρ L (TopK.st L r + p)) = pv) M' → (∀ q < 1024, Ts' q = Z q) →
-      (Halt Ts' ∧ Fin M' Ts') ∨ (∃ s, ∀ t < 1024, ∃ K, Ts' t = .act (.bar s) K) ∧ ∀ Ts'', (∀ t < 1024, Ts'' t = (Ts' t).next []) → Cta (eb h hρ r) (mem0 k d) (Given k) rdU O D first (B + 220) Fin N (b + 1) M' Ts'') :
-    Cta (eb h hρ r) (mem0 k d) (Given k) rdU O D first (B + 220) Fin (N + 1) b M Ts := by
+      (Halt Ts' ∧ Fin M' Ts') ∨ (∃ s, ∀ t < 1024, ∃ K, Ts' t = .act (.bar s) K) ∧ ∀ Ts'', (∀ t < 1024, Ts'' t = (Ts' t).next []) → Cta (eb h hρ r) (mem0 k d) (Given k) rdU O D first (B + 348) Fin N (b + 1) M' Ts'') :
+    Cta (eb h hρ r) (mem0 k d) (Given k) rdU O D first (B + 348) Fin (N + 1) b M Ts := by
   have h4 := sg_le (r := r) hL2.2
   have hn := ln_le (r := r) hL2.2
   have hsg : sg L r = (ln L r + 16383) / 16384 := rfl
@@ -277,7 +287,7 @@ theorem Cta.pick2 {L pv rm F B N b : Nat} (hr : r < 8) (hL2 : 16384 < L ∧ L �
     refine ⟨Y, hY, ?_, ?_⟩
     · exact tickets hf h1 _ Y (fun q => if q < 1024 then (vz (sg L r) (ln L r) q).filter fun p => C p else []) (fun q hq => by rw [hY q hq, (ticks_g2 hCT).1, ite_eq_left hq]) (hnd _) (hC _) (hc _)
     · exact tickets hf h2 _ Y (fun q => if q < 1024 then (vz (sg L r) (ln L r) q).filter fun p => T p else []) (fun q hq => by rw [hY q hq, (ticks_g2 hCT).2, ite_eq_left hq]) (hnd _) (hC _) (hc _)
-  refine Cta.phaseX (B := B + 220) (R := fun _ l => Rs (blk h hρ r) l) (A := fun l => l ∈ wd (blk h hρ r) 256) (x := wd (blk h hρ r) 128) (v0 := 0) (r0 := 64) (bd := fun fp y => fp = wd (blk h hρ r) 128 → y < N0) (cp := fun q => cap (eb h hρ r q) (wd (blk h hρ r) 128) N0) P
+  refine Cta.phaseX (B := B + 348) (R := fun _ l => Rs (blk h hρ r) l) (A := fun l => l ∈ wd (blk h hρ r) 256) (x := wd (blk h hρ r) 128) (v0 := 0) (r0 := 64) (bd := fun fp y => fp = wd (blk h hρ r) 128 → y < N0) (cp := fun q => cap (eb h hρ r q) (wd (blk h hρ r) 128) N0) P
     hO (fun l _ => hD l) (.inr ⟨h1.word (by decide), by decide⟩) (fun l hl => ?_) (.inl ⟨rfl, rfl⟩) (fun q hq => ?_) (fun q _ => cap_bend) (.inr ⟨N0, Ixs k d h hρ L r, fun q => ((vz (sg L r) (ln L r) q).map w).sum, h1.word (by decide), by omega, fun fp y g1 g2 => by have := g1 g2; omega, fun l hl => ?_, fun q hq => ?_, hsumw.le⟩)
     (fun w hw => ?_) (fun q hq es T' hP x hx => ?_) (fun es fin Ts' hP hf => ?_) fun es fin Ts' M' hP hf hpl hs hO' hput htick => ?_
   · rcases hl with hl | hl
@@ -301,7 +311,7 @@ theorem Cta.pick2 {L pv rm F B N b : Nat} (hr : r < 8) (hL2 : 16384 < L ∧ L �
         exact Free.t2 h hρ (r' := r' + 1) hr (fun y hy => by omega) hrm (fun _ _ => trivial) (fun _ _ => trivial) (fun _ => ⟨Nat.succ_pos _, by rw [Nat.add_sub_cancel]; exact hX⟩) fun h' => absurd hc h'
       · rw [ite_eq_right hc]
         exact Free.t2 h hρ (r' := r') hr (fun y hy => by omega) hrm (fun _ _ => trivial) (fun _ _ => trivial) (fun h' => absurd h' hc) fun _ => hX
-  · refine Ww.lanes (P := P) (n := B + 219) (fun q hq => ?_) fun q es T hT => by rw [hT.2]; exact (hrz q).2.1
+  · refine Ww.lanes (P := P) (n := B + 347) (fun q hq => ?_) fun q es T hT => by rw [hT.2]; exact (hrz q).2.1
     have hq1 : 32 * w + q < 1024 := by omega
     generalize 32 * w + q = q' at *
     rw [hT q' hq1]

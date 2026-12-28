@@ -67,7 +67,7 @@ theorem First.no_hand (first : C.First t c k) (spot : c.spot = grantAt)
     obtain ⟨m,d,slot,op,site⟩ := at_tensor (p := grantAt) uz (.inl rfl)
     have early : time u grantAt 5 < time t c.spot k := by
       rw [spot]
-      apply time_same (.inl (uz.trans zero.symm))
+      apply time_same (.inr ⟨by omega,by omega⟩)
       simp [tick,lane,lead,stage,side,odd]
     obtain ⟨_,_,_,_,_,took,live,done⟩ := first.started a h slot op site early
     obtain ⟨n,put⟩ := ((grant_steps h uz took live).1 lane).2.1
@@ -107,7 +107,7 @@ theorem First.no_hand (first : C.First t c k) (spot : c.spot = grantAt)
   obtain ⟨i,c',sl',op,at_⟩ := at_tensor (p := grantAt) sz (.inl rfl)
   have early : time s grantAt 4 < time t c.spot 7 := by
     rw [spot]
-    apply time_same (.inl (sz.trans zero.symm))
+    apply time_same (.inr ⟨by omega,by omega⟩)
     simp [tick,lead,even,sr,sl]
   obtain ⟨_,_,_,_,_,took,live,done⟩ := first.started a h sl' op at_ early
   obtain ⟨_,⟨p,put⟩,get⟩ := (grant_steps h sz took live).1 sl

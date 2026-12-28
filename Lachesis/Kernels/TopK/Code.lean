@@ -12,7 +12,7 @@ abbrev Line := Guard Nat × Instr Nat
 noncomputable abbrev line : Nat → Line := text.line
 
 /-- The lines before the last, an exit of the decoder's own. -/
-def used (i : Nat) : Bool := Nat.blt i 16465
+def used (i : Nat) : Bool := Nat.blt i 16370
 
 def var (s : String) (sp : Space) (base size align : Nat) : Var := ⟨s, sp, base, size, align, []⟩
 def parameter : Var := var "_ZN4vllm11cooperative20cooperative_topk_cs8ILj2048E13__nv_bfloat16EEvNS0_21CooperativeTopKParamsIXT_ET0_EE_param_0" .param 262144 40 8
@@ -42,13 +42,13 @@ def kind (l : Line) : Bool :=
 /-- A line reads the parameter at a constant address, unguarded, and branches to lines of the text. -/
 def tame : Line → Bool
   | (g, .ld _ (.sp .param) _ _ a) => g.isNone && (a matches .imm _)
-  | (_, .bra t) => Nat.blt t 16466
+  | (_, .bra t) => Nat.blt t 16371
   | _ => true
 
 structure Decoded (d : KDecoded) : Prop where
   body : ∀ i, used i = true → d.body[i]? = some (line i)
   kinds : d.body.all kind = true
-  length : d.body.length = 16466
+  length : d.body.length = 16371
   sregs : d.sregs = [.ctaid .y, .ctaid .x, .tid .x, .clusterNctarank]
   peers : d.peers = false
   paired : d.paired = false
@@ -57,20 +57,20 @@ structure Decoded (d : KDecoded) : Prop where
   unfused : d.warned.unfused = 0 ∧ d.warned.guardedUni = 0
   early : Warp.earlyInputs 6 d.body = true
   tame : d.body.all tame = true
-  last : d.body[16465]? = some (none, .exit)
+  last : d.body[16370]? = some (none, .exit)
 
 set_option maxHeartbeats 2000000 in
 theorem Decoded.of {d : KDecoded} (hd : decodeKernelText text = .ok d) : Decoded d := by
   obtain rfl := Except.ok.inj (text.decoded.symm.trans hd)
   exact { body := fun i hi => by
-            have hlt : i < 16465 := of_decide_eq_true hi
+            have hlt : i < 16370 := of_decide_eq_true hi
             rw [text.body, List.getElem?_map, List.getElem?_range (by omega)]; rfl
           kinds := by rw [text.body]; decide +kernel
           length := by rw [text.body, List.length_map, List.length_range]
           sregs := rfl, peers := rfl, paired := rfl, ext := rfl, vars := by decide +kernel, unfused := by decide +kernel
           early := by rw [text.body]; decide +kernel
           tame := by rw [text.body]; decide +kernel
-          last := by rw [text.body, List.getElem?_map, List.getElem?_range (show 16465 < 16466 by omega)]; rfl }
+          last := by rw [text.body, List.getElem?_map, List.getElem?_range (show 16370 < 16371 by omega)]; rfl }
 
 example : line 53 = (none, .st .weak (.sp .shared) 4 (.disp 47 32 288) [.imm 0, .imm 0, .imm 0, .imm 0]) := rfl
 #print axioms Decoded.of

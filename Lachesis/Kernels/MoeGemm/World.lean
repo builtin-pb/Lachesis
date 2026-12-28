@@ -4,16 +4,16 @@ import Proofs.Kit.Warp.Lanes
 /-! # A whole execution: every record as planned, and each thread's last -/
 
 namespace Lachesis.MoeGemm
-open Front Exec Exec.Ring Flow
+open Front Exec GemmListener.Ring Flow
 
 /-- A line goes on to a line, but for the last, which ends the thread. -/
 noncomputable def stays (p : Nat) : Bool := match line p with
-  | (_, .bra t) => Nat.blt t 1465 && Nat.blt (p + 1) 1465
+  | (_, .bra t) => Nat.blt t 1753 && Nat.blt (p + 1) 1753
   | (_, .brx ..) => false
   | (g, .exit) => g == none
-  | _ => Nat.blt (p + 1) 1465
-theorem all_stay : ∀ p < 1465, stays p = true := by
-  have : (List.range 1465).all stays = true := by decide +kernel
+  | _ => Nat.blt (p + 1) 1753
+theorem all_stay : ∀ p < 1753, stays p = true := by
+  have : (List.range 1753).all stays = true := by decide +kernel
   exact fun p hp => List.all_eq_true.1 this p (List.mem_range.2 hp)
 
 variable {k : KLaunch} {d : KDecoded}
@@ -35,11 +35,11 @@ theorem last_exit (h : Setup k d) {t : Thread k} {rs : List Rec} {z : State} (hr
       | nil => rintro ⟨u, hv, rfl⟩; exact ⟨s0, rfl, hv⟩
       | cons a rs' ih => rintro ⟨u, hv, hr⟩; obtain ⟨s, h1, h2⟩ := ih u hr; exact ⟨s, ⟨u, hv, h1⟩, h2⟩
     obtain ⟨g, i, hc, hF⟩ := Warp.stepFacts hv
-    have hl : s.pc < 1465 := by have := (List.getElem?_eq_some_iff.1 hc).1; rwa [h.length t] at this
+    have hl : s.pc < 1753 := by have := (List.getElem?_eq_some_iff.1 hc).1; rwa [h.length t] at this
     have hln : line s.pc = (g, i) := Option.some.inj ((h.code t (Nat.ble_eq_true_of_le hl)).symm.trans hc)
     have hst := all_stay s.pc hl
     have hpc := hF.pc hf
-    have hz : ¬z.pc < 1465 := fun hlt => by
+    have hz : ¬z.pc < 1753 := fun hlt => by
       have := h.code t (Nat.ble_eq_true_of_le hlt)
       unfold Exited at hx; rw [this] at hx; cases hx
     unfold stays at hst; rw [hln] at hst
@@ -133,7 +133,7 @@ theorem do_ {rc : Rec} (hs : Seen k d runs P ts t i x rc) (h : (rc.own[j]?).bind
   exact ⟨e, ⟨_, hs⟩, he⟩
 
 /-- Every thread waits for the last meeting, and exits after it. -/
-theorem last_meet (t : Thread k) : ∃ yb ib w b, Doo t yb ib 2 (metW (ld t.1) 2 w) b ∧ ∃ ex, H.IsExit ex ∧ H.ctaOf ex = t.1.val ∧ H.BasePath b ex := by
+theorem last_meet (t : Thread k) : ∃ yb ib w b, Doo t yb ib 2 (metW (ld t.1) 2 w) b ∧ ∃ ex, H.IsExit ex ∧ H.ctaOf ex = t.1.val ∧ H.BasePath b ex ∧ H.Before b ex := by
   obtain ⟨-, yb, hyb, ⟨q, hq⟩, -⟩ := has_round k t.1 (wp t) (ln t = Elected k t.1 (wp t)) 2 (.inr rfl)
   obtain ⟨ib, rb, hsb⟩ := W.seen_all hD hX hyb
   have hd := hsb.is
@@ -149,10 +149,11 @@ theorem last_meet (t : Thread k) : ∃ yb ib w b, Doo t yb ib 2 (metW (ld t.1) 2
     · subst h
       rw [W.in_runs hsb.rec_] at hre
       cases Option.some.inj hre; simp at hw
-  exact ⟨yb, ib, w, b, Db, ex, ⟨_, _, _, hex⟩, W.cta_own hex, W.po_path Db.ev hex (.inl hlt) Db.tc (by simp [tcgen05, hex])⟩
+  exact ⟨yb, ib, w, b, Db, ex, ⟨_, _, _, hex⟩, W.cta_own hex, W.po_path Db.ev hex (.inl hlt) Db.tc (by simp [tcgen05, hex]),
+    .single (.inl (.inl ⟨.inl (by simp [Exec.blocks, acc?, Db.ev, Op.blocks]), W.po Db.ev hex (.inl hlt), .inl (by simp [Exec.acq, acc?, Db.ev, Op.acq])⟩))⟩
 
 /-- **An access of another block's memory is within its life**: it comes after the pair has met first, and before it has met last. -/
-theorem life (hc : ld c = ld t.1) (hc' : c < 148) (D : Doo t x i j y e) (hx : 1 < x.at_ k t.1) (he : e' = e ∨ H.issueOf e' = some e) (hg : ∀ (u : Thread k) (x : Entry) (i : Nat) (w : Val) (b : E), u.1.val = c → Doo u x i 2 (metW (ld u.1) 2 w) b → H.BaseCause e' b) : H.InLifetime c e' := by
+theorem life (hc : ld c = ld t.1) (hc' : c < 148) (D : Doo t x i j y e) (hx : 1 < x.at_ k t.1) (he : e' = e ∨ H.issueOf e' = some e) (hg : ∀ (u : Thread k) (x : Entry) (i : Nat) (w : Val) (b : E), u.1.val = c → Doo u x i 2 (metW (ld u.1) 2 w) b → H.BaseOrBefore e' b) : H.InLifetime c e' := by
   obtain ⟨u, hu, -⟩ := W.thread c 0 hc' (by decide)
   constructor
   · obtain ⟨yb, ib, w, b, hib, -, Db⟩ := W.meet_wait D (n := 0) (by decide) (by simpa [meetAt] using hx)
@@ -162,7 +163,7 @@ theorem life (hc : ld c = ld t.1) (hc' : c < 148) (D : Doo t x i j y e) (hx : 1 
     rcases he with rfl | he
     · exact h1
     · exact h1.trans (.single (.inl (.inr (.inl he))))
-  · obtain ⟨yb, ib, w, b, Db, ex, h1, h2, h3⟩ := W.last_meet hD hX u
-    exact ⟨ex, h1, h2.trans hu, .inl ((hg u yb ib w b hu Db).path h3)⟩
+  · obtain ⟨yb, ib, w, b, Db, ex, h1, h2, h3, h4⟩ := W.last_meet hD hX u
+    exact ⟨ex, h1, h2.trans hu, (hg u yb ib w b hu Db).imp (·.path h3) (·.trans h4)⟩
 end Play
 end Lachesis.MoeGemm

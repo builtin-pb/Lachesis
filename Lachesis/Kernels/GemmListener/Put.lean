@@ -21,7 +21,7 @@ theorem between {n n' v' : Nat} {A : Act} {x0 x' : Entry} (hs : Sits v n A x0) (
   obtain ⟨a1, a2, a3⟩ := h; obtain ⟨a4, a5, a6, -⟩ := hs; unfold Entry.lt at h1 h2; omega
 
 /-- The row's scale. -/
-theorem row_told (R : W.Right) (D : W.Do u i x j y e) (hw : 4 ≤ wp u) (hv : v < W.sq (World.clu u)) (hx : Behind v 1309 x) (hr : W.row u v < M k) : (W.told u i).row = rowScale k d (W.row u v) := by
+theorem row_told (R : W.Right) (D : W.Do u i x j y e) (hw : 4 ≤ wp u) (hv : v < W.sq (World.clu u)) (hx : Behind v 1354 x) (hr : W.row u v < M k) : (W.told u i).row = rowScale k d (W.row u v) := by
   obtain ⟨x0, hx0, hs⟩ := (in_told (W := el u) (a := W.ans (World.clu u)) (c := u.1) (l := ln u) hv hw).2.1 (.inr hr)
   obtain ⟨i0, r, o, h⟩ := told_from R D hx0 hs (hx.lt hs (by unfold rowL; split <;> omega)) (·.row) fun {x' _ _} ht st => st.2.1 fun n hn => by
     obtain ⟨hm, h1, h2⟩ := ht (by rw [hn]; rfl)
@@ -32,7 +32,7 @@ theorem row_told (R : W.Right) (D : W.Do u i x j y e) (hw : 4 ≤ wp u) (hv : v 
   exact h.trans (row_loaded R o hs.2.2.2.1)
 
 /-- The thread's own column's scale, or the one of all. -/
-theorem scale_told (R : W.Right) (D : W.Do u i x j y e) (hw : 4 ≤ wp u) (hv : v < W.sq (World.clu u)) (hx : Behind v 1321 x) (h : InCol k u.1 (W.ans (World.clu u)) v (seat u) ∨ field k 1304 1 ≠ 1) :
+theorem scale_told (R : W.Right) (D : W.Do u i x j y e) (hw : 4 ≤ wp u) (hv : v < W.sq (World.clu u)) (hx : Behind v 1366 x) (h : InCol k u.1 (W.ans (World.clu u)) v (seat u) ∨ field k 1304 1 ≠ 1) :
     (W.told u i).scale = columnScale k d (firstCol k u.1 (W.ans (World.clu u)) v + seat u) := by
   obtain ⟨x0, hx0, hs⟩ := (in_told (W := el u) (a := W.ans (World.clu u)) (c := u.1) (l := ln u) hv hw).2.2.1 h
   obtain ⟨i0, r, o, h⟩ := told_from R D hx0 hs (hx.lt hs (by unfold colL; split <;> omega)) (·.scale) fun {x' _ _} ht st => (st.2.2 fun n hn => by
@@ -43,7 +43,7 @@ theorem scale_told (R : W.Right) (D : W.Do u i x j y e) (hw : 4 ≤ wp u) (hv : 
     have := between hs ⟨hx.1, hx.2.1⟩ T h1 h2; omega).1
   exact h.trans (col_loaded R o hs.2.2.2.1).1
 
-theorem quarter_lines : ∀ q < 4, ldL q < putL q ∧ scL q + 8 ≤ ldL q ∧ 1361 ≤ scL q ∧ (∀ q' < 4, ldL q < ldL q' → putL q + 4 ≤ ldL q') ∧ ∀ q' < 4, q' < q ∧ scL q' + 8 ≤ scL q ∨ q' = q ∨ q < q' ∧ putL q + 4 ≤ scL q' := by decide
+theorem quarter_lines : ∀ q < 4, ldL q < putL q ∧ scL q + 8 ≤ ldL q ∧ 1412 ≤ scL q ∧ (∀ q' < 4, ldL q < ldL q' → putL q + 4 ≤ ldL q') ∧ ∀ q' < 4, q' < q ∧ scL q' + 8 ≤ scL q ∨ q' = q ∨ q < q' ∧ putL q + 4 ≤ scL q' := by decide
 
 /-- **The scales of a quarter's columns.** -/
 theorem col_told (R : W.Right) (D : W.Do u i x j y e) (hw : 4 ≤ wp u) (hv : v < W.sq (World.clu u)) (hq : q < 4) (hx : Behind v (putL q) x) (hx' : x.i < putL q + 4) (hr : W.row u v < M k) (hc : W.col u v q + c < N k) (hc' : c < 32) :
@@ -57,7 +57,7 @@ theorem col_told (R : W.Right) (D : W.Do u i x j y e) (hw : 4 ≤ wp u) (hv : v 
       have T := tells hm
       unfold Tells at T; rw [hn] at T
       obtain ⟨_, -, T⟩ := T
-      have := between hs ⟨hx.1, hx.2.1⟩ T h1 h2; have : colL k ≤ 1320 := by unfold colL; split <;> omega
+      have := between hs ⟨hx.1, hx.2.1⟩ T h1 h2; have : colL k ≤ 1365 := by unfold colL; split <;> omega
       omega).2 c fun n hn => by
         obtain ⟨hm, h1, h2⟩ := ht (by rw [hn]; rfl)
         have T := stands hm
@@ -93,7 +93,7 @@ theorem col_told (R : W.Right) (D : W.Do u i x j y e) (hw : 4 ≤ wp u) (hv : v 
       rw [this, S, h1, h2, hclu, Nat.mod_mod, World.col, Nat.add_assoc]
       exact Nat.mod_eq_of_lt (single_bits ..).1
   · obtain ⟨x0, hx0, hs⟩ := one (.inr hf)
-    have hl : colL k = 1311 := by unfold colL; rw [ite_eq_right hf]
+    have hl : colL k = 1356 := by unfold colL; rw [ite_eq_right hf]
     rw [hl] at hs
     obtain ⟨i0, r, o, h⟩ := told_from R D hx0 hs (hx.lt hs (by omega)) (·.col c) fun {x' _ _} ht st => (st.2.2 fun n hn => by
       obtain ⟨hm, h1, h2⟩ := ht (by rw [hn]; rfl)

@@ -66,34 +66,32 @@ theorem Plan.origin {x : Ev Location}
     (hr : r < 8) (idx : t.1.val = launch j 4 r) (staged : C.direct j r = false)
     (pa : P.Aligned) (p : Plan P r (C.slots j) t.2.1.val t.2.2.val false)
     (live : used t.2.1.val (C.slots j) p.count)
-    (ha : a < if t.2.2.val < 128 then 4 else 3) (hb : b < 4)
+    (active : t.2.2.val < 224) (ha : a < 4) (hb : b < 4)
     (ev : H.X.ev e = .own t
-      (t,readAt (after (entry t.1.val) t.2.1.val t.2.2.val) t.2.2.val a+2) k x) :
+      (t,entry t.1.val+65+a) k x) :
     ∀ z < 4, bits ((p.vs a).get b % 2^32) (8*z) 8 =
-      (C.data (localMem j r 4) (t.2.1.val*rowBytes+16*t.2.2.val+4096*a+4*b+z)).val := by
+      (C.data (localMem j r 4) (t.2.1.val*rowBytes+16*t.2.2.val+3584*a+4*b+z)).val := by
   have hk : t.1.val/8%6 = 4 := by unfold launch at idx; omega
   have ct : t.1.val/48 = j := by unfold launch at idx; omega
   have rt : t.1.val%8 = r := by unfold launch at idx; omega
-  obtain ⟨hx,hu⟩ := H.stage_dims t hk
+  have hx := (H.stage_dims t hk).1
   rw [ct,rt,staged] at hx
   simp only [Bool.false_eq_true,ite_false] at hx
   have hj : j < C.count := ct ▸ H.contract.bound t.1
   have hm := (H.contract.valid.step j hj).1
-  let v := 896*t.2.1.val+t.2.2.val+256*a
-  have hv : v < 896*(8*C.slots j) := by unfold v; split at ha <;> omega
-  have cast : t.2.1.val*rowBytes+16*t.2.2.val+4096*a = 16*v := by unfold v rowBytes; omega
+  let v := 896*t.2.1.val+t.2.2.val+224*a
+  have hv : v < 896*(8*C.slots j) := by unfold v; omega
+  have cast : t.2.1.val*rowBytes+16*t.2.2.val+3584*a = 16*v := by unfold v rowBytes; omega
   have mem : S.launches[t.1].memory 8 = localMem j r 5 := by
     have reg := H.tensor_at t.1 (i := 0) (p := 5) (by
       rw [hk,ct,rt]; simp [Calls.tensors,staged])
     exact reg.memory.trans (by rw [ct,rt])
-  refine History.vector_word (vec := p.vs a) pa ev (p.staged_read rfl live ha) (by omega) hb mem
-    (fun z => (C.data (localMem j r 4) (t.2.1.val*rowBytes+16*t.2.2.val+4096*a+4*b+z)).val) ?_
+  refine History.vector_word (vec := p.vs a) pa ev (p.staged_read rfl live active ha) (by omega) hb mem
+    (fun z => (C.data (localMem j r 4) (t.2.1.val*rowBytes+16*t.2.2.val+3584*a+4*b+z)).val) ?_
   intro e' rd z hz f rf
   rw [cast] at rd rf ⊢
-  have earlier : entry t.1.val + Site.stageGrid <
-      readAt (after (entry t.1.val) t.2.1.val t.2.2.val) t.2.2.val a := by
-    unfold after readAt Site.stageGrid
-    split_ifs <;> omega
+  have earlier : entry t.1.val + Site.stageGrid < entry t.1.val+60+a := by
+    unfold Site.stageGrid; omega
   have past := Exchange.past pa rd earlier p.grid
   exact staged_byte W plans hr idx staged hv hb hz rd past rf
 

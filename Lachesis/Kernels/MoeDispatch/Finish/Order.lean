@@ -11,7 +11,7 @@ namespace Lachesis.Dispatch.Send.Plan
 open Front Warp Finish
 
 variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread}
-    {P : H.Prefix t (fun _ => True)} {j r n z u i k d m f h l : Nat}
+    {P : H.Prefix t (Router.PairSupplied (S:=S) t.1)} {j r n z u i k d m f h l : Nat}
     {p : Plan P j r n z u}
 
 private theorem offer_lt (p : Plan P j r n z u) (hn : n ≠ 0) (hu : u < 32) (hm : m < 4) :

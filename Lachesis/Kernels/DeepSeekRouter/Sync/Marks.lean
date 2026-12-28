@@ -31,18 +31,18 @@ theorem early_mark (h : m < 11) : Mark P m (action t m) := by
   · apply Mark.of_path D.path.path (i:=6) _ (Named.ballot _ _ _ _ _) (Intake.initial D.reply)
     · exact ⟨_,_,_,.inl rfl⟩
     · simp [headEvents,Cluster.early]
-  · apply Mark.of_path D.path.path (i:=42) _ (Named.barrier _ _ 40 D.block) (Intake.bar _ _ _ _)
+  · apply Mark.of_path D.path.path (i:=43) _ (Named.barrier _ _ 41 D.block) (Intake.bar _ _ _ _)
     · exact ⟨_,_,rfl⟩
     · simp [headEvents,cleared]
-  · apply Mark.of_path D.early (i:=D.d.arrived t A.ℓ) _ (release_named _ _ 778 0 D.s.arrive)
+  · apply Mark.of_path D.early (i:=D.d.arrived t A.ℓ) _ (release_named _ _ 782 0 D.s.arrive)
       (Intake.release _ _ _ _ _)
     · exact ⟨_,_,rfl⟩
     · simp [earlyEvents,Sheet.events,published]
-  · apply Mark.of_path D.early (i:=D.d.arrived t A.ℓ + 1) _ (wait_named _ _ 779 0 D.s.wait)
+  · apply Mark.of_path D.early (i:=D.d.arrived t A.ℓ + 1) _ (wait_named _ _ 783 0 D.s.wait)
       (Intake.wait _ _ _ _ _)
     · exact ⟨_,_,rfl⟩
     · simp [earlyEvents,Sheet.events,published]
-  · apply Mark.of_path D.early (i:=releaseAt t A.ℓ D.d) _ (release_named _ _ 989 1 D.s.release)
+  · apply Mark.of_path D.early (i:=releaseAt t A.ℓ D.d) _ (release_named _ _ 1000 1 D.s.release)
       (Intake.release _ _ _ _ _)
     · exact ⟨_,_,rfl⟩
     · simp [earlyEvents,Sheet.events]
@@ -61,7 +61,7 @@ theorem early_mark (h : m < 11) : Mark P m (action t m) := by
     · exact ⟨_,_,_,.inl rfl⟩
     · exact ⟨_,_,_,.inr rfl⟩
   obtain rfl : m = 5 := by omega
-  apply Mark.of_path D.early (i:=vectorAt t A.ℓ D.d) _ (Named.barrier _ _ 1032 D.s.block)
+  apply Mark.of_path D.early (i:=vectorAt t A.ℓ D.d) _ (Named.barrier _ _ 1046 D.s.block)
     (Intake.bar _ _ _ _)
   · exact ⟨_,_,rfl⟩
   · simp [earlyEvents,Sheet.events,vectorEvents]
@@ -80,23 +80,23 @@ theorem mark (lt : m < counterMeet t+3) (enough : 11 ≤ m → D.Full) :
     have : m = 11 := by rw [counterMeet,ite_eq_left hw] at le; omega
     subst m
     rw [ite_eq_right (by omega),ite_eq_right (by omega)]
-    have nn := Named.ballot (S:=S) t 11 1548 0 z.election
-    apply Mark.of_path w.path (i:=j+8+8) _ nn (Intake.later nn.first (by decide))
+    have nn := Named.ballot (S:=S) t 11 1571 0 z.election
+    apply Mark.of_path w.path (i:=j+9+8) _ nn (Intake.later nn.first (by decide))
     · exact ⟨_,_,_,.inl rfl⟩
     · simp [Suffix.events,counters]; exact .inr (.inl hw)
   · rw [ite_eq_left (by omega)]
-    apply Mark.of_path w.path (i:=readyAt t j+1) _ (Named.barrier _ _ 1559 z.block)
+    apply Mark.of_path w.path (i:=readyAt t j+4) _ (Named.barrier _ _ 1585 z.block)
       (Intake.bar _ _ _ _)
     · exact ⟨_,_,rfl⟩
     · simp [Suffix.events,readyOffsets]
   rcases (show m = counterMeet t + 1 ∨ m = counterMeet t + 2 by omega) with rfl|rfl
   · rw [ite_eq_right (by omega),ite_eq_left rfl]
-    apply Mark.of_path w.path (i:=readyAt t j+2) _ (wait_named _ _ 1560 1 z.wait)
+    apply Mark.of_path w.path (i:=readyAt t j+5) _ (wait_named _ _ 1586 1 z.wait)
       (Intake.wait _ _ _ _ _)
     · exact ⟨_,_,rfl⟩
     · simp [Suffix.events,readyOffsets]
   · rw [ite_eq_left (by omega)]
-    apply Mark.of_path w.path (i:=finishAt t A.ℓ D.d j+3) _ (Named.barrier _ _ 2213 z.endGate)
+    apply Mark.of_path w.path (i:=finishAt t A.ℓ D.d j+3) _ (Named.barrier _ _ 2239 z.endGate)
       (Intake.bar _ _ _ _)
     · exact ⟨_,_,rfl⟩
     · simp [Suffix.events,done]

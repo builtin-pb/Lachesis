@@ -15,10 +15,10 @@ namespace Lachesis.Dispatch
 open Front Lachesis.Flow
 open AllReduce (VectorRead)
 
-abbrev Site.lastWarp := 606
-abbrev Site.passCount := 612
-abbrev Site.sendSpin := 665
-abbrev Site.sendExit := 670
+abbrev Site.lastWarp := 744
+abbrev Site.passCount := 750
+abbrev Site.sendSpin := 804
+abbrev Site.sendExit := 809
 
 namespace Finish
 noncomputable section
@@ -28,7 +28,7 @@ variable {S : Launches}
 def shuffleAt (i n u : Nat) := if u ≠ 0 ∨ n = 0 then i+9 else i+13
 def passAt (i n u : Nat) := shuffleAt i n u + (if u = 0 then 6 else 5)
 def flagAt (i u : Nat) := if u < 8 then i+29 else i+2
-def acquireAt (i u : Nat) := if u < 8 then i+27 else i+6
+def acquireAt (i u : Nat) := if u < 8 then i+28 else i+7
 
 def word (u : Nat) := ind (u = 0)
 def vote (n u : Nat) (a : VectorRead) :=
@@ -83,15 +83,18 @@ structure Flag where
   phase : VectorRead
   spin : Told
 
+/-- Dispatch posts the odd tag immediately before the stored even tag. -/
+def Flag.value (a : Flag) := (a.phase.get 0 + 4294967295)%2^32
+
 def Flag.records (a : Flag) (κ : Fin S.launches.length) (C : Calls) (i r u : Nat) : Actions :=
   [(i+1,Send.field (S:=S) κ 10288 8 (C.buffer r r)),
    (i+3,readVec (heapVec κ.val r 0 4 1) .weak a.phase.told),
-   (i+4,⟨[[.fence (.thread .release .sys)]],[]⟩)] ++
+   (i+5,⟨[[.fence (.thread .release .sys)]],[]⟩)] ++
   (if u < 8 then
-    [(i+11,Send.field (S:=S) κ (8240+8*u) 8 (C.buffer r u + At.dispatch 0)),
-     (i+13,writeVec (heapVec κ.val u (At.dispatch r) 4 1) (.strong .relaxed .sys) 4 [a.phase.get 0]),
-     (i+20,Send.field (S:=S) κ (8240+8*r) 8 (C.buffer r r + At.dispatch 0)),
-     (i+23,Dispatch.spin (heapBytes κ.val r (At.dispatch u) 4) (a.phase.get 0) a.spin)]
+    [(i+12,Send.field (S:=S) κ (8240+8*u) 8 (C.buffer r u + At.dispatch 0)),
+     (i+14,writeVec (heapVec κ.val u (At.dispatch r) 4 1) (.strong .relaxed .sys) 4 [a.value]),
+     (i+21,Send.field (S:=S) κ (8240+8*r) 8 (C.buffer r r + At.dispatch 0)),
+     (i+24,Dispatch.spin (heapBytes κ.val r (At.dispatch u) 4) a.value a.spin)]
   else []) ++ [(acquireAt i u,⟨[[.fence (.thread .acquire .sys)]],[]⟩)]
 
 structure Data where

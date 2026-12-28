@@ -9,7 +9,7 @@ namespace Lachesis.Dispatch.Finish
 open Front Warp Exec
 
 variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread}
-    {P : H.Prefix t (fun _ => True)} {n j r z u b : Nat}
+    {P : H.Prefix t (Router.PairSupplied (S:=S) t.1)} {n j r z u b : Nat}
     (p : Send.Plan P j r n z u)
 
 theorem pass_wait (hk : t.1.val/8%6 = 1) (hu : u < 32) (yes : p.last.bid.chosen) :

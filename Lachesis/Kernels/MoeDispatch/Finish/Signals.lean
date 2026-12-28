@@ -43,7 +43,7 @@ theorem released (hw : D.Sent j s r w) : ∃ f, Released H f w := by
   obtain rfl : t.1.val%8 = s := by unfold Dispatch.launch at idx; omega
   let p := D.plan t hk
   obtain ⟨f,hf,po⟩ := previous (D.aligned t hk) ev (i:=postAt p.triggerAt
-    (C.rows (t.1.val/48) (t.1.val%8)) t.2.2.val+4) (k:=0)
+    (C.rows (t.1.val/48) (t.1.val%8)) t.2.2.val+5) (k:=0)
     (x:=.fence (.thread .release .sys)) (by unfold p; omega)
     (by rw [Send.Plan.triggerAt,release_at p.post.path (by omega) yes]; rfl)
   exact ⟨f,t,_,_,hf,po⟩
@@ -51,7 +51,7 @@ theorem released (hw : D.Sent j s r w) : ∃ f, Released H f w := by
 theorem winner_of_post {hk : t.1.val/8%6 = 1}
     (hs : s < 8) (idx : t.1.val = Dispatch.launch j 1 s)
     (hu : t.2.2.val < 8) (yes : (D.plan t hk).last.bid.chosen)
-    (hw : AtStep H t (postAt (D.plan t hk).triggerAt (C.rows j s) t.2.2.val+13) 0 w) :
+    (hw : AtStep H t (postAt (D.plan t hk).triggerAt (C.rows j s) t.2.2.val+14) 0 w) :
     D.Winner j s t.2.1.val := by
   obtain ⟨_,ev⟩ := hw
   exact (D.won (hk:=hk) hs idx (by omega) ev

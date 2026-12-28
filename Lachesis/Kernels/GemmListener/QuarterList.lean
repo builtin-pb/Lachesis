@@ -9,10 +9,10 @@ namespace Lachesis.GemmListener.Quarter
 open Front
 
 /-- The lines of quarter `q`: the first store to its buffer, the meeting behind them, the copy, the meeting behind it, and the first load of its scales. -/
-def putL (q : Nat) : Nat := [1459, 1569, 1680, 1797].getD q 0
-def barL (q : Nat) : Nat := [1466, 1576, 1687, 1804].getD q 0
-def cpL (q : Nat) : Nat := [1470, 1581, 1692, 1809].getD q 0
-def scL (q : Nat) : Nat := [1361, 1478, 1589, 1700].getD q 0
+def putL (q : Nat) : Nat := [1506, 1616, 1727, 1844].getD q 0
+def barL (q : Nat) : Nat := [1513, 1623, 1734, 1851].getD q 0
+def cpL (q : Nat) : Nat := [1517, 1628, 1739, 1856].getD q 0
+def scL (q : Nat) : Nat := [1412, 1525, 1636, 1747].getD q 0
 
 /-- Where a thread of the block stores its results of a quarter. -/
 def putAt (at' q j : Nat) : Nat := bufAt q + (64 * at' + 16 * (at' / 2 % 4 ^^^ j))
@@ -20,12 +20,12 @@ def putAt (at' q j : Nat) : Nat := bufAt q + (64 * at' + 16 * (at' / 2 % 4 ^^^ j
 /-- What an entry of thread `c`, `w`, `l`'s list is, by its action. -/
 def Stands (k : KLaunch) (c w l : Nat) (a : Nat → Nat) (V : Nat) (x : Entry) : Prop :=
   match x.act with
-  | .init o _ | .wait o .. | .arrive _ o .. | .commit o _ => o + 8 ≤ 352
+  | .init o _ | .wait o .. | .query o .. | .arrive _ o .. | .commit o _ => o + 8 ≤ 352
   | .ask s | .answer s _ => s < 2
   | .load _ o o' .. => 33792 ≤ o ∧ o' + 8 ≤ 352
   | .put o q j _ => 4 ≤ w ∧ x.lead = false ∧ q < 4 ∧ j < 4 ∧ o = putAt (32 * (w - 4) + l) q j ∧ ∃ v < V, x.v = v + 1 ∧ x.j = 0 ∧ x.i = putL q + j
   | .store q X Y Z => w = 4 ∧ x.lead = false ∧ q < 4 ∧ ∃ v < V, x.v = v + 1 ∧ x.j = 0 ∧ x.i = cpL q ∧ X = (firstCol k c a v + 32 * q) % 2 ^ 32 ∧ Y = ownRow k c a v ∧ Z = slice k c a v
-  | .stage i _ => 4 ≤ w ∧ x.lead = false ∧ field k 1304 1 = 1 ∧ i = 32 * (w - 4) + l ∧ ∃ v < V, x.v = v + 1 ∧ x.j = 0 ∧ x.i = 1321
+  | .stage i _ => 4 ≤ w ∧ x.lead = false ∧ field k 1304 1 = 1 ∧ i = 32 * (w - 4) + l ∧ ∃ v < V, x.v = v + 1 ∧ x.j = 0 ∧ x.i = 1366
   | .cols i => 4 ≤ w ∧ x.lead = false ∧ field k 1304 1 = 1 ∧ ∃ q < 4, ∃ n < 8, i = 8 * q + n ∧ ∃ v < V, x.v = v + 1 ∧ x.j = 0 ∧ x.i = scL q + n
   | .barSync id _ => x.lead = false ∧ (id = 1 → 4 ≤ w ∧ ∃ v < V, x.v = v + 1 ∧ x.j = 0 ∧ x.i ∈ laps k)
   | _ => True
@@ -83,10 +83,10 @@ theorem stands_storing {v : Nat} (hv : v < V) (hw : 4 ≤ w) (hx : x ∈ storing
     · trivial
     · trivial
     · exact ⟨rfl, fun _ => ⟨hw, v, hv, rfl, rfl, hb⟩⟩
-  have lap {i : Nat} (h : i ∈ [1466, 1476, 1576, 1587, 1687, 1698, 1804, 1817]) : i ∈ laps k := List.mem_append_right _ h
+  have lap {i : Nat} (h : i ∈ [1513, 1523, 1623, 1634, 1734, 1745, 1851, 1864]) : i ∈ laps k := List.mem_append_right _ h
   unfold storing at hx
   simp only [List.mem_append] at hx
-  rcases hx with ((((((((((((((h | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h)
+  rcases hx with (((((((((((((((h | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h)
   · exact stands_reading h
   · unfold scaleRow at h; split at h <;> (try split at h) <;> simp at h <;> subst h <;> trivial
   · unfold scaleCol at h
@@ -100,6 +100,7 @@ theorem stands_storing {v : Nat} (hv : v < V) (hw : 4 ≤ w) (hx : x ∈ storing
         · obtain rfl := List.mem_singleton.1 h; exact ⟨hw, rfl, hf, rfl, v, hv, rfl, rfl, rfl⟩
       · obtain rfl := List.mem_singleton.1 h; exact ⟨rfl, fun _ => ⟨hw, v, hv, rfl, rfl, by simp [laps, hf]⟩⟩
     · obtain rfl := List.mem_singleton.1 h; trivial
+  · obtain rfl := List.mem_singleton.1 h; simp only [Stands, tfullAt]; omega
   all_goals first
     | exact hS (by decide) rfl h
     | exact hP (by decide) rfl (lap (by decide)) h
@@ -126,25 +127,23 @@ theorem stands (hx : x ∈ acts k c w l W a V) : Stands k c w l a V x := by
     split at h
     · unfold loading at h
       simp only [List.mem_append, List.mem_ite_nil_right, List.mem_cons, List.not_mem_nil, or_false] at h
-      rcases h with ((⟨-, rfl | rfl⟩ | h) | rfl) | h
+      rcases h with (((⟨-, rfl | rfl⟩ | rfl) | h) | rfl) | h
       · simp only [Stands, askedAt]; omega
       · simp only [Stands, goAt]; omega
+      · simp only [Stands, emptyAt]; omega
       · obtain ⟨j, -, -, h⟩ := mem_loop.1 h
         unfold load1 at h
         simp only [List.mem_append, List.mem_ite_nil_right, List.mem_cons, List.not_mem_nil, or_false] at h
-        rcases h with ((rfl | rfl) | ⟨-, rfl⟩) | rfl | rfl | rfl <;> simp only [Stands, emptyAt, fullAt, rowsAt, colsAt] <;> omega
+        rcases h with (((rfl | rfl) | ⟨-, rfl⟩) | rfl | rfl | rfl | rfl) | ⟨-, rfl⟩ <;> simp only [Stands, emptyAt, fullAt, rowsAt, colsAt] <;> omega
       · trivial
       · exact stands_reading h
     split at h
     · unfold listening at h
-      simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at h
-      rcases h with ((rfl | h) | rfl) | h
-      · trivial
+      rcases List.mem_append.1 h with h | h
       · obtain ⟨j, -, -, h⟩ := mem_loop.1 h
         unfold hear1 at h
-        simp only [List.mem_append, List.mem_ite_nil_right, List.mem_cons, List.not_mem_nil, or_false] at h
-        rcases h with ((rfl | rfl | rfl) | ⟨-, rfl⟩) | rfl | rfl <;> simp only [Stands, emptyAt, fullAt] <;> omega
-      · trivial
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+        rcases h with rfl | rfl | rfl | rfl | rfl <;> simp only [Stands, emptyAt, fullAt] <;> omega
       · exact stands_reading h
     split at h
     · unfold asking at h
@@ -164,13 +163,14 @@ theorem stands (hx : x ∈ acts k c w l W a V) : Stands k c w l a V x := by
       dsimp only at h
       split at h
       · simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at h
-        rcases h with ((h | rfl) | h) | rfl | rfl
+        rcases h with ((h | rfl | rfl) | h) | rfl | rfl
         · exact stands_reading h
+        · simp only [Stands, fullAt]; omega
         · simp only [Stands, temptyAt]; omega
         · obtain ⟨j, -, -, h⟩ := mem_loop.1 h
           unfold mul1 at h
-          simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-          rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [Stands, emptyAt, fullAt] <;> omega
+          simp only [List.mem_append, List.mem_ite_nil_right, List.mem_cons, List.not_mem_nil, or_false] at h
+          rcases h with ((rfl | rfl | rfl | rfl | rfl) | ⟨-, rfl⟩) | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [Stands, emptyAt, fullAt] <;> omega
         · trivial
         · simp only [Stands, tfullAt]; omega
       · exact stands_reading h
@@ -233,18 +233,18 @@ theorem in_storing {v q : Nat} (hv : v < V) (hw : 4 ≤ w) (hq : q < 4) :
     exact ⟨⟨_, _, _, _, of_storing hv hw (hs _ (.head _)), rfl, rfl, rfl, rfl, rfl⟩, ⟨_, of_storing hv hw (hs _ (.tail _ (.head _))), rfl, rfl, rfl, rfl, rfl⟩, ⟨_, of_storing hv hw (hs _ (.tail _ (.tail _ (.head _)))), rfl, rfl, rfl, rfl, rfl⟩⟩
   let m := if field k 1304 1 = 1 then m0 w + 1 + v * meets4 k + 1 else m0 w + 1 + v * meets4 k
   obtain rfl | rfl | rfl | rfl : q = 0 ∨ q = 1 ∨ q = 2 ∨ q = 3 := by omega
-  · obtain ⟨h1, h2, h3⟩ := hP (m := m) (i := 1378) (i' := 1459) (i'' := 1466) (fun _ _ => by here) rfl rfl
-    exact ⟨h1, h2, h3, hC (m := m + 2) (i := 1470) (i' := 1476) (fun _ _ => by here) rfl⟩
-  · obtain ⟨h1, h2, h3⟩ := hP (m := m + 3) (i := 1488) (i' := 1569) (i'' := 1576) (fun _ _ => by here) rfl rfl
-    exact ⟨h1, h2, h3, hC (m := m + 5) (i := 1581) (i' := 1587) (fun _ _ => by here) rfl⟩
-  · obtain ⟨h1, h2, h3⟩ := hP (m := m + 6) (i := 1599) (i' := 1680) (i'' := 1687) (fun _ _ => by here) rfl rfl
-    exact ⟨h1, h2, h3, hC (m := m + 8) (i := 1692) (i' := 1698) (fun _ _ => by here) rfl⟩
-  · obtain ⟨h1, h2, h3⟩ := hP (m := m + 9) (i := 1710) (i' := 1797) (i'' := 1804) (fun _ _ => by here) rfl rfl
-    exact ⟨h1, h2, h3, hC (m := m + 12) (i := 1809) (i' := 1817) (fun _ _ => by here) rfl⟩
+  · obtain ⟨h1, h2, h3⟩ := hP (m := m) (i := 1425) (i' := 1506) (i'' := 1513) (fun _ _ => by here) rfl rfl
+    exact ⟨h1, h2, h3, hC (m := m + 2) (i := 1517) (i' := 1523) (fun _ _ => by here) rfl⟩
+  · obtain ⟨h1, h2, h3⟩ := hP (m := m + 3) (i := 1535) (i' := 1616) (i'' := 1623) (fun _ _ => by here) rfl rfl
+    exact ⟨h1, h2, h3, hC (m := m + 5) (i := 1628) (i' := 1634) (fun _ _ => by here) rfl⟩
+  · obtain ⟨h1, h2, h3⟩ := hP (m := m + 6) (i := 1646) (i' := 1727) (i'' := 1734) (fun _ _ => by here) rfl rfl
+    exact ⟨h1, h2, h3, hC (m := m + 8) (i := 1739) (i' := 1745) (fun _ _ => by here) rfl⟩
+  · obtain ⟨h1, h2, h3⟩ := hP (m := m + 9) (i := 1757) (i' := 1844) (i'' := 1851) (fun _ _ => by here) rfl rfl
+    exact ⟨h1, h2, h3, hC (m := m + 12) (i := 1856) (i' := 1864) (fun _ _ => by here) rfl⟩
 
 /-- The scale that each thread stages in a square, and the meeting behind it. -/
-theorem in_stage {v : Nat} (hv : v < V) (hw : 4 ≤ w) (hf : field k 1304 1 = 1) : (∃ own, ∃ x ∈ acts k c w l W a V, Sits v 1321 (.stage (32 * (w - 4) + l) own) x) ∧ ∃ x ∈ acts k c w l W a V, Sits v 1324 (.barSync 1 128) x := by
-  have hs {m : Nat} (h : ∀ x ∈ scaleCol k c w l a v m, x ∈ storing k c w l a v) : (∃ own, ∃ x ∈ acts k c w l W a V, Sits v 1321 (.stage (32 * (w - 4) + l) own) x) ∧ ∃ x ∈ acts k c w l W a V, Sits v 1324 (.barSync 1 128) x := by
+theorem in_stage {v : Nat} (hv : v < V) (hw : 4 ≤ w) (hf : field k 1304 1 = 1) : (∃ own, ∃ x ∈ acts k c w l W a V, Sits v 1366 (.stage (32 * (w - 4) + l) own) x) ∧ ∃ x ∈ acts k c w l W a V, Sits v 1369 (.barSync 1 128) x := by
+  have hs {m : Nat} (h : ∀ x ∈ scaleCol k c w l a v m, x ∈ storing k c w l a v) : (∃ own, ∃ x ∈ acts k c w l W a V, Sits v 1366 (.stage (32 * (w - 4) + l) own) x) ∧ ∃ x ∈ acts k c w l W a V, Sits v 1369 (.barSync 1 128) x := by
     unfold scaleCol at h
     rw [ite_eq_left hf] at h
     refine ⟨?_, _, of_storing hv hw (h _ (List.mem_append_right _ (.head _))), rfl, rfl, rfl, rfl, rfl⟩
@@ -267,7 +267,7 @@ theorem in_quarter (hv : v < W.sq (World.clu t)) (hw : 4 ≤ wp t) (hq : q < 4) 
     (wp t = 4 → (∃ X Y Z, ∃ x ∈ W.prog t, Sits v (cpL q) (.store q X Y Z) x) ∧ (∃ x ∈ W.prog t, Sits v (cpL q + 1) .commitG x) ∧ ∃ x ∈ W.prog t, Sits v (cpL q + 2) .waitRead x) :=
   in_storing hv hw hq
 theorem in_scale (hv : v < W.sq (World.clu t)) (hw : 4 ≤ wp t) (hf : field k 1304 1 = 1) :
-    (∃ own, ∃ x ∈ W.prog t, Sits v 1321 (.stage (32 * (wp t - 4) + ln t) own) x) ∧ ∃ x ∈ W.prog t, Sits v 1324 (.barSync 1 128) x := in_stage hv hw hf
+    (∃ own, ∃ x ∈ W.prog t, Sits v 1366 (.stage (32 * (wp t - 4) + ln t) own) x) ∧ ∃ x ∈ W.prog t, Sits v 1369 (.barSync 1 128) x := in_stage hv hw hf
 end
 
 end Lachesis.GemmListener.Quarter

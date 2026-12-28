@@ -1,7 +1,11 @@
 import Kernels.GemmFp4.PhaseLife
-import Proofs.Kit.LemSync
+import Kernels.GemmFp4.Did
+import Kernels.GemmFp4.RingOrders
 
-/-! # The last paired handshake establishes both blocks are still alive -/
+/-! # The last paired handshake establishes both blocks are still alive
+
+Warp 0 crosses a full release fence once the pair's allocation is behind it, and arrives, relaxed, before the free: what comes before
+that fence comes before the other CTA leaves. -/
 namespace Lachesis.GemmFp4
 open Front Static Warp Exec Stall
 set_option maxRecDepth 5000
@@ -17,7 +21,7 @@ variable {ℓ : KLaunch} {E : Type} {X : Exec (ids (Thread ℓ) Nat Nat Loc) E}
 
 open Flow (Took)
 
-theorem farewell_made (w0 : kind t = 0) {q : Nat} (hq : q = 878 ∨ q = 879) :
+theorem farewell_made (w0 : kind t = 0) {q : Nat} (hq : q = 884 ∨ q = 885) :
     Made t (wins ℓ t) (farewell t q) :=
   (made_iff (show q ∈ control by rcases hq with rfl | rfl <;> decide)).mpr (.inr (.inr ⟨rfl,by
     change (role t (wins ℓ t)).inTail q = true
@@ -25,7 +29,7 @@ theorem farewell_made (w0 : kind t = 0) {q : Nat} (hq : q = 878 ∨ q = 879) :
 
 include a h hr hx ad done
 theorem peer_closes (w0 : kind t = 0) :
-    ∃ (m : Nat) (c : Slot), ∃ g x f, (tape t (wins ℓ t))[m]? = some c ∧ c.spot = farewell t 878 ∧
+    ∃ (m : Nat) (c : Slot), ∃ g x f, (tape t (wins ℓ t))[m]? = some c ∧ c.spot = heading 649 ∧
       X.ev g = .own t (t,m) 0 x ∧ X.tcgen05 g = false ∧ X.IsExit f ∧ X.ctaOf f = other t ∧ X.BasePath g f := by
   obtain ⟨nm,one,cover,key,_,_,clu,_⟩ := id hx
   have rl := rank_lt t
@@ -37,7 +41,7 @@ theorem peer_closes (w0 : kind t = 0) :
   have tid : t.2.val < 32 := by unfold kind at w0; split_ifs at w0 <;> omega
   obtain ⟨n,d,r',s',v,past,at_,active,dp,row,_,took⟩ := complete_call a h hr hx ad done
     (farewell_made k0 (.inr rfl))
-  change Took _ _ (wait .acquire .cluster 848 (place (rank s) paired) 0) _ _ at took
+  change Took _ _ (wait .acquire .cluster 850 (place (rank s) paired) 0) _ _ at took
   obtain ⟨_,y,shape⟩ := wait_steps (h.mbar (t := s) .own (by decide) (by decide)) took
   rw [cta] at shape
   obtain ⟨q,ev⟩ := hx.own_event (t:=s) (i:=n) (k:=1) (j:=0)
@@ -47,11 +51,14 @@ theorem peer_closes (w0 : kind t = 0) :
     ⟨real,s,n,d,past.le,at_,active,⟨k0,cta,rfl,dp⟩,.acquire,.cluster,y,ev⟩
   obtain ⟨m,c,r,z,_,prior,slot,act,cp,hit,_,run⟩ := complete_call a h hr hx ad done
     (farewell_made w0 (.inl rfl))
-  change Took _ _ (.arrive (.strong (.relaxed,.release) .cluster) .cluster 847
+  obtain ⟨i,_,less,D⟩ := (⟨hit,⟨c,slot,act,cp⟩,_,_,run⟩ : Did runs t (farewell t 884) m r).prior a h hr hx ad
+    (p' := heading 649) ((made_iff (by decide : 649 ∈ control)).mpr (.inl ⟨rfl,by simp [Role.inHead,heading,role,w0]⟩)) (by earlier)
+  obtain ⟨k,hk⟩ := D.fence hx (c := .thread .release .cluster) fun _ => rfl
+  change Took _ _ (.arrive (.strong (.relaxed,.relaxed) .cluster) .cluster 849
     (.imm (place (1 - rank t) paired)) (.imm 1) (.imm 0)) _ _ at run
   obtain ⟨x,rfl⟩ := arrival_record (h.mbar (t := t) (.pair _ (by omega)) (by decide) (by decide)) (by decide) run
   have own : ownAt runs t m 0 0 = some (.acc ⟨(Word.paired (other t)).fp,
-      .rmw (.strong (.relaxed,.release) .cluster) (.mb 1 0) (some .ret) x⟩) := by rw [ownAt,hit]; rfl
+      .rmw (.strong (.relaxed,.relaxed) .cluster) (.mb 1 0) (some .ret) x⟩) := by rw [ownAt,hit]; rfl
   obtain ⟨g,ng⟩ := cover (.own t m 0 0) (by simp [Prog.evAt,own])
   have ea := Prog.ev_own key ng own
   have arr : (ledger (fun t => (runs t).length) X nm).arr (.paired (other t)) 0 t.2.val g :=
@@ -60,15 +67,13 @@ theorem peer_closes (w0 : kind t = 0) :
   have group : X.cluOf g = X.cluOf q := by
     rw [cluOf,cluOf,hx.own_cta ea,hx.own_cta ev,clu]
     exact h.clu_same (show pair t = pair s by rw [near.1,← cta];rfl)
-  have strong : X.MorallyStrong g q := MorallyStrong.of_acc ea ev (.inr ⟨by
-    rw [ScopeIncludes,scope?,acc?,ea]; exact group,by rw [ScopeIncludes,scope?,acc?,ev]; exact group.symm⟩)
-  have writes : X.Writes g := by rw [Exec.Writes,acc?,ea]; rfl
-  have obs := (saw a h hr hx ad key one arr wait Nat.one_pos).2 strong
-  have sync := LemSync.handoff_sync writes (by rw [Exec.rel,acc?,ea]; rfl) ev
-    (by rw [Exec.acq,acc?,ev]; rfl) obs strong
-  obtain ⟨f,n',he,home,po⟩ := exits a h hr hx ad done at_ active (by rw [dp]; exact (by decide : 879 ≠ 883)) ev
-  exact ⟨m,c,g,_,f,slot,cp,ea,by rw [Exec.tcgen05,ea],⟨_,_,_,he⟩,home.trans cta,
-    (sync.base (LemSync.not_restrictedFence_of_writes writes) (not_restrictedFence_acc ev)).trans
+  have wide : X.cluOf k = X.cluOf q := by rw [← group,cluOf,cluOf,hx.own_cta hk,hx.own_cta ea]
+  have sync := arrive_passed ea ev group (saw a h hr hx ad key one arr wait Nat.one_pos).2 hk (by rw [Exec.rel,hk]; rfl)
+    (hx.upTo.order hk ea (.inl less)) (by rw [ScopeIncludes,scope?,hk]; exact wide) (by rw [ScopeIncludes,scope?,acc?,ev]; exact wide.symm)
+  obtain ⟨f,n',he,home,po⟩ := exits a h hr hx ad done at_ active (by rw [dp]; exact (by decide : 885 ≠ 890)) ev
+  obtain ⟨c',slot',_,cp'⟩ := D.slot
+  exact ⟨i,c',k,_,f,slot',cp',hk,by rw [Exec.tcgen05,hk],⟨_,_,_,he⟩,home.trans cta,
+    (sync.base (by rintro ⟨_,_,_,_,no⟩; cases hk.symm.trans no) (not_restrictedFence_acc ev)).trans
       (CausalPo.ordinary po (by rw [Exec.tcgen05,ev]) (by rw [Exec.tcgen05,he])).base⟩
 
 theorem joined (w0 : kind t = 0) {k : Nat} {x : Ev Loc}

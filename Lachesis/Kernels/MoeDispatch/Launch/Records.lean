@@ -49,6 +49,10 @@ namespace Sanitize.Plan
 variable (p : Plan P r m x)
 include p
 
+theorem grid (hx : x < 8*m) :
+    P.recd (entry t.1.val + Site.sanitizeGrid) = ⟨[[.asyncWait .grid]],[]⟩ :=
+  recd p.walk.path (by simp [actions,hx,test])
+
 theorem phase_read (hx : x < 8*m) : P.recd (entry t.1.val+22) =
     readVec (heapVec t.1.val r 0 4 1) .weak p.phase.told :=
   recd p.walk.path (by simp [actions,hx,test])
@@ -93,36 +97,37 @@ theorem grid : P.recd (entry t.1.val + Site.stageGrid) = ⟨[[.asyncWait .grid]]
   recd p.walk.path (by simp [actions,beginGrid])
 
 theorem phase_read : P.recd (entry t.1.val+15) =
-    readVec (heapVec t.1.val r 0 4 1) (.strong .relaxed .gpu) p.phase.told :=
+    readVec (heapVec t.1.val r 0 4 1) .weak p.phase.told :=
   recd p.walk.path (by simp [actions,beginGrid])
 
-theorem count_read (staged : d = false) : P.recd (after (entry t.1.val) x u+10) =
+theorem count_read (staged : d = false) : P.recd (entry t.1.val+33) =
     readVec (heapVec t.1.val r (At.received (bank (p.phase.get 0)) (x/m)) 4 1) .weak p.count.told :=
   recd p.walk.path (by simp [actions,staged,test])
 
-private theorem copy_mem (staged : d = false) (live : used x m p.count)
-    (ha : a < if u < 128 then 4 else 3) :
-    ∀ z ∈ copy t.1.val r C.capacity (after (entry t.1.val) x u) x u a (p.vs a),
-      z ∈ actions (S := S) t.1 r C.capacity m x u d p.first p.phase p.count p.vs := by
-  intro z hz
-  simp only [actions,staged,Bool.false_eq_true,ite_false,ite_eq_left live]
-  apply List.mem_append_left
-  apply List.mem_append_right
-  apply List.mem_append_right
-  exact List.mem_flatMap.mpr ⟨a,List.mem_range.mpr ha,hz⟩
+private theorem copy_record {j : Nat} {z : Record} (staged : d = false)
+    (live : used x m p.count) (active : u < 224)
+    (mem : (j,z) ∈ copies t.1.val r C.capacity (entry t.1.val) x u p.vs) :
+    P.recd j = z :=
+  recd p.walk.path (by simp [actions,staged,live,active,mem])
 
 theorem staged_read (staged : d = false) (live : used x m p.count)
-    (ha : a < if u < 128 then 4 else 3) :
-    P.recd (readAt (after (entry t.1.val) x u) u a) =
-      readVec (heapVec t.1.val 8 (x*rowBytes+16*u+4096*a) 4 4) .weak (p.vs a).told :=
-  recd p.walk.path (p.copy_mem staged live ha _ (List.mem_cons_self ..))
+    (active : u < 224) (ha : a < 4) :
+    P.recd (entry t.1.val+60+a) =
+      readVec (heapVec t.1.val 8 (x*rowBytes+16*u+3584*a) 4 4) .weak (p.vs a).told :=
+  p.copy_record staged live active (List.mem_append_left _
+    (List.mem_map.mpr ⟨a,List.mem_range.mpr ha,rfl⟩))
 
 theorem staged_write (staged : d = false) (live : used x m p.count)
-    (ha : a < if u < 128 then 4 else 3) :
-    P.recd (readAt (after (entry t.1.val) x u) u a+2) =
-      writeVec (heapVec t.1.val r (At.contributions C.capacity+(x*rowBytes+16*u+4096*a)) 4 4)
+    (active : u < 224) (ha : a < 4) :
+    P.recd (entry t.1.val+65+a) =
+      writeVec (heapVec t.1.val r (At.contributions C.capacity+(x*rowBytes+16*u+3584*a)) 4 4)
         .weak 4 [(p.vs a).get 0,(p.vs a).get 1,(p.vs a).get 2,(p.vs a).get 3] :=
-  recd p.walk.path (p.copy_mem staged live ha _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)))
+  p.copy_record staged live active (List.mem_append_right _
+    (List.mem_map.mpr ⟨a,List.mem_range.mpr ha,rfl⟩))
+
+theorem join (staged : d = false) :
+    P.recd (joinAt (entry t.1.val) x u m p.count) = barrier (S := S) t 0 Site.stageBarrier p.meeting :=
+  recd p.walk.path (by simp [actions,staged])
 
 end Stage.Plan
 

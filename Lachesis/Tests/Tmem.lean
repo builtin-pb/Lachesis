@@ -620,6 +620,35 @@ theorem mma_tf32 :
     [2 ^ 15, 2 ^ 16].all (fun t => (x (tf + t)).map (·.ok) == some false) := by
   native_decide
 
+private def tf32F (a d n : Nat) : Instr (Fin 3) :=
+  .mma .tf32 (.imm d) 0 (.imm a) (some 0) (.imm descB) (.imm (0x04000910 + n / 8 * 2 ^ 17))
+    (List.replicate 4 (.imm 0)) none (.imm 0)
+
+/-- Layout F (S:42879–42891, S:42949–42952, T1620). Check both footprints in full. Reading the unused
+half of each warp or packing rows at consecutive lanes fails. Only row 16 and the last column have
+nonzero elements, both at K index 7. Indexing the packed A by physical lane gives zero there. -/
+theorem mma_tf32_layout_f : ([(0,32), (0,24), (16,24)].all fun (lane,n) => Id.run do
+    let base := lane * 2 ^ 16
+    let i := tf32F (base + 504) base n
+    let a := 0x3f801001 * 2 ^ (32 * (8 * 16 + 7))
+    let b := 0x40000000 * 2 ^ (32 * (8 * n - 1))
+    let some (r, _) := Instr.step (envM i) {} (met (fun _ => none) [.num a, .num b]) .all i | return false
+    let [⟨af, .read .weak (.feed .tmem) _⟩, _, ⟨df, .write .weak v⟩] := r.unit.flatten | return false
+    let footprint (col width : Nat) := [0,32,64,96].flatMap fun w =>
+      (List.range 16).flatMap fun l => (List.range width).map fun j => cellAt (base + (w + l) * 2 ^ 16 + col + j)
+    return af == footprint 504 8 && df == footprint 0 n && v == 0x40000000 * 2 ^ (32 * (17 * n - 1))) = true := by
+  native_decide
+
+/-- A and D must use the same half. A also needs all eight columns (S:42949–42952, S:38618–38641).
+Neither M64 f16 nor paired M128 TF32 gains an A in Tensor Memory (D229). -/
+theorem mma_tf32_outside_f :
+    let x : Mma := { toIDesc := ⟨1, 2, 2, false, false, 32, 128, false⟩, kind := .tf32, aTmem := true,
+                     d := 0, a := 504, b := descB, accumulate := false, masks := [] }
+    x.ok 1 = true ∧ x.ok 2 = false ∧
+    ([tf32F 0 0x100000 24, tf32F 0x100000 0 24, tf32F 0x80000 0x80000 24, tf32F 505 0 24,
+      .mma .f16 (.imm 0) 0 (.imm 504) (some 0) (.imm descB) (.imm idesc64x8) [] none (.imm 0)].all
+      fun i => (Instr.step (envM i) {} .all .all i).isNone) = true := by native_decide
+
 /-- A `.kind::i8` MMA into `.s32` (D type 2, bits 4–5), on `sm_100a` (arch 100) and unmeasured (D15): A's and B's
 type codes 1 (`.s8`) or 0 (`.u8`) (bits 7–9 and 10–12, Table 51), saturation from bit 3, and C in every cell (`en` 1).
 32 products of −128 · −128 beside C = 2^31 − 1 limit to it with bit 3 and wrap without; A's `0xff` is 255 under `.u8`

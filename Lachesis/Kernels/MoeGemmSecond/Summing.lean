@@ -1,3 +1,4 @@
+import Kernels.MoeGemmSecond.Follow0
 import Kernels.MoeGemmSecond.Scaling
 
 /-! # The sums in the cells
@@ -6,7 +7,7 @@ By induction on a tile's 64 products: each one's operands are the host's numbers
 -/
 
 namespace Lachesis.MoeGemmSecond
-open Front Exec Exec.Ring
+open Front Exec GemmListener.Ring
 open Flow (State)
 
 variable {k : KLaunch} {d : KDecoded}
@@ -155,6 +156,7 @@ theorem src_block {cb p0 : Nat} (h : InProd k d runs P ts H c g j r ⟨fp, .read
 
 /-- What a product's read of 32 numbers of a row gets. -/
 theorem operand (h : InProd k d runs P ts H c g j r ⟨fp, .read .weak (.feed .src) v⟩) {cb R : Nat} (hcb : cb < 148) (hld : ld cb = ld c) (hβ : β = 5 ∨ β = 6) (hj : j < 4) (hR : R < (matOf β).box.2.1)
+    (hrow : β = 5 → 128 * rowOf k (cb + 148 * (g / 16)) + 64 * (cb % 2) + R < count k (expertOf k (cb + 148 * (g / 16))))
     (hfp : ∀ i < 32, fp[32 * R + i]? = some (sm cb (offB β (g % 8) + (matOf β).spot R (32 * j + i) 0))) : ∀ i < 32, v.part 8 (32 * R + i) = some ((matOf β).byte k ((srcOf k cb g (matOf β)).2.2 + R) (128 * (g % 16) + (32 * j + i)) 0) := by
   intro i hi
   obtain ⟨hne, hsm⟩ := O.src_block h (List.mem_of_getElem? (hfp 0 (by decide)))
@@ -175,14 +177,14 @@ theorem operand (h : InProd k d runs P ts H c g j r ⟨fp, .read .weak (.feed .s
   obtain ⟨w', hrf⟩ := O.ha.wf.rf_total r _ hrd (List.mem_of_getElem? hfr)
   have hw0 := O.stage_from hst (.inr rfl) hcb hg' hR' (List.mem_of_getElem? hfr) hrf
   rw [ite_eq_right (by omega)] at hw0
-  have := O.gets hrf (O.fill hw0 hcb hg' (by omega) hR h0 h1) hfr hob
+  have := O.gets hrf (O.fill hw0 hcb hg' (by omega) hR h0 h1 (by omega) hrow) hfr hob
   rw [O.bits_sm, hrv] at this
   rw [this]
   have e : (srcOf k cb g (matOf β)).2.1 = 128 * (g % 16) := by rcases hβ with rfl | rfl <;> rfl
   rw [e]
 
 /-- What it gets as scale factors. -/
-theorem factor {β R : Nat} (h : InProd k d runs P ts H c g j r ⟨fp, .read .weak (.feed .tmem) v⟩) (hc : c < 148) (hR : R < 128) (hβ : β = 2 ∨ β = 3) (hq : q < 4) (hfp : fp[p]? = some (.cell c R (Play.colOfB β + q))) :
+theorem factor {β R : Nat} (h : InProd k d runs P ts H c g j r ⟨fp, .read .weak (.feed .tmem) v⟩) (hc : c < 148) (hR : R < 128) (hβ : β = 2 ∨ β = 3) (hq : q < 4) (hfp : fp[p]? = some (.cell c R (Play.colOfB β + q))) (hrow : β = 2 → 128 * rowOf k (c + 148 * (g / 16)) + (32 * q + R % 32) < count k (expertOf k (c + 148 * (g / 16)))) :
     ∃ W, v.part 32 p = some W ∧ ∀ b < 4, bits W (8 * b) 8 = scaleOf k c (4 * (g / 4)) β (32 * q + R % 32) b := by
   have hg : g < 16 * its k c := by obtain ⟨_, _, _, _, -, -, -, -, hg, -⟩ := h; exact hg
   obtain ⟨i0, he⟩ : ∃ i0, H.ev r = .unit i0 ⟨fp, .read .weak (.feed .tmem) v⟩ := by obtain ⟨_, _, _, _, -, -, -, -, -, -, he⟩ := h; exact ⟨_, he⟩
@@ -192,13 +194,13 @@ theorem factor {β R : Nat} (h : InProd k d runs P ts H c g j r ⟨fp, .read .we
   have hfr : (H.fp r)[p]? = some (.cell c R (Play.colOfB β + q)) := by simp only [Exec.fp, he]; exact hfp
   obtain ⟨w', hrf⟩ := O.ha.wf.rf_total r _ hrd (List.mem_of_getElem? hfr)
   have hw := O.scale_from hc hR h rfl (List.mem_of_getElem? hfr) hβ (by omega) hrf
-  obtain ⟨W, h1, h2⟩ := O.scale_cell hw hc hβ hq (O.ha.wf.rf_wf _ _ _ hrf).2.2.1
+  obtain ⟨W, h1, h2⟩ := O.scale_cell hw hc hβ hq (O.ha.wf.rf_wf _ _ _ hrf).2.2.1 (by rw [show 4 * (g / 4) / 16 = g / 16 by omega]; exact hrow)
   have := O.gets hrf h1 hfr hob
   rw [O.bits_cell, hrv] at this
   exact ⟨W, this, h2⟩
 
 /-- One product adds its 32 numbers to what it found. -/
-theorem sum_step (hc : c < 148) (hj : j < 4) (hS : SumW k d runs P ts H c g j w) {R m c0 s : Nat} (hR : R < 128) (hm : m < 128) (h0 : sumAt k (c + 148 * (g / 16)) R m (4 * (g % 16) + j) = some c0) (h1 : sumAt k (c + 148 * (g / 16)) R m (4 * (g % 16) + j + 1) = some s)
+theorem sum_step (hc : c < 148) (hj : j < 4) (hS : SumW k d runs P ts H c g j w) {R m c0 s : Nat} (hR : R < 128) (hm : m < 128) (hrow : 128 * rowOf k (c + 148 * (g / 16)) + m < count k (expertOf k (c + 148 * (g / 16)))) (h0 : sumAt k (c + 148 * (g / 16)) R m (4 * (g % 16) + j) = some c0) (h1 : sumAt k (c + 148 * (g / 16)) R m (4 * (g % 16) + j + 1) = some s)
     (hacc : 4 * (g % 16) + j ≠ 0 → ∀ r v, InProd k d runs P ts H c g j r ⟨accFp c (g / 16 % 2), .read .weak (.feed .acc) v⟩ → v.part 32 (128 * R + m) = some c0) : Leaves H w (.cell c R (128 * (g / 16 % 2) + m)) s := by
   obtain ⟨b1, ⟨t, x, i, i0, D, hw, hlead, hct, hg, hn, he⟩, ⟨n, hop⟩, hf⟩ := id hS
   -- its record
@@ -258,7 +260,7 @@ theorem sum_step (hc : c < 148) (hj : j < 4) (hS : SumW k d runs P ts H c g j w)
   have hc' : c < 148 := hc
   have hg56 : g % 16 < 16 := Nat.mod_lt _ (by decide)
   obtain ⟨vA, eA, hvA, hA⟩ := rd hr0
-  have xA := O.operand hA (cb := c) (β := 6) hc rfl (.inr rfl) hj (R := R) hR (fun i hi => pA R hR i hi)
+  have xA := O.operand hA (cb := c) (β := 6) hc rfl (.inr rfl) hj (R := R) hR (by omega) (fun i hi => pA R hR i hi)
   -- the token's half
   have hmm : m / 64 < 2 := by omega
   obtain ⟨B, hrB, pB⟩ : ∃ B, (readList A B0 B1 c (g / 16 % 2) acc)[1 + m / 64]? = some (B, .src) ∧ ∀ r < 64, ∀ i < 32, B[32 * r + i]? = some (sm (ld c + m / 64) (tokAt (g % 8) + Mat.tokens.spot r (32 * j + i) 0)) := by
@@ -268,11 +270,16 @@ theorem sum_step (hc : c < 148) (hj : j < 4) (hS : SumW k d runs P ts H c g j w)
     · exact ⟨B0, hr1, pB0⟩
     · exact ⟨B1, hr2, pB1⟩
   obtain ⟨vB, eB, hvB, hB⟩ := rd hrB
-  have xB := O.operand hB (cb := ld c + m / 64) (β := 5) (by unfold ld; omega) (by unfold ld; omega) (.inl rfl) hj (R := m % 64) (Nat.mod_lt _ (by decide)) (fun i hi => pB (m % 64) (Nat.mod_lt _ (by decide)) i hi)
+  have hp := tile_pair O.W.set (i := ld c + m / 64 + 148 * (g / 16)) (i' := c + 148 * (g / 16)) (by unfold ld; omega) (by
+    have hld : ld (ld c + m / 64) = ld c := by unfold ld; omega
+    have := O.W.its_ld (k := k) hld
+    exact its_lt.1 (by omega))
+  obtain ⟨pG, pM, pY⟩ := hp
+  have xB := O.operand hB (cb := ld c + m / 64) (β := 5) (by unfold ld; omega) (by unfold ld; omega) (.inl rfl) hj (R := m % 64) (Nat.mod_lt _ (by decide)) (by rw [pM, pG]; unfold ld; omega) (fun i hi => pB (m % 64) (Nat.mod_lt _ (by decide)) i hi)
   obtain ⟨vSA, eSA, hvSA, hSA⟩ := rd hr3
-  obtain ⟨wa, ha1, ha2⟩ := O.factor hSA hc (R := R) (q := R / 32) (p := R) (β := 3) hR (.inr rfl) (by omega) (scaleA_get hR)
+  obtain ⟨wa, ha1, ha2⟩ := O.factor hSA hc (R := R) (q := R / 32) (p := R) (β := 3) hR (.inr rfl) (by omega) (scaleA_get hR) (by omega)
   obtain ⟨vSB, eSB, hvSB, hSB⟩ := rd hr4
-  obtain ⟨wb, hb1, hb2⟩ := O.factor hSB hc (R := 32 * (R / 32) + m % 32) (q := m / 32) (p := 128 * (R / 32) + m) (β := 2) (by omega) (.inl rfl) (by omega) (scaleB_get (by omega) hm)
+  obtain ⟨wb, hb1, hb2⟩ := O.factor hSB hc (R := 32 * (R / 32) + m % 32) (q := m / 32) (p := 128 * (R / 32) + m) (β := 2) (by omega) (.inl rfl) (by omega) (scaleB_get (by omega) hm) (by omega)
   have hC : (if acc then vs[3]?.bind (·.part 32 (128 * R + m)) else some 0) = some c0 := by
     cases hacc'' : acc with
     | false =>
@@ -296,10 +303,6 @@ theorem sum_step (hc : c < 148) (hj : j < 4) (hS : SumW k d runs P ts H c g j w)
   refine part_packed hwl hz ?_
   rw [hout, ← h1]
   have hg0 : 4 * (g / 4) / 16 = g / 16 ∧ 4 * (g / 4) % 16 / 4 = q / 4 / 4 := by omega
-  have pY : tileY k (ld c + m / 64 + 148 * (g / 16)) = tileY k (c + 148 * (g / 16)) :=
-    (tile_pair O.W.set (by unfold ld; omega) (by have h1 : ld (ld c + m / 64) = ld c := by unfold ld; omega
-                                                 have h2 := O.W.its_ld (k := k) h1
-                                                 exact its_lt.1 (by omega))).2.2
   have e1 : bits wa (8 * (q / 4 % 4)) 8 = weightScale k (expertOf k (c + 148 * (g / 16))) (tileX k (c + 148 * (g / 16)) + R) (q / 4) := by
     rw [ha2 _ (Nat.mod_lt _ (by decide))]
     change Mat.weightScales.byte k (4 * expertOf k (c + 148 * (4 * (g / 4) / 16)) + 4 * (g / 4) % 16 / 4) (tileX k (c + 148 * (4 * (g / 4) / 16)) + (32 * (R / 32) + R % 32)) (q / 4 % 4) = _
@@ -325,18 +328,18 @@ theorem sum_step (hc : c < 148) (hj : j < 4) (hS : SumW k d runs P ts H c g j w)
     congr 1 <;> omega
 
 /-- **The running sums**: a tile's product number `q` leaves, for each row of weight and token, the sum over their first `32 (q + 1)` numbers, where there is one. -/
-theorem sums (hc : c < 148) : ∀ q g j, 4 * (g % 16) + j = q → j < 4 → ∀ w, SumW k d runs P ts H c g j w → ∀ R < 128, ∀ m < 128, ∀ s, sumAt k (c + 148 * (g / 16)) R m (q + 1) = some s → Leaves H w (.cell c R (128 * (g / 16 % 2) + m)) s := by
+theorem sums (hc : c < 148) : ∀ q g j, 4 * (g % 16) + j = q → j < 4 → ∀ w, SumW k d runs P ts H c g j w → ∀ R < 128, ∀ m < 128, 128 * rowOf k (c + 148 * (g / 16)) + m < count k (expertOf k (c + 148 * (g / 16))) → ∀ s, sumAt k (c + 148 * (g / 16)) R m (q + 1) = some s → Leaves H w (.cell c R (128 * (g / 16 % 2) + m)) s := by
   have pred {i R m q s : Nat} (h : sumAt k i R m (q + 1) = some s) : ∃ c0, sumAt k i R m q = some c0 := by
     unfold sumAt sum at h; obtain ⟨c0, h, -⟩ := Option.bind_eq_some_iff.1 h; exact ⟨c0, h⟩
   intro q
   induction q with
   | zero =>
-    intro g j hq hj w hw R hR m hm s hs
-    exact O.sum_step hc hj hw hR hm (c0 := 0) (by rw [hq]; rfl) (by rw [hq]; exact hs) fun h => (h hq).elim
+    intro g j hq hj w hw R hR m hm hrow s hs
+    exact O.sum_step hc hj hw hR hm hrow (c0 := 0) (by rw [hq]; rfl) (by rw [hq]; exact hs) fun h => (h hq).elim
   | succ q ih =>
-    intro g j hq hj w hw R hR m hm s hs
+    intro g j hq hj w hw R hR m hm hrow s hs
     obtain ⟨c0, h0⟩ := pred hs
-    refine O.sum_step hc hj hw hR hm (c0 := c0) (by rw [hq]; exact h0) (by rw [hq]; exact hs) fun _ r v hr => ?_
+    refine O.sum_step hc hj hw hR hm hrow (c0 := c0) (by rw [hq]; exact h0) (by rw [hq]; exact hs) fun _ r v hr => ?_
     have hfr : (accFp c (g / 16 % 2))[128 * R + m]? = some (.cell c R (128 * (g / 16 % 2) + m)) := accFp_get hR hm
     obtain ⟨i0, he⟩ : ∃ i0, H.ev r = .unit i0 ⟨accFp c (g / 16 % 2), .read .weak (.feed .acc) v⟩ := by obtain ⟨_, _, _, _, -, -, -, -, -, -, he⟩ := hr; exact ⟨_, he⟩
     have hrd : H.Reads r := by simp [Exec.Reads, acc?, he, Op.reads]
@@ -346,7 +349,7 @@ theorem sums (hc : c < 148) : ∀ q g j, 4 * (g % 16) + j = q → j < 4 → ∀ 
     obtain ⟨w', hrf⟩ := O.ha.wf.rf_total r _ hrd (List.mem_of_getElem? hfr')
     obtain ⟨g', j', e1, e2, e3⟩ : ∃ g' j', 4 * g' + j' + 1 = 4 * g + j ∧ g' / 16 = g / 16 ∧ j' < 4 := ⟨(4 * g + j - 1) / 4, (4 * g + j - 1) % 4, by omega, by omega, by omega⟩
     have hs' := O.acc_from hc hR hr rfl (List.mem_of_getElem? hfr') (by omega) ⟨e1, e2, e3⟩ hrf
-    have := O.gets hrf (by have := ih g' j' (by omega) e3 w' hs' R hR m hm c0 (by rw [e2]; exact h0); rwa [e2] at this) hfr' hob
+    have := O.gets hrf (by have := ih g' j' (by omega) e3 w' hs' R hR m hm (by rw [e2]; exact hrow) c0 (by rw [e2]; exact h0); rwa [e2] at this) hfr' hob
     rwa [O.bits_cell, hrv] at this
 end Over
 end Lachesis.MoeGemmSecond

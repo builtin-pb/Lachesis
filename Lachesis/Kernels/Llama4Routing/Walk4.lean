@@ -49,12 +49,12 @@ def keepP (k : KLaunch) (t : Thread k) (x off y L : Nat) : Regs := (167, y) :: (
 
 section
 variable (h : Setup k d) {x off L m N y i z e a0 : Nat} {T : Tree} {D0 : Words}
-  (fin : ∀ D, Padded k D0 a0 e D → Go k d t N 433 m (keepP k t x off y L) (.free 14 (TileRegion k t.1.val t.2.val x off) D T))
+  (fin : ∀ D, Padded k D0 a0 e D → Go k d t N 437 m (keepP k t x off y L) (.free 14 (TileRegion k t.1.val t.2.val x off) D T))
 include h fin
 
 /-- The last one, two or three. -/
-theorem pad421 {p r : Nat} (hP : Pads k t.1.val x off i z e p) (hr : p + r = e) (h0 : 0 < r) (h4 : r < 4) {D : Words} (hD : Padded k D0 a0 p D) :
-    Go k d t (N + 14) 421 m ((175, p) :: (280, r) :: keepP k t x off y L) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
+theorem pad425 {p r : Nat} (hP : Pads k t.1.val x off i z e p) (hr : p + r = e) (h0 : 0 < r) (h4 : r < 4) {D : Words} (hD : Padded k D0 a0 p D) :
+    Go k d t (N + 14) 425 m ((175, p) :: (280, r) :: keepP k t x off y L) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
   have := hP.le h
   go to 4 * p by
     exact a_wides (by omega)
@@ -77,8 +77,8 @@ theorem pad421 {p r : Nat} (hP : Pads k t.1.val x off i z e p) (hr : p + r = e) 
   exact (fin _ (hD.to (by omega))).close (by omega) (by stay)
 
 /-- Fewer than eight. -/
-theorem pad408 {p n r : Nat} (hP : Pads k t.1.val x off i z e p) (hr : p + r = e) (h0 : 0 < r) (h8 : r < 8) (hn : n % 8 = r) {D : Words} (hD : Padded k D0 a0 p D) :
-    Go k d t (N + 30) 408 m ((175, p) :: (263, n) :: (274, r) :: keepP k t x off y L) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
+theorem pad412 {p n r : Nat} (hP : Pads k t.1.val x off i z e p) (hr : p + r = e) (h0 : 0 < r) (h8 : r < 8) (hn : n % 8 = r) {D : Words} (hD : Padded k D0 a0 p D) :
+    Go k d t (N + 30) 412 m ((175, p) :: (263, n) :: (274, r) :: keepP k t x off y L) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
   have := hP.le h
   go to n % 4 by
     exact and_pow n 2 (by decide)
@@ -88,7 +88,7 @@ theorem pad408 {p n r : Nat} (hP : Pads k t.1.val x off i z e p) (hr : p + r = e
     go
     refine Go.bra (h.text t) rfl rfl rfl (fun he => ?_) (fun _ => ?_)
     · rw [ind_ne] at he; omega
-    exact (pad421 h fin hP hr h0 (by omega) hD).close (by omega) (by rw [show n % 4 = r by omega]; stay)
+    exact (pad425 h fin hP hr h0 (by omega) hD).close (by omega) (by rw [show n % 4 = r by omega]; stay)
   rw [ind_eq] at hq
   go to 4 * p by
     exact a_wides (by omega)
@@ -105,11 +105,11 @@ theorem pad408 {p n r : Nat} (hP : Pads k t.1.val x off i z e p) (hr : p + r = e
   refine Go.bra (h.text t) rfl rfl rfl (fun hq => ?_) (fun hq' => ?_)
   · rw [ind_ne] at hq; exact (fin _ (hD.to (by omega))).close (by omega) (by stay)
   rw [ind_eq] at hq'
-  exact (pad421 h fin (hP.up (q := p + 4) (by omega) (by omega)) (r := n % 4) (by omega) (by omega) (by omega) hD).close (by omega) (by stay)
+  exact (pad425 h fin (hP.up (q := p + 4) (by omega) (by omega)) (r := n % 4) (by omega) (by omega) (by omega) hD).close (by omega) (by stay)
 
 /-- Fewer than sixteen. -/
-theorem pad391 {p n r : Nat} (hP : Pads k t.1.val x off i z e p) (hr : p + r = e) (h0 : 0 < r) (h16 : r < 16) (hn : n % 16 = r) {D : Words} (hD : Padded k D0 a0 p D) :
-    Go k d t (N + 60) 391 m ((175, p) :: (263, n) :: (264, r) :: keepP k t x off y L) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
+theorem pad395 {p n r : Nat} (hP : Pads k t.1.val x off i z e p) (hr : p + r = e) (h0 : 0 < r) (h16 : r < 16) (hn : n % 16 = r) {D : Words} (hD : Padded k D0 a0 p D) :
+    Go k d t (N + 60) 395 m ((175, p) :: (263, n) :: (264, r) :: keepP k t x off y L) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
   have := hP.le h
   go to n % 8 by
     exact and_pow n 3 (by decide)
@@ -119,7 +119,7 @@ theorem pad391 {p n r : Nat} (hP : Pads k t.1.val x off i z e p) (hr : p + r = e
     go
     refine Go.bra (h.text t) rfl rfl rfl (fun he => ?_) (fun _ => ?_)
     · rw [ind_ne] at he; omega
-    exact (pad408 h fin hP (r := n % 8) (by omega) (by omega) (by omega) rfl hD).close (by omega) (by stay)
+    exact (pad412 h fin hP (r := n % 8) (by omega) (by omega) (by omega) rfl hD).close (by omega) (by stay)
   rw [ind_eq] at hq
   go to 4 * p by
     exact a_wides (by omega)
@@ -140,11 +140,11 @@ theorem pad391 {p n r : Nat} (hP : Pads k t.1.val x off i z e p) (hr : p + r = e
   refine Go.bra (h.text t) rfl rfl rfl (fun hq => ?_) (fun hq' => ?_)
   · rw [ind_ne] at hq; exact (fin _ (hD.to (by omega))).close (by omega) (by stay)
   rw [ind_eq] at hq'
-  exact (pad408 h fin (hP.up (q := p + 8) (by omega) (by omega)) (r := n % 8) (by omega) (by omega) (by omega) rfl hD).close (by omega) (by stay)
+  exact (pad412 h fin (hP.up (q := p + 8) (by omega) (by omega)) (r := n % 8) (by omega) (by omega) (by omega) rfl hD).close (by omega) (by stay)
 
 /-- Sixteen at a time: `16 * j` are stored, of `16 * q`. -/
-theorem pad366 {n : Nat} (hn : n < 2 ^ 31) : ∀ (l : Nat) {p j q : Nat}, Pads k t.1.val x off i z e p → l + j = q → 0 < l → q = n / 16 → p + 16 * l + n % 16 = e → ∀ {D : Words}, Padded k D0 a0 p D →
-    Go k d t (N + 60 + 40 * l) 366 m ((175, p) :: (263, n) :: (264, n % 16) :: (267, 16 * q) :: (268, 16 * j) :: keepP k t x off y L) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
+theorem pad370 {n : Nat} (hn : n < 2 ^ 31) : ∀ (l : Nat) {p j q : Nat}, Pads k t.1.val x off i z e p → l + j = q → 0 < l → q = n / 16 → p + 16 * l + n % 16 = e → ∀ {D : Words}, Padded k D0 a0 p D →
+    Go k d t (N + 60 + 40 * l) 370 m ((175, p) :: (263, n) :: (264, n % 16) :: (267, 16 * q) :: (268, 16 * j) :: keepP k t x off y L) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
   intro l
   induction l with
   | zero => intro p j q _ _ h0; omega
@@ -189,11 +189,11 @@ theorem pad366 {n : Nat} (hn : n < 2 ^ 31) : ∀ (l : Nat) {p j q : Nat}, Pads k
     refine Go.bra (h.text t) rfl rfl rfl (fun hq => ?_) (fun hq' => ?_)
     · rw [ind_ne] at hq; exact (fin _ (hD.to (by omega))).close (by omega) (by stay)
     rw [ind_eq] at hq'
-    exact (pad391 h fin hP' (n := n) (r := n % 16) (by omega) (by omega) (by omega) rfl hD).close (by omega) (by stay)
+    exact (pad395 h fin hP' (n := n) (r := n % 16) (by omega) (by omega) (by omega) rfl hD).close (by omega) (by stay)
 
 /-- Any number of them. -/
-theorem pad357 {p : Nat} (hP : Pads k t.1.val x off i z e p) {D : Words} (hD : Padded k D0 a0 p D) :
-    Go k d t (N + 100 + 40 * (e - p)) 357 m ((171, e) :: (175, p) :: keepP k t x off y L) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
+theorem pad361 {p : Nat} (hP : Pads k t.1.val x off i z e p) {D : Words} (hD : Padded k D0 a0 p D) :
+    Go k d t (N + 100 + 40 * (e - p)) 361 m ((171, e) :: (175, p) :: keepP k t x off y L) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
   have := hP.le h
   have hi := hP.hi
   obtain ⟨N', hN⟩ : ∃ N', N' = N + 60 + 40 * (e - p) := ⟨_, rfl⟩
@@ -215,17 +215,17 @@ theorem pad357 {p : Nat} (hP : Pads k t.1.val x off i z e p) {D : Words} (hD : P
     go
     refine Go.bra (h.text t) rfl rfl rfl (fun he => ?_) (fun _ => ?_)
     · rw [ind_ne] at he; omega
-    exact (pad391 h fin hP (n := e - p) (r := (e - p) % 16) (by omega) (by omega) (by omega) rfl hD).close (by omega) (by stay)
+    exact (pad395 h fin hP (n := e - p) (r := (e - p) % 16) (by omega) (by omega) (by omega) rfl hD).close (by omega) (by stay)
   rw [ind_eq] at hq'
   go to 16 * ((e - p) / 16) by
     exact and_high (by omega)
   go to 16 * 0 by
     rfl
-  exact (pad366 h fin (n := e - p) (by omega) ((e - p) / 16) hP (j := 0) (Nat.add_zero _) (by omega) rfl (by omega) hD).close (by omega) (by stay)
+  exact (pad370 h fin (n := e - p) (by omega) ((e - p) / 16) hP (j := 0) (Nat.add_zero _) (by omega) rfl (by omega) hD).close (by omega) (by stay)
 
 /-- Four at a time, once the address is a multiple of sixteen bytes. -/
 theorem pad1862 : ∀ (r : Nat) {p : Nat}, Pads k t.1.val x off i z e p → (Arr.tokenAt.addr k + 4 * p) % 16 = 0 → p + 4 ≤ e → e - p ≤ r → ∀ {D : Words}, Padded k D0 a0 p D →
-    Go k d t (N + 110 + 40 * r) 1862 m ((171, e) :: (175, p) :: keepP k t x off y L) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
+    Go k d t (N + 110 + 40 * r) 2023 m ((171, e) :: (175, p) :: keepP k t x off y L) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
   intro r
   induction r with
   | zero => intro p _ _ h4 h0; omega
@@ -264,10 +264,10 @@ theorem pad1862 : ∀ (r : Nat) {p : Nat}, Pads k t.1.val x off i z e p → (Arr
     · rw [ind_ne, toInt_lt (by omega), toInt_lt (by omega)] at hq
       exact (ih hP' (by omega) (by omega) (by omega) hD).close (by omega) (by stay)
     · refine Go.jump (h.text t) rfl rfl ?_
-      exact (pad357 h fin hP' hD).close (by omega) (by stay)
+      exact (pad361 h fin hP' hD).close (by omega) (by stay)
 
-theorem pad353 {p : Nat} (hP : Pads k t.1.val x off i z e p) (ha : (Arr.tokenAt.addr k + 4 * p) % 16 = 0 ∨ p = e) {D : Words} (hD : Padded k D0 a0 p D) :
-    Go k d t (N + 120 + 40 * (e - p)) 353 m ((171, e) :: (175, p) :: keepP k t x off y L) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
+theorem pad357 {p : Nat} (hP : Pads k t.1.val x off i z e p) (ha : (Arr.tokenAt.addr k + 4 * p) % 16 = 0 ∨ p = e) {D : Words} (hD : Padded k D0 a0 p D) :
+    Go k d t (N + 120 + 40 * (e - p)) 357 m ((171, e) :: (175, p) :: keepP k t x off y L) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
   have := hP.le h
   have hi := hP.hi
   obtain ⟨N', hN⟩ : ∃ N', N' = N + 110 + 40 * (e - p) := ⟨_, rfl⟩
@@ -276,14 +276,14 @@ theorem pad353 {p : Nat} (hP : Pads k t.1.val x off i z e p) (ha : (Arr.tokenAt.
     rw [a_sub]; unfold ofInt; omega
   go
   refine Go.bra (h.text t) rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
-  · exact (pad357 h fin hP hD).close (by omega) (by stay)
+  · exact (pad361 h fin hP hD).close (by omega) (by stay)
   rw [ind_eq, toInt_lt (by omega), toInt_lt (by omega)] at hq
   refine Go.jump (h.text t) rfl rfl ?_
   exact (pad1862 h fin (e - p) hP (by omega) (by omega) le_rfl hD).close (by omega) (by stay)
 
 /-- One at a time, until the address is a multiple of sixteen bytes. -/
-theorem pad200 : ∀ (r : Nat) {p : Nat}, Pads k t.1.val x off i z e p → p < e → e - p ≤ r → ∀ {D : Words}, Padded k D0 a0 p D →
-    Go k d t (N + 170 + 40 * r) 200 m ((171, e) :: (177, p) :: keepP k t x off y L) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
+theorem pad204 : ∀ (r : Nat) {p : Nat}, Pads k t.1.val x off i z e p → p < e → e - p ≤ r → ∀ {D : Words}, Padded k D0 a0 p D →
+    Go k d t (N + 170 + 40 * r) 204 m ((171, e) :: (177, p) :: keepP k t x off y L) (.free 14 (TileRegion k t.1.val t.2.val x off) D T) := by
   intro r
   induction r with
   | zero => intro p _ _ h0; omega
@@ -303,7 +303,7 @@ theorem pad200 : ∀ (r : Nat) {p : Nat}, Pads k t.1.val x off i z e p → p < e
     go 2
     refine Go.bra (h.text t) rfl rfl rfl (fun hq => ?_) (fun hq => ?_)
     · rw [ind_ne] at hq
-      exact (pad353 h fin hP (.inl (by omega)) hD).close (by omega) (by stay)
+      exact (pad357 h fin hP (.inl (by omega)) hD).close (by omega) (by stay)
     go to 4 * p by
       exact a_shl64 (by omega)
     go to Arr.tokenAt.addr k + 4 * p by
@@ -319,7 +319,7 @@ theorem pad200 : ∀ (r : Nat) {p : Nat}, Pads k t.1.val x off i z e p → p < e
       exact (ih hP' (by omega) (by omega) hD).close (by omega) (by stay)
     · rw [ind_eq] at hq
       refine Go.jump (h.text t) rfl rfl ?_
-      exact (pad353 h fin (hP.up (q := e) hP.hi le_rfl) (.inr rfl) (hD.to (by omega))).close (by omega) (by stay)
+      exact (pad357 h fin (hP.up (q := e) hP.hi le_rfl) (.inr rfl) (hD.to (by omega))).close (by omega) (by stay)
 
 end
 

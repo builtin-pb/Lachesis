@@ -1,5 +1,5 @@
 import Kernels.MoeDispatch.Exchange.Readers
-import Kernels.MoeDispatch.Sanitize.Plan
+import Kernels.MoeDispatch.Launch.Records
 
 /-! # Bank indices used by the actual count accesses
 
@@ -19,35 +19,31 @@ theorem read_word {v : Told} {a : Nat} {sem : Strength Rd}
   rw [read]
   rfl
 
-theorem Clock.reply_before (K : Clock H) {a g : Nat} {v : Told}
-    (hr : r < 8) (idx : t.1.val = launch j 1 r ∨ t.1.val = launch j 2 r)
+theorem Clock.reply_before (K : Clock H) {a g s : Nat} {v : Told}
+    (hr : r < 8) (idx : t.1.val = launch j s r) (hs : 0 < s) (last : s < 6)
     (pa : Q.Aligned) (ev : H.X.ev e = .own t (t,i) k y)
     (grid : Q.recd g = ⟨[[.asyncWait .grid]],[]⟩) (ga : g < a)
     (read : Q.recd a = readVec (heapVec t.1.val r 0 4 1) .weak v)
-    (ai : a < i) (pick : Pick) : reply v pick 0 = tag C.before (2*j) := by
+    (ai : a < i) (pick : Pick) : reply v pick 0 = tag C.before (2*j+1) := by
   obtain ⟨b,hb,_⟩ := previous pa ev ai (read_word read)
-  have value := K.phase (i:=2*j) hr (by rw [dispatch,show (2*j)/2 = j by omega]; omega) hb (past pa hb ga grid)
+  have value := K.phase hr idx hs last hb (past pa hb ga grid)
   rw [reply,value,Val.loaded]
   exact Nat.mod_eq_of_lt (tag_lt _ _)
 
-theorem odd_bank (n j : Nat) : bank (tag n (2*j)) = (n+j)%2 := by
-  rw [tag,show 2*n+2*j+1 = 2*(n+j)+1 by omega,bank_odd]
+theorem even_bank (n j : Nat) : bank (tag n (2*j+1)) = (n+j)%2 := by
+  rw [tag,show 2*n+(2*j+1)+1 = 2*(n+j)+2 by omega,bank_even]
 
 variable {P : H.Prefix t (fun _ => True)}
 
-theorem prepare_bank (traces : Updates H) (cov : TickCoverage H)
+theorem prepare_bank (cov : TickCoverage H)
     (plans : Prepares H) (hr : r < 8) (idx : t.1.val = launch j 0 r)
     (pa : P.Aligned) (p : Prepare.Plan P r u)
     (he : H.X.ev e = .own t (t,i) k y)
     (lt : Prepare.joinAt (entry t.1.val) u+8 < i) :
     1-bank (p.phase.get 0) = (C.before+j+1)%2 := by
-  have read : P.recd (Prepare.joinAt (entry t.1.val) u+8) =
-      readVec (heapVec t.1.val r 0 4 1) .weak p.phase.told := by
-    apply fun hm => (p.walk.path.record hm).2.2
-    simp [Prepare.actions,Prepare.clear]
-  obtain ⟨a,ha,_⟩ := previous pa he lt (read_word read)
-  have value := prepare_phase traces cov plans hr idx pa p ha (by omega)
-  rw [AllReduce.VectorRead.get,reply,value,Val.loaded,Nat.mod_eq_of_lt (tag_lt _ _),odd_bank]
+  obtain ⟨a,ha,_⟩ := previous pa he lt (read_word p.phase_read)
+  have value := prepare_phase cov plans hr idx pa p ha (by omega)
+  rw [AllReduce.VectorRead.get,reply,value,Val.loaded,Nat.mod_eq_of_lt (tag_lt _ _),even_bank]
   omega
 
 theorem sanitize_bank (K : Clock H) {m row}
@@ -55,22 +51,16 @@ theorem sanitize_bank (K : Clock H) {m row}
     (pa : P.Aligned) (p : Sanitize.Plan P r m row)
     (he : H.X.ev e = .own t (t,i) k y) (lt : entry t.1.val+22 < i) :
     bank (p.phase.get 0) = (C.before+j)%2 := by
-  rw [AllReduce.VectorRead.get,K.reply_before (g:=entry t.1.val+20) hr (.inr idx) pa he
-    (by apply fun hm => (p.walk.path.record hm).2.2; simp [Sanitize.actions,live,Sanitize.test,Site.sanitizeGrid])
-    (by omega) (by apply fun hm => (p.walk.path.record hm).2.2; simp [Sanitize.actions,live,Sanitize.test]) lt,
-    odd_bank]
+  rw [AllReduce.VectorRead.get,K.reply_before hr idx (by decide) (by decide) pa he
+    (p.grid live) (by unfold Site.sanitizeGrid; omega) (p.phase_read live) lt,even_bank]
 
 theorem staged_bank (K : Clock H) {m x d}
     (hr : r < 8) (idx : t.1.val = launch j 4 r)
     (pa : P.Aligned) (p : Stage.Plan P r m x u d)
     (he : H.X.ev e = .own t (t,i) k y) (lt : entry t.1.val+15 < i) :
     bank (p.phase.get 0) = (C.before+j)%2 := by
-  have read : P.recd (entry t.1.val+15) =
-      readVec (heapVec t.1.val r 0 4 1) (.strong .relaxed .gpu) p.phase.told := by
-    apply fun hm => (p.walk.path.record hm).2.2
-    simp [Stage.actions,Stage.beginGrid]
-  obtain ⟨a,ha,_⟩ := previous pa he lt (read_word read)
-  exact K.stage_bank hr idx ha (p.phase.pick.num 0)
+  rw [AllReduce.VectorRead.get,K.reply_before hr idx (by decide) (by decide) pa he
+    p.grid (by unfold Site.stageGrid; omega) p.phase_read lt,even_bank]
 
 end Lachesis.Dispatch.Exchange
 #print axioms Lachesis.Dispatch.Exchange.prepare_bank

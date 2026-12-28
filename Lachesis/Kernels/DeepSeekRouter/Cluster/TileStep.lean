@@ -11,24 +11,24 @@ variable {g : Gate} {S : Launches} {A B : Launched} {t : S.Thread}
     {i : Nat} {b : Regs}
 
 structure TileFrame (t : S.Thread) (k : KLaunch) (start count j : Nat) (b : Regs) : Prop where
-  low : Segment.Below 952 b
+  low : Segment.Below 969 b
   base : b.lookup 18 = some (Arr.tokenAt.addr k)
   log : b.lookup 26 = some (field k 104 4)
-  batch : b.lookup 38 = some (Arr.batch.addr k)
-  limit : b.lookup 39 = some (Arr.limit.addr k)
-  startReg : b.lookup 829 = some start
-  cursor : b.lookup 830 = some j
-  tidReg : b.lookup 838 = some (tid t)
-  endReg : b.lookup 951 = some (start*tile k+count)
+  batch : b.lookup 39 = some (Arr.batch.addr k)
+  limit : b.lookup 40 = some (Arr.limit.addr k)
+  startReg : b.lookup 843 = some start
+  cursor : b.lookup 851 = some j
+  tidReg : b.lookup 855 = some (tid t)
+  endReg : b.lookup 968 = some (start*tile k+count)
 
 set_option maxRecDepth 4500 in
 set_option maxHeartbeats 1100000 in
 theorem oneTile (H : History g S A B) (ht : t.1.val = 1) (start count j : Nat)
     (known : TileFrame t A.ℓ start count j b) (hc : count ≤ 2048)
     (room : start+j < capacity A.ℓ) (active : j*tile A.ℓ < count)
-    (q : Segment T i i 1244 11 3 b []) :
+    (q : Segment T i i 1261 11 3 b []) :
     ∃ k zs, Covers A.ℓ start count (· = j) zs ∧ k ≤ i+3000 ∧
-      Segment T i k 1529 11 3 b (emit t A.ℓ start count zs) := by
+      Segment T i k 1551 11 3 b (emit t A.ℓ start count zs) := by
   have h := text H ht
   let z := start+j
   let hi := tileHi A.ℓ start j
@@ -64,7 +64,7 @@ theorem oneTile (H : History g S A B) (ht : t.1.val = 1) (start count j : Nat)
   by_cases full : hi ≤ last
   · have eq : stop = hi := min_eq_left full
     have q := q.branch h rfl rfl (congrArg some (ind_one full))
-    have v := q.frame [(957,hi),(956,hi)] 8 known.low rfl rfl ⟨congrArg some eq,rfl,trivial⟩
+    have v := q.frame [(974,hi),(973,hi)] 8 known.low rfl rfl ⟨congrArg some eq,rfl,trivial⟩
     obtain ⟨k,zs,pads,time,w⟩ := aligned H ht start count j hi known.low known.base endBound le_rfl
       (by omega) v.resume
     have pads' : Pads j stop hi zs := by rw [eq]; exact pads
@@ -72,7 +72,7 @@ theorem oneTile (H : History g S A B) (ht : t.1.val = 1) (start count j : Nat)
   · have lt : stop < hi := by change min hi last < hi; omega
     have q := q.next h rfl rfl (congrArg some (ind_zero full))
     have q := q.alu (ns := [stop]) (w := stop) h rfl rfl rfl rfl rfl rfl
-    have v := q.frame [(960,stop),(956,hi)] 9 known.low rfl rfl ⟨rfl,rfl,trivial⟩
+    have v := q.frame [(977,stop),(973,hi)] 9 known.low rfl rfl ⟨rfl,rfl,trivial⟩
     obtain ⟨k,zs,pads,time,w⟩ := peel H ht start count j hi known.low known.base endBound lt v.resume
     have short : hi-stop ≤ 128 := by
       have := (tactic_bounds H.contract).2

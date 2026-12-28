@@ -13,22 +13,21 @@ variable {S : Launches} {C : Calls} {H : History S C} (D : H.Sends)
     (rd : H.X.Reads e) (hit : H.X.In e (byte m b))
 include rd hit
 
-theorem prepare_load (R : H.Ready) (hk : t.1.val/8%6=0) (act : Prepare.Access H t i k e) :
+theorem prepare_load (hk : t.1.val/8%6=0) (act : Prepare.Access H t i k e) :
     D.Load m b e (Area.atByte C.capacity m b) := by
   have hr : t.1.val%8 < 8 := by omega
   have idx : t.1.val=Dispatch.launch (t.1.val/48) 0 (t.1.val%8) := by unfold Dispatch.launch; omega
   cases act with
-  | previous pa p zero pos _ _ ev =>
+  | previous pa p zero pos _ past ev =>
     obtain ⟨rfl,y,hy,rfl⟩ := H.at_buffer ev hr hit
     rw [Nat.zero_add,Area.at_clock hr hy]
     subst i
     rw [zero] at p
-    exact .phase hr hy fun U cov => prepare_first U cov hr idx zero pa p ev
-  | phase pa p pos _ _ ev =>
+    exact .phase hr hy fun U cov => prepare_first U cov hr idx zero pa p past ev
+  | phase pa p pos _ past ev =>
     obtain ⟨rfl,y,hy,rfl⟩ := H.at_buffer ev hr hit
     rw [Nat.zero_add,Area.at_clock hr hy]
-    exact .phase hr hy fun U cov => prepare_second U cov (prepares (R.plans
-      (by decide) (by decide))) hr idx pa p ev (by omega)
+    exact .phase hr hy fun U cov => prepare_second U cov hr idx pa p past ev (by omega)
   | _ => rename_i ev; simp [Reads,acc?,ev,Op.reads] at rd
 
 theorem sanitize_load (hk : t.1.val/8%6=2) (act : Sanitize.Access H t i k e) :
@@ -36,10 +35,11 @@ theorem sanitize_load (hk : t.1.val/8%6=2) (act : Sanitize.Access H t i k e) :
   have hr : t.1.val%8 < 8 := by omega
   have keep := act
   cases act with
-  | phase _ _ _ _ _ ev =>
+  | phase pa p live pos _ ev =>
     obtain ⟨rfl,y,hy,rfl⟩ := H.at_buffer ev hr hit
     rw [Nat.zero_add,Area.at_clock hr hy]
-    exact .phase hr hy fun _ _ => ⟨t,_,_,_,_,ev,rfl,by omega,by omega,by omega,by omega⟩
+    have waited := Exchange.past pa ev (by unfold Site.sanitizeGrid; omega) (p.grid live)
+    exact .phase hr hy fun _ _ => ⟨t,_,_,_,ev,rfl,waited,by omega⟩
   | count _ _ live _ _ ev =>
     obtain ⟨rfl,y,hy,rfl⟩ := H.at_buffer ev hr hit
     have pos := (H.contract.valid.step _ (H.contract.bound t.1)).1
@@ -74,10 +74,10 @@ theorem stage_load (hk : t.1.val/8%6=4) (g : H.Global t i k e) (act : Stage.Acce
   have pos := (H.contract.valid.step _ (H.contract.bound t.1)).1
   have keep := act
   cases act with
-  | phase _ _ _ _ _ ev =>
+  | phase _ _ _ _ past ev =>
     obtain ⟨rfl,y,hy,rfl⟩ := H.at_buffer ev hr hit
     rw [Nat.zero_add,Area.at_clock hr hy]
-    exact .phase hr hy fun U cov => Clock.PhaseRead.stage (U.clock cov) rfl hk ev
+    exact .phase hr hy fun _ _ => ⟨t,_,_,_,ev,rfl,past,by omega⟩
   | count _ _ staged _ _ _ ev =>
     obtain ⟨rfl,y,hy,rfl⟩ := H.at_buffer ev hr hit
     simp only [staged,Bool.false_eq_true,ite_false] at hx
@@ -85,7 +85,7 @@ theorem stage_load (hk : t.1.val/8%6=4) (g : H.Global t i k e) (act : Stage.Acce
       (Nat.div_lt_iff_lt_mul (by omega : 0 < C.slots (t.1.val/48))).mpr (by omega)
     rw [Area.at_count hr hq hy]
     exact .count rfl hq hy rfl (.inr ⟨hk,keep⟩)
-  | source _ _ staged _ a ha w hw _ _ _ ev =>
+  | source _ _ staged _ active a ha w hw _ _ _ ev =>
     have name : (C.tensors (t.1.val/48) (t.1.val%8) (t.1.val/8%6))[0]? = some 5 := by
       simp [hk,Calls.tensors,staged]
     obtain ⟨rfl,y,hy,rfl⟩ := H.at_tensor ev name hit
@@ -93,7 +93,7 @@ theorem stage_load (hk : t.1.val/8%6=4) (g : H.Global t i k e) (act : Stage.Acce
     simp only [staged,Bool.false_eq_true,ite_false] at hx
     refine .staging hk rfl ?_ g keep
     unfold rowBytes
-    split at ha <;> omega
+    omega
   | _ => rename_i ev; simp [Reads,acc?,ev,Op.reads] at rd
 
 end Lachesis.Dispatch.History.Sends

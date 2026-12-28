@@ -6,35 +6,36 @@ import Kernels.TopK.G3
 namespace Lachesis.TopK
 open Front
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 /-- **The bin that a pair's turn is counted in is the score's own.** -/
 theorem kb_sbn {ρ L r p : Nat} : kb k d ρ L r p = sbn (val k d ρ L (st L r + p)) := by
   have v0 := val_lt (k := k) (d := d) (ρ := ρ) (L := L) (p := st L r + 2 * (p / 2)); have v1 := val_lt (k := k) (d := d) (ρ := ρ) (L := L) (p := st L r + 2 * (p / 2) + 1)
-  have hk := key_lt (pw k d ρ L r (p / 2))
-  unfold kb cb cl ch
+  have h0 := hkz_lt v0; have h1 := hkz_lt v1
+  have e0 : pw k d ρ L r (p / 2) % 65536 = val k d ρ L (st L r + 2 * (p / 2)) := by unfold pw; omega
+  have e1 : pw k d ρ L r (p / 2) / 65536 % 65536 = val k d ρ L (st L r + 2 * (p / 2) + 1) := by unfold pw; omega
+  unfold kb cb cl ch kyz sbn bnr
+  rw [e0, e1]
   split
-  · rename_i e
-    have := key_half v0 v1 0 (by decide)
-    rw [ite_eq_left rfl, pow_zero, Nat.div_one] at this
-    rw [show st L r + p = st L r + 2 * (p / 2) by omega, sbn, bnr, ← this]; unfold pw; omega
-  · rename_i e
-    have := key_half v0 v1 1 (by decide)
-    simp only [one_ne_zero, ↓reduceIte, pow_one] at this
-    rw [show st L r + p = st L r + 2 * (p / 2) + 1 by omega, sbn, bnr, ← this]
-    unfold pw at hk ⊢; omega
+  · rw [show st L r + p = st L r + 2 * (p / 2) by omega]; omega
+  · rw [show st L r + p = st L r + 2 * (p / 2) + 1 by omega]; omega
 
+omit [Behind] in
 theorem pre_mono {f : Nat → Nat} {a b : Nat} (hab : a ≤ b) : pre f a ≤ pre f b := by
   induction hab with
   | refl => exact Nat.le_refl _
   | step _ ih => rw [pre_succ]; omega
+omit [Behind] in
 theorem pre_pack {f g : Nat → Nat} (n : Nat) : pre (fun j => f j + 65536 * g j) n = pre f n + 65536 * pre g n := by
   induction n with
   | zero => rfl
   | succ n ih => rw [pre_succ, pre_succ, pre_succ, ih]; omega
+omit [Behind] in
 theorem pre_le {f : Nat → Nat} {c n : Nat} (h : ∀ j < n, f j ≤ c) : pre f n ≤ n * c := by
   induction n with
   | zero => exact Nat.zero_le _
   | succ n ih => rw [pre_succ, Nat.succ_mul]; have := ih fun j hj => h j (by omega); have := h n (by omega); omega
+omit [Behind] in
 /-- Every place below the sum is of one of the shares. -/
 theorem pre_find {f : Nat → Nat} : ∀ {n g : Nat}, g < pre f n → ∃ r < n, ∃ i < f r, g = pre f r + i
   | 0, g, h => absurd h (Nat.not_lt_zero _)
@@ -43,6 +44,7 @@ theorem pre_find {f : Nat → Nat} : ∀ {n g : Nat}, g < pre f n → ∃ r < n,
     · obtain ⟨r, hr, x⟩ := pre_find h1; exact ⟨r, by omega, x⟩
     · rw [pre_succ] at h; exact ⟨n, by omega, g - pre f n, by omega, by omega⟩
 
+omit [Behind] in
 /-- Shares do not meet. -/
 theorem pre_inj {f : Nat → Nat} {r r' i i' : Nat} (hi : i < f r) (hi' : i' < f r') (e : pre f r + i = pre f r' + i') : r = r' ∧ i = i' := by
   have key {r r' : Nat} (h : r < r') : pre f r + f r ≤ pre f r' := by rw [← pre_succ]; exact pre_mono h
@@ -51,8 +53,10 @@ theorem pre_inj {f : Nat → Nat} {r r' i i' : Nat} (hi : i < f r) (hi' : i' < f
   · exact ⟨rfl, by omega⟩
   · have := key h; omega
 
+omit [Behind] in
 /-- A place of a block's part, and of the row. -/
 theorem part_lt {L r p : Nat} (hp : p < ln L r) : st L r + p < L := by unfold ln at hp; omega
+omit [Behind] in
 theorem part_inj {L r r' p p' : Nat} (hp : p < ln L r) (hp' : p' < ln L r') (e : st L r + p = st L r' + p') : r = r' ∧ p = p' := by
   have key {r r' : Nat} (h : r < r') : st L (r + 1) ≤ st L r' := by induction h with | refl => exact le_rfl | step _ ih => exact ih.trans (st_mono L _)
   unfold ln at hp hp'
@@ -60,6 +64,7 @@ theorem part_inj {L r r' p p' : Nat} (hp : p < ln L r) (hp' : p' < ln L r') (e :
   · have := key h; omega
   · exact ⟨rfl, by omega⟩
   · have := key h; omega
+omit [Behind] in
 theorem part_find {L p : Nat} (hp : p < L) : ∃ r < 8, ∃ q < ln L r, p = st L r + q := by
   have : ∀ n, p < st L n → ∃ r < n, st L r ≤ p ∧ p < st L (r + 1) := fun n => by
     induction n with
@@ -72,6 +77,7 @@ theorem part_find {L p : Nat} (hp : p < L) : ∃ r < 8, ∃ q < ln L r, p = st L
   obtain ⟨r, hr, h1, h2⟩ := this 8 (hp.trans_le (st_end L))
   exact ⟨r, hr, p - st L r, by unfold ln; omega, by omega⟩
 
+omit [Behind] in
 /-- As many distinct places as have a property are all that have it. -/
 theorem all_of {n : Nat} {P : Nat → Prop} [DecidablePred P] {f : Nat → Nat} (h : ∀ y < num n P, f y < n ∧ P (f y)) (inj : ∀ y < num n P, ∀ y' < num n P, f y = f y' → y = y') {p : Nat} (hp : p < n) (hP : P p) : ∃ y < num n P, f y = p := by
   have e : ((Finset.range n).filter P).card = num n P := by
@@ -103,21 +109,23 @@ theorem na4_full {ρ L b0 : Nat} (hL : 16384 < L) (hb : b0 < 1024) : pre (na4 k 
 theorem na4_sum {ρ L b0 : Nat} (hL : 16384 < L) (hb : b0 < 1024) (hbin : IsBin3 k d ρ L b0) : pre (na4 k d ρ L b0) 8 ≤ 2047 := by
   have := hbin.1; have := na4_full (k := k) (d := d) (ρ := ρ) hL hb; omega
 
+omit [Behind] in
 theorem sv3_lt {e u : Nat} : sv3 e u < 2 ^ 32 := by
   unfold sv3; split
   · rw [a_shl]; exact Nat.mod_lt _ (by decide)
   · rw [a_and]; exact Nat.mod_lt _ (by decide)
 
 /-- The lines where the threads of a block meet in the fourth step. -/
-def G4 (s : Nat) : Option (List Nat) := if s = 9609 then some [9672] else none
+def G4 (s : Nat) : Option (List Nat) := if s = 9573 then some [9653] else none
 
 section
 variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k)
 include h hρ
 
+omit [Behind] in
 theorem stay4 {F r q s a b c : Nat} (hr : r < 8) (hc : c ≤ 2048) : Stay (eb h hρ r q) (mem0 k d) (Given k) (fun l => Shr (blk h hρ r) l ∨ Mine k ρ l) G4 [] (((T2699 (t := tb h hρ r q) F s a b c).next []).next []) := by
   have fX : Stay (eb h hρ r q) (mem0 k d) (Given k) (fun l => Shr (blk h hρ r) l ∨ Mine k ρ l) G4 [] (T2773 (t := tb h hρ r q) F s a b c) :=
-    ⟨rfl, [9672], rfl, Whole.stay h (blk_row h hρ r) (fun _ => .inr) rfl ((wh2773 h F s a b c).2.2 [] rfl) gl2773⟩
+    ⟨rfl, [9653], rfl, Whole.stay h (blk_row h hρ r) (fun _ => .inr) rfl ((wh2773 h F s a b c).2.2 [] rfl) gl2773⟩
   have inW {nm : String} {a0 : Nat} {x : Nat} (hv : ∀ {al c o : Nat}, o < 4 → 4 % al = 0 → o % al = 0 → shLoc al c (a0 + o) = some (.byte nm (some (c, none)) o)) (ha : a0 + 4 ≤ 1280) :
       (Act.st (.sp .shared) 4 (win k (tb h hρ r q) + (a0 + 0)) [x]).into (eb h hρ r q) (fun l => Shr (blk h hρ r) l ∨ Mine k ρ l) := fun fps he fp hf l hl => by
     replace he : (eb h hρ r q).elems (.sp .shared) 4 1 _ = some fps := he
@@ -141,9 +149,10 @@ theorem stay4 {F r q s a b c : Nat} (hr : r < 8) (hc : c ≤ 2048) : Stay (eb h 
 
 omit h hρ in
 /-- What block `r` writes in the step: its sums, and its shares of the output and of the workspace. -/
-def O4 (k : KLaunch) (d : KDecoded) (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) (L b0 r : Nat) (l : Loc) : Prop :=
+noncomputable def O4 (k : KLaunch) (d : KDecoded) (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) (L b0 r : Nat) (l : Loc) : Prop :=
   W4 (blk h hρ r) l ∨ Own4 k ρ (na4 k d ρ L b0 r) (pre (na4 k d ρ L b0) r) (pre (na4 k d ρ L b0) 8) (pre (te4 k d ρ L b0) r) (te4 k d ρ L b0 r) l
 
+omit [Behind] in
 theorem own4_mine {A pa TA pe te : Nat} (hA : pa + A ≤ TA) (hTA : TA ≤ 2047) {l : Loc} (hl : Own4 k ρ A pa TA pe te l) : Mine k ρ l := by
   rcases hl with ⟨i, hi, hl⟩ | ⟨i, hi, h2, hl⟩ | ⟨i, hi, h2, hl | hl⟩
   · exact outw_mine h hρ (by omega) l hl
@@ -151,6 +160,7 @@ theorem own4_mine {A pa TA pe te : Nat} (hA : pa + A ≤ TA) (hTA : TA ≤ 2047)
   · exact wsw_mine h hρ h2 (by omega) l hl
   · exact wsw_mine h hρ h2 (by omega) l hl
 
+omit [Behind] in
 theorem w4_mine {r : Nat} {l : Loc} (hl : W4 (blk h hρ r) l) : ¬Mine k ρ l := by
   rcases hl with hl | hl | hl <;> exact mine_offV h hρ hl
 
@@ -327,7 +337,7 @@ theorem step4 {F L N B n b0 : Nat} {M : Mem} {Ts : Nat → Nat → Tree} (hF : 2
     · rw [hsame2 _ fun hw => mine_offV h hρ (nm := nmE) (o := 0) (r := r) (wv_mem.2 ⟨j, hj, rfl⟩) (own4_mine h hρ hAr hTA hw)]; exact h3 j hj
   · exact hap
   · intro Ms Ts' hFn
-    refine .inr ⟨fun _ => rfl, fun r hr => ⟨9672, fun q hq => by rw [(hFn r hr).2.2.2.2.2.2 q hq]; exact T2888_arr⟩, ?_⟩
+    refine .inr ⟨fun _ => rfl, fun r hr => ⟨9653, fun q hq => by rw [(hFn r hr).2.2.2.2.2.2 q hq]; exact T2888_arr⟩, ?_⟩
     obtain ⟨M', k1, k2, k3⟩ := glue (O := O4 k d h hρ L b0) hap Ms M
     have hoff {r : Nat} (hr : r < 8) {l : Loc} (hl : O4 k d h hρ L b0 r l) : (∃ nm o, l = .byte nm (some ((blk h hρ r : Nat), none)) o ∧ nm ≠ srVar.name) ∨ Mine k ρ l := by
       obtain ⟨n1, n2, n3, n4, n5, n6, n7, n8, n9⟩ := names4
@@ -348,7 +358,7 @@ theorem step4 {F L N B n b0 : Nat} {M : Mem} {Ts : Nat → Nat → Tree} (hF : 2
         · exact not_given h (ρ := ρ) (.inl ⟨_, _, _, rfl⟩) hl
         · exact not_given h (ρ := ρ) (c := 0) (.inr hm') hl
       rw [k3 l h1 ?_, hM.given l hl]
-      rw [hM.given l hl]; obtain ⟨_, hb⟩ := mem0_known h hl; rw [hb]; trivial
+      rw [hM.given l hl]; exact mem0_plain h hl
     · have e := hM.score R hR p hp j hj
       rw [k3 _ (fun r hr h2 => ?_) (by rw [e]; trivial)]
       · exact e

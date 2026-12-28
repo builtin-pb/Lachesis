@@ -86,7 +86,7 @@ def Linear (M : Mem) (es : Nat → List Eff) (fin : Fp → Nat) : Prop :=
 
 def Wrote (es : Nat → List Eff) (l : Loc) : Prop := ∃ t < 1024, ∃ x ∈ es t, l ∈ x.locs
 
-/-- What the byte `l` may be said to be after the phase. -/
+/-- What the byte `l` may be said to be after the phase: `fin` tells where the atomics leave a word, and what number a copy brought, of which a byte that nobody wrote gives its part. -/
 inductive Known (M : Mem) (es : Nat → List Eff) (fin : Fp → Nat) (l : Loc) : Cell → Prop
   | obj : Known M es fin l .obj
   | same (h : ¬Wrote es l) : Known M es fin l (M l)
@@ -94,7 +94,7 @@ inductive Known (M : Mem) (es : Nat → List Eff) (fin : Fp → Nat) (l : Loc) :
   | put {b} (h : Wrote es l) (h' : ∀ t < 1024, ∀ x ∈ es t, l ∈ x.locs → ∃ fp v i : _, x = .put fp v ∧ fp[(i : Nat)]? = some l ∧ b = v / 256 ^ i % 256) : Known M es fin l (.num b)
   | tick {fp : Fp} {i : Nat} (h : Wrote es l) (hi : fp[i]? = some l) (h' : ∀ t < 1024, ∀ x ∈ es t, l ∈ x.locs → ∃ op a v, x = .tick fp op a v) : Known M es fin l (.num (fin fp / 256 ^ i % 256))
   | got {mb b t} (h : ¬Wrote es l) (hp : M l = .pend mb b) (ht : t < 1024) (hm : .pol mb ∈ es t) : Known M es fin l (.num b)
-  | copied {src dst mb : Fp} {i b t : Nat} {s : Loc} (ht : t < 1024) (hc : .cpy src dst mb ∈ es t) (hi : dst[i]? = some l) (hs : src[i]? = some s) (hb : M s = .num b)
+  | copied {src dst mb : Fp} {i b t : Nat} {s : Loc} (ht : t < 1024) (hc : .cpy src dst mb ∈ es t) (hi : dst[i]? = some l) (hs : src[i]? = some s) (hb : M s = .num b ∨ M s = .any ∧ b = fin dst / 256 ^ i % 256)
       (h' : ∀ t' < 1024, ∀ x ∈ es t', l ∈ x.locs → x = .cpy src dst mb ∧ t' = t) : Known M es fin l (.pend mb b)
   | mbar {fp n} (h : Wrote es l) (h' : ∀ t < 1024, ∀ x ∈ es t, l ∈ x.locs → x = .mbI fp n) : Known M es fin l (.mb fp n)
   | arm {fp tx t} (hm : M l = .mb fp 1) (hl : l ∈ fp) (ht : t < 1024) (he : .exp fp tx ∈ es t)
@@ -143,7 +143,7 @@ inductive Lw (t : Nat) (Q : List Eff → Tree → Prop) : Nat → List Eff → T
   | expect {n es a tx fp K} (he : (e t).mbar (.sp .shared) a = some fp) (hm : M.all (· = .mb fp 1) fp) (hx : tx < 2 ^ 20) (h : ∀ x, Lw t Q n (es ++ [.exp fp tx]) (K [x])) :
       Lw t Q (n + 1) es (.act (.expect a 1 tx) K)
   | copy {n es dst src m a ls ld fp K} (hls : (e t).bytes (.sp .global) 16 m src = some ls) (hld : (e t).bytes (.sp .shared) 16 m dst = some ld) (he : (e t).bytes (.sp .shared) 8 8 a = some fp)
-      (hm : m % 16 = 0 ∧ 0 < m ∧ m < 2 ^ 20) (hb : M.all (· = .mb fp 1) fp) (hv : ∀ l ∈ ls, ∃ b, M l = .num b) (hr : ∀ l ∈ ls, rd t l) (hp : M.all Cell.plain ld)
+      (hm : m % 16 = 0 ∧ 0 < m ∧ m < 2 ^ 20) (hb : M.all (· = .mb fp 1) fp) (hv : M.all Cell.plain ls) (hr : ∀ l ∈ ls, rd t l) (hp : M.all Cell.plain ld)
       (h : Lw t Q n (es ++ [.cpy ls ld fp]) (K [])) : Lw t Q (n + 1) es (.act (.copy dst src m a) K)
   | poll {n es a fp K} (he : (e t).mbar (.sp .shared) a = some fp) (hm : M.all (· = .armed fp) fp) (hr : ∀ l ∈ fp, rd t l ∧ ∀ x ∈ es, l ∉ x.locs) (h : Lw t Q n (es ++ [.pol fp]) (K [])) : Lw t Q (n + 1) es (.act (.poll a 0) K)
 
@@ -190,10 +190,10 @@ def Whole (e : Env Reg Loc) (R : Loc → Prop) : Tree → Prop
   | .tau T => Whole e R T
   | .act a K => a.low ∧ a.into e R ∧ ∀ as : List Nat, as.length = a.answers → Whole e R (K as)
 
-/-- An answer that may be: a load of the input, which nothing writes, is told what it holds, and an address in another block's memory, or the open result of a conversion, is one that may be. -/
+/-- An answer that may be: a load of the input, which nothing writes, is told what it holds where that is known, and an address in another block's memory, or the open result of a conversion, is one that may be. -/
 def Act.told (e : Env Reg Loc) (M0 : Mem) (Inp : Loc → Prop) (a : Act) (as : List Nat) : Prop := as.length = a.answers ∧
   match a with
-  | .ld sp w n p => ∀ fps, e.elems sp w n p = some fps → (∀ fp ∈ fps, ∀ l ∈ fp, Inp l) → fps.mapM (M0.word []) = some as
+  | .ld sp w n p => ∀ fps, e.elems sp w n p = some fps → (∀ fp ∈ fps, ∀ l ∈ fp, Inp l) → ∀ vs, fps.mapM (M0.word []) = some vs → as = vs
   | .mapa n r => ∀ x, e.mapa n r = some x → as = [x]
   | .pick o vs => ∃ x, as = [x] ∧ o.gives vs x = true
   | _ => True

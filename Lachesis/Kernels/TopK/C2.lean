@@ -6,43 +6,28 @@ namespace Lachesis.TopK
 open Front
 variable {k : KLaunch} {d : KDecoded}
 
-/-- The eight scores behind a stage's last whole vector, stored by hand: the `j`-th is `v`; of those to come, the ones before the stage's end `m` are loaded from `g`, and the rest are 0. -/
-def tlT (z g b m : Nat) (X : Tree) : Nat → Nat → Nat → Tree
-  | 0, j, v => .act (.st (.sp .shared) 2 (z + 2 * j) [v]) fun _ => X
-  | n + 1, j, v => .act (.st (.sp .shared) 2 (z + 2 * j) [v]) fun _ => br (ind (m ≤ b + (j + 1))) (.act (.ld (.sp .global) 2 1 (g + 2 * (j + 1))) fun a => tlT z g b m X n (j + 1) (a.getD 0 0)) (tlT z g b m X n (j + 1) 0)
-theorem tlT_7 (z g b m : Nat) (X : Tree) (v : Nat) : tlT z g b m X 7 0 v = .act (.st (.sp .shared) 2 z [v]) fun _ => br (ind (m ≤ b + 1)) (.act (.ld (.sp .global) 2 1 (g + 2)) fun a => tlT z g b m X 6 1 (a.getD 0 0)) (tlT z g b m X 6 1 0) := rfl
-/-- One stage: its tail by hand, its whole vectors by a copy, and the arrival. -/
-def stgT (z zm g m : Nat) (X : Tree) : Tree :=
-  let Y := br (ind (m / 8 = 0)) (.act (.copy z g (16 * (m / 8)) zm) fun _ => .act (.expect zm 1 (16 * (m / 8))) fun _ => X) (.act (.expect zm 1 0) fun _ => X)
-  br (ind (m % 8 = 0)) (.act (.ld (.sp .global) 2 1 (g + 2 * (8 * (m / 8)))) fun a => tlT (z + 16 * (m / 8)) (g + 2 * (8 * (m / 8))) (8 * (m / 8)) m Y 7 0 (a.getD 0 0)) Y
-
-set_option maxRecDepth 100000 in
-theorem tail_eq {t : Thread k} {F : Nat} {rc : Nat → Nat → Nat → Nat → Nat → Tree} {L s n g0 e a3 a4 a5 b m g o z v : Nat} (hb : b + 8 < 2 ^ 32) (hm : m < 2 ^ 32) (hg : g + 16 ≤ 2 ^ 64) (ho : z = o + 17024) (hz : z + 16 ≤ 2 ^ 32) :
-    T1750 (t := t) F rc L s n g0 a3 a4 a5 m b g o v e = tlT z g b m (T1787 (t := t) F rc L s n g0 a3 a4 a5 b e) 6 1 v := by
-  have hc (j : Nat) (hj : j < 8) : AluOp.apply (.setp .ge 32 false) [AluOp.apply (.add 32) [b, j], m] = ind (m ≤ b + j) := by
-    rw [a_add, a_geu, Nat.mod_mod, Nat.mod_eq_of_lt hm, Nat.mod_eq_of_lt (by omega)]
-  have hg' (j : Nat) (hj : j < 16) : dis 64 g j = g + j := disp (by omega)
-  have hs (j : Nat) (hj : j < 16) : dis 32 o ((17024 + j : Nat) : Int) = z + j := by rw [disp (by omega)]; omega
-  have s1 := hs 2 (by omega); have s2 := hs 4 (by omega); have s3 := hs 6 (by omega); have s4 := hs 8 (by omega); have s5 := hs 10 (by omega); have s6 := hs 12 (by omega); have s7 := hs 14 (by omega)
-  have g2 := hg' 4 (by omega); have g3 := hg' 6 (by omega); have g4 := hg' 8 (by omega); have g5 := hg' 10 (by omega); have g6 := hg' 12 (by omega); have g7 := hg' 14 (by omega)
-  simp only [Nat.reduceAdd, Nat.cast_ofNat] at s1 s2 s3 s4 s5 s6 s7 g2 g3 g4 g5 g6 g7
-  unfold T1750 T1756 T1762 T1768 T1774 T1780 T1786
-  simp only [tlT, hc 2 (by omega), hc 3 (by omega), hc 4 (by omega), hc 5 (by omega), hc 6 (by omega), hc 7 (by omega), s1, s2, s3, s4, s5, s6, s7, g2, g3, g4, g5, g6, g7, Nat.reduceAdd, Nat.reduceMul]
-  rfl
-
 section
 variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k)
 include h hρ
 
-/-- The loop over the stages, at stage `i`. -/
-noncomputable def lp (k : KLaunch) (d : KDecoded) (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) (r q F m L i : Nat) : Tree :=
-  T1733 (t := tb h hρ r q) F m L (st L r) (ln L r) (sg L r) i
+/-- Stage `i` and what follows it: its copy, in whole vectors of eight scores, and the arrival. -/
+def stg (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) (r q L i : Nat) (X : Tree) : Tree :=
+  .act (.copy (win k (tb h hρ r q) + (1280 + (17024 + 32768 * i))) (sbase k ρ + 2 * (st L r + 16384 * i)) (cpn L r i) (win k (tb h hρ r q) + (1280 + 8 * i))) fun _ =>
+    .act (.expect (win k (tb h hρ r q) + (1280 + 8 * i)) 1 (cpn L r i)) fun _ => X
+/-- `T` does the stages from `i` on, each once and in order, in `b` steps at most, and then `X`. -/
+inductive Stgs (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) (r q L : Nat) (X : Tree) : Nat → Nat → Tree → Prop
+  | done {b} : Stgs h hρ r q L X (sg L r) b X
+  | tau {i b T} : Stgs h hρ r q L X i b T → Stgs h hρ r q L X i (b + 1) (.tau T)
+  | stage {i b T} : i < sg L r → Stgs h hρ r q L X (i + 1) b T → Stgs h hρ r q L X i (b + 2) (stg h hρ r q L i T)
 
-set_option maxRecDepth 100000 in
-/-- One round of the loop is one stage. -/
-theorem lp_eq {r q F m L i : Nat} (hr : r < 8) (hL : L = len k ρ) (hL2 : 16384 < L ∧ L ≤ 2 ^ 19) (hi : i < sg L r) :
-    lp k d h hρ r q F (m + 1) L i = .tau (stgT (win k (tb h hρ r q) + (1280 + (17024 + 32768 * i))) (win k (tb h hρ r q) + (1280 + 8 * i)) (sbase k ρ + 2 * (st L r + 16384 * i)) (min (ln L r - 16384 * i) 16384)
-      (if i + 1 = sg L r then T1804 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r) else lp k d h hρ r q F m L (i + 1))) := by
+/-- The four numbers of stage `i + j`, as a round that begins at stage `i` has them. -/
+theorem stage_nums {r q L i j : Nat} (hr : r < 8) (hL : L = len k ρ) (hL2 : 16384 < L ∧ L ≤ 2 ^ 19) (hi : i + j < sg L r) :
+    dis 32 (AluOp.apply (.add 32) [AluOp.apply (.add 32) [v50 k (tb h hρ r q), AluOp.apply (.shl 32) [i, 15]], 17024 + 32768 * j]) 0 = win k (tb h hρ r q) + (1280 + (17024 + 32768 * (i + j))) ∧
+    AluOp.apply (.add 64) [v9 k (tb h hρ r q), AluOp.apply (.shl 64) [AluOp.apply (.add 64) [AluOp.apply (.add 64) [AluOp.apply (.cvt 64 32 false) [st L r], v29 k (tb h hρ r q)], AluOp.apply (.cvt 64 32 false) [AluOp.apply (.shl 32) [i, 14]]], 1]] = sbase k ρ + 2 * (st L r + 16384 * i) ∧
+    sbase k ρ + 2 * (st L r + 16384 * (i + j)) < 2 ^ 64 ∧
+    AluOp.apply (.sub 32) [AluOp.apply (.and 32) [AluOp.apply (.add 32) [ln L r, 7], 4294967288], AluOp.apply (.shl 32) [i, 14]] = 8 * ((ln L r + 7) / 8) - 16384 * i ∧
+    AluOp.apply (.shl 32) [AluOp.apply (.min 32 false) [8 * ((ln L r + 7) / 8) - 16384 * (i + j), 16384], 1] = cpn L r (i + j) ∧
+    AluOp.apply (.madLo 32) [i, 4294934536, AluOp.apply (.add 32) [v50 k (tb h hρ r q), AluOp.apply (.shl 32) [i, 15]]] = win k (tb h hρ r q) + (1280 + 8 * i) ∧ win k (tb h hρ r q) ≤ 7 * 2 ^ 24 := by
   have hw := win_r h hρ (q := q) hr
   have h43 : v43 k (tb h hρ r q) = sbase k ρ := by
     have := (s43 h (tb h hρ r q) (by have := len_le h hρ; omega)).1
@@ -50,63 +35,94 @@ theorem lp_eq {r q F m L i : Nat} (hr : r < 8) (hL : L = len k ρ) (hL2 : 16384 
   have hn := ln_le (r := r) hL2.2
   have hb := h.row57 (tb h hρ r q)
   rw [show rw_ k (tb h hρ r q).1 = ρ from blk_row h hρ r] at hb
-  have hst := (len_le h hρ).1
+  have hst := (len_le h hρ).1; have hse := scores_end h hρ
   have hs := st_le hr hL2.1
   have hge : st L r + ln L r ≤ L := by rw [ln_end hr hL2.1]; omega
   have hsg : sg L r = (ln L r + 16383) / 16384 := rfl
   have h4 := sg_le (r := r) hL2.2
   have hz : win k (tb h hρ r q) ≤ 7 * 2 ^ 24 := by rw [hw]; omega
-  generalize hmm : min (ln L r - 16384 * i) 16384 = ℓ
   have x0 : AluOp.apply (.shl 32) [i, 14] = 16384 * i := by rw [a_shl, show Nat.min (14 % 2 ^ 32) 32 = 14 from rfl]; omega
-  have n0 : AluOp.apply (.sub 32) [ln L r, 16384 * i] = ln L r - 16384 * i := by rw [a_sub]; unfold ofInt; omega
   have z0 : AluOp.apply (.add 32) [v50 k (tb h hρ r q), AluOp.apply (.shl 32) [i, 15]] = win k (tb h hρ r q) + (1280 + 32768 * i) := by
     rw [show v50 k (tb h hρ r q) = win k (tb h hρ r q) + 1280 from rfl, a_shl, show Nat.min (15 % 2 ^ 32) 32 = 15 from rfl, a_add]; omega
-  have e1 : AluOp.apply (.min 32 false) [ln L r - 16384 * i, 16384] = ℓ := by rw [min_eq h hρ (by omega) (by omega), hmm]
-  have e2 : AluOp.apply (.and 32) [ℓ, 32760] = 8 * (ℓ / 8) := by rw [a_and, show 32760 = (2 ^ 12 - 1) * 2 ^ 3 from rfl, and_mid]; omega
-  have e3 : AluOp.apply (.setp .eq 32 false) [8 * (ℓ / 8), ℓ] = ind (ℓ % 8 = 0) := by rw [a_eq]; exact ind_iff (by omega)
-  have e4 (hc : ¬ℓ % 8 = 0) : AluOp.apply (.add 64) [v43 k (tb h hρ r q), AluOp.apply (.mulWide 32 false) [AluOp.apply (.add 32) [AluOp.apply (.add 32) [16384 * i, st L r], 8 * (ℓ / 8)], 2]] = sbase k ρ + 2 * (st L r + 16384 * i) + 2 * (8 * (ℓ / 8)) := by
-    rw [h43, a_add, a_add, a_mulWide, a_add64]; omega
-  have f4 : AluOp.apply (.shl 32) [8 * (ℓ / 8), 1] = 16 * (ℓ / 8) := by rw [a_shl, show Nat.min (1 % 2 ^ 32) 32 = 1 from rfl]; omega
-  have e5 : AluOp.apply (.add 32) [win k (tb h hρ r q) + (1280 + 32768 * i), 16 * (ℓ / 8)] = win k (tb h hρ r q) + (1280 + 32768 * i) + 16 * (ℓ / 8) := by rw [a_add]; omega
-  have hY (rc : Nat → Nat → Nat → Nat → Nat → Tree) (hrc : rc L (st L r) (ln L r) (sg L r) (i + 1) = lp k d h hρ r q F m L (i + 1)) :
-      T1787 (t := tb h hρ r q) F rc L (st L r) (ln L r) (sg L r) (16384 * i) (ln L r - 16384 * i) (win k (tb h hρ r q) + (1280 + 32768 * i)) (8 * (ℓ / 8)) i =
-      br (ind (ℓ / 8 = 0)) (.act (.copy (win k (tb h hρ r q) + (1280 + (17024 + 32768 * i))) (sbase k ρ + 2 * (st L r + 16384 * i)) (16 * (ℓ / 8)) (win k (tb h hρ r q) + (1280 + 8 * i))) fun _ => .act (.expect (win k (tb h hρ r q) + (1280 + 8 * i)) 1 (16 * (ℓ / 8))) fun _ => if i + 1 = sg L r then T1804 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r) else lp k d h hρ r q F m L (i + 1))
-        (.act (.expect (win k (tb h hρ r q) + (1280 + 8 * i)) 1 0) fun _ => if i + 1 = sg L r then T1804 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r) else lp k d h hρ r q F m L (i + 1)) := by
-    unfold T1787 T1795
-    have f1 : AluOp.apply (.setp .eq 32 false) [8 * (ℓ / 8), 0] = ind (ℓ / 8 = 0) := by rw [a_eq]; exact ind_iff (by omega)
-    have f2 : dis 32 (AluOp.apply (.add 32) [win k (tb h hρ r q) + (1280 + 32768 * i), 17024]) 0 = win k (tb h hρ r q) + (1280 + (17024 + 32768 * i)) := by
-      rw [show AluOp.apply (.add 32) [win k (tb h hρ r q) + (1280 + 32768 * i), 17024] = _ from ad_eq (by omega)]; exact (dis0 (by omega)).trans (by omega)
-    have f3 : dis 64 (AluOp.apply (.add 64) [v9 k (tb h hρ r q), AluOp.apply (.shl 64) [AluOp.apply (.add 64) [AluOp.apply (.add 64) [AluOp.apply (.cvt 64 32 false) [st L r], v29 k (tb h hρ r q)], AluOp.apply (.cvt 64 32 false) [16384 * i]], 1]]) 0 = sbase k ρ + 2 * (st L r + 16384 * i) := by
-      have h42 := h43
-      rw [show v43 k (tb h hρ r q) = AluOp.apply (.add 64) [v9 k (tb h hρ r q), AluOp.apply (.shl 64) [v29 k (tb h hρ r q), 1]] from rfl, a_add64, a_shl64, show Nat.min (1 % 2 ^ 32) 64 = 1 from rfl] at h42
-      rw [a_cvt64, a_cvt64, a_add64, a_add64, a_shl64, a_add64, show Nat.min (1 % 2 ^ 32) 64 = 1 from rfl]
-      exact (dis0 (Nat.mod_lt _ (by decide))).trans (by omega)
-    have f5 : dis 32 (AluOp.apply (.madLo 32) [i, 4294934536, win k (tb h hρ r q) + (1280 + 32768 * i)]) 0 = win k (tb h hρ r q) + (1280 + 8 * i) := by
-      rw [a_mad]; exact (dis0 (Nat.mod_lt _ (by decide))).trans (by omega)
-    have f6 : AluOp.apply (.add 32) [i, 1] = i + 1 := ad_eq (by omega)
-    have f7 : AluOp.apply (.setp .ne 32 false) [i + 1, sg L r] = ind (¬i + 1 = sg L r) := by rw [a_ne]; exact ind_iff (by omega)
-    have hG : br (ind (¬i + 1 = sg L r)) (T1804 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r)) (lp k d h hρ r q F m L (i + 1)) = if i + 1 = sg L r then T1804 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r) else lp k d h hρ r q F m L (i + 1) := by
-      by_cases hc : i + 1 = sg L r
-      · rw [br_not (not_not.2 hc), ite_eq_left hc]
-      · rw [br_yes hc, ite_eq_right hc]
-    rw [f1, f2, f3, f4, f5, f6, f7, hrc, hG]
-  unfold stgT
-  refine congrArg Tree.tau (show B1733 (t := tb h hρ r q) F (T1733 (t := tb h hρ r q) F m) L (st L r) (ln L r) (sg L r) i = _ from ?_)
-  unfold B1733
-  have hm8 : st L r % 8 = 0 := by unfold st; omega
-  have hs8 : stride k % 8 = 0 := by have := h.host.stride_.1; omega
-  rw [x0, n0, z0]
-  by_cases hc : ℓ % 8 = 0
-  · rw [e1, e2, e3, br_yes hc, br_yes hc]
-    exact hY _ rfl
-  · have g1 : dis 64 (sbase k ρ + 2 * (st L r + 16384 * i) + 2 * (8 * (ℓ / 8))) 0 = sbase k ρ + 2 * (st L r + 16384 * i) + 2 * (8 * (ℓ / 8)) := dis0 (by omega)
-    have g2 : dis 64 (sbase k ρ + 2 * (st L r + 16384 * i) + 2 * (8 * (ℓ / 8))) 2 = sbase k ρ + 2 * (st L r + 16384 * i) + 2 * (8 * (ℓ / 8)) + 2 := disp (j := 2) (by omega)
-    have g3 : dis 32 (win k (tb h hρ r q) + (1280 + 32768 * i) + 16 * (ℓ / 8)) 17024 = win k (tb h hρ r q) + (1280 + (17024 + 32768 * i)) + 16 * (ℓ / 8) := (disp (j := 17024) (by omega)).trans (by omega)
-    have g4 : AluOp.apply (.setp .ge 32 false) [AluOp.apply (.add 32) [8 * (ℓ / 8), 1], ℓ] = ind (ℓ ≤ 8 * (ℓ / 8) + 1) := by rw [a_add, a_geu]; exact ind_iff (by omega)
-    rw [e1, e2, e3, br_not hc, br_not hc, e4 hc, f4, e5, g1, g2, g3, g4]
-    have ht (v : Nat) := (tail_eq (t := tb h hρ r q) (F := F) (rc := T1733 (t := tb h hρ r q) F m) (L := L) (s := st L r) (n := ln L r) (g0 := sg L r) (e := i) (a3 := 16384 * i) (a4 := ln L r - 16384 * i) (a5 := win k (tb h hρ r q) + (1280 + 32768 * i))
-      (b := 8 * (ℓ / 8)) (m := ℓ) (g := sbase k ρ + 2 * (st L r + 16384 * i) + 2 * (8 * (ℓ / 8))) (o := win k (tb h hρ r q) + (1280 + 32768 * i) + 16 * (ℓ / 8)) (z := win k (tb h hρ r q) + (1280 + (17024 + 32768 * i)) + 16 * (ℓ / 8)) (v := v) (by omega) (by omega) (by omega) (by omega) (by omega))
-    simp only [tlT_7]
-    refine congrArg (Tree.act _) (funext fun a => congrArg (Tree.act _) (funext fun _ => congrArg₂ (br _) (congrArg (Tree.act _) (funext fun a' => (ht _).trans ?_)) ((ht _).trans ?_))) <;> rw [hY _ rfl]
+  have hcp : cpn L r (i + j) = 16 * ((min (ln L r - 16384 * (i + j)) 16384 + 7) / 8) := rfl
+  rw [x0, z0]
+  refine ⟨?_, ?_, by omega, ?_, ?_, ?_, hz⟩
+  · rw [a_add]; exact (dis0 (Nat.mod_lt _ (by decide))).trans (by omega)
+  · have h42 := h43
+    rw [show v43 k (tb h hρ r q) = AluOp.apply (.add 64) [v9 k (tb h hρ r q), AluOp.apply (.shl 64) [v29 k (tb h hρ r q), 1]] from rfl, a_add64, a_shl64, show Nat.min (1 % 2 ^ 32) 64 = 1 from rfl] at h42
+    rw [a_cvt64, a_cvt64, a_add64, a_add64, a_shl64, a_add64, show Nat.min (1 % 2 ^ 32) 64 = 1 from rfl]
+    omega
+  · rw [a_and, show 4294967288 = (2 ^ 29 - 1) * 2 ^ 3 from rfl, and_mid, a_add, a_sub]; unfold ofInt; omega
+  · rw [min_eq h hρ (by omega) (by omega), a_shl, show Nat.min (1 % 2 ^ 32) 32 = 1 from rfl, hcp]; omega
+  · rw [a_mad]; omega
+
+set_option maxRecDepth 100000 in
+/-- The loop of one stage a round, where fewer than four are to do. -/
+theorem one_loop {r q F L : Nat} (hr : r < 8) (hL : L = len k ρ) (hL2 : 16384 < L ∧ L ≤ 2 ^ 19) (h3 : sg L r < 4) : ∀ m i, i < sg L r → sg L r ≤ i + m →
+    Stgs h hρ r q L (T1804 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r)) i (3 * (sg L r - i)) (T33481 (t := tb h hρ r q) F m L (st L r) (ln L r) (sg L r) i i)
+  | 0, i, hi, hm => absurd hi (by omega)
+  | m + 1, i, hi, hm => by
+    obtain ⟨a1, a2, a3, a4, a5, a6, a7⟩ := stage_nums h hρ (q := q) (i := i) (j := 0) hr hL hL2 hi
+    simp only [Nat.mul_zero, Nat.add_zero] at a1 a3 a5
+    have hc : AluOp.apply (.setp .ne 32 false) [AluOp.apply (.add 32) [i, 1], AluOp.apply (.and 32) [sg L r, 3]] = ind (¬i + 1 = sg L r) := by
+      rw [a_ne, a_add, a_and, show 3 = 2 ^ 2 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]; exact ind_iff (by omega)
+    have h1 : AluOp.apply (.add 32) [i, 1] = i + 1 := by rw [a_add]; omega
+    have e : T33481 (t := tb h hρ r q) F (m + 1) L (st L r) (ln L r) (sg L r) i i = .tau (stg h hρ r q L i (if i + 1 = sg L r then T1804 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r) else T33481 (t := tb h hρ r q) F m L (st L r) (ln L r) (sg L r) (i + 1) (i + 1))) := by
+      refine congrArg Tree.tau (show B33481 (t := tb h hρ r q) F (T33481 (t := tb h hρ r q) F m) L (st L r) (ln L r) (sg L r) i i = _ from ?_)
+      unfold B33481 stg
+      rw [a1, a2, a4, a5, a6, hc, h1, dis0 (by omega), dis0 (by omega), br_ind]
+      simp only [ite_not]
+    rw [e, show 3 * (sg L r - i) = 3 * (sg L r - (i + 1)) + 2 + 1 by omega]
+    refine .tau (.stage hi ?_)
+    split
+    · rename_i h1; rw [h1]; exact .done
+    · exact one_loop hr hL hL2 h3 m (i + 1) (by omega) (by omega)
+
+set_option maxRecDepth 100000 in
+/-- Four stages are one round. -/
+theorem four_loop {r q F m L : Nat} (hr : r < 8) (hL : L = len k ρ) (hL2 : 16384 < L ∧ L ≤ 2 ^ 19) (h4 : sg L r = 4) :
+    Stgs h hρ r q L (T1804 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r)) 0 9 (T1733 (t := tb h hρ r q) F (m + 1) L (st L r) (ln L r) (sg L r) 0 0) := by
+  have hz : win k (tb h hρ r q) ≤ 7 * 2 ^ 24 := (stage_nums h hρ (q := q) (i := 0) (j := 0) hr hL hL2 (by omega)).2.2.2.2.2.2
+  have w0 : dis 32 (win k (tb h hρ r q) + 1280) 0 = win k (tb h hρ r q) + 1280 := dis0 (by omega)
+  have p (j : Nat) (hj : j < 4) : sbase k ρ + 2 * st L r + 32768 * j < 2 ^ 64 := by
+    have := (stage_nums h hρ (q := q) (i := 0) (j := j) hr hL hL2 (by omega)).2.2.1; omega
+  have g (x : Nat) (j : Nat) (hj : x + j < 2 ^ 64) : dis 64 (AluOp.apply (.add 64) [x, j]) 0 = x + j := by rw [a_add64, Nat.mod_eq_of_lt (by omega)]; exact dis0 (by omega)
+  have w (j : Nat) (hj : j ≤ 24) : dis 32 (AluOp.apply (.add 32) [win k (tb h hρ r q) + 1280, j]) 0 = win k (tb h hρ r q) + (1280 + j) := by rw [a_add, Nat.mod_eq_of_lt (by omega)]; exact (dis0 (by omega)).trans (by omega)
+  have p0 : dis 64 (sbase k ρ + 2 * st L r) 0 = sbase k ρ + 2 * st L r := dis0 (p 0 (by decide))
+  obtain ⟨a1, a2, -, a4, a5, a6, -⟩ := stage_nums h hρ (q := q) (i := 0) (j := 0) hr hL hL2 (by omega)
+  obtain ⟨b1, -, -, -, b5, -, -⟩ := stage_nums h hρ (q := q) (i := 0) (j := 1) hr hL hL2 (by omega)
+  obtain ⟨c1, -, -, -, c5, -, -⟩ := stage_nums h hρ (q := q) (i := 0) (j := 2) hr hL hL2 (by omega)
+  obtain ⟨d1, -, -, -, d5, -, -⟩ := stage_nums h hρ (q := q) (i := 0) (j := 3) hr hL hL2 (by omega)
+  have hn := ln_le (r := r) hL2.2
+  have hsg : sg L r = (ln L r + 16383) / 16384 := rfl
+  simp only [Nat.mul_zero, Nat.add_zero, Nat.zero_add, Nat.mul_one, Nat.reduceMul, Nat.reduceAdd, Nat.sub_zero] at a1 a2 a4 a5 a6 b1 b5 c1 c5 d1 d5
+  have m1 : AluOp.apply (.add 32) [8 * ((ln L r + 7) / 8), 4294950912] = 8 * ((ln L r + 7) / 8) - 16384 := by rw [a_add]; omega
+  have m2 : AluOp.apply (.add 32) [8 * ((ln L r + 7) / 8), 4294934528] = 8 * ((ln L r + 7) / 8) - 32768 := by rw [a_add]; omega
+  have m3 : AluOp.apply (.add 32) [8 * ((ln L r + 7) / 8), 4294918144] = 8 * ((ln L r + 7) / 8) - 49152 := by rw [a_add]; omega
+  have hc : AluOp.apply (.setp .ne 32 false) [AluOp.apply (.add 32) [0, 4], AluOp.apply (.and 32) [sg L r, 262140]] = ind (¬True) := by rw [h4]; decide +kernel
+  have hc' : AluOp.apply (.setp .eq 32 false) [AluOp.apply (.and 32) [sg L r, 3], 0] = ind True := by rw [h4]; decide +kernel
+  have e0 (i i' : Nat) : T1733 (t := tb h hρ r q) F (m + 1) L (st L r) (ln L r) (sg L r) i i' = .tau (B1733 (t := tb h hρ r q) F (T1733 (t := tb h hρ r q) F m) L (st L r) (ln L r) (sg L r) i i') := rfl
+  have e : T1733 (t := tb h hρ r q) F (m + 1) L (st L r) (ln L r) (sg L r) 0 0 = .tau (stg h hρ r q L 0 (stg h hρ r q L 1 (stg h hρ r q L 2 (stg h hρ r q L 3 (T1804 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r)))))) := by
+    refine (e0 0 0).trans (congrArg Tree.tau ?_)
+    unfold B1733 stg
+    rw [a1, a2, a4, a5, a6, b1, c1, d1, m1, m2, m3, b5, c5, d5, g _ _ (p 1 (by decide)), g _ _ (p 2 (by decide)), g _ _ (p 3 (by decide)), w 8 (by decide), w 16 (by decide), w 24 (by decide), p0, w0, hc, hc', br_not (not_not.2 trivial), br_yes trivial]
+    simp only [Nat.mul_zero, Nat.add_zero, Nat.mul_one, Nat.reduceMul, Nat.reduceAdd, Nat.mul_add, Nat.add_assoc]
+  rw [e]
+  have dn : Stgs h hρ r q L (T1804 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r)) 4 0 (T1804 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r)) := h4 ▸ .done
+  exact .tau (.stage (by omega) (.stage (by omega) (.stage (by omega) (.stage (by omega) dn))))
+
+/-- What the first thread does after its zeros: the stages, by fours or by ones. -/
+noncomputable def tS (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) (r q F L : Nat) : Tree :=
+  br (ind (ln L r + 16383 < 65536)) (T1733 (t := tb h hρ r q) F F L (st L r) (ln L r) (sg L r) 0 0) (T33480 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r) 0)
+theorem stgs {r q F L : Nat} (hF : 4 ≤ F) (hr : r < 8) (hL : L = len k ρ) (hL2 : 16384 < L ∧ L ≤ 2 ^ 19) :
+    ∃ b, b ≤ 12 ∧ Stgs h hρ r q L (T1804 (t := tb h hρ r q) F L (st L r) (ln L r) (sg L r)) 0 b (tS h hρ r q F L) := by
+  have hn := ln_le (r := r) hL2.2
+  have hp := (sg_pos hr hL2.1).1
+  have hsg : sg L r = (ln L r + 16383) / 16384 := rfl
+  unfold tS; rw [br_ind]; split
+  · exact ⟨3 * (sg L r - 0), by omega, one_loop h hρ hr hL hL2 (by omega) F 0 hp (by omega)⟩
+  · obtain ⟨m, rfl⟩ : ∃ m, F = m + 1 := ⟨F - 1, by omega⟩
+    exact ⟨9, by omega, four_loop h hρ hr hL hL2 (by omega)⟩
 end
 end Lachesis.TopK
+#print axioms Lachesis.TopK.stgs

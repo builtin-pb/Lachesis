@@ -69,45 +69,47 @@ theorem made_legs : Made t win p ↔ (p = ⟨0,0,0,0,p.pc⟩ ∧ p.pc ∈ (role 
 
 /-! ## The table -/
 
-/-- The lines that initialize an mbarrier, with its place in the array and its count: warp 0's, then the loader's. -/
-def seeds0 : List (Nat × Nat × Nat) := [(75,0,1),(76,8,1),(77,16,1),(78,24,1),(79,32,1),(85,40,1),(86,48,1),(87,56,1),(88,64,1),(89,72,1),
-  (104,80,1),(111,88,256)]
-def seeds5 : List (Nat × Nat × Nat) := [(122,96,32)]
-def drains : List Nat := [338,347,356,365,374]
-def ships : List Nat := [257,266,279,291,301]
+/-- The lines that initialize an mbarrier, with its place in the array: warp 0's, then the loader's. -/
+def seeds0 : List (Nat × Nat) := [(75,0),(76,8),(77,16),(78,24),(79,32),(85,40),(86,48),(87,56),(88,64),(89,72),(100,80),(107,88)]
+def seeds5 : List (Nat × Nat) := [(118,96)]
+def drains : List Nat := [325,334,343,352,361]
+def ships : List Nat := [244,253,266,278,288]
 
-def fills : List Nat := [475,482,489,496,504,511,518,525,532,539,546,553]
-def sums : List Nat := [568,580,592,604]
-/-- What the MMA warp's elected lane does with a stage. -/
+def fills : List Nat := [466,473,480,487,495,502,509,516,523,530,537,544]
+def sums : List Nat := [559,571,583,595]
+/-- What the first CTA's MMA warp does with a stage, by its elected lane. -/
 def feeds : List Nat := fills ++ sums
-/-- The input ring's lines: the loader's wait and its loads, the MMA warp's wait and its fences, its commit and its reads. -/
-def ringLines : List Nat := 238 :: ships ++ [464,465,466,467,611] ++ feeds
+/-- The second CTA's MMA warp passes on that a stage is loaded: its wait, its fence and its arrival. -/
+def passes : List Nat := [608,612,616]
+/-- The input ring's lines: the loader's waits and its loads, the MMA warp's wait, fence and commit, its reads, and the relay's lines. -/
+def ringLines : List Nat := [226,227] ++ ships ++ [457,458,602] ++ feeds ++ passes
 
 namespace Stage
 /-- The stores of a strip's row, and the lines of the lane that ships it. -/
-def rows : List Nat := [811,813,815,817]
-def shipping : List Nat := [830,831,832,833]
-def outLines : List Nat := rows ++ 818 :: shipping
+def rows : List Nat := [815,817,819,821]
+def shipping : List Nat := [834,835,836]
+def outLines : List Nat := rows ++ 822 :: shipping
 end Stage
 
 /-- The lines of the table: the mbarriers' and the cluster barrier's last round before their use, the two rings', the waits and barriers,
 the epilogue's of a turn and a strip, the allocator's and the exit. -/
-def control : List Nat := (seeds0 ++ seeds5).map (·.1) ++ [124,125,156,244] ++ ringLines ++ Stage.outLines ++ drains ++
-  [378,455,628,637,643,644,724,725,734,753,754,757,819,834,869,870,872,873,878,879,881,883]
+def control : List Nat := (seeds0 ++ seeds5).map (·.1) ++ [120,121,146,232] ++ ringLines ++ Stage.outLines ++ drains ++
+  [366,448,631,640,646,647,649,728,729,738,757,758,761,823,837,872,873,875,876,884,885,888,890]
 
 /-- Which of them a role calls: in its head, before a turn's steps, in a step (`early`: the epilogue's second strip), after the steps, and in its tail. -/
-def Role.inHead (r : Role) (q : Nat) : Bool := [124,125,156].contains q || r.w == 0 && q == 643 || r.w == 4 && q == 378 || r.w != 4 && r.w != 5 && q == 644 ||
+def Role.inHead (r : Role) (q : Nat) : Bool := [120,121,146].contains q || r.w == 0 && (q == 646 || q == 649) || r.w == 4 && q == 366 || r.w != 4 && r.w != 5 && q == 647 ||
   r.win && (r.w == 0 && (seeds0.map (·.1)).contains q || r.w == 5 && (seeds5.map (·.1)).contains q)
 def Role.inOpening (r : Role) (q : Nat) : Bool :=
-  r.w == 4 && r.rank == 0 && q == 455 || r.w != 4 && r.w != 5 && (q == 724 || q == 725)
+  r.w == 4 && r.rank == 0 && q == 448 || r.w != 4 && r.w != 5 && (q == 728 || q == 729)
 def Role.inStep (r : Role) (early : Bool) (q : Nat) : Bool :=
-  r.w == 5 && (q == 238 || r.win && (ships.contains q || r.rank == 0 && q == 244)) ||
-  r.w == 4 && r.rank == 0 && ([464,465,466,467].contains q || r.win && (q == 611 || feeds.contains q)) ||
-  r.w != 4 && r.w != 5 && ([734,818,819,834].contains q || Stage.rows.contains q || r.w == 0 && Stage.shipping.contains q || early && [753,754,757].contains q)
-def Role.inClosing (r : Role) (q : Nat) : Bool := r.w == 4 && r.rank == 0 && r.win && q == 628
-def Role.inTail (r : Role) (q : Nat) : Bool := q == 883 ||
-  r.w == 5 && drains.contains q || r.w == 4 && r.rank == 0 && q == 637 || r.w == 0 && [872,878,879,881].contains q ||
-  r.w != 4 && r.w != 5 && [869,870,873].contains q
+  r.w == 5 && (q == 226 || q == 227 || r.win && (ships.contains q || q == 232)) ||
+  r.w == 4 && r.rank == 0 && (q == 457 || q == 458 || r.win && (q == 602 || feeds.contains q)) ||
+  r.w == 4 && r.rank != 0 && (q == 608 || r.win && (q == 612 || q == 616)) ||
+  r.w != 4 && r.w != 5 && ([738,822,823,837].contains q || Stage.rows.contains q || r.w == 0 && Stage.shipping.contains q || early && [757,758,761].contains q)
+def Role.inClosing (r : Role) (q : Nat) : Bool := r.w == 4 && r.rank == 0 && r.win && q == 631
+def Role.inTail (r : Role) (q : Nat) : Bool := q == 890 ||
+  r.w == 5 && drains.contains q || r.w == 4 && r.rank == 0 && q == 640 || r.w == 0 && [875,884,885,888].contains q ||
+  r.w != 4 && r.w != 5 && [872,873,876].contains q
 
 def Leg.fits (l : Leg) (f : Nat → Bool) : Bool := control.all fun p => l.calls.contains p == f p
 
@@ -153,7 +155,7 @@ theorem made_iff (line : p.pc ∈ control) : Made t win p ↔ (p = heading p.pc 
 macro "locate" made:ident line:ident "with" h:ident : tactic => `(tactic| (
   have $h := (made_iff (by rw [$line:ident]; decide)).mp $made
   rw [$line:ident] at $h:ident
-  simp [role,Role.inHead,Role.inOpening,Role.inStep,Role.inClosing,Role.inTail,seeds0,seeds5,drains,ships,feeds,fills,sums,Stage.rows,
+  simp [role,Role.inHead,Role.inOpening,Role.inStep,Role.inClosing,Role.inTail,seeds0,seeds5,drains,ships,passes,feeds,fills,sums,Stage.rows,
     Stage.shipping,ite_and,Role.bodies] at $h:ident))
 
 end Lachesis.GemmFp4

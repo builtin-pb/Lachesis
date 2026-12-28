@@ -12,12 +12,12 @@ variable {k : KLaunch} {d : KDecoded}
 
 /-- A line goes on to a line, but for the last, which ends the thread. -/
 noncomputable def onward (p : Nat) : Bool := match text.line p with
-  | (_, .bra t) => Nat.blt t 1952 && Nat.blt (p + 1) 1952
+  | (_, .bra t) => Nat.blt t 1958 && Nat.blt (p + 1) 1958
   | (_, .brx ..) => false
   | (g, .exit) => g == none
-  | _ => Nat.blt (p + 1) 1952
-theorem all_onward : ∀ p < 1952, onward p = true := by
-  have : (List.range 1952).all onward = true := by decide +kernel
+  | _ => Nat.blt (p + 1) 1958
+theorem all_onward : ∀ p < 1958, onward p = true := by
+  have : (List.range 1958).all onward = true := by decide +kernel
   exact fun p hp => List.all_eq_true.1 this p (List.mem_range.2 hp)
 
 theorem last_exit (h : Setup k d) {t : Thread k} {rs : List Rec} {z : State} (hr : Run (env k d t) (env k d t).start rs z) (hx : Exited (env k d t) z) (hq : ∀ r ∈ rs, r.fails = false) : ∃ i, i + 1 = rs.length ∧ rs[i]? = some ⟨[[.exit]], []⟩ := by
@@ -37,11 +37,11 @@ theorem last_exit (h : Setup k d) {t : Thread k} {rs : List Rec} {z : State} (hr
       | nil => rintro ⟨u, hv, rfl⟩; exact ⟨s0, rfl, hv⟩
       | cons a rs' ih => rintro ⟨u, hv, hr⟩; obtain ⟨s, h1, h2⟩ := ih u hr; exact ⟨s, ⟨u, hv, h1⟩, h2⟩
     obtain ⟨g, i, hc, hF⟩ := Warp.stepFacts hv
-    have hl : s.pc < 1952 := by have := (List.getElem?_eq_some_iff.1 hc).1; rwa [h.length t] at this
+    have hl : s.pc < 1958 := by have := (List.getElem?_eq_some_iff.1 hc).1; rwa [h.length t] at this
     have hln : text.line s.pc = (g, i) := Option.some.inj ((h.code t (Nat.ble_eq_true_of_le hl)).symm.trans hc)
     have hst := all_onward s.pc hl
     have hpc := hF.pc hf
-    have hz : ¬z.pc < 1952 := fun hlt => by
+    have hz : ¬z.pc < 1958 := fun hlt => by
       have := h.code t (Nat.ble_eq_true_of_le hlt)
       unfold Exited at hx; rw [this] at hx; cases hx
     unfold onward at hst; rw [hln] at hst

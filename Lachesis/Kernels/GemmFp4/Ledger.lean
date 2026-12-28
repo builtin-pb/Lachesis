@@ -46,7 +46,7 @@ theorem returned_waits (rules : (ledger C.stop C.H name).Rules C.H) : C.Returned
   obtain ⟨i,slot⟩ := List.mem_iff_getElem?.mp mem
   have lt := come.lt slot before
   obtain ⟨r,s,z,row,ok,took⟩ := C.window.passed h a C.run C.admitted lt (C.limit t) slot op
-  obtain ⟨o,sc,x,y,shape⟩ := ask.record h real took
+  obtain ⟨o,sc,x,y,shape,_⟩ := ask.record h real took
   obtain ⟨e,ev⟩ := C.window.done (k := 1) (j := 0)
     (x := .acc ⟨w.fp,.read (.strong o sc) (.wait (.parity (n % 2 == 0))) y⟩) lt
     (by rw [ownAt,row,Option.bind_some,shape]; rfl)

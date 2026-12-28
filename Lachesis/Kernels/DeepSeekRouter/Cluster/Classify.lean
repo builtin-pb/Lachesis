@@ -15,10 +15,10 @@ variable {g : Gate} {S : Launches} {A B : Launched}
 
 def Local (R : Trace t V weight) (i l : Nat) (ls : List Location) (x : Nat) : Prop :=
   l = 0 ∧
-    ((i = 41 ∧ ls = Region.hist.word (rank t) (tid t) ∧ x = 0) ∨
-     (lastLane t ∧ i = totalAt t A.ℓ R.d + 6 ∧ ls = Region.scan.word (rank t) (warp t) ∧
+    ((i = 42 ∧ ls = Region.hist.word (rank t) (tid t) ∧ x = 0) ∨
+     (lastLane t ∧ i = totalAt t A.ℓ R.d + 7 ∧ ls = Region.scan.word (rank t) (warp t) ∧
        x = R.s.scanned A.ℓ % 2^32) ∨
-     (i = R.j+7 ∧ ls = Region.offsets.word (rank t) (tid t) ∧ x = R.s.offset t A.ℓ % 2^32))
+     (i = R.j+8 ∧ ls = Region.offsets.word (rank t) (tid t) ∧ x = R.s.offset t A.ℓ % 2^32))
 
 private theorem no_done {j m : Nat} {u : Told} {first : Bool}
     (h : (i,r) ∈ done t j m u first) : NoStore r := by

@@ -161,16 +161,10 @@ theorem placed_mmaReads {x : Mma} {h : Nat} {rs : List (List L × AsyncOperand)}
     swap
     · exact hfs p hp l hl
     rcases List.mem_cons.1 hp with rfl | hp
-    · first
-      | (simp only [Option.map_eq_some_iff] at has
-         obtain ⟨sl, hsl, rfl⟩ := has
-         obtain ⟨sp, hsp, hsl⟩ := Option.bind_eq_some_iff.1 hsl
-         obtain ⟨_, hl', he⟩ := mapM_mem hsl l hl
-         cases he
-         exact placed_span hsp _ hl')
-      | (simp only [Option.map_eq_some_iff] at has
-         obtain ⟨fp, hfp, rfl⟩ := has
-         exact hsh (f := fun a j k => env.window + a + j) hfp l hl)
+    · obtain ⟨fp, hfp, rfl⟩ := Option.map_eq_some_iff.1 has
+      first
+      | exact tm hfp l hl
+      | exact hsh (f := fun a j k => env.window + a + j) hfp l hl
     rcases List.mem_append.1 hp with hp | hp
     · obtain ⟨c, hc, hpc⟩ := mapM_mem hbs p hp
       obtain rfl : c = .own := by simpa using hc

@@ -35,7 +35,7 @@ def Held (M : Mem) : Eff → Prop
   | .tick fp .. => ∃ v, M.word [] fp = some v
   | .mbI fp _ => ∀ l ∈ fp, (M l).plain
   | .exp fp _ => ∀ l ∈ fp, M l = .mb fp 1
-  | .cpy src dst mb => (∀ l ∈ dst, (M l).plain) ∧ (∀ l ∈ mb, M l = .mb mb 1) ∧ ∀ l ∈ src, ∃ b, M l = .num b
+  | .cpy src dst mb => (∀ l ∈ dst, (M l).plain) ∧ (∀ l ∈ mb, M l = .mb mb 1) ∧ ∀ l ∈ src, (M l).plain
   | .pol fp => ∀ l ∈ fp, M l = .armed fp
 
 /-- **The log of thread `t`** from its record `I` up to `j`. -/

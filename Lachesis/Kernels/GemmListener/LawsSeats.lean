@@ -39,15 +39,15 @@ theorem seat_of (S : Setup k d) {w : Wd} (hw : w.Ok k) {t : Thread k} {x : Entry
       obtain ⟨h1, -, rfl, rfl, ⟨⟨h3, -⟩, h4, -⟩, h5, -⟩ := h
       exact ⟨x.g k / 8, 0, ⟨n1, h3, h4, by unfold Entry.g at *; spots; omega, .inl ⟨rfl, h1, n2.symm, _, _, by rw [ha, ho]⟩⟩, rfl, by simp only [Wd.mode, Mode.slots]; omega⟩
     case arrive.full.inr.inr.inr.inr.inr.inr.inr c s =>
-      obtain ⟨h1, -, rfl, ⟨⟨h3, -⟩, h4, -⟩, ⟨h5, rfl, -, h6⟩ | ⟨-, h6⟩⟩ := h
+      obtain ⟨h1, -, h5, rfl, ⟨⟨h3, -⟩, h4, -⟩, ⟨rfl, -, h6⟩ | ⟨-, h6⟩⟩ := h
       · have e2 : rk k c % 2 = 0 := by rw [n2]; unfold lead; omega
         refine ⟨x.g k / 8, 1, ⟨n1, h3, h4, by unfold Entry.g at *; spots; omega, .inr (.inl ⟨rfl, e2, h1, by change _ = rk k c + 1; rw [n2]; unfold lead; omega, _, _, by rw [ha, ho]; exact congrArg (Act.arrive · _ _ _ _) n2.symm⟩)⟩, ?_, by simp only [Wd.mode, Mode.slots]; omega⟩
         simp [Wd.mode, Mode.upd, e2]
       · exfalso; spots; omega
     case arrive.empty.inr.inr.inr.inr.inr.inr.inr c s =>
-      obtain ⟨h1, -, rfl, ⟨⟨h3, -⟩, h4, -⟩, ⟨-, -, -, h6⟩ | ⟨h5, h6⟩⟩ := h
+      obtain ⟨h1, -, h0, rfl, ⟨⟨h3, -⟩, h4, -⟩, ⟨-, -, h6⟩ | ⟨h5, h6⟩⟩ := h
       · exfalso; spots; omega
-      · have h7 : 2 + rk k t.1 / 2 < 4 := by omega
+      · have h7 : 2 + rk k t.1 / 2 < 2 + 2 * (rk k c % 2) := by omega
         exact ⟨x.g k / 8, _, ⟨n1, h3, h4, by unfold Entry.g at *; spots; omega, .inr ⟨h1, ⟨_, _, by rw [ha, ho]; exact congrArg (Act.arrive · _ _ _ _) n2.symm⟩, by change _ = rk k c % 2; rw [n2]; omega, rfl⟩⟩, (Mode.upd_ring h7).symm, h7⟩
     case arrive.tempty.inr.inr.inr.inr.inr.inl c s =>
       obtain ⟨h1, h2, rfl, ⟨h3, -⟩, -, -, h5⟩ := h
@@ -58,8 +58,8 @@ theorem seat_of (S : Setup k d) {w : Wd} (hw : w.Ok k) {t : Thread k} {x : Entry
       exact ⟨(x.v - 1) / 2, 0, ⟨n1, h2, h1, h5, by spots; omega, .inl ⟨rfl, h4.symm.trans n2.symm, _, _, by rw [ha, ho, h4]⟩⟩, rfl, show 0 < 2 by decide⟩
     case arrive.back.inr.inr.inr.inr.inl c s =>
       obtain ⟨rfl, rfl, ⟨h3, -⟩, h4, h5⟩ := h
-      have h6 : Wd.readAt (rk k t.1) (wp t) (ln t) < 928 := by
-        unfold Wd.readAt; split <;> omega
+      have h6 : Wd.readAt (rk k t.1) (wp t) (ln t) < 802 := by
+        unfold Wd.readAt; split_ifs <;> omega
       exact ⟨(x.v - 1) / 2, _, ⟨n1, h3, by spots; omega, rfl, _, _, by rw [ha, ho]⟩, (Mode.upd_ring h6).symm, h6⟩
     case arrive.go.inr.inl c s =>
       obtain ⟨h1, h2, rfl, rfl, ⟨h3, -⟩, -, -, h4⟩ := h
@@ -101,8 +101,8 @@ theorem seat_of (S : Setup k d) {w : Wd} (hw : w.Ok k) {t : Thread k} {x : Entry
         obtain ⟨q, hq, h⟩ := h
         refine ⟨x.g k / 8, 2 - rk k c % 2 + q, ⟨n1, h2, h3, by unfold Entry.g at *; spots; omega, .inr (.inr ⟨q, rfl, h1, ⟨_, _, _, _, _, _, by rw [ha, ho]⟩, by show (Wd.sources (rk k c))[q]? = _; rw [n2]; exact h⟩)⟩, (Wd.upd_full hq).symm, by simp only [Wd.mode, Mode.slots, List.length_cons, List.length_nil]; omega⟩
       clear ha hf ho h4 hds
-      have p0 : x.i = (if x.j ≤ 8 then 456 else 502) → Wd.part x.i = 0 := fun h => by rw [h]; split <;> rfl
-      have p1 : x.i = (if x.j ≤ 8 then 462 else 508) → Wd.part x.i = 1 := fun h => by rw [h]; split <;> rfl
+      have p0 : x.i = (if x.j ≤ 8 then 471 else 529) → Wd.part x.i = 0 := fun h => by rw [h]; split <;> rfl
+      have p1 : x.i = (if x.j ≤ 8 then 477 else 535) → Wd.part x.i = 1 := fun h => by rw [h]; split <;> rfl
       generalize rk k t.1 = R at *
       rcases h5 with ⟨h, rfl⟩ | ⟨h, rfl⟩
       · rw [p0 h]; exact ⟨R / 2, by omega, by simp at hr; interval_cases R <;> rcases hr with rfl | rfl <;> rfl⟩
@@ -119,7 +119,7 @@ theorem seat_of (S : Setup k d) {w : Wd} (hw : w.Ok k) {t : Thread k} {x : Entry
     case commit.empty.inl c s =>
       subst h6
       have h7 : (rk k t.1 = 0 ∨ rk k t.1 = 2) := by omega
-      have h8 : rk k t.1 / 2 < 4 := by omega
+      have h8 : rk k t.1 / 2 < 2 + 2 * (rk k c % 2) := by omega
       exact ⟨x.g k / 8, _, ⟨n1, h3.1.1, h3.2.1, by unfold Entry.g at *; spots; omega, .inl ⟨h1, by rw [ha, ho], by omega, by omega⟩⟩, (Mode.upd_ring h8).symm, h8⟩
     case commit.tfull.inr c s =>
       subst h6
@@ -163,9 +163,9 @@ theorem step_eq {x y : Entry} {V V' : Nat} (hx : x.InStep k V) (hy : y.InStep k 
   have := a.1.symm.trans b.1; have := a.2.symm.trans b.2
   omega
 
-/-- The seat of a reader at `back` is no other's. -/
-theorem seat_inj {r r' w w' l l' : Nat} (hl : l < 32) (hl' : l' < 32) (hr : r < 4) (hr' : r' < 4) (hw : w < 8) (hw' : w' < 8) (h3 : w = 1 → r = 0) (h3' : w' = 1 → r' = 0) (h : Wd.readAt r w l = Wd.readAt r' w' l') : r = r' ∧ w = w' ∧ l = l' := by
-  unfold Wd.readAt at h; split at h <;> split at h <;> omega
+/-- The seat of a reader at `back` is no other's; the warp that listens has one reader. -/
+theorem seat_inj {r r' w w' l l' : Nat} (hl : l < 32) (hl' : l' < 32) (hr : r < 4) (hr' : r' < 4) (hw : w < 8) (hw' : w' < 8) (h3 : w = 1 → r = 0) (h3' : w' = 1 → r' = 0) (h5 : w = 3 → r % 2 = 1) (h5' : w' = 3 → r' % 2 = 1) (h : Wd.readAt r w l = Wd.readAt r' w' l') : r = r' ∧ w = w' ∧ (w ≠ 3 → l = l') := by
+  unfold Wd.readAt at h; split_ifs at h <;> omega
 
 /-- A lap names one place of the list. -/
 theorem lap_inj {x y : Entry} (hx : 0 < x.v ∧ x.i ∈ laps k) (hy : 0 < y.v ∧ y.i ∈ laps k) (h : Wd.lap k x = Wd.lap k y) : x.v = y.v ∧ x.i = y.i := by
@@ -204,10 +204,10 @@ theorem seat_one (S : Setup k d) {w : Wd} (hw : w.Ok k) {t u : Thread k} {x y : 
       obtain ⟨g1, g2⟩ := step_eq q q' hg
       obtain rfl := thr (n1.trans n1'.symm) (r1.trans r1'.symm) (h1.trans h1'.symm) fun h => elect h (h1.trans h1'.symm) e e'
       exact ⟨rfl, g1, g2, by rw [l, l', g2]⟩
-    · rcases hx with hx | hx | hx | hx | hx | hx | hx | ⟨-, e, -, q, l⟩ <;> try (exfalso; spots; omega)
-      rcases hy with hy | hy | hy | hy | hy | hy | hy | ⟨-, e', -, q', l'⟩ <;> try (exfalso; spots; omega)
+    · rcases hx with hx | hx | hx | hx | hx | hx | hx | ⟨-, e, -, -, q, l⟩ <;> try (exfalso; spots; omega)
+      rcases hy with hy | hy | hy | hy | hy | hy | hy | ⟨-, e', -, -, q', l'⟩ <;> try (exfalso; spots; omega)
       obtain ⟨g1, g2⟩ := step_eq q q' hg
-      obtain rfl := thr (n1.trans n1'.symm) (r1.trans r1'.symm) (h1.trans h1'.symm) fun h => elect h (h1.trans h1'.symm) (dx e) (dy e')
+      obtain rfl := thr (n1.trans n1'.symm) (r1.trans r1'.symm) (h1.trans h1'.symm) fun h => elect h (h1.trans h1'.symm) e e'
       exact ⟨rfl, g1, g2, by spots; omega⟩
     · obtain rfl : p0 = p1 := by omega
       obtain ⟨-, -, e, q, -, l⟩ := hx
@@ -232,11 +232,11 @@ theorem seat_one (S : Setup k d) {w : Wd} (hw : w.Ok k) {t u : Thread k} {x y : 
           exact ⟨rfl, g1, g2, l.trans l'.symm⟩
         · spots; omega
       · spots; omega
-    · rcases hx with hx | hx | hx | hx | hx | hx | hx | ⟨-, e, -, q, l⟩ <;> try (exfalso; spots; omega)
-      rcases hy with hy | hy | hy | hy | hy | hy | hy | ⟨-, e', -, q', l'⟩ <;> try (exfalso; spots; omega)
+    · rcases hx with hx | hx | hx | hx | hx | hx | hx | ⟨-, e, -, -, q, l⟩ <;> try (exfalso; spots; omega)
+      rcases hy with hy | hy | hy | hy | hy | hy | hy | ⟨-, e', -, -, q', l'⟩ <;> try (exfalso; spots; omega)
       obtain ⟨g1, g2⟩ := step_eq q q' hg
       have r2 : rk k t.1 = rk k u.1 := by omega
-      obtain rfl := thr (n1.trans n1'.symm) r2 (h1.trans h1'.symm) fun h => elect h (h1.trans h1'.symm) (dx e) (dy e')
+      obtain rfl := thr (n1.trans n1'.symm) r2 (h1.trans h1'.symm) fun h => elect h (h1.trans h1'.symm) e e'
       exact ⟨rfl, g1, g2, by spots; omega⟩
   case tfull c s =>
     obtain ⟨n1, h1, -, h2, h3, -, _, a1⟩ := h
@@ -273,8 +273,11 @@ theorem seat_one (S : Setup k d) {w : Wd} (hw : w.Ok k) {t u : Thread k} {x y : 
     rw [a1] at hx; rw [a1'] at hy; dsimp only at hx hy
     rcases hx with hx | hx | hx | hx | hx | hx | hx | hx <;> first | (exfalso; spots; omega) | skip
     rcases hy with hy | hy | hy | hy | hy | hy | hy | hy <;> first | (exfalso; spots; omega) | skip
-    obtain ⟨k1, k2, k3⟩ := seat_inj lt lu kt ku wt wu (by omega) (by omega) (h4.symm.trans h4')
-    obtain rfl := thr (n1.trans n1'.symm) k1 k2 fun _ => k3
+    obtain ⟨k1, k2, k3⟩ := seat_inj lt lu kt ku wt wu (by omega) (by omega) (by omega) (by omega) (h4.symm.trans h4')
+    obtain rfl := thr (n1.trans n1'.symm) k1 k2 fun h => by
+      by_cases h9 : wp t = 3
+      · exact elect h k2 (by omega) (by omega)
+      · exact k3 h9
     exact ⟨rfl, by omega, by omega, by omega⟩
   case go c s | asked c s =>
     obtain ⟨n1, h1, h2, h3, h4, _, _, a1⟩ := h
@@ -296,13 +299,13 @@ theorem seat_one (S : Setup k d) {w : Wd} (hw : w.Ok k) {t u : Thread k} {x y : 
     obtain ⟨n1, h⟩ := h
     obtain ⟨n1', h'⟩ := h'
     rcases h with ⟨rfl, -, h1, h2⟩ | ⟨rfl, h0, h1, h2, h3⟩ <;> rcases h' with ⟨h, -, h1', h2'⟩ | ⟨h, h0', h1', h2', h3'⟩ <;> try cases h
-    · have a : x.v = 0 ∧ x.j = 0 ∧ (wp t = 0 ∧ x.i = 795 ∨ 4 ≤ wp t ∧ x.i = 1049) := by
+    · have a : x.v = 0 ∧ x.j = 0 ∧ (wp t = 0 ∧ x.i = 822 ∨ 4 ≤ wp t ∧ x.i = 1094) := by
         rcases h2 with h2 | h2 <;> rw [h2] at hx <;> dsimp only at hx
         · exact ⟨hx.2.2.2.1, hx.2.2.2.2.1, .inl ⟨hx.2.2.1, hx.2.2.2.2.2⟩⟩
         · obtain ⟨a1, a2, ⟨-, -, a3, a4⟩ | ⟨a3, -⟩⟩ := hx
           · exact ⟨a3, a2, .inr ⟨a1, a4⟩⟩
           · cases a3
-      have b : y.v = 0 ∧ y.j = 0 ∧ (wp u = 0 ∧ y.i = 795 ∨ 4 ≤ wp u ∧ y.i = 1049) := by
+      have b : y.v = 0 ∧ y.j = 0 ∧ (wp u = 0 ∧ y.i = 822 ∨ 4 ≤ wp u ∧ y.i = 1094) := by
         rcases h2' with h2 | h2 <;> rw [h2] at hy <;> dsimp only at hy
         · exact ⟨hy.2.2.2.1, hy.2.2.2.2.1, .inl ⟨hy.2.2.1, hy.2.2.2.2.2⟩⟩
         · obtain ⟨a1, a2, ⟨-, -, a3, a4⟩ | ⟨a3, -⟩⟩ := hy

@@ -21,12 +21,12 @@ inductive RangeAt (ℓ : KLaunch) (t : Thread ℓ) (p : Spot) (wr : Bool) : Loc 
   | input {l : Loc} {n : Nat} (ship : p.pc ∈ ships) (read : wr = false)
       (src : Stage.Input ℓ n) (loc : ℓ.allocLoc 1 n = some l) : RangeAt ℓ t p wr l
   | fill {o : Nat} (ship : p.pc ∈ ships) (write : wr) (low : 33792 ≤ o) :
-      RangeAt ℓ t p wr (octet (other t) o)
+      RangeAt ℓ t p wr (octet t.1.val o)
   | matrix {o u : Nat} (work : p.pc ∈ feeds) (read : wr = false) (low : 33792 ≤ o) :
       RangeAt ℓ t p wr (octet u o)
-  | stage {o : Nat} (keep : p.pc = 830) (read : wr = false) (low : 1024 ≤ o) (hi : o < 33792) :
+  | stage {o : Nat} (keep : p.pc = 834) (read : wr = false) (low : 1024 ≤ o) (hi : o < 33792) :
       RangeAt ℓ t p wr (octet t.1 o)
-  | output {k o : Nat} (keep : p.pc = 830) (write : wr) : RangeAt ℓ t p wr (.heap k o)
+  | output {k o : Nat} (keep : p.pc = 834) (write : wr) : RangeAt ℓ t p wr (.heap k o)
 
 include h in
 theorem Did.inbound (d : Did runs t (inStep ℓ N q) m r) (ship : q ∈ ships)
@@ -70,12 +70,12 @@ theorem Did.range (d : Did runs t p m r) (hit : (r.unit[i]?).bind (·[j]?) = som
     obtain ⟨_,span,rfl⟩ := src l loc
     exact .matrix work (by rw [rd];rfl) (span.inside (by omega)).1
   · unfold callAt call at run
-    simp only [out,show ¬830 < 189 by decide,show ¬830 < 378 by decide,show ¬830 < 643 by decide,ite_false] at run
+    simp only [out,show ¬834 < 179 by decide,show ¬834 < 366 by decide,show ¬834 < 646 by decide,ite_false] at run
     rcases store_local h (Nat.mod_lt _ (by decide)) run us list z visit loc with ⟨_,_,rfl,wr⟩|⟨_,rfl,lo,hi,rd⟩
     · exact .output out wr
     exact .stage out rd lo hi
   unfold callAt call at run
-  simp only [read,show ¬734 < 189 by decide,show ¬734 < 378 by decide,show ¬734 < 643 by decide,ite_false] at run
+  simp only [read,show ¬738 < 179 by decide,show ¬738 < 366 by decide,show ¬738 < 646 by decide,ite_false] at run
   obtain ⟨_,_,_,rfl⟩ := (lane_local run us list z visit loc).2
   exact soft.elim
 

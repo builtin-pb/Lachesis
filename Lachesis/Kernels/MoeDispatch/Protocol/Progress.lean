@@ -5,8 +5,8 @@ import Kernels.MoeDispatch.Exchange.CombineRound
 
 /-! # Neither exchange can account for a stall
 
-The combine front reaches its first barrier even for inactive lanes.
-Thereafter internal progress uses no further flag waits. -/
+After the polls, a nonempty combine block has only the ballot and
+one CTA barrier left to justify. Empty ranks have neither. -/
 
 namespace Lachesis.Dispatch.History.Sends.Protocol
 open Front Exec Exchange
@@ -28,7 +28,7 @@ theorem combine_stop (ans : Combine.Answers σ.H route) (phase : n%6 = 5) : Fals
     intro t hk
     have pa := A.aligned P.ready hk
     exact ⟨_,A.view t,_,pa,⟨(A.path t hk).toPrelude⟩,
-      fun wait ev => σ.wait_seen (A.view t) Combine.checks pa wait ev⟩
+      fun wait ev => σ.wait_seen (A.view t) Combine.checks.guard pa wait ev⟩
   apply ρ.combine phase ans
   intro t b i k y here hk wait ev
   exact ρ.combine_front fronts (D.side (D.counters P.ready).election P.clock (D.signals P.ready))

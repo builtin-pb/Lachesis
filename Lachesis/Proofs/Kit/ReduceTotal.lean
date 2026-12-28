@@ -50,7 +50,7 @@ private theorem f64_fields {s : Bool} {b : Nat} (hb : b ≤ f64.maxFin) :
   have hv : (f64.model x).toNatBits = x := by
     change x / 2 ^ 0 % 2 ^ 64 = x
     split at hx <;> omega
-  have hs := Model.signBit_eq_true_iff_signMaskNat_le (f64.model x)
+  have hs := signBit_iff (f64.model x)
   have he := Model.expField_eq_internal_apply (f64.model x)
   have hr := Model.fracField_eq_internal_apply (f64.model x)
   rw [Model.Internal.expField, hv, Nat.shiftRight_eq_div_pow, show f64.expAllOnesNat = 2 ^ 11 - 1 from rfl,

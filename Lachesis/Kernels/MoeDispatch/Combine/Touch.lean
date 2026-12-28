@@ -2,7 +2,7 @@ import Kernels.MoeDispatch.Combine.Schedule
 
 /-! # Shared cells in the prefix
 
-Before the row barrier only the first warp can touch shared memory.
+Before the row barrier only the second warp can touch shared memory.
 Neither of its two publications reads a value. -/
 
 namespace Lachesis.Dispatch.Combine
@@ -20,17 +20,17 @@ def Touch (r : Record) : Prop :=
   ∃ st ∈ r.own, ∃ a, Ev.acc a ∈ st ∧ Share a.fp
 
 def countStep (t : S.Thread) :=
-  countStart (barStep (S:=S) t+5+1) t.2.2.val + 3
+  countStart (checkStep (S:=S) t+5+1) (t.2.2.val%32) + 3
 
 def sourceStep (t : S.Thread) :=
-  publishStart (barStep (S:=S) t+5+1) t.2.2.val + 19
+  publishStart (checkStep (S:=S) t+5+1) (t.2.2.val%32) + 19
 
 inductive Sharing (t : S.Thread) (C : Calls) (a : Routes) (v : Told) : Nat → Record → Prop where
-  | count (first : t.2.2.val = 0) :
+  | count (first : t.2.2.val = 32) :
       Sharing t C a v (countStep (S:=S) t) (countWrite t.1.val t.2.1.val v)
-  | pointer (live : a.active t.2.2.val) :
+  | pointer (warp : t.2.2.val/32 = 1) (live : a.active (t.2.2.val%32)) :
       Sharing t C a v (sourceStep (S:=S) t) (sourceWrite t.1.val t.2.1.val
-        (place v t.2.2.val) (a.ptr C (t.1.val/48) (t.1.val%8) t.2.2.val))
+        (place v (t.2.2.val%32)) (a.ptr C (t.1.val/48) (t.1.val%8) (t.2.2.val%32)))
 
 theorem Touch.silent (hit : Touch ⟨[],[]⟩) : False := by simp [Touch] at hit
 
@@ -81,9 +81,8 @@ private theorem apart_front {f s : Told} {c : Pick}
   · split at signal'
     case isFalse => contradiction
     simp only [signal,List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] at signal'
-    rcases signal' with ⟨_,rfl⟩|⟨_,rfl⟩|⟨_,rfl⟩
+    rcases signal' with ⟨_,rfl⟩|⟨_,rfl⟩
     · exact hit.param
-    · simp [Touch] at hit
     exact hit.heap
   · split at spin'
     case isFalse => contradiction
@@ -96,7 +95,7 @@ private theorem apart_front {f s : Told} {c : Pick}
 
 private theorem within_warp {v w : Told} (hit : Touch r)
     (mem : (i,r) ∈ compaction (S:=S) t C (t.1.val/48) (t.1.val%8) t.2.2.val
-      (barStep (S:=S) t+5) a v w) :
+      (checkStep (S:=S) t+5) a v w) :
     Sharing (S:=S) t C a v i r := by
   rcases List.mem_append.mp mem with warp|bar
   case inr =>
@@ -104,7 +103,7 @@ private theorem within_warp {v w : Told} (hit : Touch r)
     exact hit.bar.elim
   split at warp
   case isFalse => contradiction
-  simp only [firstWarp,List.mem_append] at warp
+  simp only [gather,List.mem_append] at warp
   rcases warp with ((idx|vote')|count)|rank'
   · unfold fetchIndex at idx
     split at idx
@@ -119,7 +118,7 @@ private theorem within_warp {v w : Told} (hit : Touch r)
     split at count
     case isFalse => contradiction
     obtain ⟨rfl,rfl⟩ := Prod.mk.inj (List.mem_singleton.mp count)
-    exact .count (by assumption)
+    exact .count (by omega)
   split at rank'
   case isFalse => contradiction
   simp only [sourceEvents,List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] at rank'
@@ -127,12 +126,12 @@ private theorem within_warp {v w : Told} (hit : Touch r)
   · exact hit.param.elim
   · exact hit.heap.elim
   · exact hit.param.elim
-  · exact .pointer (by assumption)
+  · exact .pointer (by assumption) (by assumption)
 
 theorem Plan.touch (p : Plan P a) (live : i < endStep (S:=S) t C a)
     (hit : Touch (P.recd i)) :
     active (S:=S) t C ∧ (Sharing (S:=S) t C a p.data.vote i (P.recd i) ∨ rowsStep (S:=S) t a < i) := by
-  by_cases before : i < barStep (S:=S) t
+  by_cases before : i < checkStep (S:=S) t
   · rcases (p.front.path.at_step (Nat.zero_le _) before).2 with eq|mem
     · rw [eq] at hit; exact hit.silent.elim
     exact (apart_front hit mem).elim
@@ -144,17 +143,13 @@ theorem Plan.touch (p : Plan P a) (live : i < endStep (S:=S) t C a)
     rcases ((p.middle hn).path.at_step lo (Nat.lt_succ_of_le le)).2 with eq|mem
     · rw [eq] at hit; exact hit.silent.elim
     rcases List.mem_append.mp mem with early|warp
-    · rcases List.mem_cons.mp early with bar|field
-      · rw [(Prod.mk.inj bar).2] at hit; exact hit.bar.elim
-      rw [(Prod.mk.inj (List.mem_singleton.mp field)).2] at hit
+    · rw [(Prod.mk.inj (List.mem_singleton.mp early)).2] at hit
       exact hit.param.elim
     exact .inl (within_warp hit warp)
   rcases (p.back.path.at_step lo live).2 with eq|mem
   · rw [eq] at hit; exact hit.silent.elim
   rw [records,ite_eq_right hn] at mem
-  rcases List.mem_cons.mp mem with bar|ex
-  · rw [(Prod.mk.inj bar).2] at hit; exact hit.bar.elim
-  rw [(Prod.mk.inj (List.mem_singleton.mp ex)).2] at hit
+  rw [(Prod.mk.inj (List.mem_singleton.mp mem)).2] at hit
   simp [Touch] at hit
 
 end Lachesis.Dispatch.Combine

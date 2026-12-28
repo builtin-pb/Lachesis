@@ -47,21 +47,24 @@ A server's step holds 16,384 tokens on this GPU (`vllm/engine/arg_utils.py:3087-
 
 nvcc 13.2's output of DeepGEMM's own template with this launch's numbers (`tu.cu`), by DeepJIT's options, for `sm_103f`, with `edits.patch`. The user's text is compiled on the user's machine, from the shipped source, by the nvcc that DeepJIT finds there when the kernel is first called: 13.2 in vLLM's image (`docker/Dockerfile:782-787`, `docker/versions.json:4-5`), the user's own toolkit where vLLM is installed from a wheel (`vllm/utils/deep_gemm.py:130-190`). As in our other claims, comments and what the kernel does not name are cut. Every float operation is marked with its rounding as shipped.
 
-**The edits.** As shipped the kernel is not safe in the model. The first four answer to PTX's own text, the other two only to our model of it.
+**The edits.** As shipped the kernel is not safe in the model. The first four answer to PTX's own text, the fifth to an order that PTX leaves open, the last only to our model.
 
 - `E-one-setmaxnreg`: the four special warps give back registers at one instruction. As shipped each does so at its own, where all warps of a warpgroup must execute the same (S:46453-46457).
 - `E-tmem-rows`: a warp loads Tensor Memory at an address that names its own 32 rows. As shipped every warp names row 0, which only the first of a warpgroup may reach (S:41647-41675).
 - `E-own-copies`: the thread that issues the multiplies also issues the copies of their scale factors into Tensor Memory. As shipped another warp does, and tells the multiplying one without waiting until they are done; PTX orders instructions of two warps only by such a wait (S:41197, S:41343-41346), those of one thread by itself (S:41173, S:41183). The `tcgen05` fences that stood around the copies in the other warp go with them. Where a pair of rows has no keys to load, the copies are left out.
 - `E-px-read`: a proxy fence before a stage of the keys' scales is filled anew. The tensor cores read the last scales there through the asynchronous proxy, and the next are rearranged in the same place by plain stores, with no `fence.proxy.async` between as shipped (S:41415-41421).
-- `E-reacquire`: before a stage of keys or of their scales is filled anew, the filling thread waits also at the barrier on which the stage's last keys landed and the warp that rearranges the scales arrived. As shipped it waits only for the multiplies' signal. PTX says of that signal which operations it reports (S:45127-45135), not whether it speaks also for what these came after; our model says not (D-CR), so the new filling races with what was there before.
+- `E-reacquire`: before a stage of keys or of their scales is filled anew, the filling thread waits also at the barrier on which the stage's last keys landed and the warp that rearranges the scales arrived. As shipped it waits only for the multiplies' signal. PTX says of that signal which operations it reports (S:45127-45135), not whether it speaks also for what these came after; our model says not (D-CR), so in it the new filling races with what was there before.
 - `E-bound-store`: a score is stored only where its place is within its row's line, whatever the two span arrays say. The spans are loaded from memory, and our model does not exclude that a store supplies the very number from which its address came (D-NTA).
 
 **What the model orders and PTX's letter does not**, as shipped. `bar.warp.sync` orders a warp's lanes with each other (S:26861-26863); that the one lane which then arrives speaks for the scales that all 32 rearranged (`kernel.ptx:910`, 925; 1009, 1024) is our reading (D-BW). The block is not paired, so nothing here rests on what one block does for another. Two more orders are our reading: a commit's signal hands on the products that it reports (D-CR), and a barrier's setting up comes before the signal of a copy issued behind it (D-INIT). DETAILS.md names the other departures that the claim rests on.
 
-**Time** (December 25: one shared B300, `sm_103f` by nvcc 13.2, two runs of 201 paired rounds, change against the shipped kernel, the output the same byte for byte, unwritten places included):
+**Time.** This kernel's own time, not a served model's, on a B300 with nothing else running, against the library's build: the mean of 3 to 5 processes, with the least and the greatest.
 
-| Launch | shipped, µs | edited |
+| Load | As shipped, µs | With the edits |
 |---|---:|---:|
-| the recorded one, 2,048 rows, 16,384 keys | 125.2 / 125.3 | +0.5 / +0.5 % |
-| the last 819 tokens of a prompt of 163,840 | 926.7 / 929.0 | +1.1 / +1.1 % |
-| three prompts of 3,072 | 124.9 / 124.8 | +0.5 / +0.5 % |
+| 1000 rows, 3000 keys, longest prompt 1000 | 8.8 | −0.6 % (−0.7 to −0.6) |
+| 2048 rows, 16384 keys, longest prompt 16384 | 127.6 | +0.6 % (+0.5 to +0.7) |
+| 819 rows, 163840 keys, longest prompt 163840 | 943.0 | +1.1 % (+1.1 to +1.2) |
+
+In those runs the output was the shipped kernel's byte for byte, unwritten places included.
+

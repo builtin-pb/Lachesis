@@ -34,7 +34,7 @@ theorem no_shot (a : Shot) (t : S.Thread) (n x : Nat) : NoStore (a.record t n x)
 
 theorem sheet_write (h : (i,r) ∈ s.events t k d)
     (hit : (r.own[stage]?).bind (·[l]?) = some (.acc ⟨ls,.write sem val⟩)) :
-    stage = 0 ∧ l = 0 ∧ sem = .weak ∧ lastLane t ∧ i = totalAt t k d + 6 ∧
+    stage = 0 ∧ l = 0 ∧ sem = .weak ∧ lastLane t ∧ i = totalAt t k d + 7 ∧
       ls = Region.scan.word (rank t) (warp t) ∧ val = s.scanned k % 2^32 := by
   simp only [Sheet.events,List.mem_append,published,vectorEvents,List.mem_cons,List.not_mem_nil,
     or_false,Prod.mk.injEq,mem_peers,mem_sweep] at h

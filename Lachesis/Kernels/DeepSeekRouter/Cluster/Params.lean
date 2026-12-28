@@ -50,7 +50,7 @@ private theorem load_clu {e : Env Reg Location} {s z : State} {r : Record} {ds :
 
 variable (p : Segment T i j pc m c b rs)
     (H : History g S A B) (ht : t.1.val = 1) (ad : AcceptArgs (S := S) t allow)
-    (hp : Nat.blt pc 2228 = true)
+    (hp : Nat.blt pc 2254 = true)
 
 include p H ht ad hp
 

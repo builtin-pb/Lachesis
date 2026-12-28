@@ -45,7 +45,7 @@ theorem pulled (done : P.cut = endStep (S:=S) t C a) (present : H.Present t)
     rw [ownAt,P.agree _ cut,rec]
     interval_cases w <;> rfl
   obtain ⟨e,ev⟩ := present key
-  exact ⟨e,i,ev,lt_trans (by decide) pos⟩
+  exact ⟨e,i,ev,pos⟩
 
 theorem stored (done : P.cut = endStep (S:=S) t C a) (present : H.Present t)
     (hn : active (S:=S) t C) (hz : z < trips t.2.2.val) (hw : w < 4) :

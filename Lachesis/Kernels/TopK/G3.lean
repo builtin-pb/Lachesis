@@ -41,9 +41,10 @@ theorem hk_tn {x : Nat} (hx : x < 65536) : hkr (rk16 x) = if 32640 < x % 32768 t
       rw [ite_eq_left (by omega), ite_eq_right (by omega), e]; unfold tn hs; rw [ite_eq_left (by omega)]; omega
     · rw [ite_eq_left (by omega), ite_eq_left (by omega)]
 
-/-- The bin is of the turned half. -/
-theorem sbn_tn {x : Nat} (hx : x < 65536) : sbn x = if 32640 < x % 32768 then 1023 else tn (hs x) / 64 := by
-  unfold sbn bnr; rw [hk_tn hx]; split <;> rfl
+/-- A NaN's bin is the last. -/
+theorem sbn_nan {x : Nat} (hx : x < 65536) (hn : 32640 < x % 32768) : sbn x = 1023 := by
+  have : 65408 < rk16 x := by unfold rk16; split_ifs <;> omega
+  unfold sbn bnr hkz; rw [ite_eq_right (by omega), ite_eq_left this]
 
 set_option maxRecDepth 100000 in
 theorem nan_all : (allB (fun x => decide (x % 32768 ≤ 32640) || (half (x * 65536)).isNone) 7 32640 && allB (fun x => decide (x % 32768 ≤ 32640) || (half (x * 65536)).isNone) 7 65408) = true := by decide +kernel

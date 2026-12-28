@@ -48,7 +48,7 @@ theorem answers : Combine.Answers H H.route where
                           exact H.prior_ne (u:=s) (by simp [thOf,store]) th (by omega)
     have fw := H.buffer_fp store hr
     have fe := H.buffer_fp ev hr
-    have val : H.X.wv w = .num (H.field (t.1.val/48) (t.1.val%8) t.2.1.val t.2.2.val o) := by
+    have val : H.X.wv w = .num (H.field (t.1.val/48) (t.1.val%8) t.2.1.val (t.2.2.val%32) o) := by
       rw [wv,acc?,store]; rfl
     change v = .num (H.field _ _ _ _ o)
     rw [← show H.X.rv e = v by rw [rv,acc?,ev]; rfl,← val]

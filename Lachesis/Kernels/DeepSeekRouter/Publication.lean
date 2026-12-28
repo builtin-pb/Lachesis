@@ -61,7 +61,7 @@ structure Publisher (P : Start H t) where
   block : Told
   d : Contribution
   reply : first.ins 0 = some ⟨4,warp t⟩
-  path : Segment P.toTrack 0 (d.arrived t A.ℓ) 778 2 0 (d.retained t A.ℓ)
+  path : Segment P.toTrack 0 (d.arrived t A.ℓ) 782 2 0 (d.retained t A.ℓ)
     (headEvents t A.ℓ first block d)
 
 theorem publisher (P : Start H t) (ht : t.1.val = 1) : Nonempty (Publisher P) := by
@@ -74,7 +74,7 @@ variable {P : Start H t} (D : Publisher P)
 theorem shuffle : Visit P 6 0 4 (warp t) D.first :=
   visit_of D.path.path (by simp [headEvents,early]) (Named.ballot _ _ _ _ _) (Intake.initial D.reply)
 
-theorem cta : Visit P 42 1 40 0 D.block :=
+theorem cta : Visit P 43 1 41 0 D.block :=
   visit_of D.path.path (by simp [headEvents,cleared]) (Named.barrier _ _ _ _) (Intake.bar _ _ _ _)
 
 theorem head_mem {i : Nat} {r : Record} (hit : (i,r) ∈ D.d.actions t A.ℓ) :

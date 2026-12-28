@@ -23,15 +23,15 @@ theorem intake_meetings (t : S.Thread) : Meetings (S := S) t (Intake (S := S) t)
 structure Survey (P : Start H t) extends Publisher P where
   s : Sheet
   good : s.Good t A.ℓ (Intake (S := S) t)
-  front : Segment P.toTrack (d.arrived t A.ℓ) (tileAt t A.ℓ d) 1070 11 3
-    ((830,rank t)::s.regs t A.ℓ d) (s.events t A.ℓ d)
+  front : Segment P.toTrack (d.arrived t A.ℓ) (tileAt t A.ℓ d) 1086 11 3
+    ((851,rank t)::s.regs t A.ℓ d) (s.events t A.ℓ d)
   loop : LooseLoop t P.toTrack A.ℓ d s (P.cut + 1)
 
 def site (t : S.Thread) (m : Nat) : Nat :=
-  if m < 11 then [4,40,778,779,989,1006,1010,1014,1018,1022,1032].getD m 0
-  else if m < counterMeet t then 1548
-  else if m = counterMeet t then 1559
-  else if m = counterMeet t + 1 then 1560 else 2213
+  if m < 11 then [4,41,782,783,1000,1017,1021,1025,1029,1033,1046].getD m 0
+  else if m < counterMeet t then 1571
+  else if m = counterMeet t then 1585
+  else if m = counterMeet t + 1 then 1586 else 2239
 
 theorem same_counter (peer : Peers (S := S) t u) : counterMeet u = counterMeet t := by
   unfold counterMeet lastWarp rank warp tid
@@ -49,19 +49,19 @@ noncomputable def earlyEvents :=
 theorem early : P.toTrack.Path 0 (tileAt t A.ℓ D.d) D.earlyEvents :=
   D.path.path.append D.front.path
 
-theorem announce : Visit P (D.d.arrived t A.ℓ) 2 778 0 D.s.arrive := by
+theorem announce : Visit P (D.d.arrived t A.ℓ) 2 782 0 D.s.arrive := by
   apply visit_of D.early _ (release_named _ _ _ 0 _) (Intake.release _ _ _ _ _)
   simp [earlyEvents,Sheet.events,published]
 
-theorem collect : Visit P (D.d.arrived t A.ℓ + 1) 3 779 0 D.s.wait := by
+theorem collect : Visit P (D.d.arrived t A.ℓ + 1) 3 783 0 D.s.wait := by
   apply visit_of D.early _ (wait_named _ _ _ 0 _) (Intake.wait _ _ _ _ _)
   simp [earlyEvents,Sheet.events,published]
 
-theorem release : Visit P (releaseAt t A.ℓ D.d) 4 989 0 D.s.release := by
+theorem release : Visit P (releaseAt t A.ℓ D.d) 4 1000 0 D.s.release := by
   apply visit_of D.early _ (release_named _ _ _ 1 _) (Intake.release _ _ _ _ _)
   simp [earlyEvents,Sheet.events]
 
-theorem shuffle (hn : n < 5) : Visit P (shufflesAt t A.ℓ D.d + 4*n) (5+n) (1006+4*n)
+theorem shuffle (hn : n < 5) : Visit P (shufflesAt t A.ℓ D.d + 4*n) (5+n) (1017+4*n)
     ((swept (D.s.input A.ℓ) D.s.shots n)%2^32) (D.s.shots n).told := by
   apply visit_of D.early _ (exchange_named _ _ _ _ (source .up (tid t) (2^n) 0) _)
     (D.good.2.1 n hn).1
@@ -72,7 +72,7 @@ theorem shuffle (hn : n < 5) : Visit P (shufflesAt t A.ℓ D.d + 4*n) (5+n) (100
   exact List.mem_append_right _ (List.mem_append_left _ (List.mem_append_left _
     (List.mem_append_right _ mem)))
 
-theorem vector : Visit P (vectorAt t A.ℓ D.d) 10 1032 0 D.s.block := by
+theorem vector : Visit P (vectorAt t A.ℓ D.d) 10 1046 0 D.s.block := by
   apply visit_of D.early _ (Named.barrier _ _ _ _) (Intake.bar _ _ _ _)
   simp [earlyEvents,Sheet.events,vectorEvents]
 
@@ -85,7 +85,7 @@ theorem early_found (h : m < 11) : ∃ a, Meet.Found P m (site t m) a := by
   · exact ⟨_,D.collect.found⟩
   · exact ⟨_,D.release.found⟩
   by_cases lt : m < 5
-  · have eq : site t (5+m) = 1006+4*m := by interval_cases m <;> rfl
+  · have eq : site t (5+m) = 1017+4*m := by interval_cases m <;> rfl
     rw [show m+1+1+1+1+1 = 5+m by omega,eq]
     exact ⟨_,(D.shuffle lt).found⟩
   obtain rfl : m = 5 := by omega

@@ -6,11 +6,13 @@ namespace Lachesis.TopK
 open Front
 noncomputable section
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 section
 variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) {M : Mem} {r : Nat}
 include h hρ
 
+omit [Behind] in
 /-- **The sums**: thread 0 adds up the eight blocks' counts, for all of the block. -/
 theorem Cta.sums {na te : Nat → Nat} {B N b sb : Nat} {Ts Bt : Nat → Tree} (hr : r < 8) (htot : pre na 8 ≤ 2047) (hte : ∀ j < 8, te j ≤ 2048) (hc : ∀ j < 8, HoldsV M (blk h hρ r) nmK (4 * j) (na j + 65536 * te j))
     {rdU O D : Loc → Prop} {first : Bool} {Fin : Mem → (Nat → Tree) → Prop} (hO : ∀ l, O l → (M l).plain) (hD : ∀ l, first = true → b ≤ 1 → ¬D l) (hOw : ∀ l, l ∈ wv (blk h hρ r) nmQ 0 ∨ l ∈ wv (blk h hρ r) nmT 0 → O l) (hrd : ∀ l, (∃ nm o, l ∈ wv (blk h hρ r) nm o) → rdU l)
@@ -74,7 +76,7 @@ theorem Cta.sums {na te : Nat → Nat} {B N b sb : Nat} {Ts Bt : Nat → Tree} (
 omit h hρ in
 /-- One store of a loop to the output, from the front list. -/
 def ch1T (ob s a g : Nat) (Y : Tree) : Tree := br ((AluOp.setp Cmp.gt 32 false).apply [g, 2047]) (.act (.ld (.sp .shared) 4 1 (dis 32 a 0)) fun x => .act (.st (.sp .global) 4 (dis 64 ((AluOp.add 64).apply [ob, (AluOp.mulWide 32 false).apply [g, 4]]) 0) [(AluOp.add 32).apply [x.getD 0 0, s]]) fun _ => Y) Y
-omit h hρ in
+omit h hρ [Behind] in
 set_option maxRecDepth 100000 in
 theorem emN_eq {F ob s na q a lo : Nat} {Md : Nat → Tree} {X : Tree} (hF : 2 ≤ F) (hq : q < 1024) (hna : na ≤ 2047) (hMd : q < na → ∀ i, Md i = X) :
     ∃ g g' a', emN F ob s na q a lo Md X = if q < na then .tau (ch1T ob s a g (if q + 1024 < na then .tau (ch1T ob s a' g' X) else X)) else X := by
@@ -110,11 +112,13 @@ theorem emN_eq {F ob s na q a lo : Nat} {Md : Nat → Tree} {X : Tree} (hF : 2 �
 section
 variable {A R : Loc → Prop} {q : Nat} (hR : ∀ l, Mine k ρ l → R l)
 include hR
+omit [Behind] in
 theorem Free.ch1T {M1 : Mem} {I1 : Loc → Prop} {ob s a g B0 r0 : Nat} {x : Fp} {Y : Tree} (hob : ob = obase k (tb h hρ r q)) (hY : Free (eb h hρ r q) M1 I1 R A x B0 r0 Y) : Free (eb h hρ r q) M1 I1 R A x B0 r0 (TopK.ch1T ob s a g Y) := by
   unfold TopK.ch1T
   refine Free.br' (fun hc => Free.ldA fun u => Free.st' ?_ fun _ => hY) fun _ => hY
   rw [a_gtu, ind_eq] at hc
   rw [hob]; exact st_outM h hρ (fun g hg l hl => hR l (outw_mine h hρ hg l hl)) (by omega)
+omit [Behind] in
 theorem Free.emN {M1 : Mem} {I1 : Loc → Prop} {F ob s na a lo B0 r0 : Nat} {x : Fp} {Md : Nat → Tree} {X : Tree} (hF : 2 ≤ F) (hq : q < 1024) (hna : na ≤ 2047) (hMd : q < na → ∀ i, Md i = X) (hob : ob = obase k (tb h hρ r q)) (hX : Free (eb h hρ r q) M1 I1 R A x B0 r0 X) :
     Free (eb h hρ r q) M1 I1 R A x B0 r0 (TopK.emN F ob s na q a lo Md X) := by
   obtain ⟨g, g', a', e⟩ := emN_eq (ob := ob) (s := s) (a := a) (lo := lo) (F := F) hF hq hna hMd
@@ -130,12 +134,13 @@ end
 omit h hρ in
 /-- What the clearing of the two counters logs. -/
 def z2 (c q : Nat) : List Eff := if q = 0 then [.put (wd c 128) 0, .put (wd c 256) 0] else []
-omit h hρ in
+omit h hρ [Behind] in
 theorem z2_mem {c q : Nat} {e : Eff} (he : e ∈ z2 c q) : q = 0 ∧ ∃ o, (o = 128 ∨ o = 256) ∧ e = .put (wd c o) 0 := by
   unfold z2 at he; split at he
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at he
     exact ⟨‹_›, he.elim (fun h => ⟨_, .inl rfl, h⟩) fun h => ⟨_, .inr rfl, h⟩⟩
   · cases he
+omit [Behind] in
 theorem Lw.cl2 {rd : Nat → Loc → Prop} {Q : List Eff → Tree → Prop} {q n : Nat} {es : List Eff} {X : Tree} (hq : q < 1024) (hX : Lw (eb h hρ r) M rd q Q n (es ++ z2 (blk h hρ r) q) X) : Lw (eb h hρ r) M rd q Q (n + 2) es (TopK.cl2 (win k (tb h hρ r q)) q X) := by
   unfold TopK.cl2
   unfold z2 at hX
@@ -148,6 +153,7 @@ theorem Lw.cl2 {rd : Nat → Loc → Prop} {Q : List Eff → Tree → Prop} {q n
     simpa [show List.range 1 = [0] from rfl] using hX
   · rw [ite_eq_right (by have := ind_ne.1 hc; omega), List.append_nil] at hX
     exact hX.mono (by omega)
+omit [Behind] in
 theorem Free.cl2 {M1 : Mem} {I1 R A : Loc → Prop} {x : Fp} {B0 r0 q : Nat} {X : Tree} (hq : q < 1024) (hR : q = 0 → ∀ l, l ∈ wd (blk h hρ r) 128 ∨ l ∈ wd (blk h hρ r) 256 → R l) (hX : Free (eb h hρ r q) M1 I1 R A x B0 r0 X) : Free (eb h hρ r q) M1 I1 R A x B0 r0 (TopK.cl2 (win k (tb h hρ r q)) q X) := by
   unfold TopK.cl2
   rw [a_ne]
@@ -180,13 +186,13 @@ theorem Cta.endL {na te : Nat → Nat} {F L B N b E A pv rm s : Nat} {I J : Nat 
   simp only [List.nodup_cons, List.mem_cons, not_or] at nn
   have dv {nm : String} (hn : nm ≠ srVar.name) {o o' : Nat} : Disj (wv (blk h hρ r) nm o) (wd (blk h hρ r) o') := fun l h1 h2 => by
     obtain ⟨_, _, rfl⟩ := wv_mem.1 h1; obtain ⟨_, _, e⟩ := wd_mem.1 h2; simp only [sr, Loc.byte.injEq] at e; exact hn e.1
-  refine Cta.sums h hρ (B := B) (sb := 8186) (Bt := fun q => ls5 (tb h hρ r q) F (cf q)) hr htot hte hc hO hD (fun l hl => hOw l (hl.elim .inl fun h => .inr (.inl h))) (fun l hl => hrd l (.inr (.inl hl))) (fun q hq => by rw [hT q hq, ls4_next, show v2 k (tb h hρ r q) = q from th_val h hq]) (fun q => ls5_bar _ _) fun M1 Ts1 hO1 hs1 k1 hQ hV hT1 => ?_
+  refine Cta.sums h hρ (B := B) (sb := 8143) (Bt := fun q => ls5 (tb h hρ r q) F (cf q)) hr htot hte hc hO hD (fun l hl => hOw l (hl.elim .inl fun h => .inr (.inl h))) (fun l hl => hrd l (.inr (.inl hl))) (fun q hq => by rw [hT q hq, ls4_next, show v2 k (tb h hρ r q) = q from th_val h hq]) (fun q => ls5_bar _ _) fun M1 Ts1 hO1 hs1 k1 hQ hV hT1 => ?_
   -- the front list, and the counters cleared
   let lo := pre na r
   let hi := pre te r
   let tot := pre na 8
   let Z (q : Nat) : Tree := ls7 (tb h hρ r q) F (cf q) lo hi tot
-  have hZ {q : Nat} : ∃ K, Z q = .act (.bar 8272) K := ls7_bar _ _ _ _ _
+  have hZ {q : Nat} : ∃ K, Z q = .act (.bar 8229) K := ls7_bar _ _ _ _ _
   have hZr {q : Nat} : (Z q).rests ∧ (Z q).halts := by obtain ⟨K, e⟩ := hZ (q := q); rw [e]; exact ⟨rfl, rfl⟩
   let lg (q : Nat) : List Eff := cgL k ρ A lo s I q ++ z2 (blk h hρ r) q
   have mem {q : Nat} {e : Eff} (he : e ∈ lg q) : (∃ i < A, lo + i < 2048 ∧ e = .put (outw k ρ (lo + i)) (I i + s)) ∨ q = 0 ∧ ∃ o, (o = 128 ∨ o = 256) ∧ e = .put (wd (blk h hρ r) o) 0 := (List.mem_append.1 he).imp cgL_mem z2_mem
@@ -197,7 +203,7 @@ theorem Cta.endL {na te : Nat → Nat} {F L B N b E A pv rm s : Nat} {I J : Nat 
     refine md16 _ _ ?_
     rw [c5] at hq2 ⊢
     rw [show AluOp.apply (.not 32) [q] = 2 ^ 32 - 1 - q % 2 ^ 32 from rfl, a_add]; omega
-  refine Cta.fixed (Z := Z) (lg := lg) (B := B + 39) (fun q l => Mine k ρ l ∨ q = 0 ∧ (l ∈ wd (blk h hρ r) 128 ∨ l ∈ wd (blk h hρ r) 256)) hO1 hD1 (fun q hq x hx => ?_) (fun q hq q' hq' x hx y hy => ?_) (fun q _ => hZr.2) (fun q hq => ?_) (fun q hq => ?_) fun M2 hO2 hs2 hput Ts2 hT2 => .inr ⟨⟨8272, fun q hq => by rw [hT2 q hq]; exact hZ⟩, fun Ts3 hT3 => ?_⟩
+  refine Cta.fixed (Z := Z) (lg := lg) (B := B + 39) (fun q l => Mine k ρ l ∨ q = 0 ∧ (l ∈ wd (blk h hρ r) 128 ∨ l ∈ wd (blk h hρ r) 256)) hO1 hD1 (fun q hq x hx => ?_) (fun q hq q' hq' x hx y hy => ?_) (fun q _ => hZr.2) (fun q hq => ?_) (fun q hq => ?_) fun M2 hO2 hs2 hput Ts2 hT2 => .inr ⟨⟨8229, fun q hq => by rw [hT2 q hq]; exact hZ⟩, fun Ts3 hT3 => ?_⟩
   · rcases mem hx with ⟨i, hi, h2, rfl⟩ | ⟨_, o, ho, rfl⟩
     · exact ⟨_, _, rfl, outw_nodup h hρ h2, fun l hl => hOw l (.inr (.inr (.inr (.inr (.inl ⟨i, by omega, h2, hl⟩)))))⟩
     · exact ⟨_, _, rfl, wd_nodup, fun l hl => hOw l (.inr (.inr ((h12 ho hl).elim .inl fun h => .inr (.inl h))))⟩

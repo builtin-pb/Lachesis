@@ -26,7 +26,14 @@
          params.mPtrCtaIdxXyToBatchIdx[ctaOffset[e] + cta] = localExpertIdx;
          // Write CTA-level MnLimits using ctaTile = cgaTile / clusterSize
          int32_t mnLimit1;
-@@ -589,6 +592,7 @@
+@@ -583,12 +586,14 @@
+     auto permutedIdx =
+         isLocalExpert ? int32_t{smemExpertOffset[expertIdx]} + expertOffsets[ii] : int32_t{-1};
+     if (params.mPtrExpandedIdxToPermutedIdx != nullptr) {
++      __builtin_assume(__isGlobal(params.mPtrExpandedIdxToPermutedIdx));
+       params.mPtrExpandedIdxToPermutedIdx[expandedIdx] = permutedIdx;
+     }
+     if (params.mPtrPermutedIdxToExpandedIdx != nullptr && isLocalExpert) {
        params.mPtrPermutedIdxToExpandedIdx[permutedIdx] = expandedIdx;
      }
      if (params.mPtrPermutedIdxToTokenIdx != nullptr && isLocalExpert) {

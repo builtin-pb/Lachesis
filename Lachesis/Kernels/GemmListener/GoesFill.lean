@@ -85,7 +85,7 @@ theorem mem_prog {u : Thread k} {y : Entry} (hu : World.clu u = World.clu t) (hv
 
 /-- A stage's phase is its block's loading warp's, and in a pair's first block also the partner's listener's, which stands behind the loads in the text. -/
 theorem full_seat {j : Nat} (W : World k d E) (t : Thread k) (hv : v < W.sq (World.clu t)) (hj : j < steps k) (hp : p < 2 - rk k t.1 % 2 + 3) :
-    ∃ u y, W.Fills t (.full t.1 ((v * steps k + j) % 8)) ((v * steps k + j) / 8) p u y ∧ y.v = v + 1 ∧ y.j = j + 1 ∧ (wp u = 2 ∧ y.i < 1877 ∨ rk k t.1 % 2 = 0 ∧ wp u = 3 ∧ rk k u.1 % 2 = 1) := by
+    ∃ u y, W.Fills t (.full t.1 ((v * steps k + j) % 8)) ((v * steps k + j) / 8) p u y ∧ y.v = v + 1 ∧ y.j = j + 1 ∧ (wp u = 2 ∧ y.i < 1904 ∨ rk k t.1 % 2 = 0 ∧ wp u = 3) := by
   have hg : v * steps k + j = 8 * ((v * steps k + j) / 8) + (v * steps k + j) % 8 := by omega
   have h4 := W.set.rk_lt t.1
   have hbl := own_bl W t
@@ -100,18 +100,18 @@ theorem full_seat {j : Nat} (W : World k d E) (t : Thread k) (hv : v < W.sq (Wor
     have := Puts.arrive (k := k) (c := u.1) (r := rk k u.1) (o := fullAt ((v * steps k + j) % 8)) (tx := 24576) (wr := .relaxed) (s := .cluster)
     rw [h2, h7 _ h4, hbl] at this; rw [← h2] at this; exact this
   · obtain ⟨u, h1, h2, h3, h5, h6, h7⟩ := W.thread_ t (show r' + 1 < 4 by omega) (w := 3) (by decide) (chosen_lt (bl k t.1 (r' + 1)) 3)
-    obtain ⟨m, hm⟩ := (mem_hear (k := k) (c := u.1) (w := wp u) (l := ln u) (W := el u) (a := W.ans (World.clu u)) (v := v) h3 hj).2.1 (by rw [h2]; omega)
+    obtain ⟨m, hm⟩ := (mem_hear (k := k) (c := u.1) (w := wp u) (l := ln u) (W := el u) (a := W.ans (World.clu u)) (v := v) ⟨h3, by rw [h2]; omega, by rw [h5, el, h6, h3]⟩ hj).2.1
     have hl : lead (rk k u.1) = r' := by rw [h2]; unfold lead; omega
     rw [hl] at hm
-    refine ⟨u, _, ⟨h1, mem_prog h1 hv hm, fun _ => by rw [h5, el, h6, h3], ⟨h1, Nat.succ_pos _, Nat.succ_pos _, hg, .inr (.inl ⟨rfl, by dsimp only [Wd.blk]; rw [hr']; exact he, h3, by dsimp only [Wd.blk]; rw [hr', h2], _, _, by dsimp only [Wd.blk]; rw [hr']⟩)⟩, ?_⟩, rfl, rfl, .inr ⟨he, h3, by rw [h2]; omega⟩⟩
+    refine ⟨u, _, ⟨h1, mem_prog h1 hv hm, nofun, ⟨h1, Nat.succ_pos _, Nat.succ_pos _, hg, .inr (.inl ⟨rfl, by dsimp only [Wd.blk]; rw [hr']; exact he, h3, by dsimp only [Wd.blk]; rw [hr', h2], _, _, by dsimp only [Wd.blk]; rw [hr']⟩)⟩, ?_⟩, rfl, rfl, .inr ⟨he, h3⟩⟩
     have := Puts.arrive (k := k) (c := u.1) (r := r') (o := fullAt ((v * steps k + j) % 8)) (tx := 0) (wr := .relaxed) (s := .cluster)
     rw [h7 _ h4, hbl] at this
     have e : ((Wd.full t.1 ((v * steps k + j) % 8)).mode k).upd 1 = .mb 1 0 := by change (Ring.Mode.ring (2 - rk k t.1 % 2) _).upd 1 = _; rw [hr', he]; rfl
     rw [e]; exact this
   -- a load
-  have go (r pt : Nat) (h4' : r < 4) (hs : (Wd.sources r')[q]? = some (r, pt)) (hu : ∀ u : Thread k, rk k u.1 = r → wp u = 2 → ∃ i m ds o a x y z, Wd.part i = pt ∧ i < 1877 ∧ r' ∈ ds ∧
+  have go (r pt : Nat) (h4' : r < 4) (hs : (Wd.sources r')[q]? = some (r, pt)) (hu : ∀ u : Thread k, rk k u.1 = r → wp u = 2 → ∃ i m ds o a x y z, Wd.part i = pt ∧ i < 1904 ∧ r' ∈ ds ∧
       (⟨v + 1, j + 1, i, m, .load ds o (fullAt ((v * steps k + j) % 8)) a x y z, true⟩ : Entry) ∈ visit k u.1 (wp u) (ln u) (el u) (W.ans (World.clu u)) v) :
-      ∃ u y, W.Fills t (.full t.1 ((v * steps k + j) % 8)) ((v * steps k + j) / 8) (2 - r' % 2 + q) u y ∧ y.v = v + 1 ∧ y.j = j + 1 ∧ (wp u = 2 ∧ y.i < 1877 ∨ r' % 2 = 0 ∧ wp u = 3 ∧ rk k u.1 % 2 = 1) := by
+      ∃ u y, W.Fills t (.full t.1 ((v * steps k + j) % 8)) ((v * steps k + j) / 8) (2 - r' % 2 + q) u y ∧ y.v = v + 1 ∧ y.j = j + 1 ∧ (wp u = 2 ∧ y.i < 1904 ∨ r' % 2 = 0 ∧ wp u = 3) := by
     obtain ⟨u, h1, h2, h3, h5, h6, h7⟩ := W.thread_ t h4' (w := 2) (by decide) (chosen_lt (bl k t.1 r) 2)
     obtain ⟨i, m, ds, o, a, x, y, z, hi, hi', hd, hm⟩ := hu u h2 h3
     refine ⟨u, _, ⟨h1, mem_prog h1 hv hm, fun _ => by rw [h5, el, h6, h3], ⟨h1, Nat.succ_pos _, Nat.succ_pos _, hg, .inr (.inr ⟨q, by dsimp only [Wd.blk]; rw [hr'], h3, ⟨_, _, _, _, _, _, rfl⟩, ?_⟩)⟩, ?_⟩, rfl, rfl, .inl ⟨h3, hi'⟩⟩
@@ -120,7 +120,7 @@ theorem full_seat {j : Nat} (W : World k d E) (t : Thread k) (hv : v < W.sq (Wor
       rw [h7 _ h4, hbl] at this
       have e : ((Wd.full t.1 ((v * steps k + j) % 8)).mode k).upd (2 - r' % 2 + q) = .mb 0 (-(8192 : Nat)) := by change (Ring.Mode.ring (2 - rk k t.1 % 2) _).upd _ = _; rw [hr']; exact Wd.upd_full hq
       rw [e]; exact this
-  have rows (r : Nat) (hr : r % 2 = r' % 2) (u : Thread k) (h : rk k u.1 = r) (h' : wp u = 2) : ∃ i m ds o a x y z, Wd.part i = 0 ∧ i < 1877 ∧ r' ∈ ds ∧
+  have rows (r : Nat) (hr : r % 2 = r' % 2) (u : Thread k) (h : rk k u.1 = r) (h' : wp u = 2) : ∃ i m ds o a x y z, Wd.part i = 0 ∧ i < 1904 ∧ r' ∈ ds ∧
       (⟨v + 1, j + 1, i, m, .load ds o (fullAt ((v * steps k + j) % 8)) a x y z, true⟩ : Entry) ∈ visit k u.1 (wp u) (ln u) (el u) (W.ans (World.clu u)) v := by
     obtain ⟨i, m, o, x, y, z, h1, h2, h3⟩ := (mem_load (k := k) (c := u.1) (w := wp u) (l := ln u) (W := el u) (a := W.ans (World.clu u)) (v := v) h' hj).2.2.2.1
     exact ⟨i, m, _, o, _, x, y, z, h1, h2, by simp only [List.mem_cons, List.not_mem_nil, or_false]; omega, h3⟩

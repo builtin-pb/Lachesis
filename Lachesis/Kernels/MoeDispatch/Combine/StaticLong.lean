@@ -15,7 +15,7 @@ def Steps (d : Nat) : Prop := d = 64 ∨ d = 128 ∨ d = 256
 def base (d a : Nat) := a / (d/8) * (d/8)
 
 def longRegs (y d z a : Nat) : Regs :=
-  [(11,14336),(80,y),(164,z),(168,16*base d a),(187,16*a),(188,16*d),(189,16*d)]
+  [(11,14336),(82,y),(166,z),(170,16*base d a),(189,16*a),(190,16*d),(191,16*d)]
 
 variable {S : Launches} {t : S.Thread} {good : Record → Prop}
     {T : Track (S.prog.env t) good} {i k c r a d z : Nat} {C : Calls}
@@ -23,13 +23,13 @@ variable {S : Launches} {t : S.Thread} {good : Record → Prop}
 set_option maxRecDepth 9000
 set_option maxHeartbeats 2000000
 
-private theorem across : check 224 549 [197,11,80,164,168,187,188,189] := by decide +kernel
+private theorem across : check 224 549 [199,11,82,166,170,189,190,191] := by decide +kernel
 
 private theorem conditional (H : History S C)
     (h : OfText (S.prog.env t) combineText.line Site.combineEnd 0)
     (hc : t.1.val/8%6 = 5) (hr : t.1.val%8 = r) (hj : t.1.val/48 = c)
     (hx : t.2.1.val < C.rows c r) (ha : a < 896)
-    (p : Trace (t:=t) T i k 549 ((197,16*a)::longRegs (output C c r t.2.1.val) d z a)) :
+    (p : Trace (t:=t) T i k 549 ((199,16*a)::longRegs (output C c r t.2.1.val) d z a)) :
     ∃ l, Trace (t:=t) T i l 560 (longRegs (output C c r t.2.1.val) d z a) := by
   let y := output C c r t.2.1.val
   let w := AluOp.apply (.setp .ne 32 true) [z,0]
@@ -44,9 +44,9 @@ private theorem conditional (H : History S C)
     obtain ⟨hy,mem⟩ := write_address H t hc hr hj hx ha
     have q := q.alu (ns:=[16*a]) (w:=16*a) h rfl rfl rfl rfl rfl (by rw [a_cvt]; omega)
     have q := q.alu (ns:=[y,16*a]) (w:=y+16*a) h rfl rfl rfl rfl rfl (Nat.mod_eq_of_lt hy)
-    have p := (p.silent q).keep ((539,y+16*a)::longRegs y d z a)
+    have p := (p.silent q).keep ((541,y+16*a)::longRegs y d z a)
       (by repeat' first | refine ⟨rfl,?_⟩ | trivial)
-    have hs : check 555 559 [539,11,80,164,168,187,188,189] := by decide +kernel
+    have hs : check 555 559 [541,11,82,166,170,189,190,191] := by decide +kernel
     obtain ⟨k,_,p⟩ := p.region h (by decide : 555 ≤ 559) hs
     have p := p.store h rfl rfl
       (show some (ofInt 64 (↑(y+16*a)+0)) = some (y+16*a) from
@@ -62,7 +62,7 @@ private theorem advance (H : History S C)
     (p : Trace (t:=t) T i k 222 (longRegs (output C c r t.2.1.val) d z a)) :
     ∃ l, Trace (t:=t) T i l (if a+d < 896 then 222 else 564)
       (longRegs (output C c r t.2.1.val) d z (a+d)) := by
-  have hs : check 222 223 [11,80,164,168,187,188,189] := by decide +kernel
+  have hs : check 222 223 [11,82,166,170,189,190,191] := by decide +kernel
   obtain ⟨k,_,p⟩ := p.region h (by decide : 222 ≤ 223) hs
   have q := p.walk.alu (ns:=[16*a]) (w:=16*a) h rfl rfl rfl rfl rfl (by rw [a_cvt]; omega)
   obtain ⟨k,_,p⟩ := (p.silent q).region h (by decide : 224 ≤ 549) across

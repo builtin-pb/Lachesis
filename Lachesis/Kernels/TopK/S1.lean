@@ -14,8 +14,8 @@ def Act.mild : Act → Bool | .ld .. | .pick .. | .mapa .. | .atom .. | .st (.sp
 
 /-- The lines of the third step's bars, and what follows in warp `w` up to the cluster's. -/
 def G3 (w s : Nat) : Option (List Nat) :=
-  if s = 9522 then some [9536] else if s = 4372 then some [4373] else if s = 5334 then some (if w = 0 then [5340, 5342, 5344, 5346, 5348, 5350, 5352, 5354, 5356, 5358, 5408] else [5408])
-  else if s = 3805 ∨ s = 3824 ∨ s = 3921 ∨ s = 4552 ∨ s = 5310 then some [] else none
+  if s = 9486 then some [9500] else if s = 4428 then some [4429] else if s = 5240 then some (if w = 0 then [5246, 5248, 5250, 5252, 5254, 5256, 5258, 5260, 5262, 5264, 5314] else [5314])
+  else if s = 3810 ∨ s = 3829 ∨ s = 3929 ∨ s = 4610 ∨ s = 5216 then some [] else none
 
 /-- What a thread stores through its own window is its block's. -/
 theorem own_loc (h : Setup k d) {t : Thread k} : ∀ sp al a l, sp = .shared ∨ sp = .local → (env k d t).locate (.sp sp) al a = some l → Shr t.1 l := fun sp al a l hs hl => by
@@ -64,7 +64,7 @@ theorem Mild.bar' {s : Nat} {K : List Nat → Tree} (hs : ∀ w, G3 w s = some [
 theorem Mild.tau' {T : Tree} (h : Mild d t Y T) : Mild d t Y (.tau T) := h
 theorem Mild.more' : Mild d t Y .more := fun _ _ => trivial
 /-- PROBE1's end: a bar, and the cluster's. -/
-theorem md11372 (_ : Setup k d) (F : Nat) (a8956 a8957 a8958 a8959 a8985 a52845 a53321 : Nat) : Mild d t Y (T11372 (t := t) F a8956 a8957 a8958 a8959 a8985 a52845 a53321) := fun _ _ => ⟨rfl, [4373], rfl, rfl, rfl, _, rfl⟩
+theorem md11372 (_ : Setup k d) (F : Nat) (a8956 a8957 a8958 a8959 a8985 a52845 a53321 : Nat) : Mild d t Y (T11372 (t := t) F a8956 a8957 a8958 a8959 a8985 a52845 a53321) := fun _ _ => ⟨rfl, [4429], rfl, rfl, rfl, _, rfl⟩
 end
 
 open Lean Elab Tactic Meta in
@@ -208,8 +208,6 @@ theorem md2195 (h : Leaf3 d t Y) (F : Nat) (n : Nat) : ∀ a1283 a1287 a1289 a16
   | succ n ih => intro a1283 a1287 a1289 a1686 a1708; exact Mild.tau' (mdB2195 h F (T2195 (k := k) (t := t) F n) ih a1283 a1287 a1289 a1686 a1708)
 theorem md12019 (h : Leaf3 d t Y) (F : Nat) : ∀ a9655 a9656 a9657 a9679 a9682 a9690 a9691 a9695 a9756 a9757 a9865 a9868 a52845 a53306 a53927 : Nat, Mild d t Y (T12019 (k := k) (t := t) F a9655 a9656 a9657 a9679 a9682 a9690 a9691 a9695 a9756 a9757 a9865 a9868 a52845 a53306 a53927) := by
   intros; mild h h.set
-theorem md35219 (h : Leaf3 d t Y) (F : Nat) : ∀ a62748 a62752 a62754 a63108 a63161 a63176 a63753 a63760 a63761 a63763 a63766 a63769 a63778 a63779 a64077 a64085 : Nat, Mild d t Y (T35219 (k := k) (t := t) F a62748 a62752 a62754 a63108 a63161 a63176 a63753 a63760 a63761 a63763 a63766 a63769 a63778 a63779 a64077 a64085) := by
-  intros; mild h h.set
 theorem md11954 (h : Leaf3 d t Y) (F : Nat) : ∀ a9655 a9656 a9657 a9679 a9682 a9690 a9691 a9695 a9756 a9757 a9865 a9868 a9875 a9876 a52845 a53306 a53927 : Nat, Mild d t Y (T11954 (k := k) (t := t) F a9655 a9656 a9657 a9679 a9682 a9690 a9691 a9695 a9756 a9757 a9865 a9868 a9875 a9876 a52845 a53306 a53927) := by
   intros; mild h h.set
 theorem mdB11831 (h : Leaf3 d t Y) (F : Nat) (rec0 : Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Tree) (hrec0 : ∀ b0 b1 b2 b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 b14 b15 b16 b17 : Nat, Mild d t Y (rec0 b0 b1 b2 b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 b14 b15 b16 b17)) : ∀ a9655 a9656 a9657 a9679 a9682 a9690 a9691 a9695 a9756 a9757 a9868 a9875 a9876 a9878 a9880 a52845 a53306 a53927 : Nat, Mild d t Y (B11831 (k := k) (t := t) F rec0 a9655 a9656 a9657 a9679 a9682 a9690 a9691 a9695 a9756 a9757 a9868 a9875 a9876 a9878 a9880 a52845 a53306 a53927) := by
@@ -259,14 +257,14 @@ theorem md12078 (hr : r < 8) (hq : q < 1024) (F a9655 a9656 a9657 a9679 a9682 a9
   have e47 : v47 k (tb h hρ r q) = q % 32 := by rw [v47, h2, a_and, show 31 = 2 ^ 5 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]; omega
   rw [hqv]
   unfold T12078
-  have fin (as : List Nat) : Stay (eb h hρ r q) M0 Inp (fun l => Shr (blk h hρ r) l ∨ Y3 k d h hρ r l) (G3 (q / 32)) [5408] (T12156 (t := tb h hρ r q) F a9655 a9656 a9657 a9679 a9682 a9690 a9691 a9695 a52845 a53306 a53927 a53930) := ⟨rfl, rfl, _, rfl⟩
+  have fin (as : List Nat) : Stay (eb h hρ r q) M0 Inp (fun l => Shr (blk h hρ r) l ∨ Y3 k d h hρ r l) (G3 (q / 32)) [5314] (T12156 (t := tb h hρ r q) F a9655 a9656 a9657 a9679 a9682 a9690 a9691 a9695 a52845 a53306 a53927 a53930) := ⟨rfl, rfl, _, rfl⟩
   by_cases hw : q / 32 = 0
   swap
-  · refine ⟨rfl, [5408], by unfold G3; simp [hw], ?_⟩
+  · refine ⟨rfl, [5314], by unfold G3; simp [hw], ?_⟩
     beta_reduce
     rw [br_pos (by rw [v3548, e48, a_ne, ind_ne]; omega)]
     exact fin []
-  refine ⟨rfl, [5340, 5342, 5344, 5346, 5348, 5350, 5352, 5354, 5356, 5358, 5408], by unfold G3; simp [hw], ?_⟩
+  refine ⟨rfl, [5246, 5248, 5250, 5252, 5254, 5256, 5258, 5260, 5262, 5264, 5314], by unfold G3; simp [hw], ?_⟩
   beta_reduce
   rw [br_zero (by rw [v3548, e48, a_ne, ind_eq]; omega)]
   refine Stay.mild h rfl fun a _ => Stay.mild h rfl fun a1 _ => ?_
@@ -296,14 +294,14 @@ theorem leaf3 (hr : r < 8) (hq : q < 1024) : Leaf3 d (tb h hρ r q) (Y3 k d h h�
   set := h
   m2686 F s := fun M0 Inp => by
     have h19 : v2 k (tb h hρ r q) = q := th_val h hq
-    have hnx (K : List Nat → Tree) (hK : T2686 (t := tb h hρ r q) F s = .act (.bar 9522) K) : K [] = (T2686 (t := tb h hρ r q) F s).next [] := by rw [hK]; rfl
-    have e : ∃ K, T2686 (t := tb h hρ r q) F s = .act (.bar 9522) K := ⟨_, rfl⟩
+    have hnx (K : List Nat → Tree) (hK : T2686 (t := tb h hρ r q) F s = .act (.bar 9486) K) : K [] = (T2686 (t := tb h hρ r q) F s).next [] := by rw [hK]; rfl
+    have e : ∃ K, T2686 (t := tb h hρ r q) F s = .act (.bar 9486) K := ⟨_, rfl⟩
     obtain ⟨K, hK⟩ := e
     have h1 := hnx K hK
     rw [hK]
-    refine ⟨rfl, [9536], rfl, ?_⟩
+    refine ⟨rfl, [9500], rfl, ?_⟩
     rw [h1, T2686_next]
-    have fin (a b c : Nat) : Stay (eb h hρ r q) M0 Inp (fun l => Shr (blk h hρ r) l ∨ Y3 k d h hρ r l) (G3 ((tb h hρ r q).2.val / 32)) [9536] (T2699 (t := tb h hρ r q) F s a b c) := ⟨rfl, rfl, _, rfl⟩
+    have fin (a b c : Nat) : Stay (eb h hρ r q) M0 Inp (fun l => Shr (blk h hρ r) l ∨ Y3 k d h hρ r l) (G3 ((tb h hρ r q).2.val / 32)) [9500] (T2699 (t := tb h hρ r q) F s a b c) := ⟨rfl, rfl, _, rfl⟩
     refine Stay.mild h rfl fun a _ => Stay.mild h rfl fun a1 _ => Stay.br' (fun hc => ?_) fun _ => fin _ _ _
     rw [v2089, h19, a_gtu, ind_eq] at hc
     have hq8 : q < 8 := by omega
@@ -342,7 +340,7 @@ theorem mdRec (H : Leaf3 d t Y) (F L s n g b0 : Nat) : Mild d t Y (recH (t := t)
   · rw [br_pos h1]; exact sg fun hp => h1 hp.1
 omit h hρ in
 theorem md2172 (H : Leaf3 d t Y) (F L s n g : Nat) : Mild d t Y (T2172 (t := t) F L s n g) := fun M0 Inp => by
-  have e : ∃ K, T2172 (t := t) F L s n g = .act (.bar 3824) K := ⟨_, rfl⟩
+  have e : ∃ K, T2172 (t := t) F L s n g = .act (.bar 3829) K := ⟨_, rfl⟩
   obtain ⟨K, hK⟩ := e
   have h1 : K [] = (T2172 (t := t) F L s n g).next [] := by rw [hK]; rfl
   rw [hK]
@@ -351,7 +349,7 @@ theorem md2172 (H : Leaf3 d t Y) (F L s n g : Nat) : Mild d t Y (T2172 (t := t) 
   exact Mild.act' H.set rfl (fun a => Mild.br' (Mild.br' (md2195 H F F _ _ _ _ _) (md2686 H _ _)) (mdRec H _ _ _ _ _ _)) M0 Inp
 omit h hρ in
 theorem md2153 (H : Leaf3 d t Y) (F L s n g x y : Nat) : Mild d t Y (T2153 (t := t) F L s n g x y) := fun M0 Inp => by
-  have e : ∃ K, T2153 (t := t) F L s n g x y = .act (.bar 3805) K := ⟨_, rfl⟩
+  have e : ∃ K, T2153 (t := t) F L s n g x y = .act (.bar 3810) K := ⟨_, rfl⟩
   obtain ⟨K, hK⟩ := e
   have h1 : K [] = (T2153 (t := t) F L s n g x y).next [] := by rw [hK]; rfl
   rw [hK]

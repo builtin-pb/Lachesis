@@ -47,10 +47,10 @@ theorem counter (z : Cleared H r p a) :
 def index (H : History g S A B) (a : H.E) := ((H.X.thOf a).map slot).getD 0
 
 theorem addition (ht : t.1.val = 1) (live : slot t < 8*rows A.ℓ)
-    (valid : (D.view t ht).d.high.bits < 256) (lt : 76 < (D.path t).cut) :
-    (H.runs t)[76]? = some (increment (rank t) (D.view t ht).d.high.bits (D.view t ht).d.prior) := by
+    (valid : (D.view t ht).d.high.bits < 256) (lt : 78 < (D.path t).cut) :
+    (H.runs t)[78]? = some (increment (rank t) (D.view t ht).d.high.bits (D.view t ht).d.prior) := by
   let V := D.view t ht
-  have hit : (76,increment (rank t) V.d.high.bits V.d.prior) ∈ V.d.actions t A.ℓ := by
+  have hit : (78,increment (rank t) V.d.high.bits V.d.prior) ∈ V.d.actions t A.ℓ := by
     simp [Contribution.actions,Contribution.adds,live,V,valid]
   exact ((D.path t).agree _ lt).trans (congrArg some
     (V.path.path.record (V.toPublisher.head_mem hit)).2.2)
@@ -59,7 +59,7 @@ theorem add_at (pub : D.Published) (ht : t.1.val = 1) (live : slot t < 8*rows A.
     (valid : (D.view t ht).d.high.bits < 256) :
     ∃ a, a ∈ D.adds (rank t) (D.view t ht).d.high.bits ∧ index H a = slot t := by
   let V := D.view t ht
-  have lt : 76 < (D.view t ht).d.arrived t A.ℓ := by
+  have lt : 78 < (D.view t ht).d.arrived t A.ℓ := by
     rw [Contribution.arrived,ite_eq_left live,Contribution.afterAtom,ite_eq_left valid]; decide
   have record := D.addition ht live valid (lt.trans (pub t ht).lt)
   obtain ⟨a,ev⟩ := (pub t ht).earlier lt (k:=0) (j:=0)

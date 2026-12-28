@@ -59,7 +59,8 @@ theorem clear_position {hp : t.1.val%16 < 8} {part : Bool} {v : Val}
       Calls.stride (rows (S:=S) C t) (row (S:=S) C t) (lane (S:=S) C t) k <
         ((C.prior (t.1.val/16)).due part.toNat+15)/16 ∧ w < 4 ∧
       b = (C.prior (t.1.val/16)).clearBase part.toNat +
-        16*Calls.stride (rows (S:=S) C t) (row (S:=S) C t) (lane (S:=S) C t) k + 4*w := by
+        4*Calls.word (((C.prior (t.1.val/16)).due part.toNat+15)/16)
+          (Calls.stride (rows (S:=S) C t) (row (S:=S) C t) (lane (S:=S) C t) k) w := by
   obtain ⟨k,w,_,active,lt,hw,eq⟩ := (B.swept t hp part).uses H.contract given mem
   refine ⟨k,w,active,lt,hw,?_⟩
   simp only [Clear.erase,StepOut.mk.injEq,List.cons.injEq,Ev.acc.injEq,Access.mk.injEq,
@@ -89,8 +90,10 @@ theorem clear_once (he : H.slotClear j r b e) (hf : H.slotClear j r b f) : e = f
   have hn' : rows (S:=S) C u = rows (S:=S) C t := by rw [rows,rows,launch]
   rw [call] at ap' lt' off'
   rw [hn'] at lt' off'
-  obtain ⟨eq,k,_⟩ := H.contract.clear_unique (List.getElem?_eq_some_iff.mp (H.contract.row_at t.1)).1.le
-    ap lt hw ap' lt' hw' (off.symm.trans off')
+  obtain ⟨eq,same⟩ := H.contract.clear_unique (List.getElem?_eq_some_iff.mp (H.contract.row_at t.1)).1.le
+    ap (Calls.word_lt lt hw) ap' (Calls.word_lt lt' hw') (off.symm.trans off')
+  rw [←eq] at lt' same
+  obtain ⟨k,-⟩ := Calls.word_unique lt lt' hw hw' same
   obtain ⟨x,l,_⟩ := Calls.stride_unique (dims H hp).1 (dims H hp).2.2.2.2
     ((dims H hu).1.trans_eq hn') (dims H hu).2.2.2.2 k
   obtain rfl := same_thread H hp hu launch x l

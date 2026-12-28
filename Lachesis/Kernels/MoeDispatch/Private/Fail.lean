@@ -39,7 +39,10 @@ theorem no_fail (ready : H.Ready) (D : H.Sends) (R : Combine.Replay H route) :
   · obtain ⟨p⟩ := Expert.trace P stage
     exact Bool.false_ne_true ((p.quiet_at (P.observed align ev p.walk).1).symm.trans interrupt)
   · obtain ⟨p⟩ := Stage.trace P stage
-    exact Bool.false_ne_true ((p.quiet_at (P.observed align ev p.walk).1).symm.trans interrupt)
+    obtain ⟨mem,h⟩ := P.observed align ev p.walk
+    have failed := StepOut.fails_iff.mpr h.mem
+    rw [(p.only mem interrupt).2.2] at failed
+    contradiction
 
 end Lachesis.Dispatch.History
 #print axioms Lachesis.Dispatch.History.no_fail

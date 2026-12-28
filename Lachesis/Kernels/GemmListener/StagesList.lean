@@ -9,17 +9,20 @@ open Front Ans
 variable {k : KLaunch} {c w l W : Nat} {a : Nat → Nat} {V : Nat} {x : Entry}
 
 /-- Step `j` of square `v`: of the warp that loads, of the one that multiplies, and of the one that listens. -/
-def fill1 (k : KLaunch) (c l W : Nat) (a : Nat → Nat) (v j : Nat) : List Entry := load1 k c l W a v j (v * steps k + j) (m0 2 + v * (steps k + 1) + j) (if j < 8 then 428 else 473)
-def use1 (k : KLaunch) (v j : Nat) : List Entry := mul1 v j (v * steps k + j) (m0 0 + 3 + v * (5 * steps k + 1) + 5 * j)
+def fill1 (k : KLaunch) (c l W : Nat) (a : Nat → Nat) (v j : Nat) : List Entry := load1 k c l W a v j (v * steps k + j) (m0 2 + v * (steps k + 1) + j) (if j < 8 then 437 else 494)
+def use1 (k : KLaunch) (v j : Nat) : List Entry := mul1 k v j (v * steps k + j) (m0 0 + 3 + v * (5 * steps k + 1) + 5 * j)
 
-def tell1 (k : KLaunch) (c v j : Nat) : List Entry := hear1 k c v j (v * steps k + j) (m0 3 + v * 2 + 1)
+def tell1 (k : KLaunch) (c v j : Nat) : List Entry := hear1 k c v j (v * steps k + j) (m0 3)
+
+/-- The step's two waits for the stage, and their fences. -/
+theorem waits_mem {v j : Nat} (h : x ∈ (mul1 k v j (v * steps k + j) (m0 0 + 3 + v * (5 * steps k + 1) + 5 * j)).take 5) : x ∈ use1 k v j := List.mem_of_mem_take h
 
 theorem fill_mem {v j : Nat} (hv : v < V) (hj : j < steps k) (h : x ∈ fill1 k c l W a v j) : x ∈ acts k c 2 l W a V := by
   refine of_visit hv ?_
   unfold visit loading
   simp only [↓reduceIte, List.mem_append, mem_loop]
   exact .inl (.inl (.inr ⟨j, by omega, by omega, h⟩))
-theorem tell_mem {v j : Nat} (hv : v < V) (hj : j < steps k) (h : x ∈ tell1 k c v j) : x ∈ acts k c 3 l W a V := on_hear hv rfl hj h
+theorem tell_mem {v j : Nat} (hr : rk k c % 2 = 1) (hl : l = W) (hv : v < V) (hj : j < steps k) (h : x ∈ tell1 k c v j) : x ∈ acts k c 3 l W a V := on_hear hv ⟨rfl, hr, hl⟩ hj h
 theorem use_mem {v j : Nat} (hr : rk k c % 2 = 0) (hv : v < V) (hj : j < steps k) (h : x ∈ use1 k v j) : x ∈ acts k c 0 l W a V := by
   refine of_visit hv ?_
   unfold visit multiplying
@@ -49,8 +52,9 @@ theorem at_visit {v : Nat} (hw : w < 8) (hl : l < 32) (hv : v < V) : ∀ x ∈ v
     intro x hx
     unfold loading at hx
     simp only [List.mem_append, mem_loop] at hx
-    rcases hx with ((hx | ⟨j, -, hj, hx⟩) | hx) | hx
+    rcases hx with (((hx | hx) | ⟨j, -, hj, hx⟩) | hx) | hx
     · revert x; each [all_ite, At]
+    · revert x; each [At]
     · have h : x ∈ fill1 k c l W a v j := hx
       unfold At
       split <;> try first | trivial | exact fun h => absurd h (by decide)
@@ -75,9 +79,9 @@ theorem at_visit {v : Nat} (hw : w < 8) (hl : l < 32) (hv : v < V) : ∀ x ∈ v
       · have h : x ∈ use1 k v j := hx
         unfold At
         split <;> try first | trivial | exact fun h => absurd h (by decide)
-        · exfalso; rename_i e; revert e; revert x; unfold mul1; each [reduceCtorEq]
+        · exfalso; rename_i e; revert e; revert x; unfold mul1; each [all_ite, reduceCtorEq]
         · exact ⟨rfl, hr, v, hv, j, by omega, h⟩
-        all_goals (exfalso; rename_i e; revert e; revert x; unfold mul1; each [reduceCtorEq])
+        all_goals (exfalso; rename_i e; revert e; revert x; unfold mul1; each [all_ite, reduceCtorEq])
       · revert x; each [At]
     · unfold reading; each [At]
   split
@@ -106,20 +110,20 @@ theorem at_acts (hw : w < 8) (hl : l < 32) (h : x ∈ acts k c w l W a V) : At k
 def Piece (r s q : Nat) (ds : List Nat) (o : Nat) : Prop := q = 0 ∧ ds = [r % 2, r % 2 + 2] ∧ o = rowsAt s + 8192 * (r / 2) ∨ q = 1 ∧ ds = [r] ∧ o = colsAt s
 
 theorem load_at {v j : Nat} {ds : List Nat} {o o' : Nat} {b : Arr} {X Y Z : Nat} (h : x ∈ fill1 k c l W a v j) (hx : x.act = .load ds o o' b X Y Z) :
-    x.v = v + 1 ∧ x.j = j + 1 ∧ (if j < 8 then 428 else 473) + 6 < x.i ∧ x.lead = true ∧ o' = fullAt ((v * steps k + j) % 8) ∧ Piece (rk k c) ((v * steps k + j) % 8) (Wd.part x.i) ds o := by
-  have hp : ∀ n, (n = 428 ∨ n = 473) → Wd.part (n + 28 + (if n = 428 then 0 else 1)) = 0 ∧ Wd.part (n + 34 + (if n = 428 then 0 else 1)) = 1 := by rintro n (rfl | rfl) <;> decide
-  obtain ⟨p0, p1⟩ := hp (if j < 8 then 428 else 473) (by split <;> simp)
+    x.v = v + 1 ∧ x.j = j + 1 ∧ (if j < 8 then 437 else 494) + 6 < x.i ∧ x.lead = true ∧ o' = fullAt ((v * steps k + j) % 8) ∧ Piece (rk k c) ((v * steps k + j) % 8) (Wd.part x.i) ds o := by
+  have hp : ∀ n, (n = 437 ∨ n = 494) → Wd.part (n + 34 + (if n = 437 then 0 else 1)) = 0 ∧ Wd.part (n + 40 + (if n = 437 then 0 else 1)) = 1 := by rintro n (rfl | rfl) <;> decide
+  obtain ⟨p0, p1⟩ := hp (if j < 8 then 437 else 494) (by split <;> simp)
   unfold fill1 load1 at h
-  generalize (if j < 8 then 428 else 473) = n at *
+  generalize (if j < 8 then 437 else 494) = n at *
   dsimp only at h
   simp only [List.mem_append, List.mem_ite_nil_right, List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with ((rfl | rfl) | ⟨-, rfl⟩) | rfl | rfl | rfl <;> cases hx
+  rcases h with (((rfl | rfl) | ⟨-, rfl⟩) | rfl | rfl | rfl | rfl) | ⟨-, rfl⟩ <;> cases hx
   · exact ⟨rfl, rfl, by dsimp only; omega, rfl, rfl, .inl ⟨p0, rfl, rfl⟩⟩
   · exact ⟨rfl, rfl, by dsimp only; omega, rfl, rfl, .inr ⟨p1, rfl, rfl⟩⟩
 
-theorem mma_at {v j s t q : Nat} {b : Bool} (h : x ∈ use1 k v j) (hx : x.act = .mma s t b q) : x.v = v + 1 ∧ x.j = j + 1 ∧ 868 < x.i ∧ x.i < 955 ∧ x.lead = true ∧ s = (v * steps k + j) % 8 := by
+theorem mma_at {v j s t q : Nat} {b : Bool} (h : x ∈ use1 k v j) (hx : x.act = .mma s t b q) : x.v = v + 1 ∧ x.j = j + 1 ∧ 905 < x.i ∧ x.i < 999 ∧ x.lead = true ∧ s = (v * steps k + j) % 8 := by
   unfold use1 mul1 at h
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> cases hx <;> exact ⟨rfl, rfl, by simp, by simp, rfl, rfl⟩
+  simp only [List.mem_append, List.mem_ite_nil_right, List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with ((rfl | rfl | rfl | rfl | rfl) | ⟨-, rfl⟩) | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> cases hx <;> exact ⟨rfl, rfl, by simp, by simp, rfl, rfl⟩
 
 end Lachesis.GemmListener.Stg

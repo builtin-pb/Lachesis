@@ -24,7 +24,7 @@ def normalized (x : ℕ) (V : ℕ → ℕ) (b : Regs) : Regs :=
   (x+7,sent (V 7))::(x+6,sent (V 6))::(x+5,sent (V 5))::(x+4,sent (V 4))::
   (x+3,sent (V 3))::(x+2,sent (V 2))::(x+1,sent (V 1))::(x,sent (V 0))::b
 
-private theorem check_text (start : pc=44 ∧ x=49 ∨ pc=574 ∧ x=542) {k : ℕ} (hk : k<8) :
+private theorem check_text (start : pc=44 ∧ x=49 ∨ pc=589 ∧ x=556) {k : ℕ} (hk : k<8) :
     let p := pc+4*k
     let y := x+8+2*k
     text.line p = (none,.alu (.setp .ne 16 false) y [.reg (x+k),.imm 32768]) ∧
@@ -35,7 +35,7 @@ private theorem check_text (start : pc=44 ∧ x=49 ∨ pc=574 ∧ x=542) {k : �
   rcases start with ⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> interval_cases k <;> exact ⟨rfl,rfl,rfl,rfl⟩
 
 private theorem check (h : OfText e text.line Site.pushEnd 0) {k v : ℕ}
-    (start : pc=44 ∧ x=49 ∨ pc=574 ∧ x=542) (hk : k<8) (hw : v < 2^16)
+    (start : pc=44 ∧ x=49 ∨ pc=589 ∧ x=556) (hk : k<8) (hw : v < 2^16)
     (p : T.Walk i j (pc+4*k) m b rs) (hx : b.lookup (x+k) = some v) :
     ∃ a d, T.Walk i a (pc+4*(k+1)) m d rs ∧ a ≤ j+4 ∧
       d.lookup (x+k) = some (sent v) ∧
@@ -66,7 +66,7 @@ private theorem check (h : OfText e text.line Site.pushEnd 0) {k v : ℕ}
 
 /-- Keep exactly the normalized numbers and the caller's low registers. -/
 theorem normalize (h : OfText e text.line Site.pushEnd 0) (p : T.Walk i j pc m b rs)
-    (start : pc=44 ∧ x=49 ∨ pc=574 ∧ x=542)
+    (start : pc=44 ∧ x=49 ∨ pc=589 ∧ x=556)
     (hv : ∀ k<8, b.lookup (x+k) = some (V k)) (lt : ∀ k<8, V k < 2^16)
     (keep : ∀ y v, b'.lookup y = some v → y < x ∧ b.lookup y = some v) :
     ∃ a, T.Walk i a (pc+32) m (normalized x V b') rs ∧ a ≤ j+32 := by

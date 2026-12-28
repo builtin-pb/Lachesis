@@ -78,49 +78,49 @@ def param' : Nat → List Value
   | 20 => [some (.var V.m2)]
   | 21 => [some (.var V.d2)]
   | 22 => [some (.var V.alpha)]
-  | 379 | 645 => [some (.lit 0)]
+  | 367 | 650 => [some (.lit 0)]
   | _ => []
 
 /-- What a call leaves in its registers: a shuffle the value all lanes offer, an election whether this lane is the one. -/
 def reply (pc : Nat) : Instr Term → List Value
   | .shfl _ _ _ (.reg t) .. => [some t,some (.lit 1)]
   | .elect .. => [none,some (.lit r.win.toNat)]
-  | .mapa _ (.reg (.lit a)) (.reg (.lit b)) => [(mapaOf 2 a b).map .lit]
+  | .mapa _ (.reg a) (.reg (.lit b)) => [Flow.disp id (some a) 32 (((b : Int) - r.rank) * PTX.ctaSharedWindow)]
   | .ld .. => param' pc
   | _ => []
 
 /-- Which way the branches go that the terms leave open: `more` steps after this one, the epilogue's `early` strip, and the
 tests of the warp where it is one of 1 to 3. -/
 def choose (more early : Bool) : Nat → Option Bool
-  | 309 | 621 | 841 => some more
-  | 752 => some !early
-  | 39 | 70 | 80 | 99 | 106 | 117 | 158 | 377 | 641 | 820 | 871 | 874 => some true
-  | 225 | 457 | 639 => some false
+  | 296 | 624 | 844 => some more
+  | 756 => some !early
+  | 39 | 70 | 80 | 95 | 102 | 113 | 148 | 365 | 644 | 648 | 824 | 874 | 877 => some true
+  | 214 | 450 | 642 => some false
   | _ => none
 
 /-- The names of computed values. `last`: this is the last turn. -/
 def cut (last : Bool) : Nat → Option Term
   | 35 => some r.warp
   | 34 => some (.var V.tid)
-  | 161 | 380 | 654 => some (.var V.at_)
-  | 164 | 657 => some (.var V.a1)
-  | 165 | 658 => some (.var V.b1)
-  | 173 | 666 => some (.var V.a2)
-  | 174 | 667 => some (.var V.b2)
-  | 209 | 447 | 708 => some (.var V.C)
-  | 137 => some (.var V.steps)
-  | 162 | 381 | 655 => some (.var V.all)
-  | 187 | 383 | 680 => some (.lit 1)
-  | 181 | 674 => some (.var V.col)
-  | 183 | 676 => some (.var V.row)
-  | 310 | 629 | 842 => some (.var V.next)
-  | 325 | 857 => some (.var V.col')
-  | 327 | 859 => some (.var V.row')
-  | 331 | 631 | 863 => some (.lit (!last).toNat)
+  | 151 | 368 | 659 => some (.var V.at_)
+  | 154 | 662 => some (.var V.a1)
+  | 155 | 663 => some (.var V.b1)
+  | 163 | 671 => some (.var V.a2)
+  | 164 | 672 => some (.var V.b2)
+  | 198 | 440 | 712 => some (.var V.C)
+  | 131 => some (.var V.steps)
+  | 152 | 369 | 660 => some (.var V.all)
+  | 177 | 371 | 685 => some (.lit 1)
+  | 171 | 679 => some (.var V.col)
+  | 173 | 681 => some (.var V.row)
+  | 297 | 632 | 845 => some (.var V.next)
+  | 312 | 860 => some (.var V.col')
+  | 314 | 862 => some (.var V.row')
+  | 318 | 634 | 866 => some (.lit (!last).toNat)
   | _ => none
 
 def config (last more early : Bool) : Static.Config where
-  size := 885
+  size := 892
   window := r.rank * PTX.ctaSharedWindow
   cut := r.cut last
   reply := r.reply
@@ -128,25 +128,25 @@ def config (last more early : Bool) : Static.Config where
 
 /-- The registers the loops carry, at the top of a turn, at the top of a step and after the last step. -/
 def top : Nat → Option Term
-  | 144 | 346 | 602 => some (.var V.at_)
-  | 167 | 625 => some (.var V.row)
-  | 169 | 627 => some (.var V.col)
-  | 179 | 418 => some (.var V.s)
-  | 142 => some (.var V.p')
-  | 417 => some (.var V.p)
-  | 353 => some (.var V.v)
-  | 660 | 661 => some (.var V.u)
+  | 133 | 333 | 604 => some (.var V.at_)
+  | 156 | 627 => some (.var V.row)
+  | 158 | 629 => some (.var V.col)
+  | 168 | 410 => some (.var V.s)
+  | 131 => some (.var V.p')
+  | 409 => some (.var V.p)
+  | 340 => some (.var V.v)
+  | 661 | 662 => some (.var V.u)
   | _ => none
 
 def inner : Nat → Option Term
-  | 216 | 425 => some (.var V.k)
-  | 179 | 418 | 676 => some (.var V.s)
-  | 142 => some (.var V.p')
-  | 417 => some (.var V.p)
-  | 424 => some (.var V.acc)
-  | 677 => some (.var V.left)
-  | 678 => some (.var V.past)
-  | 661 => some (.var V.t)
+  | 204 | 417 => some (.var V.k)
+  | 168 | 410 | 677 => some (.var V.s)
+  | 131 => some (.var V.p')
+  | 409 => some (.var V.p)
+  | 416 => some (.var V.acc)
+  | 678 => some (.var V.left)
+  | 679 => some (.var V.past)
+  | 662 => some (.var V.t)
   | _ => none
 
 end Role
@@ -157,7 +157,7 @@ structure Lasts where
   (head before body after tail : Nat)
 
 def lasts (w : Nat) : Lasts :=
-  if w = 5 then ⟨213,233,309,334,883⟩ else if w = 4 then ⟨449,459,621,634,883⟩ else ⟨710,728,841,867,883⟩
+  if w = 5 then ⟨202,222,296,321,890⟩ else if w = 4 then ⟨442,452,624,637,890⟩ else ⟨714,732,844,870,890⟩
 
 /-- The registers kept at the tops of the loops, after the inner one and after the last turn. -/
 structure Outs where

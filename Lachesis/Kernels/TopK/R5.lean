@@ -49,13 +49,13 @@ def cl2 (w q : Nat) (X : Tree) : Tree := br ((AluOp.setp Cmp.ne 32 false).apply 
 set_option maxRecDepth 100000 in
 theorem ls1_next (F n g : Nat) (c : LsP) : (ls1 t F n g c).next [] = .act (.ld (.sp .shared) 4 1 (win k t + 1096)) fun a => br ((AluOp.setp Cmp.eq 32 false).apply [a.getD 0 0, 0]) (cl2 (win k t) (v2 k t) (ls2 t F c)) (T15295 (t := t) F c.s n c.rm g c.pv) := rfl
 theorem ls6_eq (F : Nat) (c : LsP) (lo hi tot : Nat) : ls6 t F c lo hi tot = cl2 (win k t) (v2 k t) (ls7 t F c lo hi tot) := rfl
-theorem ls1_bar (F n g : Nat) (c : LsP) : ∃ K, ls1 t F n g c = .act (.bar 7966) K := ⟨_, rfl⟩
-theorem ls2_bar (F : Nat) (c : LsP) : ∃ K, ls2 t F c = .act (.bar 7974) K := ⟨_, rfl⟩
-theorem ls3_bar (F : Nat) (c : LsP) : ∃ K, ls3 t F c = .act (.bar 8097) K := ⟨_, rfl⟩
-theorem ls4_arr (F : Nat) (c : LsP) : ∃ K K', ls4 t F c = .act (.arr 8111) K ∧ K [] = .act (.await (8111 + 1)) K' := ⟨_, _, rfl, rfl⟩
-theorem ls0_arr (F n g : Nat) (c : LsP) : ∃ K K', ls0 t F n g c = .act (.arr 7946) K ∧ K [] = .act (.await (7946 + 1)) K' := ⟨_, _, rfl, rfl⟩
-theorem ls5_bar (F : Nat) (c : LsP) : ∃ K, ls5 t F c = .act (.bar 8186) K := ⟨_, rfl⟩
-theorem ls7_bar (F : Nat) (c : LsP) (lo hi tot : Nat) : ∃ K, ls7 t F c lo hi tot = .act (.bar 8272) K := ⟨_, rfl⟩
+theorem ls1_bar (F n g : Nat) (c : LsP) : ∃ K, ls1 t F n g c = .act (.bar 7923) K := ⟨_, rfl⟩
+theorem ls2_bar (F : Nat) (c : LsP) : ∃ K, ls2 t F c = .act (.bar 7931) K := ⟨_, rfl⟩
+theorem ls3_bar (F : Nat) (c : LsP) : ∃ K, ls3 t F c = .act (.bar 8054) K := ⟨_, rfl⟩
+theorem ls4_arr (F : Nat) (c : LsP) : ∃ K K', ls4 t F c = .act (.arr 8068) K ∧ K [] = .act (.await (8068 + 1)) K' := ⟨_, _, rfl, rfl⟩
+theorem ls0_arr (F n g : Nat) (c : LsP) : ∃ K K', ls0 t F n g c = .act (.arr 7903) K ∧ K [] = .act (.await (7903 + 1)) K' := ⟨_, _, rfl, rfl⟩
+theorem ls5_bar (F : Nat) (c : LsP) : ∃ K, ls5 t F c = .act (.bar 8143) K := ⟨_, rfl⟩
+theorem ls7_bar (F : Nat) (c : LsP) (lo hi tot : Nat) : ∃ K, ls7 t F c lo hi tot = .act (.bar 8229) K := ⟨_, rfl⟩
 /-- The first thread takes the `and` of the eight words. -/
 def an8 (w : Nat) (X : Tree) : Tree := .act (.ld (.sp .shared) 4 1 (w + 1064)) fun a => .act (.ld (.sp .shared) 4 1 (w + 1068)) fun a1 => .act (.ld (.sp .shared) 4 1 (w + 1072)) fun a2 => .act (.ld (.sp .shared) 4 1 (w + 1076)) fun a3 => .act (.ld (.sp .shared) 4 1 (w + 1080)) fun a4 => .act (.ld (.sp .shared) 4 1 (w + 1084)) fun a5 =>
   .act (.ld (.sp .shared) 4 1 (w + 1088)) fun a6 => .act (.ld (.sp .shared) 4 1 (w + 1092)) fun a7 => .act (.st (.sp .shared) 4 (w + 1096) [AluOp.apply (.and 32) [AluOp.apply (.and 32) [AluOp.apply (.and 32) [AluOp.apply (.and 32) [AluOp.apply (.and 32) [AluOp.apply (.and 32) [AluOp.apply (.and 32) [AluOp.apply (.and 32) [a.getD 0 0, a1.getD 0 0], a2.getD 0 0], a3.getD 0 0], a4.getD 0 0], a5.getD 0 0], a6.getD 0 0], a7.getD 0 0], 1]]) fun _ => X

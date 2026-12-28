@@ -18,7 +18,7 @@ noncomputable def headEvents (t : S.Thread) (k : KLaunch) (u v : Told) (d : Cont
 theorem head (H : History g S A B) (ht : t.1.val = 1) (ad : Entry (S := S) t allow)
     (start : T.state 0 = (S.prog.env t).start) :
     ∃ (u v : Told) (d : Contribution), u.ins 0 = some ⟨4,warp t⟩ ∧ d.preferred t A.ℓ allow ∧
-      Segment T 0 (d.arrived t A.ℓ) 778 2 0 (d.retained t A.ℓ) (headEvents t A.ℓ u v d) := by
+      Segment T 0 (d.arrived t A.ℓ) 782 2 0 (d.retained t A.ℓ) (headEvents t A.ℓ u v d) := by
   obtain ⟨u,hu,p⟩ := prelude H ht ad start
   have q := p.join (readArgs H ht ad.toAcceptArgs p.resume)
   obtain ⟨v,r⟩ := single H ht ad q.resume

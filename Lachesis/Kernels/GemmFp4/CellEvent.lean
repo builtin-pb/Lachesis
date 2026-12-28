@@ -24,7 +24,7 @@ def CellGrant (X : Exec (ids (Thread ℓ) Nat Nat Loc) E) (name : E → Name (Th
 def CellFree (X : Exec (ids (Thread ℓ) Nat Nat Loc) E) (name : E → Name (Thread ℓ) Loc)
     (u : Nat) (e : E) : Prop :=
   ∃ (t : Thread ℓ) (m : Nat) (c : Slot) (y : Val), t.2.val = 0 ∧ t.1.val = u ∧
-    (tape t (wins ℓ t))[m]? = some c ∧ c.spot = farewell t 881 ∧ name e = .own t m 2 1 ∧
+    (tape t (wins ℓ t))[m]? = some c ∧ c.spot = farewell t 888 ∧ name e = .own t m 2 1 ∧
     X.ev e = .own t (t,m) 2 (.acc ⟨rectangle t.1 0 128 512,.rmw .weak (.dealloc (rank t) 0 16) none y⟩)
 
 def CellUse (X : Exec (ids (Thread ℓ) Nat Nat Loc) E) (e : E) : Prop :=
@@ -95,7 +95,7 @@ theorem cell_event (hi : ¬X.IsInit e) (hm : X.IsMemOp e) (mem : X.In e (.cell u
         rw [ownAt,row,Option.bind_some,hit] at record
         cases record
         exact .inr (.inl ⟨t,m,d,_,lead,(bothSides_mem.mp mem).1.symm,even,slot,site,nm,ev⟩)
-      obtain ⟨pc,line,site⟩ : ∃ pc, (pc = 872 ∨ pc = 881) ∧ d.spot = farewell t pc := by
+      obtain ⟨pc,line,site⟩ : ∃ pc, (pc = 875 ∨ pc = 888) ∧ d.spot = farewell t pc := by
         rcases tail with l|l
         · exact ⟨_,.inl rfl,l⟩
         exact ⟨_,.inr rfl,l⟩

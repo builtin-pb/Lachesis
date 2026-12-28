@@ -48,10 +48,10 @@ theorem tile_at {l0 L : Nat} {a : Nat → Nat} {ds : List Nat} {o o' : Nat} {b :
     X = 128 * j ∧ Z = slice k c a v ∧ (b = .tokens ∧ ds = [rk k c % 2, rk k c % 2 + 2] ∧ o = rowsAt ((v * steps k + j) % 8) + 8192 * (rk k c / 2) ∧ Y = firstRow k c a v + 128 * (rk k c % 2) + 64 * (rk k c / 2) ∨
       b = .weight ∧ ds = [rk k c] ∧ o = colsAt ((v * steps k + j) % 8) ∧ Y = firstCol k c a v + 64 * (rk k c % 2)) := by
   unfold Stg.fill1 load1 at h
-  generalize (if j < 8 then 428 else 473) = n at *
+  generalize (if j < 8 then 437 else 494) = n at *
   dsimp only at h
   simp only [List.mem_append, List.mem_ite_nil_right, List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with ((rfl | rfl) | ⟨-, rfl⟩) | rfl | rfl | rfl <;> cases hx
+  rcases h with (((rfl | rfl) | ⟨-, rfl⟩) | rfl | rfl | rfl | rfl) | ⟨-, rfl⟩ <;> cases hx
   · exact ⟨rfl, rfl, .inl ⟨rfl, rfl, rfl, rfl⟩⟩
   · exact ⟨rfl, rfl, .inr ⟨rfl, rfl, rfl, rfl⟩⟩
 

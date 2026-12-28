@@ -18,12 +18,12 @@ structure Gates (t : S.Thread) (allow : Record → Prop) : Prop where
   acquire : ∀ m pc round, allow (wait (S := S) t m pc round (offers pc 0))
 
 def published (t : S.Thread) (i : Nat) (u v : Told) : Events :=
-  [(i,arrive (S := S) t 2 778 0 u),(i+1,wait (S := S) t 3 779 0 v)]
+  [(i,arrive (S := S) t 2 782 0 u),(i+1,wait (S := S) t 3 783 0 v)]
 
 set_option maxRecDepth 10000 in
 theorem publish (H : History g S A B) (ht : t.1.val = 1) (ad : Gates (S := S) t allow)
-    (d : Contribution) (p : Segment T i i 778 2 0 (d.retained t A.ℓ) []) :
-    ∃ u v, Segment T i (i+5) 783 4 2 ((570,0)::(569,0)::d.retained t A.ℓ)
+    (d : Contribution) (p : Segment T i i 782 2 0 (d.retained t A.ℓ) []) :
+    ∃ u v, Segment T i (i+5) 787 4 2 ((574,0)::(573,0)::d.retained t A.ℓ)
       (published t i u v) := by
   have h := text H ht
   obtain ⟨u,p⟩ := p.arriveAt h rfl rfl rfl (ad.release _ _ _)
@@ -34,8 +34,8 @@ theorem publish (H : History g S A B) (ht : t.1.val = 1) (ad : Gates (S := S) t 
   exact ⟨u,v,p⟩
 
 theorem Segment.map {b : Regs} {rs : Events} {j pc m c W v x r out : Nat} {a : Src Reg}
-    (p : Segment T i j pc m c b rs) (h : OfText (S.prog.env t) cluster.line 2228 W)
-    (hp : Nat.blt pc 2228 = true)
+    (p : Segment T i j pc m c b rs) (h : OfText (S.prog.env t) cluster.line 2254 W)
+    (hp : Nat.blt pc 2254 = true)
     (hc : cluster.line pc = (none,.mapa x a (.imm r))) (ha : opd W b a = some v)
     (hm : (S.prog.env t).mapa v r = some out) :
     Segment T i (j+1) (pc+1) m c ((x,out)::b) rs := by

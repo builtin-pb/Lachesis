@@ -1,6 +1,6 @@
 --- a/flashinfer/gemm/kernels/dense_blockscaled_gemm_sm100_common.py
 +++ b/flashinfer/gemm/kernels/dense_blockscaled_gemm_sm100_common.py
-@@ -64,6 +64,9 @@
+@@ -64,6 +64,9 @@ class _Sm100BlockScaledGemmCommon:
      mma_tiler_sfb: Any
      sf_vec_size: int
  
@@ -10,7 +10,7 @@
      def _setup_attributes(self) -> None:
          raise NotImplementedError
  
-@@ -143,7 +146,7 @@
+@@ -143,7 +146,7 @@ class _Sm100BlockScaledGemmCommon:
          atom_thr_size = cute.size(tiled_mma.thr_id.shape)
  
          # Setup TMA load for A
@@ -19,7 +19,7 @@
              self.cluster_shape_mn, tiled_mma.thr_id
          )
          a_smem_layout = cute.slice_(self.a_smem_layout_staged, (None, None, None, 0))
-@@ -157,7 +160,7 @@
+@@ -157,7 +160,7 @@ class _Sm100BlockScaledGemmCommon:
          )
  
          # Setup TMA load for B
@@ -28,7 +28,7 @@
              self.cluster_shape_mn, tiled_mma.thr_id
          )
          b_smem_layout = cute.slice_(self.b_smem_layout_staged, (None, None, None, 0))
-@@ -171,7 +174,7 @@
+@@ -171,7 +174,7 @@ class _Sm100BlockScaledGemmCommon:
          )
  
          # Setup TMA load for SFA
@@ -37,9 +37,18 @@
              self.cluster_shape_mn, tiled_mma.thr_id
          )
          sfa_smem_layout = cute.slice_(
+@@ -188,7 +191,7 @@ class _Sm100BlockScaledGemmCommon:
+         )
+ 
+         # Setup TMA load for SFB
+-        sfb_op = sm100_utils.cluster_shape_to_tma_atom_SFB(
++        sfb_op = cpasync.CopyBulkTensorTileG2SMulticastOp(tcgen05.CtaGroup.ONE) if self._load_op else sm100_utils.cluster_shape_to_tma_atom_SFB(
+             self.cluster_shape_mn, tiled_mma.thr_id
+         )
+         sfb_smem_layout = cute.slice_(
 --- a/flashinfer/gemm/kernels/dense_blockscaled_gemm_sm100.py
 +++ b/flashinfer/gemm/kernels/dense_blockscaled_gemm_sm100.py
-@@ -38,7 +38,7 @@
+@@ -38,10 +38,11 @@ import cutlass.cute as cute
  import cutlass.pipeline as pipeline
  import cutlass.utils as utils
  import cutlass.utils.blackwell_helpers as sm100_utils
@@ -48,7 +57,11 @@
  from cutlass.cutlass_dsl import dsl_user_op
  import cutlass.utils.blockscaled_layout as blockscaled_utils
  from cutlass.cute.nvgpu import cpasync, tcgen05
-@@ -119,6 +119,41 @@
++from cutlass.cute.nvgpu.tcgen05.mma import CtaGroup
+ 
+ from .dense_blockscaled_gemm_sm100_common import _Sm100BlockScaledGemmCommon
+ 
+@@ -119,6 +120,41 @@ def _l2_cache_policy(evict: str, *, loc=None, ip=None) -> cutlass.Int64:
      )
  
  
@@ -90,16 +103,28 @@
  class Sm100BlockScaledPersistentDenseGemmKernel(_Sm100BlockScaledGemmCommon):
      """Implements batched matrix multiplication (C = A x SFA x B x SFB) with support for various data types
      and Blackwell GPU architectural features, including persistent tile scheduling and warp specialization.
-@@ -271,6 +306,8 @@
+@@ -271,6 +307,8 @@ class Sm100BlockScaledPersistentDenseGemmKernel(_Sm100BlockScaledGemmCommon):
          self.num_tmem_alloc_cols = SM100_TMEM_CAPACITY_COLUMNS
  
      def _setup_attributes(self):
-+        # Every load goes to the pair's other CTA, by its bit of the multicast mask.
-+        self._load_op = cpasync.CopyBulkTensorTileG2SMulticastOp(self.cta_group)
++        # Each CTA loads its own operands and counts them on its own mbarrier.
++        self._load_op = cpasync.CopyBulkTensorTileG2SOp(CtaGroup.ONE)
          """Set up configurations that are dependent on GEMM inputs
  
          This method configures various attributes based on the input tensor properties
-@@ -692,8 +729,8 @@
+@@ -676,7 +714,10 @@ class Sm100BlockScaledPersistentDenseGemmKernel(_Sm100BlockScaledGemmCommon):
+         tmem_holding_buf = storage.tmem_holding_buf.ptr
+ 
+         # Initialize mainloop ab_pipeline (barrier) and states
+-        ab_pipeline_producer_group = pipeline.CooperativeGroup(pipeline.Agent.Thread)
++        # The loads of this CTA; at the leader, the follower's relay too
++        ab_pipeline_producer_group = pipeline.CooperativeGroup(
++            pipeline.Agent.Thread, cutlass.Int32(2) - mma_tile_coord_v
++        )
+         num_tma_producer = self.num_mcast_ctas_a + self.num_mcast_ctas_b - 1
+         ab_pipeline_consumer_group = pipeline.CooperativeGroup(
+             pipeline.Agent.Thread, num_tma_producer
+@@ -692,8 +733,8 @@ class Sm100BlockScaledPersistentDenseGemmKernel(_Sm100BlockScaledGemmCommon):
  
          # Initialize acc_pipeline (barrier) and states
          acc_pipeline_producer_group = pipeline.CooperativeGroup(pipeline.Agent.Thread)
@@ -110,41 +135,38 @@
          )
          acc_pipeline_consumer_group = pipeline.CooperativeGroup(
              pipeline.Agent.Thread, num_acc_consumer_threads
-@@ -760,6 +797,15 @@
-             sfb_full_mcast_mask = cpasync.create_tma_multicast_mask(
-                 cluster_layout_sfb_vmnk, block_in_cluster_coord_sfb_vmnk, mcast_mode=1
-             )
-+        # The two CTAs of a pair load each other's operands. The leader's MMA warp waits for every load, so it can hand
-+        # a stage on for refilling by cheap releases: at CTA scope to its own loader, which alone writes the follower's
-+        # shared memory, and restricted to its own shared memory to the follower's loader, which alone writes that.
+@@ -741,25 +782,11 @@ class Sm100BlockScaledPersistentDenseGemmKernel(_Sm100BlockScaledGemmCommon):
+         sSFB = storage.sSFB.get_tensor(sfb_smem_layout_staged)
+ 
+         #
+-        # Compute multicast mask for A/B/SFA/SFB buffer full
+-        #
+-        a_full_mcast_mask = None
+-        b_full_mcast_mask = None
+-        sfa_full_mcast_mask = None
+-        sfb_full_mcast_mask = None
+-        if cutlass.const_expr(self.is_a_mcast or self.is_b_mcast or use_2cta_instrs):
+-            a_full_mcast_mask = cpasync.create_tma_multicast_mask(
+-                cluster_layout_vmnk, block_in_cluster_coord_vmnk, mcast_mode=2
+-            )
+-            b_full_mcast_mask = cpasync.create_tma_multicast_mask(
+-                cluster_layout_vmnk, block_in_cluster_coord_vmnk, mcast_mode=1
+-            )
+-            sfa_full_mcast_mask = cpasync.create_tma_multicast_mask(
+-                cluster_layout_vmnk, block_in_cluster_coord_vmnk, mcast_mode=2
+-            )
+-            sfb_full_mcast_mask = cpasync.create_tma_multicast_mask(
+-                cluster_layout_sfb_vmnk, block_in_cluster_coord_sfb_vmnk, mcast_mode=1
+-            )
++        # Each loader fills its own CTA. Preserve the original SFB descriptor
++        # by issuing both 128-row boxes, each with only the local bit set.
 +        assert use_2cta_instrs and tuple(self.cluster_shape_mn) == (2, 1)
-+        load_tile_coord_v = mma_tile_coord_v ^ 1
-+        a_full_mcast_mask = cutlass.Int32(1) << (cta_rank_in_cluster ^ 1)
-+        b_full_mcast_mask = sfa_full_mcast_mask = sfb_full_mcast_mask = (
-+            a_full_mcast_mask
-+        )
++        a_full_mcast_mask = b_full_mcast_mask = sfa_full_mcast_mask = None
++        sfb_full_mcast_mask = cutlass.Int32(1) << cta_rank_in_cluster
  
          #
          # Local_tile partition global tensors
-@@ -792,13 +838,14 @@
-         # Partition global tensor for TiledMMA_A/B/C
-         #
-         thr_mma = tiled_mma.get_slice(mma_tile_coord_v)
-+        thr_load = tiled_mma.get_slice(load_tile_coord_v)
-         thr_mma_sfb = tiled_mma_sfb.get_slice(mma_tile_coord_v)
-         # (MMA, MMA_M, MMA_K, RestM, RestK, RestL)
--        tCgA = thr_mma.partition_A(gA_mkl)
-+        tCgA = thr_load.partition_A(gA_mkl)
-         # (MMA, MMA_N, MMA_K, RestN, RestK, RestL)
--        tCgB = thr_mma.partition_B(gB_nkl)
-+        tCgB = thr_load.partition_B(gB_nkl)
-         # (MMA, MMA_M, MMA_K, RestM, RestK, RestL)
--        tCgSFA = thr_mma.partition_A(gSFA_mkl)
-+        tCgSFA = thr_load.partition_A(gSFA_mkl)
-         # (MMA, MMA_N, MMA_K, RestN, RestK, RestL)
-         tCgSFB = thr_mma_sfb.partition_B(gSFB_nkl)
-         # (MMA, MMA_M, MMA_N, RestM, RestN, RestL)
-@@ -865,15 +912,20 @@
+@@ -865,15 +892,20 @@ class Sm100BlockScaledPersistentDenseGemmKernel(_Sm100BlockScaledGemmCommon):
          )
          # ((atom_v, rest_v), STAGE)
          # ((atom_v, rest_v), RestN, RestK, RestL)
@@ -154,7 +176,7 @@
 -            sfb_cta_layout,
 -            cute.group_modes(sSFB, 0, 3),
 -            cute.group_modes(tCgSFB, 0, 3),
-+        # Each CTA needs the factors of the whole tile, two loads.
++        # Each CTA loads the factors of the whole tile.
 +        sfb_loads = tuple(
 +            tuple(
 +                cute.filter_zeros(part)
@@ -173,7 +195,7 @@
  
          #
          # Partition shared/tensor memory tensor for TiledMMA_A/B/C
-@@ -996,7 +1048,10 @@
+@@ -996,7 +1028,10 @@ class Sm100BlockScaledPersistentDenseGemmKernel(_Sm100BlockScaledGemmCommon):
                      # reads its sub-tile through a shifted TMEM address below.
                      slice_n = mma_tile_coord_mnl[1] // self.sfb_sub_tiles_per_tile
                  # ((atom_v, rest_v), RestK)
@@ -185,7 +207,7 @@
  
                  if cutlass.const_expr(self.use_prefetch):
                      # Prefetch both A and B (default behavior)
-@@ -1015,26 +1070,29 @@
+@@ -1015,26 +1050,36 @@ class Sm100BlockScaledPersistentDenseGemmKernel(_Sm100BlockScaledGemmCommon):
                              tma_atom_sfa,
                              tAgSFA_slice[(None, pf_k_block)],
                          )
@@ -219,16 +241,23 @@
 +                        ab_producer_state.phase,
 +                        "acquire",
                      )
-+                    if is_leader_cta:
-+                        with cute.arch.elect_one():
-+                            cute.arch.mbarrier_arrive_and_expect_tx(
-+                                ab_pipeline.producer_get_barrier(ab_producer_state),
-+                                self.num_tma_load_bytes,
-+                            )
++                    # The stage's last fill has landed: this never blocks, and orders the next fill after it
++                    _wait_cluster(
++                        ab_pipeline.producer_get_barrier(ab_producer_state),
++                        ab_producer_state.phase,
++                        "acquire",
++                    )
++                    with cute.arch.elect_one():
++                        cute.arch.mbarrier_arrive_and_expect_tx(
++                            ab_pipeline.producer_get_barrier(ab_producer_state),
++                            self.num_tma_load_bytes // 2,
++                            scope=nvvm.MemScopeKind.CLUSTER,
++                            relaxed=True,
++                        )
  
                      # TMA load A/B/SFA/SFB
                      cute.copy(
-@@ -1061,14 +1119,17 @@
+@@ -1061,14 +1106,17 @@ class Sm100BlockScaledPersistentDenseGemmKernel(_Sm100BlockScaledGemmCommon):
                          mcast_mask=sfa_full_mcast_mask,
                          cache_policy=a_cache_policy,
                      )
@@ -254,7 +283,7 @@
  
                      # Prefetch: Rolling prefetch for next tiles
                      if cutlass.const_expr(self.use_prefetch):
-@@ -1089,18 +1150,13 @@
+@@ -1089,18 +1137,13 @@ class Sm100BlockScaledPersistentDenseGemmKernel(_Sm100BlockScaledGemmCommon):
                                  tma_atom_sfa,
                                  tAgSFA_slice[(None, future_k_block)],
                              )
@@ -278,7 +307,24 @@
  
                  #
                  # Advance to next tile
-@@ -1208,19 +1264,18 @@
+@@ -1111,7 +1154,15 @@ class Sm100BlockScaledPersistentDenseGemmKernel(_Sm100BlockScaledGemmCommon):
+             #
+             # Wait A/B buffer empty
+             #
+-            ab_pipeline.producer_tail(ab_producer_state)
++            for stage in cutlass.range_constexpr(self.num_ab_stage):
++                _wait_cluster(
++                    storage.ab_empty_mbar_ptr.data_ptr() + ab_producer_state.index,
++                    ab_producer_state.phase,
++                    "relaxed",
++                )
++                ab_producer_state.advance()
++            # One fence behind the five waits
++            _ptx("fence.acquire.cluster;")
+ 
+         #
+         # Specialized MMA warp
+@@ -1208,19 +1259,18 @@ class Sm100BlockScaledPersistentDenseGemmKernel(_Sm100BlockScaledGemmCommon):
                  # (MMA, MMA_M, MMA_N)
                  tCtAcc = tCtAcc_base[(None, None, None, acc_stage_index)]
  
@@ -304,26 +350,41 @@
  
                  tCtSFB_mma = tCtSFB
                  tCsSFB_s2t_tile = tCsSFB_compact_s2t
-@@ -1290,10 +1345,12 @@
+@@ -1290,10 +1340,15 @@ class Sm100BlockScaledPersistentDenseGemmKernel(_Sm100BlockScaledGemmCommon):
                  #
                  for _k_block in range(k_block_cnt):
                      if is_leader_cta:
 -                        # Conditionally wait for AB buffer full
 -                        ab_pipeline.consumer_wait(
 -                            ab_consumer_state, peek_ab_full_status
--                        )
-+                        # Wait for AB buffer full, and release the stage's loads to the two loaders with this step's
-+                        # commit: all of them to this CTA's, those into this CTA's shared memory to the follower's.
-+                        ab_pipeline.consumer_wait(ab_consumer_state)
-+                        _ptx("fence.release.cta;")
-+                        _ptx("fence.release.sync_restrict::shared::cta.cluster;")
++                        # EMPTY returns the tensor reads. Each loader independently reacquires
++                        # its own old FULL before overwriting that stage.
++                        _wait_cluster(
++                            storage.ab_full_mbar_ptr.data_ptr()
++                            + ab_consumer_state.index,
++                            ab_consumer_state.phase,
++                            "acquire",
+                         )
 +                        _tcgen05_after_wait()
  
                          #  Copy SFA/SFB from smem to tmem
                          s2t_stage_coord = (
-@@ -1351,14 +1408,7 @@
+@@ -1350,15 +1405,20 @@ class Sm100BlockScaledPersistentDenseGemmKernel(_Sm100BlockScaledGemmCommon):
+ 
                          # Async arrive AB buffer empty
                          ab_pipeline.consumer_release(ab_consumer_state)
++                    else:
++                        # Relay: tell the leader's MMA warp of each stage filled in this CTA
++                        ab_pipeline.consumer_wait(ab_consumer_state)
++                        with cute.arch.elect_one():
++                            _ptx("fence.release.sync_restrict::shared::cta.cluster;")
++                            cute.arch.mbarrier_arrive(
++                                storage.ab_full_mbar_ptr.data_ptr()
++                                + ab_consumer_state.index,
++                                cta_rank_in_cluster ^ mma_tile_coord_v,
++                                scope=nvvm.MemScopeKind.CLUSTER,
++                                relaxed=True,
++                            )
  
 -                    # Peek (try_wait) AB buffer full for k_block = k_block + 1
                      ab_consumer_state.advance()
@@ -336,15 +397,45 @@
  
                  #
                  # Async arrive accumulator buffer full
-@@ -1549,6 +1599,7 @@
+@@ -1376,7 +1436,12 @@ class Sm100BlockScaledPersistentDenseGemmKernel(_Sm100BlockScaledGemmCommon):
+             #
+             # Wait for accumulator buffer empty
+             #
+-            acc_pipeline.producer_tail(acc_producer_state)
++            if is_leader_cta:
++                _wait_cluster(
++                    storage.acc_empty_mbar_ptr.data_ptr() + acc_producer_state.index,
++                    acc_producer_state.phase,
++                    "relaxed",
++                )
+         #
+         # Specialized epilogue warps
+         #
+@@ -1399,6 +1464,9 @@ class Sm100BlockScaledPersistentDenseGemmKernel(_Sm100BlockScaledGemmCommon):
+                 barrier_id=self.tmem_ptr_sync_bar_id,
+                 number_of_threads=tmem_ptr_read_threads,
+             )
++            if warp_idx == self.epilog_warp_id[0]:
++                # The allocation, before the hand-shake that ends in the freeing; this warp is idle here
++                _ptx("fence.release.cluster;")
+ 
+             #
+             # Retrieving tensor memory ptr and make accumulator tensor
+@@ -1548,7 +1616,12 @@ class Sm100BlockScaledPersistentDenseGemmKernel(_Sm100BlockScaledGemmCommon):
+                 #
                  # Wait for accumulator buffer full
                  #
-                 acc_pipeline.consumer_wait(acc_consumer_state)
+-                acc_pipeline.consumer_wait(acc_consumer_state)
++                _wait_cluster(
++                    storage.acc_full_mbar_ptr.data_ptr() + acc_consumer_state.index,
++                    acc_consumer_state.phase,
++                    "relaxed",
++                )
 +                _tcgen05_after_wait()
  
                  tTR_tAcc = cute.group_modes(tTR_tAcc, 3, cute.rank(tTR_tAcc))
                  bSG_gC = cute.group_modes(bSG_gC, 1, cute.rank(bSG_gC))
-@@ -1581,8 +1632,15 @@
+@@ -1581,8 +1654,15 @@ class Sm100BlockScaledPersistentDenseGemmKernel(_Sm100BlockScaledGemmCommon):
                          if subtile_idx == self.iter_acc_early_release_in_epilogue:
                              # Fence for TMEM load
                              cute.arch.fence_view_async_tmem_load()
@@ -362,16 +453,17 @@
                              acc_consumer_state.advance()
                      #
                      # Fold the per-token scale into the accumulators
-@@ -1654,6 +1712,8 @@
+@@ -1653,7 +1733,8 @@ class Sm100BlockScaledPersistentDenseGemmKernel(_Sm100BlockScaledGemmCommon):
+                         )
                          # Fence and barrier to make sure shared memory store is visible to TMA store
                          c_pipeline.producer_commit()
-                         c_pipeline.producer_acquire()
-+                        # The wait reports the store's reads of a buffer; its refill is another proxy's
-+                        cute.arch.fence_proxy("async.shared", space="cta")
+-                        c_pipeline.producer_acquire()
++                        # One store more than a free buffer asks: the next strip's proxy fence is then behind the wait
++                        cute.arch.cp_async_bulk_wait_group(self.num_c_stage - 2, read=True)
                      cute.arch.barrier(
                          barrier_id=self.epilog_sync_bar_id,
                          number_of_threads=epilog_threads,
-@@ -1676,6 +1736,8 @@
+@@ -1676,6 +1757,8 @@ class Sm100BlockScaledPersistentDenseGemmKernel(_Sm100BlockScaledGemmCommon):
              #
              # Dealloc the tensor memory buffer
              #
@@ -380,17 +472,23 @@
              if warp_idx == self.epilog_warp_id[0]:
                  cute.arch.relinquish_tmem_alloc_permit(is_two_cta=use_2cta_instrs)
              epilog_threads = 32 * len(self.epilog_warp_id)
-@@ -1685,9 +1747,11 @@
+@@ -1684,10 +1767,17 @@ class Sm100BlockScaledPersistentDenseGemmKernel(_Sm100BlockScaledGemmCommon):
+             )
              if warp_idx == self.epilog_warp_id[0]:
                  if use_2cta_instrs:
++                    # The other warps' loads, met at the barrier above, go on with the relaxed arrive
++                    _tcgen05_after_wait()
++                    _tcgen05_before_signal()
                      cute.arch.mbarrier_arrive(
 -                        tmem_dealloc_mbar_ptr, cta_rank_in_cluster ^ 1
 +                        tmem_dealloc_mbar_ptr,
 +                        cta_rank_in_cluster ^ 1,
 +                        scope=nvvm.MemScopeKind.CLUSTER,
++                        relaxed=True,
                      )
 -                    cute.arch.mbarrier_wait(tmem_dealloc_mbar_ptr, 0)
 +                    _wait_cluster(tmem_dealloc_mbar_ptr, 0, "acquire")
++                    _tcgen05_after_wait()
                  cute.arch.dealloc_tmem(
                      acc_tmem_ptr, self.num_tmem_alloc_cols, is_two_cta=use_2cta_instrs
                  )

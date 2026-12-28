@@ -17,7 +17,7 @@ def Home (c : Nat) (l : Loc) : Prop := ∀ v c' u o, l = .byte v (some (c', u)) 
 /-- **What is to be shown of a launch's trees `T0`**: `M0` is what is known of the memory at first, `Inp` the bytes that nothing writes, `Gx i` where row `i` writes global memory, `D c` where block `c`'s copies go; each row does its steps, and `End i` holds of the memory when row `i` is over. -/
 structure Plan (W : Setup k d) (T0 : Thread k → Tree) (M0 : Mem) (Inp : Loc → Prop) (Gx D : Nat → Loc → Prop) (End : Nat → Mem → Prop) (N N' B : Nat) : Prop where
   flat : ∀ l, M0 l = .obj ∨ IsB l ∧ (M0 l = .any ∨ ∃ b < 256, M0 l = .num b ∧ (k.prog d).init l = .num b)
-  known : ∀ l, Inp l → ∃ b, M0 l = .num b
+  inp : ∀ l, Inp l → IsG l
   whole : ∀ t, Whole (env k d t) (fun l => IsB l ∧ ¬Inp l ∧ ¬IsPar l ∧ (IsG l → Gx (rw_ k t.1) l)) (T0 t)
   once : ∀ t, Once (env k d t) M0 Inp (D t.1) 0 0 (T0 t)
   gx : ∀ i j l, i ≠ j → Gx i l → ¬Gx j l
@@ -61,7 +61,7 @@ theorem Plan.told : Told k d runs n M0 Inp := by
     | mapaNot h => rw [h] at hx; cases hx
   | pick o vs => cases hd with | pick h => exact ⟨_, rfl, h⟩
   | ld sp w m a =>
-    intro fps he hinp
+    intro fps he hinp vs hvs
     cases hd with
     | ldNot h => rw [he] at h; cases h
     | @ld _ _ _ _ fps' cs h hl hc =>
@@ -77,22 +77,13 @@ theorem Plan.told : Told k d runs n M0 Inp := by
           simp only [ownAt, hr, Option.bind_some, List.getElem?_cons_zero, List.getElem?_map]
           rw [show (fps.zip cs)[i]? = some (fp, (v, x)) from List.getElem?_zip_eq_some.2 ⟨hi, hx⟩]; rfl)
         have hB : ∀ l ∈ fp, IsB l := fun l hl => by
-          obtain ⟨b, hb⟩ := P.known l (hinp fp hfm l hl)
-          rcases P.flat l with h | ⟨h, -⟩
-          · rw [hb] at h; cases h
-          · exact h
+          rcases P.inp l (hinp fp hfm l hl) with ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ <;> trivial
         have hfp : G.fp e = fp := by simp [Exec.fp, hev, Ev.fp]
-        obtain ⟨bs, hbs⟩ : ∃ bs, fp.mapM (fun l => (M0 l).get []) = some bs := by
-          have h : ∀ l ∈ fp, ∃ b, (M0 l).get [] = some b := fun l hl => by
-            obtain ⟨b, hb⟩ := P.known l (hinp fp hfm l hl); exact ⟨b, by rw [hb]; rfl⟩
-          clear hx hev hfp hB hfm hi
-          induction fp with
-          | nil => exact ⟨[], rfl⟩
-          | cons l fp ih =>
-            obtain ⟨b, hb⟩ := h l (.head _)
-            obtain ⟨bs, hbs⟩ := ih fun l hl => h l (.tail _ hl)
-            exact ⟨b :: bs, by rw [List.mapM_cons, hb, Option.bind_eq_bind, Option.bind_some, hbs]; rfl⟩
-        have hw : M0.word [] fp = some (bs.foldr (fun b n => b + 256 * n) 0) := by unfold Mem.word; rw [hbs]; rfl
+        obtain ⟨u, hw⟩ : ∃ u, M0.word [] fp = some u := by
+          obtain ⟨g1, g2⟩ := mapM_getElem? hvs
+          have := g2 i
+          rw [hi, Option.bind_some, List.getElem?_eq_getElem (by rw [g1]; exact (List.getElem?_eq_some_iff.1 hi).1)] at this
+          exact ⟨_, this⟩
         obtain ⟨h1, h2⟩ := word_read W.adm (r := e) (by simp [Exec.Reads, Exec.acc?, hev, Op.reads]) hfp (fun l hl => space_bits W.set W.up.space (hB l hl)) hw fun l hl b hb w' hrf => by
           have hi := (W.adm.wf.rf_wf w' l e hrf)
           have hinit : G.IsInit w' := by
@@ -114,7 +105,8 @@ theorem Plan.told : Told k d runs n M0 Inp := by
         rw [(elems_len he).2 fp hfm] at h2
         exact (Nat.mod_eq_of_lt (by rwa [pow_mul])).symm
       -- all of them
-      clear hj hr hinp he
+      refine Option.some.inj (Eq.trans (Eq.symm ?_) hvs)
+      clear hvs hj hr hinp he
       have hl' : cs.length = fps.length := by omega
       clear hl hlen hc
       induction fps generalizing cs with

@@ -16,19 +16,19 @@ variable {ℓ : KLaunch} {E : Type} {X : Exec (ids (Thread ℓ) Nat Nat Loc) E}
 
   {p p' : Spot} {N j k q : Nat} {r r' : StepOut Loc}
 
-/- **The record of a load**: it reads bytes of an input and fills its buffer in the pair's other CTA, each place with the byte that its
+/- **The record of a load**: it reads bytes of an input and fills its buffer in its own CTA, each place with the byte that its
 box says (`brought`), which its unit reads at the same place of its list, or with a zero past the tensor's end. -/
 include h in
 theorem Did.loads (D : Did runs t (inStep ℓ N q) m r) (hq : q ∈ ships) : ∃ ls ld lf y w,
     r = ⟨[[.issue .bulkMb]],[[⟨ls,.read .weak (.feed .src) y⟩,⟨ld,.copy 0⟩,
-      .signal (bytes (2 * pair t) (full' (N%5)) 8) (.mb 0 (-((slab (N%5) q).2 : Int))) w] ++
+      .signal (bytes t.1.val (full' (N%5)) 8) (.mb 0 (-((slab (N%5) q).2 : Int))) w] ++
         if lf.isEmpty then [] else [⟨lf,.write .weak 0⟩]]⟩ ∧ (∀ l ∈ ls, ∃ n, Stage.Input ℓ n ∧ ℓ.allocLoc 1 n = some l) ∧
-      (∀ l, l ∈ ld ++ lf ↔ ∃ j < (slab (N % 5) q).2, l = octet (other t) ((slab (N % 5) q).1 + j)) ∧
-      (∀ (p : Nat) l, ld[p]? = some l → ∃ j < (slab (N % 5) q).2, ∃ g l', l = octet (other t) ((slab (N % 5) q).1 + j) ∧
-        brought ℓ (pair t) (1 - rank t) N q j = some g ∧ ℓ.allocLoc 1 g = some l' ∧ ls[p]? = some l') ∧
-      ∀ l ∈ lf, ∃ j < (slab (N % 5) q).2, l = octet (other t) ((slab (N % 5) q).1 + j) ∧ brought ℓ (pair t) (1 - rank t) N q j = none := by
+      (∀ l, l ∈ ld ++ lf ↔ ∃ j < (slab (N % 5) q).2, l = octet t.1.val ((slab (N % 5) q).1 + j)) ∧
+      (∀ (p : Nat) l, ld[p]? = some l → ∃ j < (slab (N % 5) q).2, ∃ g l', l = octet t.1.val ((slab (N % 5) q).1 + j) ∧
+        brought ℓ (pair t) (rank t) N q j = some g ∧ ℓ.allocLoc 1 g = some l' ∧ ls[p]? = some l') ∧
+      ∀ l ∈ lf, ∃ j < (slab (N % 5) q).2, l = octet t.1.val ((slab (N % 5) q).1 + j) ∧ brought ℓ (pair t) (rank t) N q j = none := by
   obtain ⟨s,z,run⟩ := D.took
-  obtain ⟨a,tile,map,call,placed,box⟩ := load_lays (t := t) (N := N) (y := data s) h hq
+  obtain ⟨cast,a,tile,map,call,placed,box⟩ := load_lays (t := t) (N := N) (y := data s) h hq
   rw [call] at run
   obtain ⟨ls,ld,lf,y,w,e,reads,rest⟩ := h.box_record (Nat.mod_lt _ (by decide)) (by unfold slab; split <;> dsimp only [bufA,bufB,bufSA,bufSB] <;> omega) placed box run
   exact ⟨ls,ld,lf,y,w,e,fun l hl => have ⟨_,_,f,a⟩ := reads l hl; ⟨_,brought_input f,a⟩,rest⟩
@@ -36,7 +36,7 @@ theorem Did.loads (D : Did runs t (inStep ℓ N q) m r) (hq : q ∈ ships) : ∃
 
 theorem ship_step (made : Made t (wins ℓ t) p) (line : p.pc ∈ ships) :
     kind t = 5 ∧ wins ℓ t ∧ ∃ N, N < turns ℓ (pair t) * steps ℓ ∧ p = inStep ℓ N p.pc := by
-  have all : ∀ q ∈ ships, q = 257 ∨ q = 266 ∨ q = 279 ∨ q = 291 ∨ q = 301 := by decide
+  have all : ∀ q ∈ ships, q = 244 ∨ q = 253 ∨ q = 266 ∨ q = 278 ∨ q = 288 := by decide
   rcases all _ line with e|e|e|e|e <;> (
     locate made e with w
     obtain ⟨i,hi,k,hk,rfl,w5,win⟩ := w

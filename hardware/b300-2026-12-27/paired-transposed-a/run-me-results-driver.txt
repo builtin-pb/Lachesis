@@ -1,0 +1,157 @@
+Run by us, December 27, 10:30 EST, one idle B300 (GPU 2), through the board; command of run-me.md; exit 0, 49 s.
+f53a4dc3b98f4d487d90286d32d88be51e18a1ffda21509e5e3dd7194bd8fda2  driver
+f0ddf71ec1813d670bfafa91c813253b4c111dc83abb08e797b6e0edd82a8200  kernel-shipped.cubin
+fcf6e07001dc2e69a3d02f8813fc54af3ff7558acdca40472b44108b035e395e  postkv-shipped.cubin
+8398c56efc8e33743c844137df0c9eb27408e494594a108c0b7617511eebc849  postq-shipped.cubin
+04691aefd67cdf7fbdbec2e7671467dbe287d413e0bc9b00c86b7ede2d645618  pre-shipped.cubin
+cd3d7d1a6e87e8e87cdeb5df60d433bbf8c435b466df6ed2e6dced029eedb8c9  kernel-edited.cubin
+fcf6e07001dc2e69a3d02f8813fc54af3ff7558acdca40472b44108b035e395e  postkv-edited.cubin
+8398c56efc8e33743c844137df0c9eb27408e494594a108c0b7617511eebc849  postq-edited.cubin
+2d2ec90d6867c6477c8a1fbf936ec2f7e981031f4f7652992770f0de5005ff94  pre-edited.cubin
+device=NVIDIA B300 SXM6 AC sm=103 driver=13050
+loading pre-shipped.cubin
+loading kernel-shipped.cubin
+loading postq-shipped.cubin
+loading postkv-shipped.cubin
+loading pre-edited.cubin
+loading kernel-edited.cubin
+loading postq-edited.cubin
+loading postkv-edited.cubin
+case B=2 QH=64 H=8 M=1024 N=1024 seed=1488640
+same pointers Q=1488dd201000 K=1488df401000 V=1488dfa01000 G=1000f801000 dQ=10015e01000 dK=10018a01000 dV=10019a01000
+run shipped 1
+reference shipped dQ words=16777216 rms=3.704688e-05 ref_rms=0.01528764 max=0.0019316242 at=8432115 nonfinite=0 sample=1048576 violations=0 worst_ratio=0.5241284 at=8451904
+reference shipped dK words=2097152 rms=0.0001043075 ref_rms=0.04309451 max=0.0047157329 at=1052024 nonfinite=0 sample=131072 violations=0 worst_ratio=0.54379 at=2096832
+reference shipped dV words=2097152 rms=0.0003328132 ref_rms=0.1463212 max=0.017919459 at=429 nonfinite=0 sample=131072 violations=0 worst_ratio=0.2626738 at=1047567
+run edited 1
+reference edited dQ words=16777216 rms=3.704688e-05 ref_rms=0.01528764 max=0.0019316242 at=8432115 nonfinite=0 sample=1048576 violations=0 worst_ratio=0.5241284 at=8451904
+reference edited dK words=2097152 rms=0.0001043075 ref_rms=0.04309451 max=0.0047157329 at=1052024 nonfinite=0 sample=131072 violations=0 worst_ratio=0.54379 at=2096832
+reference edited dV words=2097152 rms=0.0003328132 ref_rms=0.1463212 max=0.017919459 at=429 nonfinite=0 sample=131072 violations=0 worst_ratio=0.2626738 at=1047567
+run shipped 2
+reference shipped dQ words=16777216 rms=3.704688e-05 ref_rms=0.01528764 max=0.0019316242 at=8432115 nonfinite=0 sample=1048576 violations=0 worst_ratio=0.5241284 at=8451904
+reference shipped dK words=2097152 rms=0.0001043075 ref_rms=0.04309451 max=0.0047157329 at=1052024 nonfinite=0 sample=131072 violations=0 worst_ratio=0.54379 at=2096832
+reference shipped dV words=2097152 rms=0.0003328132 ref_rms=0.1463212 max=0.017919459 at=429 nonfinite=0 sample=131072 violations=0 worst_ratio=0.2626738 at=1047567
+run edited 2
+reference edited dQ words=16777216 rms=3.704688e-05 ref_rms=0.01528764 max=0.0019316242 at=8432115 nonfinite=0 sample=1048576 violations=0 worst_ratio=0.5241284 at=8451904
+reference edited dK words=2097152 rms=0.0001043075 ref_rms=0.04309451 max=0.0047157329 at=1052024 nonfinite=0 sample=131072 violations=0 worst_ratio=0.54379 at=2096832
+reference edited dV words=2097152 rms=0.0003328132 ref_rms=0.1463212 max=0.017919459 at=429 nonfinite=0 sample=131072 violations=0 worst_ratio=0.2626738 at=1047567
+compare shipped-repeat dQ changed=0/16777216 rms=0 max=0 at=-1 nonfinite=0
+compare shipped-repeat dK changed=0/2097152 rms=0 max=0 at=-1 nonfinite=0
+compare shipped-repeat dV changed=0/2097152 rms=0 max=0 at=-1 nonfinite=0
+compare edited-repeat dQ changed=0/16777216 rms=0 max=0 at=-1 nonfinite=0
+compare edited-repeat dK changed=0/2097152 rms=0 max=0 at=-1 nonfinite=0
+compare edited-repeat dV changed=0/2097152 rms=0 max=0 at=-1 nonfinite=0
+compare shipped-edited-1 dQ changed=0/16777216 rms=0 max=0 at=-1 nonfinite=0
+compare shipped-edited-1 dK changed=0/2097152 rms=0 max=0 at=-1 nonfinite=0
+compare shipped-edited-1 dV changed=0/2097152 rms=0 max=0 at=-1 nonfinite=0
+compare shipped-edited-2 dQ changed=0/16777216 rms=0 max=0 at=-1 nonfinite=0
+compare shipped-edited-2 dK changed=0/2097152 rms=0 max=0 at=-1 nonfinite=0
+compare shipped-edited-2 dV changed=0/2097152 rms=0 max=0 at=-1 nonfinite=0
+timing
+main shipped us 124.992 124.832 122.976 122.848 123.808 122.848 124.096 123.840 124.928 123.072 124.896 123.136 124.864 122.944 123.936 122.880 122.944 122.944 122.880 124.960 mean=123.731 median=123.472
+main edited us 172.864 172.800 172.896 174.016 174.016 171.872 172.064 172.000 172.032 172.064 172.000 172.064 174.048 172.032 172.768 174.944 170.976 172.928 172.992 172.064 mean=172.672 median=172.416
+negative controls shipped
+reference wrong-row dQ words=16777216 rms=3.704688e-05 ref_rms=0.01528764 max=0.0019316242 at=8432115 nonfinite=0 sample=1048576 violations=0 worst_ratio=0.5241284 at=8451904
+reference wrong-row dK words=2097152 rms=0.0001043075 ref_rms=0.04309451 max=0.0047157329 at=1052024 nonfinite=0 sample=131072 violations=0 worst_ratio=0.54379 at=2096832
+first violation wrong-row dV index=0 bf16=40c1 oracle=0.97963392720559095 bound=0.24698946212966622
+reference wrong-row dV words=2097152 rms=0.04690971 ref_rms=0.1463212 max=7.0097394 at=13 nonfinite=0 sample=131072 violations=8 worst_ratio=28.18341 at=31
+reference flipped-byte dQ words=16777216 rms=3.704688e-05 ref_rms=0.01528764 max=0.0019316242 at=8432115 nonfinite=0 sample=1048576 violations=0 worst_ratio=0.5241284 at=8451904
+reference flipped-byte dK words=2097152 rms=0.0001043075 ref_rms=0.04309451 max=0.0047157329 at=1052024 nonfinite=0 sample=131072 violations=0 worst_ratio=0.54379 at=2096832
+first violation flipped-byte dV index=0 bf16=7f7b oracle=0.97963392720559095 bound=0.24698946212966622
+reference flipped-byte dV words=2097152 rms=2.303871e+35 ref_rms=0.1463212 max=3.3363623e+38 at=0 nonfinite=0 sample=131072 violations=1 worst_ratio=1.350812e+39 at=0
+reference K-V-swapped dQ words=16777216 rms=3.704688e-05 ref_rms=0.01528764 max=0.0019316242 at=8432115 nonfinite=0 sample=1048576 violations=0 worst_ratio=0.5241284 at=8451904
+first violation K-V-swapped dK index=0 bf16=3f7b oracle=0.17561846961316205 bound=0.075689902393583489
+reference K-V-swapped dK words=2097152 rms=0.15229 ref_rms=0.04309451 max=8.0064546 at=434 nonfinite=0 sample=131072 violations=120434 worst_ratio=633.5999 at=1047583
+first violation K-V-swapped dV index=0 bf16=3e34 oracle=0.97963392720559095 bound=0.24698946212966622
+reference K-V-swapped dV words=2097152 rms=0.1522891 ref_rms=0.1463212 max=7.9947589 at=434 nonfinite=0 sample=131072 violations=95454 worst_ratio=132.5945 at=2096416
+controls rejected row=1 byte=1 swap=1
+negative controls edited
+reference wrong-row dQ words=16777216 rms=3.704688e-05 ref_rms=0.01528764 max=0.0019316242 at=8432115 nonfinite=0 sample=1048576 violations=0 worst_ratio=0.5241284 at=8451904
+reference wrong-row dK words=2097152 rms=0.0001043075 ref_rms=0.04309451 max=0.0047157329 at=1052024 nonfinite=0 sample=131072 violations=0 worst_ratio=0.54379 at=2096832
+first violation wrong-row dV index=0 bf16=40c1 oracle=0.97963392720559095 bound=0.24698946212966622
+reference wrong-row dV words=2097152 rms=0.04690971 ref_rms=0.1463212 max=7.0097394 at=13 nonfinite=0 sample=131072 violations=8 worst_ratio=28.18341 at=31
+reference flipped-byte dQ words=16777216 rms=3.704688e-05 ref_rms=0.01528764 max=0.0019316242 at=8432115 nonfinite=0 sample=1048576 violations=0 worst_ratio=0.5241284 at=8451904
+reference flipped-byte dK words=2097152 rms=0.0001043075 ref_rms=0.04309451 max=0.0047157329 at=1052024 nonfinite=0 sample=131072 violations=0 worst_ratio=0.54379 at=2096832
+first violation flipped-byte dV index=0 bf16=7f7b oracle=0.97963392720559095 bound=0.24698946212966622
+reference flipped-byte dV words=2097152 rms=2.303871e+35 ref_rms=0.1463212 max=3.3363623e+38 at=0 nonfinite=0 sample=131072 violations=1 worst_ratio=1.350812e+39 at=0
+reference K-V-swapped dQ words=16777216 rms=3.704688e-05 ref_rms=0.01528764 max=0.0019316242 at=8432115 nonfinite=0 sample=1048576 violations=0 worst_ratio=0.5241284 at=8451904
+first violation K-V-swapped dK index=0 bf16=3f7b oracle=0.17561846961316205 bound=0.075689902393583489
+reference K-V-swapped dK words=2097152 rms=0.15229 ref_rms=0.04309451 max=8.0064546 at=434 nonfinite=0 sample=131072 violations=120434 worst_ratio=633.5999 at=1047583
+first violation K-V-swapped dV index=0 bf16=3e34 oracle=0.97963392720559095 bound=0.24698946212966622
+reference K-V-swapped dV words=2097152 rms=0.1522891 ref_rms=0.1463212 max=7.9947589 at=434 nonfinite=0 sample=131072 violations=95454 worst_ratio=132.5945 at=2096416
+controls rejected row=1 byte=1 swap=1
+case PASS
+case B=2 QH=64 H=8 M=992 N=1019 seed=1488635
+same pointers Q=1488dd201000 K=1488df201000 V=1488df601000 G=1000f601000 dQ=10015601000 dK=1488dfc01000 dV=10018a01000
+run shipped 1
+reference shipped dQ words=16252928 rms=2.882327e-05 ref_rms=0.01224178 max=0.00066472129 at=8136382 nonfinite=0 sample=1015808 violations=0 worst_ratio=0.2975365 at=62399
+reference shipped dK words=2086912 rms=8.065051e-05 ref_rms=0.03421162 max=0.0020540721 at=12153 nonfinite=0 sample=130432 violations=0 worst_ratio=0.3592487 at=2086815
+reference shipped dV words=2086912 rms=0.0002400571 ref_rms=0.1019886 max=0.0044875379 at=1055755 nonfinite=0 sample=130432 violations=0 worst_ratio=0.3761134 at=1042720
+run edited 1
+reference edited dQ words=16252928 rms=2.882327e-05 ref_rms=0.01224178 max=0.00066472129 at=8136382 nonfinite=0 sample=1015808 violations=0 worst_ratio=0.2975365 at=62399
+reference edited dK words=2086912 rms=8.065051e-05 ref_rms=0.03421162 max=0.0020540721 at=12153 nonfinite=0 sample=130432 violations=0 worst_ratio=0.3592487 at=2086815
+reference edited dV words=2086912 rms=0.0002400571 ref_rms=0.1019886 max=0.0044875379 at=1055755 nonfinite=0 sample=130432 violations=0 worst_ratio=0.3761134 at=1042720
+run shipped 2
+reference shipped dQ words=16252928 rms=2.882327e-05 ref_rms=0.01224178 max=0.00066472129 at=8136382 nonfinite=0 sample=1015808 violations=0 worst_ratio=0.2975365 at=62399
+reference shipped dK words=2086912 rms=8.065051e-05 ref_rms=0.03421162 max=0.0020540721 at=12153 nonfinite=0 sample=130432 violations=0 worst_ratio=0.3592487 at=2086815
+reference shipped dV words=2086912 rms=0.0002400571 ref_rms=0.1019886 max=0.0044875379 at=1055755 nonfinite=0 sample=130432 violations=0 worst_ratio=0.3761134 at=1042720
+run edited 2
+reference edited dQ words=16252928 rms=2.882327e-05 ref_rms=0.01224178 max=0.00066472129 at=8136382 nonfinite=0 sample=1015808 violations=0 worst_ratio=0.2975365 at=62399
+reference edited dK words=2086912 rms=8.065051e-05 ref_rms=0.03421162 max=0.0020540721 at=12153 nonfinite=0 sample=130432 violations=0 worst_ratio=0.3592487 at=2086815
+reference edited dV words=2086912 rms=0.0002400571 ref_rms=0.1019886 max=0.0044875379 at=1055755 nonfinite=0 sample=130432 violations=0 worst_ratio=0.3761134 at=1042720
+compare shipped-repeat dQ changed=0/16252928 rms=0 max=0 at=-1 nonfinite=0
+compare shipped-repeat dK changed=0/2086912 rms=0 max=0 at=-1 nonfinite=0
+compare shipped-repeat dV changed=0/2086912 rms=0 max=0 at=-1 nonfinite=0
+compare edited-repeat dQ changed=0/16252928 rms=0 max=0 at=-1 nonfinite=0
+compare edited-repeat dK changed=0/2086912 rms=0 max=0 at=-1 nonfinite=0
+compare edited-repeat dV changed=0/2086912 rms=0 max=0 at=-1 nonfinite=0
+compare shipped-edited-1 dQ changed=0/16252928 rms=0 max=0 at=-1 nonfinite=0
+compare shipped-edited-1 dK changed=0/2086912 rms=0 max=0 at=-1 nonfinite=0
+compare shipped-edited-1 dV changed=0/2086912 rms=0 max=0 at=-1 nonfinite=0
+compare shipped-edited-2 dQ changed=0/16252928 rms=0 max=0 at=-1 nonfinite=0
+compare shipped-edited-2 dK changed=0/2086912 rms=0 max=0 at=-1 nonfinite=0
+compare shipped-edited-2 dV changed=0/2086912 rms=0 max=0 at=-1 nonfinite=0
+timing
+main shipped us 121.664 120.832 120.928 121.792 121.856 120.864 121.760 120.864 121.952 122.848 121.888 122.912 121.600 122.848 122.880 120.672 122.880 121.952 122.848 121.408 mean=121.862 median=121.824
+main edited us 170.144 168.704 169.984 167.936 169.888 169.952 169.888 171.040 167.904 169.952 171.040 169.984 168.160 172.032 170.048 170.592 168.032 168.928 172.000 170.016 mean=169.811 median=169.968
+negative controls shipped
+first violation wrong-row dQ index=0 bf16=3ee4 oracle=0.010118651458357469 bound=0.0015022790247678935
+reference wrong-row dQ words=16252928 rms=0.0009651648 ref_rms=0.01224178 max=1.0714177 at=108 nonfinite=0 sample=1015808 violations=8 worst_ratio=289.6891 at=0
+first violation wrong-row dK index=0 bf16=bde9 oracle=-0.1641870724965408 bound=0.038198878063304131
+reference wrong-row dK words=2086912 rms=0.00264413 ref_rms=0.03421162 max=0.29579604 at=24652 nonfinite=0 sample=130432 violations=89 worst_ratio=7.340346 at=24608
+first violation wrong-row dV index=0 bf16=3ee0 oracle=0.29859848583034415 bound=0.11365346412293001
+reference wrong-row dV words=2086912 rms=0.009653304 ref_rms=0.1019886 max=0.45669646 at=1032 nonfinite=0 sample=130432 violations=221 worst_ratio=3.867348 at=1039
+reference flipped-byte dQ words=16252928 rms=2.882327e-05 ref_rms=0.01224178 max=0.00066472129 at=8136382 nonfinite=0 sample=1015808 violations=0 worst_ratio=0.2975365 at=62399
+reference flipped-byte dK words=2086912 rms=8.065051e-05 ref_rms=0.03421162 max=0.0020540721 at=12153 nonfinite=0 sample=130432 violations=0 worst_ratio=0.3592487 at=2086815
+first violation flipped-byte dV index=0 bf16=7e99 oracle=0.29859848583034415 bound=0.11365346412293001
+reference flipped-byte dV words=2086912 rms=7.038966e+34 ref_rms=0.1019886 max=1.0168594e+38 at=0 nonfinite=0 sample=130432 violations=1 worst_ratio=8.947016e+38 at=0
+reference K-V-swapped dQ words=16252928 rms=2.882327e-05 ref_rms=0.01224178 max=0.00066472129 at=8136382 nonfinite=0 sample=1015808 violations=0 worst_ratio=0.2975365 at=62399
+first violation K-V-swapped dK index=0 bf16=3e99 oracle=-0.1641870724965408 bound=0.038198878063304131
+reference K-V-swapped dK words=2086912 rms=0.1075911 ref_rms=0.03421162 max=1.4215149 at=16396 nonfinite=0 sample=130432 violations=120891 worst_ratio=859.1754 at=2086287
+first violation K-V-swapped dV index=0 bf16=be28 oracle=0.29859848583034415 bound=0.11365346412293001
+reference K-V-swapped dV words=2086912 rms=0.107592 ref_rms=0.1019886 max=1.4211327 at=16396 nonfinite=0 sample=130432 violations=98059 worst_ratio=119.386 at=2086208
+controls rejected row=1 byte=1 swap=1
+negative controls edited
+first violation wrong-row dQ index=0 bf16=3ee4 oracle=0.010118651458357469 bound=0.0015022790247678935
+reference wrong-row dQ words=16252928 rms=0.0009651648 ref_rms=0.01224178 max=1.0714177 at=108 nonfinite=0 sample=1015808 violations=8 worst_ratio=289.6891 at=0
+first violation wrong-row dK index=0 bf16=bde9 oracle=-0.1641870724965408 bound=0.038198878063304131
+reference wrong-row dK words=2086912 rms=0.00264413 ref_rms=0.03421162 max=0.29579604 at=24652 nonfinite=0 sample=130432 violations=89 worst_ratio=7.340346 at=24608
+first violation wrong-row dV index=0 bf16=3ee0 oracle=0.29859848583034415 bound=0.11365346412293001
+reference wrong-row dV words=2086912 rms=0.009653304 ref_rms=0.1019886 max=0.45669646 at=1032 nonfinite=0 sample=130432 violations=221 worst_ratio=3.867348 at=1039
+reference flipped-byte dQ words=16252928 rms=2.882327e-05 ref_rms=0.01224178 max=0.00066472129 at=8136382 nonfinite=0 sample=1015808 violations=0 worst_ratio=0.2975365 at=62399
+reference flipped-byte dK words=2086912 rms=8.065051e-05 ref_rms=0.03421162 max=0.0020540721 at=12153 nonfinite=0 sample=130432 violations=0 worst_ratio=0.3592487 at=2086815
+first violation flipped-byte dV index=0 bf16=7e99 oracle=0.29859848583034415 bound=0.11365346412293001
+reference flipped-byte dV words=2086912 rms=7.038966e+34 ref_rms=0.1019886 max=1.0168594e+38 at=0 nonfinite=0 sample=130432 violations=1 worst_ratio=8.947016e+38 at=0
+reference K-V-swapped dQ words=16252928 rms=2.882327e-05 ref_rms=0.01224178 max=0.00066472129 at=8136382 nonfinite=0 sample=1015808 violations=0 worst_ratio=0.2975365 at=62399
+first violation K-V-swapped dK index=0 bf16=3e99 oracle=-0.1641870724965408 bound=0.038198878063304131
+reference K-V-swapped dK words=2086912 rms=0.1075911 ref_rms=0.03421162 max=1.4215149 at=16396 nonfinite=0 sample=130432 violations=120891 worst_ratio=859.1754 at=2086287
+first violation K-V-swapped dV index=0 bf16=be28 oracle=0.29859848583034415 bound=0.11365346412293001
+reference K-V-swapped dV words=2086912 rms=0.107592 ref_rms=0.1019886 max=1.4211327 at=16396 nonfinite=0 sample=130432 violations=98059 worst_ratio=119.386 at=2086208
+controls rejected row=1 byte=1 swap=1
+case PASS
+PASS
+
+real	0m48.827s
+user	0m48.131s
+sys	0m3.814s
+exit 0

@@ -15,7 +15,7 @@ theorem bits_hand {E : Type} (W : World k d E) : (W.H.space (.hand L)).bits = 8 
 
 /-- The lane that puts its base into the word has the pair's first block, or its second. -/
 def Puts1 (W : World k d {e // D e}) (L : Nat) (w : {e // D e}) (t : Thread k) (i j n : Nat) : Prop :=
-  W.Do t i (op 791 (m0 0) .alloc) j (.acc ⟨[.hand L], .write (.strong .relaxed .cluster) n⟩) w ∧ wp t = 0 ∧ ln t = 0 ∧
+  W.Do t i (op 818 (m0 0) .alloc) j (.acc ⟨[.hand L], .write (.strong .relaxed .cluster) n⟩) w ∧ wp t = 0 ∧ ln t = 0 ∧
     (j = 5 ∧ rk k t.1 % 2 = 0 ∧ L = t.1 ∧ n % 256 = 1 ∨ j = 4 ∧ rk k t.1 % 2 = 1 ∧ L = bl k t.1 (rk k t.1 - 1) ∧ n = 0)
 
 include R in
@@ -36,7 +36,7 @@ theorem Puts1.is {w : {e // D e}} {t : Thread k} {i j n : Nat} (h : Puts1 W L w 
 
 include R in
 /-- The first block's lane puts its base there once. -/
-theorem put_one {w w' : {e // D e}} {n n' : Nat} (D1 : W.Do t i (op 791 (m0 0) .alloc) 5 (.acc ⟨[.hand L], .write (.strong .relaxed .cluster) n⟩) w) (D2 : W.Do t i (op 791 (m0 0) .alloc) 5 (.acc ⟨[.hand L], .write (.strong .relaxed .cluster) n'⟩) w') : w = w' := by
+theorem put_one {w w' : {e // D e}} {n n' : Nat} (D1 : W.Do t i (op 818 (m0 0) .alloc) 5 (.acc ⟨[.hand L], .write (.strong .relaxed .cluster) n⟩) w) (D2 : W.Do t i (op 818 (m0 0) .alloc) 5 (.acc ⟨[.hand L], .write (.strong .relaxed .cluster) n'⟩) w') : w = w' := by
   obtain ⟨t1, i1, j1, x, y, D3, -, ⟨r, m, hc, -⟩ | h⟩ := R.at_ (z := .hand L) (e := w) trivial (not_init_own D1.ev) (by simp [Exec.In, Exec.fp, D1.ev, Ev.fp])
   · have he := D1.ev.symm.trans D3.ev; cases he
     have hx := D1.tag.symm.trans hc.tag; cases hx
@@ -45,7 +45,7 @@ theorem put_one {w w' : {e // D e}} {n n' : Nat} (D1 : W.Do t i (op 791 (m0 0) .
     have idx {n v : Nat} (h : (r.own[5]?).bind (·[n]?) = some (.acc ⟨[.hand L], .write (.strong .relaxed .cluster) v⟩)) : n = 0 := by
       generalize W.told t i = q0 at hd h0
       generalize W.told t (i + 1) = q1 at hd
-      change Did k d t.1 (wp t) (ln t) 791 (m0 0) .alloc q0 r m' q1 at hd
+      change Did k d t.1 (wp t) (ln t) 818 (m0 0) .alloc q0 r m' q1 at hd
       rcases n with _ | n
       · rfl
       cases hd with
@@ -133,7 +133,7 @@ theorem Least.hand_goes {c : Cmp} {v : Val} (h : W.Least G t i x j ⟨[.hand L],
     obtain ⟨j0, y0, e0, D0⟩ := h.do_
     rw [hx] at D0
     have hii : i' = i := by
-      have : ¬(op 791 (m0 0) Act.alloc).lt (op 791 (m0 0) Act.alloc) := by unfold Entry.lt; omega
+      have : ¬(op 818 (m0 0) Act.alloc).lt (op 818 (m0 0) Act.alloc) := by unfold Entry.lt; omega
       have h1 := mt (R.order P.1 D0).1 this; have h2 := mt (R.order D0 P.1).1 this
       omega
     subst hii
@@ -141,9 +141,9 @@ theorem Least.hand_goes {c : Cmp} {v : Val} (h : W.Least G t i x j ⟨[.hand L],
   have co_in {w0 w : {e // D e}} (hw0 : W.H.IsInit w0) (hl0 : W.H.In w0 (.hand L)) (hw : W.H.Writes w ∧ W.H.In w (.hand L) ∧ ¬W.H.IsInit w) : W.H.co w0 w := W.ha.wf.co_init _ _ hw0 hw.1 ⟨_, hl0, hw.2.1⟩ (by rintro rfl; exact hw.2.2 hw0)
   -- what the pair's other lane has done
   have other {r : Nat} (hr4 : r < 4) (hL' : bl k t.1 (r - r % 2) = L) (hs1 : 1 ≤ sub j (Op.read (.strong .relaxed .cluster) (.wait (.cmp c 8 false 0 false)) v : Op Empty .thread)) :
-      ∃ u i' r', rk k u.1 = r ∧ wp u = 0 ∧ ln u = 0 ∧ bl k u.1 (rk k u.1 - rk k u.1 % 2) = L ∧ clu u = clu t ∧ W.Rcd u i' (op 791 (m0 0) .alloc) r' ∧ Sound r' ∧ ∀ {j' n' : Nat} {y' : Ev Loc}, (r'.own[j']?).bind (·[n']?) = some y' →
+      ∃ u i' r', rk k u.1 = r ∧ wp u = 0 ∧ ln u = 0 ∧ bl k u.1 (rk k u.1 - rk k u.1 % 2) = L ∧ clu u = clu t ∧ W.Rcd u i' (op 818 (m0 0) .alloc) r' ∧ Sound r' ∧ ∀ {j' n' : Nat} {y' : Ev Loc}, (r'.own[j']?).bind (·[n']?) = some y' →
       (∀ {j2 n2 : Nat} {a2 : Access Loc Empty .thread}, (r'.own[j2]?).bind (·[n2]?) = some (.acc a2) → a2.op.blocks = true → sub j (Op.read (.strong .relaxed .cluster) (.wait (.cmp c 8 false 0 false)) v : Op Empty .thread) ≤ sub j2 a2.op → j' < j2) →
-        ∃ e, W.Do u i' (op 791 (m0 0) .alloc) j' y' e := by
+        ∃ e, W.Do u i' (op 818 (m0 0) .alloc) j' y' e := by
     obtain ⟨u, g1, g2, g3, g4, g5, g6⟩ := alloc_thread S W t hr4
     obtain ⟨i', r', h1, h2, h3⟩ := h.done_at S hs1 g1 g6 rfl (by rw [hx]; unfold tau phase; simp [op])
     exact ⟨u, i', r', g2, g3, g4, by rw [g2, g5, W.set.bl_bl t.1.isLt hr4 (by omega)]; exact hL', g1, h1, h2, h3⟩
@@ -213,7 +213,7 @@ theorem Least.hand_goes {c : Cmp} {v : Val} (h : W.Least G t i x j ⟨[.hand L],
           have g' := W.set.bl_bl u.1.isLt (show rk k u.1 - rk k u.1 % 2 < 4 by omega) (r' := 0) (by decide)
           rw [← P2.at_] at g; rw [g4] at g'; exact g.symm.trans g'
         have hii : i2 = i' := by
-          have : ¬(op 791 (m0 0) Act.alloc).lt (op 791 (m0 0) Act.alloc) := by unfold Entry.lt; omega
+          have : ¬(op 818 (m0 0) Act.alloc).lt (op 818 (m0 0) Act.alloc) := by unfold Entry.lt; omega
           have h1 := mt (R.order P2.1 P.1).1 this; have h2 := mt (R.order P.1 P2.1).1 this
           omega
         subst hii

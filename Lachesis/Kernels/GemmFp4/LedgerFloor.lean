@@ -51,7 +51,7 @@ theorem Window.waited (limit : ∀ t, stop t ≤ (runs t).length) (real : w.Real
   obtain ⟨j,hit⟩ := List.mem_iff_getElem?.mp mem
   have lt := (sorted_index (tape_sorted t _) hit slot).1.mp before
   obtain ⟨r,s,z,row,_,took⟩ := hx.passed h a hr ad (lt.trans_le le) (limit t) hit op
-  obtain ⟨o,sc,x,y,shape⟩ := ask.record h real took
+  obtain ⟨o,sc,x,y,shape,_⟩ := ask.record h real took
   obtain ⟨q,ev⟩ := hx.done (k := 1) (j := 0)
     (x := .acc ⟨w.fp,.read (.strong o sc) (.wait (.parity (n % 2 == 0))) y⟩)
     (lt.trans_le le) (by rw [ownAt,row,Option.bind_some,shape]; rfl)

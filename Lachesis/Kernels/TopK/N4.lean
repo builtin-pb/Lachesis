@@ -8,9 +8,11 @@ namespace Lachesis.TopK
 open Front
 noncomputable section
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 section
 variable {t : Thread k}
+omit [Behind] in
 set_option maxRecDepth 100000 in
 theorem gd15878 {F s rm na ne hi tot : Nat} : ∀ {m g p c : Nat}, GlobD (T15878 (t := t) F m s rm na ne hi tot g p c)
   | 0, _, _, _ => trivial
@@ -24,8 +26,8 @@ theorem gd15870 {F s rm na ne lo hi tot cn i : Nat} : GlobD (T15870 (t := t) F s
 end
 
 /-- How many of block `r`'s scores are above the pivot, and how many at it go round. -/
-def nA (k : KLaunch) (d : KDecoded) (ρ L pv r : Nat) : Nat := num (ln L r) fun p => pv < ek (val k d ρ L (st L r + p))
-def tE (k : KLaunch) (d : KDecoded) (ρ L pv rm r : Nat) : Nat := min (num (ln L r) fun p => ek (val k d ρ L (st L r + p)) = pv) rm
+noncomputable def nA (k : KLaunch) (d : KDecoded) (ρ L pv r : Nat) : Nat := num (ln L r) fun p => pv < ek (val k d ρ L (st L r + p))
+noncomputable def tE (k : KLaunch) (d : KDecoded) (ρ L pv rm r : Nat) : Nat := min (num (ln L r) fun p => ek (val k d ρ L (st L r + p)) = pv) rm
 
 /-- **What the endings write makes a won row**: of the pivot `pv`, block after block all scores above it, then as many at it as there is room for. -/
 theorem won_pivot {ρ L pv rm : Nat} {na te : Nat → Nat} {I J : Nat → Nat → Nat} {M : Mem} (hL3 : L = len k ρ) (hL2 : 16384 < L) (hna : ∀ r < 8, na r = nA k d ρ L pv r)
@@ -81,12 +83,14 @@ theorem won_pivot {ρ L pv rm : Nat} {na te : Nat → Nat} {I J : Nat → Nat �
     have := (((List.nodup_range (n := len k ρ)).filter _).subperm hs).length_le
     simpa using this
 
+omit [Behind] in
 theorem cn_lt {na q : Nat} (h1 : na ≤ 2047) (h2 : q < na) : (AluOp.add 32).apply [na, (AluOp.not 32).apply [q]] < 3072 := by
   have ey : (AluOp.add 32).apply [na, (AluOp.not 32).apply [q]] = na - 1 - q := by
     simp only [AluOp.apply]; rw [Nat.mod_eq_of_lt (show q < 2 ^ 32 by omega)]
     change (na + (2 ^ 32 - 1 - q)) % 2 ^ 32 = _; omega
   omega
 
+omit [Behind] in
 /-- The address of a list's place, from the thread's. -/
 theorem v10822_eq (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) {r q off : Nat} (hr : r < 8) (hq : q < 1024) (ho : off < 150000) : (AluOp.add 32).apply [v10822 k (tb h hρ r q), off] = win k (tb h hρ r q) + (1280 + (off + 4 * q)) := by
   have hw := win_r h hρ (q := q) hr
@@ -128,7 +132,7 @@ theorem end409_row {L pv rm F N B n : Nat} {M : Mem} {Ts : Nat → Nat → Tree}
     (hst : ∀ r < 8, ∀ q < 1024, Stay (eb h hρ r q) (mem0 k d) (Given k) (fun l => Shr (blk h hρ r) l ∨ Mine k ρ l) (G (q / 32)) [] (Ts r q))
     (hT : ∀ r < 8, ∀ q < 1024, Ts r q = ((T15759 (t := tb h hρ r q) F (st L r) rm (nA k d ρ L pv r) (tE k d ρ L pv rm r)).next []).next []) :
     Row h hρ (N + 2) (B + 26) false (n + 1) M Ts := by
-  refine En.row h hρ (Bt := fun r q => T15835 (t := tb h hρ r q) F (st L r) rm (nA k d ρ L pv r) (tE k d ρ L pv rm r)) (sb := 9010)
+  refine En.row h hρ (Bt := fun r q => T15835 (t := tb h hρ r q) F (st L r) rm (nA k d ρ L pv r) (tE k d ρ L pv rm r)) (sb := 8967)
     (Md := fun r q a a1 i => T15870 (t := tb h hρ r q) F (st L r) rm (nA k d ρ L pv r) (tE k d ρ L pv rm r) ((AluOp.and 32).apply [a, 65535]) ((AluOp.shr 32 false).apply [a, 16]) a1 ((AluOp.add 32).apply [nA k d ρ L pv r, v2152 k (tb h hρ r q)]) i)
     hF hL2 hrm htot hL3 hsum hge hM hst (fun r hr q hq => (hT r hr q hq).trans (pfX.trans (by rw [show v2 k (tb h hρ r q) = q from th_val h hq]))) (fun _ _ => barX) (fun r hr q hq => ?_) (fun r hr q hq hc a a1 i => ?_) (fun r hr q hq => (wh15835 h F _ _ _ _).2.2 [] rfl) fun _ _ _ _ _ => gd15870
   · rw [emX, v10822_eq h hρ hr hq (by omega), v10822_eq h hρ hr hq (by omega), s41 h, show v2 k (tb h hρ r q) = q from th_val h hq]
@@ -144,7 +148,7 @@ theorem end204_row {L pv rm F N B n : Nat} {M : Mem} {Ts : Nat → Nat → Tree}
     (hst : ∀ r < 8, ∀ q < 1024, Stay (eb h hρ r q) (mem0 k d) (Given k) (fun l => Shr (blk h hρ r) l ∨ Mine k ρ l) (G (q / 32)) [] (Ts r q))
     (hT : ∀ r < 8, ∀ q < 1024, Ts r q = ((T12662 (t := tb h hρ r q) F (st L r) rm (nA k d ρ L pv r) (tE k d ρ L pv rm r)).next []).next []) :
     Row h hρ (N + 2) (B + 26) false (n + 1) M Ts :=
-  En.row h hρ (Bt := fun r q => T12738 (t := tb h hρ r q) F (st L r) rm (nA k d ρ L pv r) (tE k d ρ L pv rm r)) (sb := 5985)
+  En.row h hρ (Bt := fun r q => T12738 (t := tb h hρ r q) F (st L r) rm (nA k d ρ L pv r) (tE k d ρ L pv rm r)) (sb := 5891)
     (Md := fun r q a a1 _ => tyN F (obase k (tb h hρ r q)) (st L r) rm q (win k (tb h hρ r q) + (1280 + (528 + 4 * q))) (tE k d ρ L pv rm r) ((AluOp.shr 32 false).apply [a, 16]) a1 .done)
     hF hL2 hrm htot hL3 hsum hge hM hst (fun r hr q hq => (hT r hr q hq).trans (pfY.trans (by rw [show v2 k (tb h hρ r q) = q from th_val h hq]))) (fun _ _ => barY) (fun r hr q hq => by
       have : nA k d ρ L pv r ≤ pre (nA k d ρ L pv) 8 := by have h1 := pre_succ (f := nA k d ρ L pv) (n := r); have := pre_mono (f := nA k d ρ L pv) (show r + 1 ≤ 8 by omega); omega

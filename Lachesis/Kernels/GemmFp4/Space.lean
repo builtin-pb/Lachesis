@@ -114,14 +114,24 @@ theorem both (hr : r < 2) (ho : o < 228352) :
       [(.cluster,some (place 0 o)),(.cluster,some (place 1 o))] :=
   h.dests (rs := [0,1]) (by decide) (by decide) hr ho
 
-/-- A load's mask is the other CTA alone. -/
-theorem across (hr : r < 2) (ho : o < 228352) :
-    (((ℓ.prog text.program).env t).dests .cluster (some (2 - rank t))).map (fun d => (d.1,d.2 (place r o))) =
-      [(.cluster,some (place (1 - rank t) o))] := by
-  refine h.dests (rs := [1 - rank t]) ?_ (by simp) hr ho
+/-- A load lands in its own CTA alone, also as a multicast to that CTA. -/
+theorem lands (t : Thread ℓ) (cast : Bool) : ∃ sp ad, sp = (if cast then Win.cluster else .sp .shared) ∧
+    ((ℓ.prog text.program).env t).dests sp (if cast then some (rank t + 1) else none) = [(sp,ad)] ∧ Names t sp (rank t) t.1.val ∧
+      ∀ o < 228352, ad (place (rank t) o) = some (place (rank t) o) := by
+  cases cast
+  · exact ⟨_,_,rfl,rfl,.own,fun _ _ => rfl⟩
   have q := rank_lt t
-  have : rank t = 0 ∨ rank t = 1 := by omega
-  rcases this with e | e <;> rw [e] <;> decide
+  have go {o : Nat} (ho : o < 228352) := h.dests (t := t) (z := rank t + 1) (rs := [rank t])
+    (by rcases (show rank t = 0 ∨ rank t = 1 by omega) with e | e <;> rw [e] <;> decide) (by simpa using q) q ho
+  obtain ⟨⟨sp,ad⟩,only⟩ := List.length_eq_one_iff.mp (by simpa using congrArg List.length (go (o := 0) (by decide)))
+  refine ⟨_,ad,rfl,?_,own_eq t ▸ .pair _ q,fun o ho => ?_⟩
+  · have := go (o := 0) (by decide)
+    rw [only] at this; simp only [ite_true]; rw [only]
+    simp only [List.map_cons,List.map_nil,List.cons.injEq,Prod.mk.injEq,and_true] at this; rw [this.1]
+  · have := go ho
+    rw [only] at this
+    simp only [List.map_cons,List.map_nil,List.cons.injEq,Prod.mk.injEq,and_true] at this
+    exact this.2
 
 end Contract
 end Lachesis.GemmFp4

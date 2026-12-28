@@ -73,7 +73,7 @@ theorem chain (D : Did runs t ⟨1,i,1,k,n⟩ m r) (at_ : sums[j]? = some n) (hq
 
 
 /-- **The last multiply of a turn leaves the whole sum of its block's half**, row by row. -/
-theorem last_sums {fp : List Loc} {z : Nat} (hq : q < 2) (work : Work G runs nm t i (steps ℓ - 1) 604 q (sumOp i 3) w ⟨fp,.write .weak z⟩) :
+theorem last_sums {fp : List Loc} {z : Nat} (hq : q < 2) (work : Work G runs nm t i (steps ℓ - 1) 595 q (sumOp i 3) w ⟨fp,.write .weak z⟩) :
     Chain ℓ text.program G (2 * tileRow ℓ (pair t) i + q) (tileCol ℓ (pair t) i) (4 * steps ℓ) w ∧
       ∀ r < 128, ∀ n < 256, (G.fp w)[256 * r + n]? = some (.cell (2 * pair t + q) r (208 * (i % 2) + n)) := by
   obtain ⟨m,r,D,nw⟩ := work.wrote h key inj total (j := 3) rfl hq (by rw [work.writes]; rfl)

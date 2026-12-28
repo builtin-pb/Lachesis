@@ -23,7 +23,7 @@ section
 set_option maxRecDepth 100000
 /-- The loads of `alpha` and of a strip are calls. -/
 theorem _root_.Lachesis.GemmFp4.Role.Ok.loading {r : Role} (ok : r.Ok) :
-    (r.legs.logs.all fun l => l.log.all fun a => !([157,734].contains a.pc) || a.op.isSome) = true := by
+    (r.legs.logs.all fun l => l.log.all fun a => !([147,738].contains a.pc) || a.op.isSome) = true := by
   by_roles ok
 end
 
@@ -47,7 +47,7 @@ variable {X : Flow.Tape ((ℓ.prog text.program).env t) (runs t)}
     c.At ((ℓ.prog text.program).env t) (X.st m) ∧ c.Good X m)
 
 include adm h trace
-theorem Passed.did (a : Passed t p m) (line : p.pc ∈ [157,734]) :
+theorem Passed.did (a : Passed t p m) (line : p.pc ∈ [147,738]) :
     ∃ r, Did runs t p m r ∧ Took ((ℓ.prog text.program).env t) (X.st m) (callAt t p (data (X.st m))) r (X.st (m+1)) := by
   obtain ⟨c,hc,rfl⟩ := a
   have op : c.op.isSome := by

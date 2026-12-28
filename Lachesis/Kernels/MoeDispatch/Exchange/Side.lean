@@ -96,8 +96,7 @@ def both : Flags H where
 
 theorem fences
     (dispatch : ∀ {j s r w}, D.sent j s r w → ∃ f, Released H f w)
-    (combine : ∀ {j s r w}, A.sent j s r w → ∃ f t q k,
-      H.X.ev f = .own t q k (.fence .aliased) ∧ H.PastGrid f ∧ H.X.po f w) :
+    (combine : ∀ {j s r w}, A.sent j s r w → H.PastGrid w) :
     Fences (both D A) where
   dispatch := by
     intro j s r w hw

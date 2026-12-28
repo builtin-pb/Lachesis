@@ -9,7 +9,7 @@ set_option maxRecDepth 30000
 open Flow (Term Valuation State Took)
 
 /-- The election before a line that only the elected lane passes with a call. -/
-def elections : List (Nat × Nat) := [(611,605),(244,240),(257,248),(266,258),(279,268),(291,281),(301,292),(628,624)]
+def elections : List (Nat × Nat) := [(602,596),(232,228),(244,236),(253,245),(266,255),(278,268),(288,279),(631,627),(616,609)]
 theorem Role.Ok.elected {r : Role} (ok : r.Ok) : (r.legs.logs.all fun l => elections.all fun (a,b) =>
     !(l.log.any fun x => x.pc == a && x.op.isSome) || l.log.any fun x => x.pc == b && x.op.any (·.mask.isSome)) = true := by by_roles ok
 

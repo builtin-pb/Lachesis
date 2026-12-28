@@ -7,11 +7,11 @@ import Proofs.Kit.Sample
 
 `kernel.ptx` is the first product's kernel (`Kernels/MoeGemm/`) at other sizes. It multiplies, for each of 32 experts, the tokens that the expert was sent, as its first product and the activation left them (rows of 2,048 FP8 numbers), by the expert's second weight (7,168 rows of as many), and writes the products as bf16. An expert has room for `M` tokens, but only the first `count g` of them are there, and the kernel reads that number itself. The work is cut into tiles of 128 tokens by 128 rows of weight, of the experts one after another; 148 blocks, in pairs, take every 148th tile. In each block one lane loads 128 numbers of each row at a time into eight stages of shared memory, one warp transposes the scale factors (a scale for each row and 128 numbers, four to a word), four warps store the results; the pair's first block has a warp that starts the products for both.
 
-**What is edited.** The text is not DeepGEMM's own but its source with `edits.patch`, compiled as DeepGEMM compiles it: as shipped, the kernel is not safe in our model. And the host is vLLM with `activation.patch`: the shipped host writes the tokens' rows up to each expert's count and leaves those behind them as they were, which the kernel reads to the end of a tile and nobody then uses; edited, it begins with zeros. The clause `tokens` holds only so, and what it buys is that the padded rows end as determined numbers. The contract takes the inputs as written before the launch begins; the text also waits for the launches before it ahead of its first access (`host.md`).
+**What the claim leaves out.** The kernel works in whole tiles of 128 tokens. Where `M` is no multiple of 128, the last tile of an expert whose tokens reach into the partial tile at its room's end runs on into the next expert's rows. If the next expert has tokens too, two blocks write those rows, and the next expert's results may be wrong: a known fault of the library (DeepGEMM pull request 492, and issue 514 for the same on Hopper, both open). `Contract` admits no launch in which a tile runs over (`fits`), also not the harmless ones, which end in the room of an expert without tokens or behind the last expert. (With `M` below 128 a tile can run over an expert without tokens into one that has some.) For `M` below 128 that is every launch in which any expert got a token. With `M` a multiple of 128, as by vLLM's default, nothing is left out.
 
-**What the claim leaves out.** The kernel works in whole tiles of 128 tokens. Where `M` is no multiple of 128, the last tile of an expert whose tokens reach into the partial tile at its room's end runs on into the next expert's rows. If the next expert has tokens too, two blocks write those rows, and the next expert's results may be wrong: a known fault of the library (DeepGEMM pull request 492, and issue 514 for the same on Hopper, both open). `Contract` admits no launch in which a tile runs over (`fits`), also not the harmless ones, which end in the room of an expert without tokens or behind the last expert. (With `M` below 128 a tile can run over an expert without tokens into one that has some.) For `M` below 128 that is every launch in which any expert got a token. With `M` a multiple of 128, as by vLLM's default, no launch of the edited host is left out.
+The device text comes from DeepGEMM with `edits.patch`. The host is unchanged. Only counted rows supply tokens. The kernel reads the remainder of the last tile too, but the consumer skips those outputs.
 
-`Contract` is what the edited host gives, `sample` a launch of the size of one call of vLLM's, its numbers synthetic, and `claim` (`Claim.lean`) the theorem: on every launch that the contract admits the kernel is safe, and some run of it comes to its end. `host.md` names the host's line for each clause. Whatever the contract does not name is free: the numbers and the scales, what the output held before, where the arrays are, and the parameters that the kernel never reads.
+`Contract` is what the host gives, `sample` a launch of the size of one call of vLLM's, its numbers synthetic, and `claim` (`Claim.lean`) the theorem: on every launch that the contract admits the kernel is safe, and some run of it comes to its end. `host.md` names the host's line for each clause. Whatever the contract does not name is free: the numbers and the scales, what the output held before, where the arrays are, and the parameters that the kernel never reads.
 -/
 
 namespace Lachesis.MoeGemmSecond
@@ -55,7 +55,7 @@ def Mat.map (m : Mat) (base : Nat) : Tmap :=
 def Mat.base (m : Mat) : Nat := ((k.maps.lookup m.place).map (·.base)).getD 0
 def Mat.size (m : Mat) : Nat := m.rows k * m.pitch k
 
-/-- **What the host gives**, with its edit. -/
+/-- **What the host gives.** -/
 structure Contract : Prop where
   /-- A block for each of a B300's 148 SMs, 256 threads a block, in pairs. -/
   grid : k.grid = (148, 1, 1)
@@ -75,10 +75,10 @@ structure Contract : Prop where
   /-- The matrices are in memory, and nothing that the kernel reads lies in the output. -/
   buffers : ∀ m : Mat, 16 ∣ m.base k ∧ k.Buffer (m.base k) (m.size k)
   apart : Apart (k.arg 0) (4 * 32) (Mat.out.base k) (Mat.out.size k) ∧ ∀ m ≠ Mat.out, Apart (m.base k) (m.size k) (Mat.out.base k) (Mat.out.size k)
-  /-- The weights and their scales are written, and of the tokens and theirs each expert's rows, to the end of its last tile. -/
+  /-- The weights and their scales are written, and of the tokens and theirs each expert's rows, as many as its count says. The rows behind them, to the end of its last tile, the kernel reads too: they may hold anything, or nothing yet. -/
   weights : ∀ m ∈ [Mat.weights, .weightScales], k.Written (m.base k) (m.size k)
-  tokens : ∀ g < 32, k.Written (Mat.tokens.base k + g * M k * 2048) (tiled k g * 2048)
-  tokenScales : ∀ g < 32, ∀ q < 4, k.Written (Mat.tokenScales.base k + (4 * g + q) * (4 * M k)) (4 * tiled k g)
+  tokens : ∀ g < 32, k.Written (Mat.tokens.base k + g * M k * 2048) (count k g * 2048)
+  tokenScales : ∀ g < 32, ∀ q < 4, k.Written (Mat.tokenScales.base k + (4 * g + q) * (4 * M k)) (4 * count k g)
 
 end
 
@@ -87,7 +87,7 @@ end
 /-- The tokens of the sample's experts: none for the first, 308 for the second, 58 for each other. -/
 def sent (g : Nat) : Nat := if g = 0 then 0 else if g = 1 then 308 else 58
 
-/-- **A launch of the size of a decoding step of vLLM's with DeepSeek-V3**, its numbers synthetic (all ones, all scales 1, where the real ones scale each 128 numbers by their largest), on eight B300s with 32 experts each: 256 requests a rank, each token to eight experts, so 16,384 rows, of which this rank's experts got 2,048. Each has room for all that eight ranks may send, 2,048 rows. This is their second product. Every tensor is an allocation of its own, `2 ^ 30` bytes after the last; the rows that no token fills are zeros. -/
+/-- **A launch of the size of a decoding step of vLLM's with DeepSeek-V3**, its numbers synthetic (all ones, all scales 1, where the real ones scale each 128 numbers by their largest), on eight B300s with 32 experts each: 256 requests a rank, each token to eight experts, so 16,384 rows, of which this rank's experts got 2,048. Each has room for all that eight ranks may send, 2,048 rows. This is their second product. Every tensor is an allocation of its own, `2 ^ 30` bytes after the last; the rows that no token fills have no initial token bytes. -/
 def sample : KLaunch :=
   let at_ (i : Nat) := 2 ^ 34 + i * 2 ^ 30
   let two (m : Mat) (cols rows : Nat) (i : Nat) : Tmap :=
@@ -97,7 +97,7 @@ def sample : KLaunch :=
   { grid := (148, 1, 1), block := (256, 1, 1), cluster := (2, 1, 1), dyn := 213820
     args := [at_ 5, 2048, 7168, 2048, 0, 0, 1, 2, 3, 4]
     allocs := [
-      ⟨at_ 0, 32 * 2048 * 2048, fun j => some (if j / 2048 % 2048 < sent (j / 2048 / 2048) then 0x38 else 0)⟩,
+      ⟨at_ 0, 32 * 2048 * 2048, fun j => if j / 2048 % 2048 < sent (j / 2048 / 2048) then some 0x38 else none⟩,
       ⟨at_ 1, 32 * 7168 * 2048, fun _ => some 0x30⟩,
       ⟨at_ 2, 32 * 4 * (4 * 2048), fun j => some (if j / 4 % 2048 < sent (j / 8192 / 4) then 0x7f else 0)⟩,
       ⟨at_ 3, 32 * 4 * (4 * 7168), fun _ => some 0x7a⟩,
@@ -110,6 +110,8 @@ def sample : KLaunch :=
 theorem sample_contract : Contract sample := by
   have hM : M sample = 2048 := rfl
   have hc : ∀ g < 32, tiled sample g ≤ 384 := by decide +kernel
+  have he : ∀ g < 32, count sample g = sent g := by decide +kernel
+  have hn : ∀ g < 32, count sample g ≤ 384 := by decide +kernel
   have hb : ∀ m : Mat, m.base sample = 2 ^ 34 + (m.param - 5) * 2 ^ 30 := by intro m; cases m <;> decide +kernel
   refine ⟨rfl, rfl, rfl, rfl, rfl, by decide +kernel, by decide +kernel, ⟨by decide +kernel, ?_⟩, fun g hg => (hc g hg).trans (by decide), fun m => ⟨by cases m <;> decide +kernel, ?_⟩, ⟨by unfold Apart; decide +kernel, fun m hm => ?_⟩, fun m hm => ?_, fun g hg => ?_, fun g hg q hq => ?_⟩
   · exact ⟨_, .tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))), by decide +kernel, by decide +kernel, fun _ _ => rfl⟩
@@ -119,8 +121,20 @@ theorem sample_contract : Contract sample := by
     rcases hm with rfl | rfl
     · exact ⟨_, .tail _ (.head _), by decide +kernel, by decide +kernel, fun _ _ => rfl⟩
     · exact ⟨_, .tail _ (.tail _ (.tail _ (.head _))), by decide +kernel, by decide +kernel, fun _ _ => rfl⟩
-  · refine ⟨_, .head _, ?_, ?_, fun _ _ => rfl⟩ <;> rw [hb, hM] <;> have := hc g hg <;> simp only [Mat.param] <;> omega
-  · refine ⟨_, .tail _ (.tail _ (.head _)), ?_, ?_, fun _ _ => rfl⟩ <;> rw [hb, hM] <;> have := hc g hg <;> simp only [Mat.param] <;> omega
+  · refine ⟨_, .head _, ?_, ?_, ?_⟩
+    · rw [hb, hM]; simp only [Mat.param]; omega
+    · rw [hb, hM]; have := hn g hg; simp only [Mat.param]; omega
+    intro j hj
+    rw [hb, hM]
+    let x := 2 ^ 34 + g * 2048 * 2048 - 2 ^ 34 + j
+    change (if x / 2048 % 2048 < sent (x / 2048 / 2048) then some (0x38 : Fin 256) else none).isSome
+    have h := hn g hg
+    have hq : x / 2048 / 2048 = g := by unfold x; omega
+    have hj' : x / 2048 % 2048 < count sample g := by unfold x; omega
+    rw [hq, ← he g hg, if_pos hj'] <;> rfl
+  · refine ⟨_, .tail _ (.tail _ (.head _)), ?_, ?_, fun _ _ => rfl⟩
+    · rw [hb, hM]; simp only [Mat.param]; omega
+    · rw [hb, hM]; have := hn g hg; simp only [Mat.param]; omega
 
 theorem sample_admits : ∃ d, decodeKernelText text = .ok d ∧ sample.Admits d :=
   ⟨_, text.decoded, KLaunch.admits_of_check (by decide +kernel)⟩

@@ -3,7 +3,7 @@ import Kernels.MoeGemmSecond.CellProt
 /-! # The words of the barriers and of the meetings -/
 
 namespace Lachesis.MoeGemmSecond
-open Front Exec Exec.Ring
+open Front Exec GemmListener.Ring
 open Flow (State)
 
 variable {k : KLaunch} {d : KDecoded}
@@ -20,7 +20,7 @@ local notation "Doo" => Do k d runs P ts H
 inductive Kind (k : KLaunch) (d : KDecoded) (runs P : Thread k → List Rec) (ts : Thread k → List (Option Entry)) (H : Exec (ids (Thread k) Nat Nat Loc) E) (w : Wd) (z e : E) : Prop
   | set_ (h : e = z)
   | test {t x i q s v} (D : Do k d runs P ts H t x i 0 (.acc ⟨mb w.blk w.off, .read (.strong .relaxed s) (.test (.parity q)) v⟩) e) (hc : t.1.val = w.blk)
-  | wait {t x i m s v} (hw : (bars k d runs P ts H).wait w m e) (D : Do k d runs P ts H t x i 1 (.acc ⟨mb w.blk w.off, .read (.strong .acquire s) (.wait (.parity (odd m))) v⟩) e) (hc : t.1.val = w.blk)
+  | wait {t x i m rd s v} (hw : (bars k d runs P ts H).wait w m e) (D : Do k d runs P ts H t x i 1 (.acc ⟨mb w.blk w.off, .read (.strong rd s) (.wait (.parity (odd m))) v⟩) e) (hc : t.1.val = w.blk)
   | arr {t x up i0 m p} (h : (bars k d runs P ts H).arr w m p e) (hh : Hit k d runs P ts H t x w.blk w.off up e i0) (hf : H.fp e = mb w.blk w.off)
 
 /-- The bytes of a barrier that no thread uses hold what set it up; those of another, its word. -/
@@ -38,7 +38,7 @@ theorem at_word (hp : 212992 ≤ p ∧ p < 213232) (hi : ¬H.IsInit e) (hl : H.I
       | test hs' ha hc' hp' he' => rw [hez] at he'; simp at he'
       | stay hc' hp' h => obtain ⟨i, r, v, hs', ha, he'⟩ := h; rw [hez] at he'; simp at he'
       | hit hp' h =>
-        obtain ⟨q, s, b, v, h1, -⟩ := h.acc
+        obtain ⟨q, wr, s, b, v, h1, -⟩ := h.acc
         simp [acc?, hez, Op.mapR] at h1; obtain ⟨rfl, h1⟩ := h1; cases h1
     refine ⟨w, z, hw, hb, ho, hz, ⟨u, iz, n, huc, hez⟩, fun e' hi' hl' => ?_⟩
     have hb0 := Wd.bar hw
@@ -50,36 +50,36 @@ theorem at_word (hp : 212992 ≤ p ∧ p < 213232) (hi : ¬H.IsInit e) (hl : H.I
       · exact (hi' h).elim
       · exact h
       · obtain ⟨t, x, i0, -, -, hh, -⟩ := W.arr_upd h
-        obtain ⟨q, s, b, v, h1, -⟩ := hh.acc
+        obtain ⟨q, wr, s, b, v, h1, -⟩ := hh.acc
         simp [acc?, he, Op.mapR] at h1; obtain ⟨rfl, h1⟩ := h1; cases h1
-    | @test t' i' x' r' o' q s v hs' ha hc' hp' he =>
+    | @test t' i' x' r' o' q rd s v hs' ha hc' hp' he =>
       have ho' := W.off hs'; unfold Off at ho'; rw [ha] at ho'
       obtain rfl := W.bar_eq hb0 ho' ho hp'
       rw [← hb] at he hc'
       exact .test ⟨⟨_, hs'⟩, he⟩ hc'
-    | @stay t' x' o' q s hc' hp' h =>
+    | @stay t' x' o' q rd s hc' hp' h =>
       obtain ⟨i, r, v, hs', ha, he⟩ := id h
       obtain ⟨w', m, hw', hwt, rfl, rfl, -⟩ := W.stay_seat hs' ha
       obtain rfl := Wd.ext hw hw' (by rw [hb, ← hc', hwt.2.1]) (W.bar_eq hb0 (Wd.bar hw') ho hp')
       have he' := he
       rw [show t'.1.val = w.blk from hwt.2.1] at he
-      exact .wait (s := s) (v := v) ⟨hw, t', x', s, hwt, i, r, v, hs', ha, he'⟩ ⟨⟨_, hs'⟩, he⟩ hwt.2.1
+      exact .wait (rd := rd) (s := s) (v := v) ⟨hw, t', x', rd, s, hwt, i, r, v, hs', ha, he'⟩ ⟨⟨_, hs'⟩, he⟩ hwt.2.1
     | @hit t' x' o' up i0 hp' h =>
       obtain ⟨w', _, _, hw', -, hb', ho'', -⟩ := W.seat h
       obtain rfl := Wd.ext hw hw' (by rw [hb, hb']) (W.bar_eq hb0 (Wd.bar hw') ho (ho'' ▸ hp'))
       rw [hb', ho''] at h
       obtain ⟨m, p1, harr, -⟩ := W.arr_of hw h
-      obtain ⟨_, _, _, _, -, -, hf, -⟩ := h.acc
+      obtain ⟨_, _, _, _, _, -, -, hf, -⟩ := h.acc
       exact .arr harr h hf
   by_cases h : ∃ e', ¬H.IsInit e' ∧ H.In e' (sm c p) ∧ ∀ (u : Thread k) (i : Nat) (n : MbCount) (o : Nat), H.ev e' ≠ .own u (u, i) 0 (.acc ⟨mb c o, .fresh n⟩)
   · right
     obtain ⟨e', hi', hl', hn⟩ := h
     cases W.at_bar hp hi' hl' with
     | init hs' ha hc' hp' he => exact (hn _ _ _ _ he).elim
-    | @test t' i' x' r' o' q s v hs' ha hc' hp' he =>
+    | @test t' i' x' r' o' q rd s v hs' ha hc' hp' he =>
       obtain ⟨w', m, hw', hwt, rfl, rfl, -⟩ := W.stay_seat hs' ha
       exact used hw' (by rw [← hc', hwt.2.1]) hp' hs' he hwt.1 (by rw [hwt.2.1])
-    | @stay t' x' o' q s hc' hp' h =>
+    | @stay t' x' o' q rd s hc' hp' h =>
       obtain ⟨i, r, v, hs', ha, he⟩ := id h
       obtain ⟨w', m, hw', hwt, rfl, rfl, -⟩ := W.stay_seat hs' ha
       exact used hw' (by rw [← hc', hwt.2.1]) hp' hs' he hwt.1 (by rw [hwt.2.1])
@@ -95,11 +95,11 @@ theorem at_word (hp : 212992 ≤ p ∧ p < 213232) (hi : ¬H.IsInit e) (hl : H.I
       cases W.at_bar hp hi hl with
       | @init t' i' x' r' o' n' hs' ha hc' hp' he' =>
         have ho := W.off hs'; unfold Off at ho; rw [ha] at ho
-        exact ⟨t', i', x', r', o', n', hs', ha, hc', hp', (show ∀ p ∈ inits, p.1 % 8 = 0 from by decide) _ ho, he'⟩
+        exact ⟨t', i', x', r', o', n', hs', ha, hc', hp', (init_offsets ho).1, he'⟩
       | test hs' ha hc' hp' he' => rw [he] at he'; simp at he'
       | stay hc' hp' h => obtain ⟨i, r, v, hs', ha, he'⟩ := h; rw [he] at he'; simp at he'
       | hit hp' h =>
-        obtain ⟨q, s, b, v, h1, -⟩ := h.acc
+        obtain ⟨q, wr, s, b, v, h1, -⟩ := h.acc
         simp [acc?, he, Op.mapR] at h1; obtain ⟨rfl, h1⟩ := h1; cases h1
     obtain ⟨t1, i1, x1, r1, o1, n1, hs1, ha1, hc1, hp1, h81, he1⟩ := key hi hl
     refine ⟨t1, i1, n1, o1, hc1, he1, fun e' hi' hl' => ?_⟩
@@ -122,7 +122,7 @@ variable (hX : (k.prog d).Executes runs H) {done : Prop} (hL : done → Done k d
 include hX hL
 
 /-- **A barrier's bytes are used well.** -/
-theorem protect_mb (hp : 212992 ≤ p ∧ p < 213232) (hc : c < 148) (hi : ¬H.IsInit e) (hl : H.In e (sm c p)) : H.Protected (sm c p) done := by
+theorem protect_mb (hp : 212992 ≤ p ∧ p < 213232) (hc : c < 148) (hi : ¬H.IsInit e) (hl : H.In e (sm c p)) : H.Protected' (sm c p) done := by
   have hsp := (W.sp_sm c p)
   have fresh {a : E} {u : Thread k} {i o : Nat} {n : MbCount} (h : H.ev a = .own u (u, i) 0 (.acc ⟨mb c o, .fresh n⟩)) : ¬H.Reads a ∧ (∀ op ∈ H.acc? a, op.2.defined) ∧ (H.wv a).owed = false ∧ (u.1.val = c → H.originCta a = c) :=
     ⟨by simp [Exec.Reads, acc?, h, Op.reads], by intro op hop; simp [acc?, h, Op.mapR] at hop; subst hop; rfl, by simp [Exec.wv, acc?, h, Op.mapR]; rfl, fun hu => by rw [originCta, h]; exact (W.cta_own h).trans hu⟩
@@ -195,11 +195,7 @@ theorem protect_mb (hp : 212992 ≤ p ∧ p < 213232) (hc : c < 148) (hi : ¬H.I
       | test D h => exact loc D h
       | wait _ D h => exact loc D h
       | @arr t x up i0 m p1 h hh hf =>
-        obtain ⟨-, -, hat, -⟩ : ∃ q : Nat, w.Ok ∧ w.At m p1 t x ∧ True := by
-          obtain ⟨m', p', harr', -, -, hat', -⟩ := W.arr_of hw hh
-          have := W.rules.seat h harr'
-          obtain ⟨rfl, rfl⟩ := this
-          exact ⟨0, hw, hat', trivial⟩
+        obtain ⟨_, _, -, -, -, hat, -⟩ := W.arr_of hw hh
         have hld := Wd.At.ld hw hat
         have hbig : 1 < x.at_ k t.1 := by have := W.past_big (k := k) (d := d) t.1; unfold Entry.at_ Entry.key; rw [hat.1]; omega
         obtain ⟨i, y, D⟩ := hh.do_
@@ -209,7 +205,7 @@ theorem protect_mb (hp : 212992 ≤ p ∧ p < 213232) (hc : c < 148) (hi : ¬H.I
           | own hs ha he => rw [he]; exact (W.cta_own he).trans h
           | sig hs ha hi he => rw [he]; exact (W.cta_own hi).trans h
           | com hs ha hc' hi he => rw [he]; exact (W.cta_own hi).trans h)
-        refine W.life (hL hd) hX hld.symm hc D hbig ?_ fun u x' i' w' b hu Db => W.last_sig Db hh hne (by rw [hld, hu])
+        refine W.life (hL hd) hX hld.symm hc D hbig ?_ fun u x' i' w' b hu Db => .inr (W.last_sig Db hh hne (by rw [hld, hu]))
         cases hh with
         | own => exact .inl rfl
         | sig hs ha hi he => exact .inr (by simp [issueOf, he])

@@ -51,11 +51,11 @@ private theorem scalar_line (h : Contract ℓ text.program) {p i k n : Nat} {f :
     (site : call ℓ (rank t) t.2.val (pair t) i k f p = .ld o sp n ds addr) (runtime : sp ≠ .sp .param) :
     ∃ a d, addr = .imm a ∧ ds = [d] ∧ n = 4 ∧
       (((ℓ.prog text.program).env t).bytes sp 4 4 a).isSome ∧
-      (Role.param' p = [] ∨ ((p = 379 ∨ p = 645) ∧ Role.param' p = [some (.lit 0)] ∧
+      (Role.param' p = [] ∨ ((p = 367 ∨ p = 650) ∧ Role.param' p = [some (.lit 0)] ∧
         o = .weak ∧ sp = .sp .shared ∧ a = place (rank t) hand)) := by
   suffices cls : sp = .sp .param ∨ ∃ d, n = 4 ∧ ds = [d] ∧
-      ((p = 157 ∧ sp = .sp .global ∧ addr = .imm (alpha ℓ)) ∨
-       ((p = 379 ∨ p = 645) ∧ sp = .sp .shared ∧ addr = .imm (place (rank t) hand) ∧ o = .weak)) by
+      ((p = 147 ∧ sp = .sp .global ∧ addr = .imm (alpha ℓ)) ∨
+       ((p = 367 ∨ p = 650) ∧ sp = .sp .shared ∧ addr = .imm (place (rank t) hand) ∧ o = .weak)) by
     obtain ⟨d,rfl,rfl,H⟩ := cls.resolve_left runtime
     rcases H with ⟨rfl,rfl,rfl⟩ | ⟨pc,rfl,rfl,rfl⟩
     · exact ⟨_,_,rfl,rfl,rfl,alpha_bytes h,.inl rfl⟩
@@ -74,7 +74,7 @@ private theorem scalar_line (h : Contract ℓ text.program) {p i k n : Nat} {f :
 
 /-- The two loads of the address of Tensor Memory must read the base of the 512-column allocation. -/
 def Handle (t : Thread ℓ) (rs : List (StepOut Loc)) (n : Nat) (c : Slot) : Prop :=
-  (c.spot.pc = 379 ∨ c.spot.pc = 645) →
+  (c.spot.pc = 367 ∨ c.spot.pc = 650) →
   ∀ r, rs[n]? = some r → ∀ v, r.own = [[.acc ⟨bytes t.1 hand 4,.read .weak .ret v⟩]] → v = .num 0
 
 theorem scalar_answer {win : Bool} {n : Nat} {c : Slot}
@@ -118,11 +118,14 @@ theorem scalar_answer {win : Bool} {n : Nat} {c : Slot}
 private theorem map_line (h : Contract ℓ text.program) {p i k d : Nat} {f : Nat → Nat}
     {a b : Src Reg}
     (site : call ℓ (rank t) t.2.val (pair t) i k f p = .mapa d a b) :
-    ∃ x y v, a = .imm x ∧ b = .imm y ∧ ((ℓ.prog text.program).env t).mapa x y = some v := by
+    ∃ x y, a = .imm x ∧ b = .imm y ∧
+      ((ℓ.prog text.program).env t).mapa x y = some (ofInt 32 (x + ((y : Int) - rank t) * PTX.ctaSharedWindow)) := by
   have hr := rank_lt t
   revert site
   by_lines intro site; cases site
-  all_goals exact ⟨_,_,_,rfl,rfl,h.mapa hr (by omega) (by decide)⟩
+  all_goals
+    refine ⟨_,_,rfl,rfl,(h.mapa hr (by omega) (by first | decide | (unfold full'; omega))).trans (congrArg some ?_)⟩
+    simp only [place,ofInt,full',accEmpty,paired,PTX.ctaSharedWindow]; omega
 
 /-- The shared address seen from the other member of a pair. -/
 theorem map_answer {win : Bool} {n : Nat} {c : Slot}
@@ -137,7 +140,7 @@ theorem map_answer {win : Bool} {n : Nat} {c : Slot}
 
   simp only [op,Option.bind_some,made,carry,Option.bind_eq_bind,Option.bind_eq_some_iff,Option.pure_def,Option.some.injEq] at eq
   obtain ⟨p,hp,q,hq,rfl⟩ := eq
-  obtain ⟨a,b,w,rfl,rfl,map⟩ := map_line h table
+  obtain ⟨a,b,rfl,rfl,map⟩ := map_line h table
   constructor
   · simp only [Took,Instr.step,TState.val,map,Option.bind_eq_bind,Option.bind_some,Option.pure_def]
     exact ⟨_,_,.all,.all 0,rfl⟩
@@ -151,17 +154,13 @@ theorem map_answer {win : Bool} {n : Nat} {c : Slot}
   intro bank hold
   have unknown (he : (role t win).reply c.spot.pc (.mapa d u v) = []) :
       Static.Holds c.ρ (write bank [d.eval c.ρ] (replies [d.eval c.ρ] ((role t win).reply c.spot.pc (.mapa d u v))))
-        ((x.st n).set (d.eval c.ρ) w).adv := by
+        ((x.st n).set (d.eval c.ρ) (ofInt 32 (a + ((b : Int) - rank t) * PTX.ctaSharedWindow))).adv := by
     rw [he]
-    exact hold.set (Flow.fits_unknown _ w) _
+    exact hold.set (Flow.fits_unknown _ _) _
   unfold Role.reply at unknown ⊢
   split at unknown <;> rename_i eq <;> try cases eq
   · cases hp; cases hq
-    change mapaOf (PTX.vol ℓ.cluster) _ _ = _ at map
-    rw [h.volume] at map
-    simp only [Term.eval] at map
-    simp only [map,Option.map_some]
-    exact hold.set (show Flow.Fits c.ρ (some (.lit w)) w from Flow.fits_term.mpr rfl) (d.eval c.ρ)
+    exact hold.set (Flow.disp_fits (fun _ => rfl) (Flow.fits_term.mpr rfl) _ _) (d.eval c.ρ)
   · exact unknown rfl
 
 end Lachesis.GemmFp4

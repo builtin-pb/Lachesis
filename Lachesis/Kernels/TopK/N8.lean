@@ -7,9 +7,10 @@ namespace Lachesis.TopK
 open Front
 noncomputable section
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 /-- How many of a long row's scores `P` holds of, over the eight blocks. -/
-def Cn (k : KLaunch) (d : KDecoded) (ρ L : Nat) (P : Nat → Prop) [DecidablePred P] : Nat := sm8 fun r => num (ln L r) fun p => P (val k d ρ L (st L r + p))
+noncomputable def Cn (k : KLaunch) (d : KDecoded) (ρ L : Nat) (P : Nat → Prop) [DecidablePred P] : Nat := sm8 fun r => num (ln L r) fun p => P (val k d ρ L (st L r + p))
 
 section
 variable {ρ L : Nat}
@@ -29,6 +30,7 @@ theorem Cn_le (hL : L ≤ 2 ^ 19) {P : Nat → Prop} [DecidablePred P] : Cn k d 
   have e (r : Nat) : (num (ln L r) fun p => P (val k d ρ L (st L r + p))) ≤ 65536 := (num_le _ _).trans (ln_le hL)
   have := e 0; have := e 1; have := e 2; have := e 3; have := e 4; have := e 5; have := e 6; have := e 7
   simp only [Cn, sm8]; omega
+omit [Behind] in
 theorem pre_sm8 (f : Nat → Nat) : pre f 8 = sm8 f := by
   simp only [pre, sm8, range8, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]; omega
 

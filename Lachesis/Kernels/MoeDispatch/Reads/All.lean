@@ -16,7 +16,7 @@ theorem load (rd : H.X.Reads e) (ni : ¬H.X.IsInit e) (hit : H.X.In e (byte m b)
   have h := Nat.mod_lt (t.1.val/8) (by decide : 0 < 6)
   generalize h' : t.1.val/8%6=s at h
   interval_cases s
-  · exact D.prepare_load rd hit R h' (R.prepares h' g)
+  · exact D.prepare_load rd hit h' (R.prepares h' g)
   · exact D.dispatch_load rd hit h' g
   · exact D.sanitize_load rd hit h' (R.sanitizes h' g)
   · exact D.expert_load rd hit h' g (R.experts h' g)

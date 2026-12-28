@@ -152,8 +152,8 @@ theorem word_holds {q : Nat} (hw : k.Written q 4) : k.Holds q 4 (k.word q) ∧ k
 
 end Setup
 
-/-- The bytes that the launch is given: the lengths, and each row's scores. -/
-def Given (k : KLaunch) (l : Loc) : Prop := ∃ a, (Arr.lengths.addr k ≤ a ∧ a < Arr.lengths.addr k + rows k * 4 ∨ ∃ r < rows k, Arr.scores.addr k + r * (2 * stride k) ≤ a ∧ a < Arr.scores.addr k + r * (2 * stride k) + 2 * len k r) ∧ l = gb k a
+/-- The bytes that the launch is given: the lengths, and each row's scores up to the next row's. Those past a row's length may be ones that nobody wrote. -/
+def Given (k : KLaunch) (l : Loc) : Prop := ∃ a, (Arr.lengths.addr k ≤ a ∧ a < Arr.lengths.addr k + rows k * 4 ∨ ∃ r < rows k, Arr.scores.addr k + r * (2 * stride k) ≤ a ∧ a < Arr.scores.addr k + r * (2 * stride k) + 2 * stride k) ∧ l = gb k a
 
 /-- A byte of row `i`'s output or workspace. -/
 def Mine (k : KLaunch) (i : Nat) (l : Loc) : Prop := ∃ a, (Arr.output.addr k + i * 8192 ≤ a ∧ a < Arr.output.addr k + i * 8192 + 8192 ∨ Arr.workspace.addr k + i * 16384 ≤ a ∧ a < Arr.workspace.addr k + i * 16384 + 16384) ∧ i < rows k ∧ l = gb k a
@@ -175,17 +175,32 @@ theorem len_le {r : Nat} (hr : r < rows k) : len k r ≤ stride k ∧ len k r �
     have : r * (2 * stride k) ≤ rows k * (2 * stride k) := Nat.mul_le_mul_right _ hr.le
     exact ⟨Nat.zero_le _, Nat.zero_le _, A, hA, by omega, by change _ ≤ _; simp only [Arr.size] at h2; omega, by omega⟩
 
-theorem given_num {l : Loc} (hl : Given k l) : IsB l ∧ ∃ b < 256, k.init d l = .num b := by
+/-- A given byte lies in an array of the host's. -/
+theorem given_in {a : Nat} (ha : Arr.lengths.addr k ≤ a ∧ a < Arr.lengths.addr k + rows k * 4 ∨ ∃ r < rows k, Arr.scores.addr k + r * (2 * stride k) ≤ a ∧ a < Arr.scores.addr k + r * (2 * stride k) + 2 * stride k) :
+    ∃ x : Arr, (x = .lengths ∨ x = .scores) ∧ x.addr k ≤ a ∧ a < x.addr k + x.size k ∧ k.allocLoc 1 a = some (gb k a) := by
+  rcases ha with ha | ⟨r, hr, ha⟩
+  · have h5 : a < Arr.lengths.addr k + Arr.lengths.size k := by simpa only [Arr.size] using ha.2
+    exact ⟨.lengths, .inl rfl, ha.1, h5, h.gb_in (h.host.arrays .lengths).2 ha.1 h5⟩
+  · have h4 : (r + 1) * (2 * stride k) ≤ rows k * (2 * stride k) := Nat.mul_le_mul_right _ hr
+    rw [Nat.succ_mul] at h4
+    have h5 : a < Arr.scores.addr k + Arr.scores.size k := by simp only [Arr.size]; omega
+    exact ⟨.scores, .inr rfl, by omega, h5, h.gb_in (h.host.arrays .scores).2 (by omega) h5⟩
+
+theorem given_heap {l : Loc} (hl : Given k l) : ∃ i o, l = .heap i o := by
   obtain ⟨a, ha, rfl⟩ := hl
-  obtain ⟨p, n, hw, h1, h2⟩ : ∃ p n, k.Written p n ∧ p ≤ a ∧ a < p + n := by
-    rcases ha with ha | ⟨r, hr, ha⟩
-    · exact ⟨_, _, h.host.lengths, ha⟩
-    · exact ⟨_, _, (len_le h hr).2.2, ha⟩
-  have hg := h.gb_in (Lachesis.KLaunch.Written.buffer hw) h1 h2
-  obtain ⟨v, hv⟩ := Lachesis.KLaunch.Written.holds hw h1 (k := 1) (by omega)
-  refine ⟨?_, _, Nat.mod_lt _ (by decide), Lachesis.KLaunch.Holds.init h.admits hv (j := 0) (by decide) hg⟩
+  obtain ⟨_, _, _, _, hg⟩ := given_in h ha
   obtain ⟨_, _, _, _, e⟩ := KLaunch.allocLoc_heap hg
-  rw [e]; trivial
+  exact ⟨_, _, e⟩
+
+theorem given_isB {l : Loc} (hl : Given k l) : IsB l := by obtain ⟨_, _, rfl⟩ := given_heap h hl; trivial
+
+/-- A byte of a score that counts. -/
+theorem score_num {r a : Nat} (hr : r < rows k) (h1 : Arr.scores.addr k + r * (2 * stride k) ≤ a) (h2 : a < Arr.scores.addr k + r * (2 * stride k) + 2 * len k r) : Given k (gb k a) ∧ ∃ b < 256, mem0 k d (gb k a) = .num b := by
+  obtain ⟨h3, -, hw⟩ := len_le h hr
+  have hg : Given k (gb k a) := ⟨a, .inr ⟨r, hr, h1, by omega⟩, rfl⟩
+  obtain ⟨v, hv⟩ := Lachesis.KLaunch.Written.holds hw h1 (k := 1) (by omega)
+  have := Lachesis.KLaunch.Holds.init h.admits hv (j := 0) (by decide) (h.gb_in (Lachesis.KLaunch.Written.buffer hw) h1 h2)
+  exact ⟨hg, _, Nat.mod_lt _ (by decide), by simp only [mem0, given_isB h hg, hg, ↓reduceIte]; rw [show k.init d (gb k a) = _ from this]⟩
 
 theorem mem0_flat (l : Loc) : mem0 k d l = .obj ∨ IsB l ∧ (mem0 k d l = .any ∨ ∃ b < 256, mem0 k d l = .num b ∧ (k.prog d).init l = .num b) := by
   unfold mem0
@@ -194,14 +209,22 @@ theorem mem0_flat (l : Loc) : mem0 k d l = .obj ∨ IsB l ∧ (mem0 k d l = .any
     right; refine ⟨hB, ?_⟩
     split
     · rename_i hg
-      obtain ⟨-, b, hb, hi⟩ := given_num h hg
-      rw [hi]; exact .inr ⟨b, hb, rfl, hi⟩
+      obtain ⟨i, o, rfl⟩ := given_heap h hg
+      change (match k.init d (.heap i o) with | .num b => Cell.num b | _ => Cell.any) = _ ∨ ∃ b < 256, (match k.init d (.heap i o) with | .num b => Cell.num b | _ => Cell.any) = _ ∧ k.init d (.heap i o) = _
+      simp only [KLaunch.init, Loc.init]
+      cases (k.allocs[i]?).bind (·.init o) with
+      | none => exact .inl rfl
+      | some b => exact .inr ⟨b.val, b.isLt, rfl, rfl⟩
     · exact .inl rfl
   · exact .inl rfl
 
-theorem mem0_known {l : Loc} (hl : Given k l) : ∃ b, mem0 k d l = .num b := by
-  obtain ⟨hB, b, hb, hi⟩ := given_num h hl
-  exact ⟨b, by simp only [mem0, hB, hl, ↓reduceIte, hi]⟩
+/-- A given byte holds a number, or what nobody wrote. -/
+theorem mem0_plain {l : Loc} (hl : Given k l) : (mem0 k d l).plain := by
+  rcases mem0_flat h l with h1 | ⟨-, h1 | ⟨b, -, h1, -⟩⟩
+  · simp only [mem0, given_isB h hl, hl, ↓reduceIte] at h1
+    split at h1 <;> cases h1
+  · rw [h1]; trivial
+  · rw [h1]; trivial
 
 /-- A word of four written bytes. -/
 theorem mem0_word {a v w : Nat} (hh : k.Holds a w v) (hv : v < 256 ^ w) (hg : ∀ j < w, Given k (gb k (a + j))) : (mem0 k d).word [] ((List.range w).map fun j => gb k (a + j)) = some v := by
@@ -210,7 +233,7 @@ theorem mem0_word {a v w : Nat} (hh : k.Holds a w v) (hv : v < 256 ^ w) (hg : �
     refine mapM_some fun j hj => ?_
     have hj := List.mem_range.1 hj
     have hl := hg j hj
-    obtain ⟨hB, b, hb, hi⟩ := given_num h hl
+    have hB := given_isB h hl
     obtain ⟨A, hA, h1, h2, h3⟩ := id hh
     have := Lachesis.KLaunch.Holds.init h.admits hh hj (h.gb_in (p := a) (n := w) ⟨A, hA, h1, h2⟩ (by omega) (by omega))
     simp only [Function.comp, mem0, hB, hl, ↓reduceIte, this, Cell.get]
@@ -265,15 +288,8 @@ theorem mine_heap {i : Nat} {l : Loc} (hl : Mine k i l) : ∃ i o, l = .heap i o
 
 theorem given_at {l : Loc} (hl : Given k l) : ∃ (x : Arr) (a : Nat), (x = .lengths ∨ x = .scores) ∧ x.addr k ≤ a ∧ a < x.addr k + x.size k ∧ l = gb k a ∧ k.allocLoc 1 a = some l := by
   obtain ⟨a, ha, rfl⟩ := hl
-  rcases ha with ha | ⟨r, hr, ha⟩
-  · have hb := (h.host.arrays .lengths).2
-    exact ⟨.lengths, a, .inl rfl, ha.1, by simpa only [Arr.size] using ha.2, rfl, h.gb_in hb ha.1 (by simpa only [Arr.size] using ha.2)⟩
-  · obtain ⟨h1, h2, h3⟩ := len_le h hr
-    have h4 : (r + 1) * (2 * stride k) ≤ rows k * (2 * stride k) := Nat.mul_le_mul_right _ hr
-    rw [Nat.succ_mul] at h4
-    have hb := (h.host.arrays .scores).2
-    have h5 : a < Arr.scores.addr k + Arr.scores.size k := by simp only [Arr.size]; omega
-    exact ⟨.scores, a, .inr rfl, by omega, h5, rfl, h.gb_in hb (by omega) h5⟩
+  obtain ⟨x, h1, h2, h3, h4⟩ := given_in h ha
+  exact ⟨x, a, h1, h2, h3, rfl, h4⟩
 
 theorem given_mine {i : Nat} {l : Loc} (hl : Given k l) : ¬Mine k i l := fun hm => by
   obtain ⟨x, a, hx, h1, h2, -, h3⟩ := given_at h hl

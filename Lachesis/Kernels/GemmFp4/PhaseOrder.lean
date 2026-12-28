@@ -47,7 +47,7 @@ private theorem phase_form (hi : ¬X.IsInit e) (hm : X.IsMemOp e) (mem : X.In e 
 private theorem phase_first {name : E → Name (Thread ℓ) Loc}
     (named : ∀ e, (ℓ.prog text.program).evAt runs (name e) = some ((X.ev e).mapE name))
     (hi : ¬X.IsInit e) (wr : X.Writes e) (mem : X.In e (octet u o)) (no : X.obj e = false) :
-    ∃ q v n, (q,v,n) ∈ seeds0 ++ seeds5 ∧ Began (fun t => (runs t).length) name u q e ∧
+    ∃ q v, (q,v) ∈ seeds0 ++ seeds5 ∧ Began (fun t => (runs t).length) name u q e ∧
       v ≤ o ∧ o < v + 8 := by
   have win := Window.full hx
   rcases win.written a h hr ad named lo hi wr mem with ⟨_,hit⟩|⟨_,_,_,_,pay⟩
@@ -60,7 +60,7 @@ private theorem phase_cause (hi : ¬X.IsInit b) (wr : X.Writes b) (mem : X.In b 
     (no : X.obj b = false) (other : X.In e (octet u o)) (obj : X.obj e)
     (place : ∃ w : Word, w.Real ℓ ∧ X.fp e = w.fp) : X.Cause b e := by
   obtain ⟨name,inj,_,named,_⟩ := id hx
-  obtain ⟨q,v,n,seed,start,lower,upper⟩ := phase_first a h hr hx ad lo named hi wr mem no
+  obtain ⟨q,v,seed,start,lower,upper⟩ := phase_first a h hr hx ad lo named hi wr mem no
   obtain ⟨w,real,fp⟩ := place
   rw [Exec.In,fp] at other
   obtain ⟨rfl,le,lt⟩ := Word.mem_fp.mp other
@@ -84,8 +84,8 @@ theorem secure_phase
     · exact yx (phase_cause a h hr hx ad lo iy wy ey ny ex ox place)
     · exact xy (phase_cause a h hr hx ad lo ix wx ex nx ey oy place')
     obtain ⟨name,inj,_,named,_⟩ := id hx
-    obtain ⟨_,_,_,left,lx,_,_⟩ := phase_first a h hr hx ad lo named ix wx ex nx
-    obtain ⟨_,_,_,right,ly,_,_⟩ := phase_first a h hr hx ad lo named iy wy ey ny
+    obtain ⟨_,_,left,lx,_,_⟩ := phase_first a h hr hx ad lo named ix wx ex nx
+    obtain ⟨_,_,right,ly,_,_⟩ := phase_first a h hr hx ad lo named iy wy ey ny
     cases seeds_apart _ left _ right (by dsimp only; omega) (by dsimp only; omega)
     exact Exec.ne_of_conflict wx ix unit atomic (lx.one inj left ly)
   · intro y x rf no
@@ -105,8 +105,8 @@ theorem secure_phase
     rcases (phase_form a h hr hx ad lo ix (.inr wx) ex).2.2 with ⟨ox,place⟩|⟨nx,_⟩
     · exact ad.cohCause x y (.inr (.inl co)) (phase_cause a h hr hx ad lo hi wo.1 ey ny ex ox place)
     obtain ⟨name,inj,_,named,_⟩ := id hx
-    obtain ⟨_,_,_,left,lx,_,_⟩ := phase_first a h hr hx ad lo named ix wx ex nx
-    obtain ⟨_,_,_,right,ly,_,_⟩ := phase_first a h hr hx ad lo named hi wo.1 ey ny
+    obtain ⟨_,_,left,lx,_,_⟩ := phase_first a h hr hx ad lo named ix wx ex nx
+    obtain ⟨_,_,right,ly,_,_⟩ := phase_first a h hr hx ad lo named hi wo.1 ey ny
     cases seeds_apart _ left _ right (by dsimp only; omega) (by dsimp only; omega)
     rw [lx.one inj left ly] at co
     exact ad.wf.co_irrefl _ co

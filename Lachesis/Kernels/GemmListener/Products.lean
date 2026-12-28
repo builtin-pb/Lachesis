@@ -167,7 +167,7 @@ theorem eightB (h : Setup k d) {r o : Nat} (hr : r < 4) (ho : o + 8 ≤ smBytes)
   rw [mb, by_]; exact h.bytesAll t hr ho (by decide) ha (by decide)
 
 /-- A line for one entry that is no meeting: where its step is always one that the entry has, telling the thread nothing. -/
-theorem Go.entry (h : Setup k d) {x : Instr Reg} {e : Act} (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, x)) (hi : i = pc) (hm : mm = m) (hl : le = true → q.fl = true) (he : e.isMeet = false ∧ ∀ s v, e ≠ .answer s v)
+theorem Go.entry (h : Setup k d) {x : Instr Reg} {e : Act} (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, x)) (hi : i = pc) (hm : mm = m) (hl : le = true → q.fl = true) (he : e.isMeet = false ∧ ∀ s v, e ≠ .answer s v)
     (can : ∀ s, At s pc m cl q b → Can (env k d t) s x) (did : ∀ s r z, At s pc m cl q b → Took (env k d t) s x r z → Did k d t.1 (wp t) (ln t) i s.meets e q r s.meets q ∧ z = s.adv)
     (cont : Go k d t a n (pc + 1) m cl q b F) : Go k d t a (n + 1) pc m cl q b (⟨v, j, i, mm, e, le⟩ :: F) :=
   .step h hp hc can fun s r z hs ht => by
@@ -175,7 +175,7 @@ theorem Go.entry (h : Setup k d) {x : Instr Reg} {e : Act} (hp : Nat.blt pc 1952
     exact .inl ⟨_, q, _, _, _, _, F, .did (hm.trans hs.mt) hl hd (fun _ hx => by rw [he.1] at hx; cases hx) (fun s v hx => absurd hx (he.2 s v)) (fun i n hx => by simp only at hx; rw [hx] at he; cases he.1), hs.next, cont⟩
 
 /-- A load of 32 columns of the lane's row. Behind a wrong base the line may have no step. -/
-theorem Go.tcld (h : Setup k d) {ds : List Reg} {A u : Nat} {y : Src Reg} (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, .tcLd .s32x32b false ds y 0 0)) (hi : i = pc) (hm : mm = m) (hV : 0 < v) (hd : ds.length = 32 ∧ ds.Nodup)
+theorem Go.tcld (h : Setup k d) {ds : List Reg} {A u : Nat} {y : Src Reg} (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, .tcLd .s32x32b false ds y 0 0)) (hi : i = pc) (hm : mm = m) (hV : 0 < v) (hd : ds.length = 32 ∧ ds.Nodup)
     (ha : opd (win t) b y = some u) (hu : u = (q.ptr + A) % 2 ^ 32) (hw : 4 ≤ wp t) (hA : ∃ c, A = (wp t - 4) * 2 ^ 21 + c ∧ c + 32 ≤ 512) (hb : ∀ x e, b.lookup x = some e → x ∉ ds)
     (cont : ∀ q' : St, q' = { q with sums := q'.sums, slip := q'.slip } → Go k d t a n (pc + 1) (m + 1) cl q' (ds.zipIdx.map (fun p => (p.1, q'.sums p.2)) ++ b) F) : Go k d t a (n + 1) pc m cl q b (⟨v, j, i, mm, .tcld A, false⟩ :: F) := by
   subst hi hm
@@ -278,7 +278,7 @@ theorem Go.tcld (h : Setup k d) {ds : List Reg} {A u : Nat} {y : Src Reg} (hp : 
     exact .loose h0 (.inr (.inl ⟨_, rfl⟩)) (.fail _ _ _) (.inr ⟨rfl, .inr ⟨by rw [hu], rfl⟩⟩) rfl
 
 /-- A product of 32 of a stage's 128 numbers, for both blocks of the pair. -/
-theorem Go.mma (h : Setup k d) {s c g e g' : Nat} {acc : Bool} {dr ar br ir er : Src Reg} {m0 m1 m2 m3 m4 m5 m6 m7 : Src Reg} (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, .mma .f8f6f4 dr 0 ar none br ir [m0, m1, m2, m3, m4, m5, m6, m7] none er)) (hi : i = pc) (hm : mm = m) (hl : le = true → q.fl = true)
+theorem Go.mma (h : Setup k d) {s c g e g' : Nat} {acc : Bool} {dr ar br ir er : Src Reg} {m0 m1 m2 m3 m4 m5 m6 m7 : Src Reg} (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, .mma .f8f6f4 dr 0 ar none br ir [m0, m1, m2, m3, m4, m5, m6, m7] none er)) (hi : i = pc) (hm : mm = m) (hl : le = true → q.fl = true)
     (hd : opd (win t) b dr = some ((q.ptr + 128 * c) % 2 ^ 32)) (ha : opd (win t) b ar = some (prodOf s g c acc).a) (hb : opd (win t) b br = some (prodOf s g c acc).b) (hr : opd (win t) b ir = some 270532624) (he : opd (win t) b er = some e) (hacc : acc = decide (e ≠ 0))
     (hms : ∀ x ∈ [m0, m1, m2, m3, m4, m5, m6, m7], opd (win t) b x = some 0) (hs : s < 8) (hc' : c < 4) (hg : g < 4) (eg : g' = g)
     (cont : Go k d t a n (pc + 1) m cl q b F) : Go k d t a (n + 1) pc m cl q b (⟨v, j, i, mm, .mma s c acc g', le⟩ :: F) := by
@@ -302,7 +302,7 @@ theorem Go.mma (h : Setup k d) {s c g e g' : Nat} {acc : Bool} {dr ar br ir er :
       exact .inl ⟨_, q, _, _, _, _, F, loose hx h1, hx.next, cont⟩
 
 /-- A commit's signals to the barrier at `o` in the blocks that the mask names. -/
-theorem Go.commit (h : Setup k d) {ds : List Nat} {o o' u : Nat} {y cm : Src Reg} (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, .commit y (some cm))) (hi : i = pc) (hm : mm = m) (hl : le = true → q.fl = true)
+theorem Go.commit (h : Setup k d) {ds : List Nat} {o o' u : Nat} {y cm : Src Reg} (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, .commit y (some cm))) (hi : i = pc) (hm : mm = m) (hl : le = true → q.fl = true)
     (ha : opd (win t) b y = some (adr (rk k t.1) o)) (hb : opd (win t) b cm = some u) (hu : u < 16) (hds : ds = (List.range 4).filter u.testBit) (hne : ds ≠ []) (ho : o + 8 ≤ smBytes ∧ o % 8 = 0) (eo : o' = o)
     (cont : Go k d t a n (pc + 1) m cl q b F) : Go k d t a (n + 1) pc m cl q b (⟨v, j, i, mm, .commit o' ds, le⟩ :: F) := by
   subst hds eo
@@ -325,7 +325,7 @@ theorem ask_eq {env : Env Reg Loc} {s : State} {y z : Src Reg} {A B e : Nat} (ha
   simp only [Instr.step, ha, hb, Option.bind_eq_bind, Option.bind_some, Option.pure_def, ↓reduceIte]
 
 /-- The request for a square: its answer goes to all four blocks. -/
-theorem Go.ask (h : Setup k d) {s : Nat} {y z : Src Reg} (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, .tryCancel y z true)) (hi : i = pc) (hm : mm = m) (hl : le = true → q.fl = true)
+theorem Go.ask (h : Setup k d) {s : Nat} {y z : Src Reg} (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, .tryCancel y z true)) (hi : i = pc) (hm : mm = m) (hl : le = true → q.fl = true)
     (ha : opd (win t) b y = some (adr (rk k t.1) (respAt s))) (hb : opd (win t) b z = some (adr (rk k t.1) (ansAt s))) (hs : s < 2)
     (cont : Go k d t a n (pc + 1) m cl q b F) : Go k d t a (n + 1) pc m cl q b (⟨v, j, i, mm, .ask s, le⟩ :: F) := by
   have hb' : smBytes = 230400 := rfl

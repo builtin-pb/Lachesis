@@ -53,9 +53,9 @@ inductive Origin : Nat → Nat → Arr → Nat → Nat → Prop
   | inverse (active : slot t < 8*rows k) (valid : V.expert (slot t) < 256) :
     Origin (R.mapsAt+17) 0 .tokenAt (V.place (slot t)) (slot t/8)
   | padded (last : lastWarp t) (won : chosen t) :
-    Origin (R.j+24) 0 .padded 0 (first k V.expert 256)
+    Origin (R.j+25) 0 .padded 0 (first k V.expert 256)
   | tiles (last : lastWarp t) (won : chosen t) :
-    Origin (R.j+25) 0 .tiles 0 (upTo k V.expert 256)
+    Origin (R.j+26) 0 .tiles 0 (upTo k V.expert 256)
   | batch {i j} (op : (i,.batch j) ∈ R.zs) :
     Origin i 0 .batch (upTo k V.expert (tid t)+j) (tid t)
   | limit {i j} (op : (i,.limit j) ∈ R.zs) :

@@ -11,7 +11,7 @@ open Front Exec Finish
 variable {S : Launches} {C : Calls} {H : History S C} {D : H.Sends}
     {F : Flags H} {j s r v : Nat} {e w : H.E}
 
-private theorem receipt_word {t : S.Thread} {P : H.Prefix t (fun _ => True)} {n z u : Nat}
+private theorem receipt_word {t : S.Thread} {P : H.Prefix t (Router.PairSupplied (S:=S) t.1)} {n z u : Nat}
     (p : Send.Plan P j s n z u) (hu : u < 8) (yes : p.last.bid.chosen) :
     (P.recd (countAt p.triggerAt n u+23)).own[0]? =
       some [.acc ⟨heapBytes t.1.val u (At.received (bank (p.last.count.phase.get 0)) s) 4,
@@ -73,10 +73,10 @@ private theorem copy_of_sent (hw : D.Sent j s r w) :
   let p := D.plan t hk
   let n := C.rows (t.1.val/48) (t.1.val%8)
   have pa := D.aligned t hk
-  obtain ⟨f,hf,po⟩ := previous pa ev (i:=postAt p.triggerAt n t.2.2.val+4) (k:=0)
+  obtain ⟨f,hf,po⟩ := previous pa ev (i:=postAt p.triggerAt n t.2.2.val+5) (k:=0)
     (x:=.fence (.thread .release .sys)) (by unfold p n; omega)
     (by rw [Send.Plan.triggerAt,release_at p.post.path (by omega) yes]; rfl)
-  have lt : countAt p.triggerAt n t.2.2.val+23 < postAt p.triggerAt n t.2.2.val+4 := by
+  have lt : countAt p.triggerAt n t.2.2.val+23 < postAt p.triggerAt n t.2.2.val+5 := by
     rw [postAt,flagAt,ite_eq_left hr]; omega
   obtain ⟨e,he,pf⟩ := previous pa hf lt (receipt_word p hr yes)
   exact ⟨e,f,⟨t,hk,idx,rfl,yes,_,he⟩,⟨t,_,_,hf,po⟩,

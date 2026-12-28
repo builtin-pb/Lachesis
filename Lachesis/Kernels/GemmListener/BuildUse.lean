@@ -11,20 +11,20 @@ open Front Flow Exec Ans
 
 variable {k : KLaunch} {d : KDecoded} {runs : Thread k → List Rec} {st : Thread k → Nat → State} {E : Type} {H : Exec (ids (Thread k) Nat Nat Loc) E} {a : Thread k → Nat → Nat} {N : Thread k → Nat}
 
-/-- The readers of a cluster, by their block's rank and their number in it. -/
-abbrev Reader : Type := {p : Fin 4 × Fin 256 // p.2.val / 32 = 1 → p.1.val = 0}
-theorem reader_card : Fintype.card Reader = 928 := by
+/-- The readers of a cluster, by their block's rank and their number in it; a listener's place is its warp's first, whichever lane is elected. -/
+abbrev Reader : Type := {p : Fin 4 × Fin 256 // (p.2.val / 32 = 1 → p.1.val = 0) ∧ (p.2.val / 32 = 3 → p.1.val % 2 = 1 ∧ p.2.val = 96)}
+theorem reader_card : Fintype.card Reader = 802 := by
   rw [Fintype.card_subtype]; decide +kernel
 
 /-- What the asking warp does before it asks for answer `v`. -/
-def askW (v : Nat) : Entry := ⟨v + 1, 0, 713, m0 1 + v, .wait (backAt (v % 2)) (odd (v / 2)) .relaxed .cluster, false⟩
-def armE (l v : Nat) : Entry := ⟨v + 1, 0, 719, m0 1 + v, .arrive l (ansAt (v % 2)) 16 .release .cta, false⟩
+def askW (v : Nat) : Entry := ⟨v + 1, 0, 740, m0 1 + v, .wait (backAt (v % 2)) (odd (v / 2)) .relaxed .cluster, false⟩
+def armE (l v : Nat) : Entry := ⟨v + 1, 0, 746, m0 1 + v, .arrive l (ansAt (v % 2)) 16 .release .cta, false⟩
 /-- The first and the last thing that a reader does for answer `v`. -/
 def gotE (k : KLaunch) (c w v : Nat) : Entry := readE k c w v 0 (.wait (ansAt (v % 2)) (odd (v / 2 + 1)) .acquire .cta)
 def retE (k : KLaunch) (c w v : Nat) : Entry := readE k c w v 4 (.arrive 0 (backAt (v % 2)) 0 .relaxed .cluster)
 
 /-- Thread `u` is reader `p` of the cluster whose first block is `L`. -/
-def Is (L : Nat) (p : Reader) (u : Thread k) : Prop := u.1.val = bl k L p.1.1 ∧ u.2.val = p.1.2
+def Is (L : Nat) (p : Reader) (u : Thread k) : Prop := u.1.val = bl k L p.1.1 ∧ u.2.val = if p.1.2.val = 96 then 96 + chosen k u.1 3 else p.1.2
 
 section
 variable (H) (T : Track k d runs st a N) (L s : Nat)
@@ -39,24 +39,38 @@ section
 variable {T : Track k d runs st a N} (V : View k d runs st H) (hh : Heeded runs st H a) {t u : Thread k} {i i' j n c o L s m v : Nat} {x y : Entry} {r : Rec} {e e' f : E} {p : Reader} {z0 : Ev Loc}
 include V
 
-theorem Is.reads (hL : L < k.nctas) (h : Is L p u) : Ans.Reads k u.1 (wp u) := by
-  have e : wp u = p.1.2.val / 32 := by change u.2.val / 32 = _; rw [h.2]
-  rw [Ans.Reads, e, h.1, V.set.rk_bl hL p.1.1.isLt]; exact p.2
+theorem Is.reads (hL : L < k.nctas) (h : Is L p u) : Ans.Reads k u.1 (wp u) (ln u) (el u) := by
+  have h1 := chosen_lt (k := k) u.1 3
+  have h2 := h.2
+  have e : wp u = p.1.2.val / 32 := by change u.2.val / 32 = _; split at h2 <;> omega
+  have hr : rk k u.1 = p.1.1 := by rw [h.1, V.set.rk_bl hL p.1.1.isLt]
+  rw [Ans.Reads, e, hr]
+  refine ⟨p.2.1, fun h3 => ⟨(p.2.2 h3).1, ?_⟩⟩
+  rw [ite_eq_left (p.2.2 h3).2] at h2
+  rw [el, e, h3]; change u.2.val % 32 = _; omega
 omit V in
-theorem Is.eq (h : Is L p t) (h' : Is L p u) : t = u := Prod.ext (Fin.ext (h.1.trans h'.1.symm)) (Fin.ext (h.2.trans h'.2.symm))
+theorem Is.eq (h : Is L p t) (h' : Is L p u) : t = u := by
+  have e : t.1 = u.1 := Fin.ext (h.1.trans h'.1.symm)
+  exact Prod.ext e (Fin.ext (by rw [h.2, h'.2, e]))
 /-- Every thread that reads answers is a reader of its cluster. -/
-theorem is_of (hr : Ans.Reads k u.1 (wp u)) (hL : World.clu u = L) : ∃ p, Is L p u := by
+theorem is_of (hr : Ans.Reads k u.1 (wp u) (ln u) (el u)) (hL : World.clu u = L) : ∃ p, Is L p u := by
   have h1 := V.set.rk_lt u.1
-  refine ⟨⟨(⟨rk k u.1, h1⟩, ⟨u.2, V.set.tid u⟩), hr⟩, ?_, rfl⟩
-  rw [← hL]; unfold World.clu; rw [V.set.bl_bl u.1.isLt (by decide) h1, V.set.bl_rk u.1.isLt]
+  have h2 : u.1.val = bl k L (rk k u.1) := by rw [← hL]; unfold World.clu; rw [V.set.bl_bl u.1.isLt (by decide) h1, V.set.bl_rk u.1.isLt]
+  have h3 := V.set.tid u
+  have e : u.2.val = 32 * wp u + ln u := (Nat.div_add_mod _ _).symm
+  by_cases hw : wp u = 3
+  · obtain ⟨h4, h5⟩ := hr.2 hw
+    exact ⟨⟨(⟨rk k u.1, h1⟩, ⟨96, by decide⟩), fun h : 96 / 32 = 1 => absurd h (by decide), fun _ => ⟨h4, rfl⟩⟩, h2, by rw [e, h5, el, hw]; rfl⟩
+  · have hl := ln_lt u
+    exact ⟨⟨(⟨rk k u.1, h1⟩, ⟨u.2, h3⟩), hr.1, fun h => (hw h).elim⟩, h2, by rw [ite_eq_right (by dsimp only; omega)]⟩
 
 /-- What a thread does for an answer of its own is on its list. -/
-theorem reads_on (h : Ans.Reads k u.1 (wp u)) (hv : v < N u) : gotE k u.1 (wp u) v ∈ plan a N u ∧ readE k u.1 (wp u) v 1 (.answer (v % 2) v) ∈ plan a N u ∧ readE k u.1 (wp u) v 2 (.fence (.proxy (.sp .shared))) ∈ plan a N u ∧
+theorem reads_on (h : Ans.Reads k u.1 (wp u) (ln u) (el u)) (hv : v < N u) : gotE k u.1 (wp u) v ∈ plan a N u ∧ readE k u.1 (wp u) v 1 (.answer (v % 2) v) ∈ plan a N u ∧ readE k u.1 (wp u) v 2 (.fence (.proxy (.sp .shared))) ∈ plan a N u ∧
     readE k u.1 (wp u) v 3 (.fence (.restricted (.sharedCta true))) ∈ plan a N u ∧ retE k u.1 (wp u) v ∈ plan a N u := by
   have := reads_mem (l := ln u) (W := el u) (a := a u) h hv
   simp only [reading, List.forall_mem_cons] at this
   exact ⟨this.1, this.2.1, this.2.2.1, this.2.2.2.1, this.2.2.2.2.1⟩
-theorem asks_on (hw : wp u = 1) (hr : rk k u.1 = 0) (hv : v < N u) : askW v ∈ plan a N u ∧ (⟨v + 1, 0, 714, m0 1 + v, .fence (.restricted (.sharedCluster true)), false⟩ : Entry) ∈ plan a N u ∧ (⟨v + 1, 0, 727, m0 1 + v + 1, .fence (.thread .release .cta), true⟩ : Entry) ∈ plan a N u ∧ askE v ∈ plan a N u := by
+theorem asks_on (hw : wp u = 1) (hr : rk k u.1 = 0) (hv : v < N u) : askW v ∈ plan a N u ∧ (⟨v + 1, 0, 741, m0 1 + v, .fence (.restricted (.sharedCluster true)), false⟩ : Entry) ∈ plan a N u ∧ (⟨v + 1, 0, 754, m0 1 + v + 1, .fence (.thread .release .cta), true⟩ : Entry) ∈ plan a N u ∧ askE v ∈ plan a N u := by
   have := asks_mem (l := ln u) (W := el u) (a := a u) hr hv
   simp only [List.forall_mem_cons] at this
   unfold plan; unfold el at this ⊢; rw [hw] at this ⊢
@@ -67,7 +81,7 @@ theorem lt_of_got (h : gotE k u.1 (wp u) v ∈ plan a N u) : v < N u := by
   rcases this.2.2 (by unfold ansAt; omega) (by unfold ansAt; omega) with ⟨-, v', hv', h⟩ | ⟨-, -, h⟩
   · have := congrArg Entry.v h; simp only [readE] at this; omega
   · unfold ansAt at h; omega
-theorem lt_of_ret (h : retE k u.1 (wp u) v ∈ plan a N u) : Ans.Reads k u.1 (wp u) ∧ v < N u := by
+theorem lt_of_ret (h : retE k u.1 (wp u) v ∈ plan a N u) : Ans.Reads k u.1 (wp u) (ln u) (el u) ∧ v < N u := by
   have := only h; unfold Only at this; simp only [retE, readE] at this
   obtain ⟨h1, v', hv', h⟩ := this trivial (by unfold backAt; omega) (by unfold backAt; omega)
   have := congrArg Entry.v h; simp only at this; exact ⟨h1, by omega⟩
@@ -122,7 +136,7 @@ theorem Zeroed.fp {z : E} {cnt : Nat} (h : Zeroed T H c o cnt z) : H.fp z = mb c
   obtain ⟨u, i, x, n, rfl, h1, h2, h3, h4⟩ := h; simp [Exec.fp, h4, Ev.fp]
 
 /-- Once a thread has left the opening, all barriers of its cluster's slots are set up. -/
-theorem zeroed (hf : H.ev f = .own t (t, i) j z0) (hy : T.tag t i = some y) (hv : 0 < y.v) (hz : tcEv z0 = false) {r cnt : Nat} (hr : r < 4) (hs : s < 2) (ho : o = ansAt s ∧ cnt = 1 ∨ o = backAt s ∧ cnt = 928) : ∃ z, Zeroed T H (bl k t.1 r) o cnt z := by
+theorem zeroed (hf : H.ev f = .own t (t, i) j z0) (hy : T.tag t i = some y) (hv : 0 < y.v) (hz : tcEv z0 = false) {r cnt : Nat} (hr : r < 4) (hs : s < 2) (ho : o = ansAt s ∧ cnt = 1 ∨ o = backAt s ∧ cnt = 802) : ∃ z, Zeroed T H (bl k t.1 r) o cnt z := by
   obtain ⟨u, h1, h2, h3⟩ := V.thread (bl k t.1 r) 4 (chosen k (bl k t.1 r) 4) (V.set.bl_lt t.1.isLt hr) (by decide) (chosen_lt _ _)
   obtain ⟨x, hx, hxa⟩ : ∃ x ∈ slotInits (wp u), x.act = .init o cnt := by
     simp only [slotInits, List.mem_cons, List.not_mem_nil, or_false]
@@ -174,7 +188,7 @@ theorem arm_ask {q z : E} (hL : rk k L = 0) (hs : s < 2) (h : ArmP H T L s z m q
     have := (stands (Track.mem ht)).2; simp only [armE] at this
     obtain ⟨-, -, -, v, hv, h⟩ := this.2.2.2 (by unfold ansAt; omega) (by unfold ansAt; omega)
     have := congrArg Entry.v h; simp only at this; omega
-  obtain ⟨i', hi, ht'⟩ := Track.Came.all V (.inl ht) (asks_on V hw (hu ▸ hL) hv).1 (.inr ⟨rfl, .inr ⟨rfl, show 713 < 719 by decide⟩⟩) rfl
+  obtain ⟨i', hi, ht'⟩ := Track.Came.all V (.inl ht) (asks_on V hw (hu ▸ hL) hv).1 (.inr ⟨rfl, .inr ⟨rfl, show 740 < 746 by decide⟩⟩) rfl
   obtain ⟨z', q', hq⟩ := wait_ev V ht' (ask_act hs) (.of he) hi
   have hww : H.Writes q := by simp [Exec.Writes, acc?, he, Op.mapR, Op.writes]
   exact ⟨⟨ln u, Nat.mod_lt _ (by decide)⟩, q', ⟨u, i', z', hu, hw, rfl, hv, ht', hu ▸ hq⟩, before_wait V hq rfl he (.inl hi) (.inr ⟨.inl hww, .inr (by simp [Exec.strong, scope?, acc?, he, Op.mapR, Op.scope?])⟩)⟩
@@ -182,7 +196,7 @@ omit hh in
 /-- The asking lanes read each answer themselves before they ask again. -/
 theorem ask_got {m' : Nat} {q : E} {l : Fin 32} (hL : rk k L = 0) (hL0 : bl k L 0 = L) (hs : s < 2) (h : AskP H T L s l m q) (hm : m' < m) : ∃ p q', GotP H T L s p m' q' ∧ H.Before q' q := by
   obtain ⟨u, i, z, hu, hw, hl, hv, ht, he⟩ := h
-  have hr : Ans.Reads k u.1 (wp u) := by rw [hw, hu]; exact fun _ => hL
+  have hr : Ans.Reads k u.1 (wp u) (ln u) (el u) := by rw [hw, hu]; exact ⟨fun _ => hL, nofun⟩
   obtain ⟨p, hp⟩ := is_of V hr (L := L) (by unfold World.clu; rw [hu, hL0])
   obtain ⟨i', hi, ht'⟩ := Track.Came.all V (.inl ht) (reads_on V hr (show 2 * m' + s < N u by omega)).1 (.inl (by simp only [askW, gotE, readE]; omega)) rfl
   obtain ⟨z', q', hq⟩ := wait_ev V ht' (got_act hs) (.of he) hi
@@ -254,7 +268,7 @@ theorem ans_upd {z b : E} {r cnt : Nat} (hr4 : r < 4) (hL : L < k.nctas) (hL0 : 
     exact ⟨t, j, n, by rw [h6]; exact h8⟩
 
 /-- **Two words of a slot, and who comes to them**: at `zb` its readers give back their use, at `zr p` reader `p` waits. -/
-noncomputable def slot (T : Track k d runs st a N) (hL : L < k.nctas) (hL0 : bl k L 0 = L) (hs : s < 2) {zb : E} (hb : Zeroed T H L (backAt s) 928 zb) {zr : Reader → E} (hr : ∀ p : Reader, Zeroed T H (bl k L p.1.1) (ansAt s) 1 (zr p)) : Slot H Reader (Fin 32) :=
+noncomputable def slot (T : Track k d runs st a N) (hL : L < k.nctas) (hL0 : bl k L 0 = L) (hs : s < 2) {zb : E} (hb : Zeroed T H L (backAt s) 802 zb) {zr : Reader → E} (hr : ∀ p : Reader, Zeroed T H (bl k L p.1.1) (ansAt s) 1 (zr p)) : Slot H Reader (Fin 32) :=
   have hrk : rk k L = 0 := by have := V.set.rk_bl hL (r := 0) (by decide); rwa [hL0] at this
   { zb, zr, ask := AskP H T L s, arm := ArmP H T L s, got := GotP H T L s, ret := RetP H T L s
     back := by rw [reader_card]; exact hb.loose V hh (by unfold backAt; omega)

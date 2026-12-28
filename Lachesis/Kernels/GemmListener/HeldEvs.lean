@@ -31,6 +31,7 @@ inductive Acc (c w l m : Nat) : Act → Access Loc Empty .thread → Prop
   | ptrPut {n} : Acc c w l m .alloc ⟨by_ c ptrAt 4, .write .weak n⟩
   | init {o cnt} (n : MbCount) (hn : n.1 = cnt) : Acc c w l m (.init o cnt) ⟨mb c o, .fresh n⟩
   | test {o odd rd s v} : Acc c w l m (.wait o odd rd s) ⟨mb c o, .read (.strong .relaxed s) (.test (.parity odd)) v⟩
+  | query {o odd s v} : Acc c w l m (.query o odd s) ⟨mb c o, .read (.strong .relaxed s) (.test (.parity odd)) v⟩
   | wait {o odd rd s v} : Acc c w l m (.wait o odd rd s) ⟨mb c o, .read (.strong rd s) (.wait (.parity odd)) v⟩
   | arrive {r o tx wr s v} : Acc c w l m (.arrive r o tx wr s) ⟨mb (bl k c r) o, .rmw (.strong (.relaxed, wr) s) (.mb 1 (tx : Nat)) (some .ret) v⟩
   | answer {s v u} : Acc c w l m (.answer s v) ⟨by_ c (respAt s) 16, .read .weak .ret u⟩
@@ -130,6 +131,7 @@ theorem Did.acc (h : Did k d c w l p m x q r m' q') (h0 : q.ptr = 0) {b : Access
   case init n hn => simp at hs; subst hs; simp at hb; subst hb; exact .init n hn
   case fence | commitG | waitRead => simp at hs; subst hs; simp at hb
   case wait => simp at hs; rcases hs with rfl | rfl <;> simp at hb <;> subst hb <;> [exact .test; exact .wait]
+  case query => simp at hs; subst hs; simp at hb; subst hb; exact .query
   case arrive => simp at hs; subst hs; simp at hb; subst hb; exact .arrive
   case ask | load | store | mma | commit => simp at hs; subst hs; simp at hb
   case answer => simp at hs; subst hs; simp at hb; subst hb; exact .answer

@@ -9,9 +9,11 @@ namespace Lachesis.TopK
 open Front
 noncomputable section
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 /-- The least, or the greatest, of eight numbers. -/
 def m8 (f : Nat → Nat → Nat) (x : Nat → Nat) : Nat := f (f (f (f (f (f (f (x 0) (x 1)) (x 2)) (x 3)) (x 4)) (x 5)) (x 6)) (x 7)
+omit [Behind] in
 theorem m8_min (x : Nat → Nat) : (∀ j < 8, m8 min x ≤ x j) ∧ ∃ j < 8, m8 min x = x j := by
   unfold m8
   refine ⟨fun j hj => ?_, ?_⟩
@@ -19,6 +21,7 @@ theorem m8_min (x : Nat → Nat) : (∀ j < 8, m8 min x ≤ x j) ∧ ∃ j < 8, 
     all_goals omega
   · have pk := fun {a b : Nat} (ha : ∃ j < 8, a = x j) (hb : ∃ j < 8, b = x j) => (min_or a b).elim (fun e => (by rw [e]; exact ha : ∃ j < 8, min a b = x j)) fun e => by rw [e]; exact hb
     exact pk (pk (pk (pk (pk (pk (pk ⟨0, by omega, rfl⟩ ⟨1, by omega, rfl⟩) ⟨2, by omega, rfl⟩) ⟨3, by omega, rfl⟩) ⟨4, by omega, rfl⟩) ⟨5, by omega, rfl⟩) ⟨6, by omega, rfl⟩) ⟨7, by omega, rfl⟩
+omit [Behind] in
 theorem m8_max (x : Nat → Nat) : (∀ j < 8, x j ≤ m8 max x) ∧ ∃ j < 8, m8 max x = x j := by
   unfold m8
   refine ⟨fun j hj => ?_, ?_⟩
@@ -26,10 +29,12 @@ theorem m8_max (x : Nat → Nat) : (∀ j < 8, x j ≤ m8 max x) ∧ ∃ j < 8, 
     all_goals omega
   · have pk := fun {a b : Nat} (ha : ∃ j < 8, a = x j) (hb : ∃ j < 8, b = x j) => (max_or a b).elim (fun e => (by rw [e]; exact ha : ∃ j < 8, max a b = x j)) fun e => by rw [e]; exact hb
     exact pk (pk (pk (pk (pk (pk (pk ⟨0, by omega, rfl⟩ ⟨1, by omega, rfl⟩) ⟨2, by omega, rfl⟩) ⟨3, by omega, rfl⟩) ⟨4, by omega, rfl⟩) ⟨5, by omega, rfl⟩) ⟨6, by omega, rfl⟩) ⟨7, by omega, rfl⟩
+omit [Behind] in
 theorem w8_min {x : Nat → Nat} (hx : ∀ j < 8, x j < 2 ^ 32) : w8 (.min 32 false) ((List.range 4).map x) ((List.range 4).map fun i => x (4 + i)) = m8 min x := by
   have := hx 0 (by omega); have := hx 1 (by omega); have := hx 2 (by omega); have := hx 3 (by omega); have := hx 4 (by omega); have := hx 5 (by omega); have := hx 6 (by omega); have := hx 7 (by omega)
   simp only [w8, m8, show List.range 4 = [0, 1, 2, 3] from rfl, List.map_cons, List.map_nil, List.getD_cons_zero, List.getD_cons_succ, Nat.reduceAdd]
   rw [minU (y := x 1) (by omega) (by omega), minU (y := x 2) (by omega) (by omega), minU (y := x 3) (by omega) (by omega), minU (y := x 4) (by omega) (by omega), minU (y := x 5) (by omega) (by omega), minU (y := x 6) (by omega) (by omega), minU (y := x 7) (by omega) (by omega)]
+omit [Behind] in
 theorem w8_max {x : Nat → Nat} (hx : ∀ j < 8, x j < 2 ^ 32) : w8 (.max 32 false) ((List.range 4).map x) ((List.range 4).map fun i => x (4 + i)) = m8 max x := by
   have := hx 0 (by omega); have := hx 1 (by omega); have := hx 2 (by omega); have := hx 3 (by omega); have := hx 4 (by omega); have := hx 5 (by omega); have := hx 6 (by omega); have := hx 7 (by omega)
   simp only [w8, m8, show List.range 4 = [0, 1, 2, 3] from rfl, List.map_cons, List.map_nil, List.getD_cons_zero, List.getD_cons_succ, Nat.reduceAdd]
@@ -37,6 +42,7 @@ theorem w8_max {x : Nat → Nat} (hx : ∀ j < 8, x j < 2 ^ 32) : w8 (.max 32 fa
 
 section
 variable {t : Thread k} {c : RsP}
+omit [Behind] in
 set_option maxRecDepth 100000 in
 theorem T12969_z (F m i p rm c1 c2 u : Nat) : ∃ X Y, rsA t c i p rm c1 c2 (T12969 (t := t) F (T12956 (t := t) F m)) (nz1 i) u c.nl = br (AluOp.apply (.not 1) [c.pb]) X (br u Y (rsA t c i p rm c1 c2 (T14632 (t := t) F (T12956 (t := t) F m)) c.nl)) := ⟨_, _, rfl⟩
 /-- The first round of three has been counted by SINGLE1's first phase. -/
@@ -51,6 +57,7 @@ variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) {M : Mem} {r : Nat}
 include h hρ
 
 omit h hρ in
+omit [Behind] in
 /-- A phase in which nothing is done. -/
 theorem Cta.idle {e : Nat → Env Reg Loc} {M0 : Mem} {Inp rdU O D : Loc → Prop} {first : Bool} {B N b : Nat} {Fin : Mem → (Nat → Tree) → Prop} {M : Mem} {Ts : Nat → Tree} (hO : ∀ l, O l → (M l).plain) (hD : ∀ l, first = true → b ≤ 1 → ¬D l)
     (hT : ∀ q < 1024, (Ts q).rests ∧ (Ts q).halts ∧ Free (e q) M0 Inp (fun _ => False) (fun _ => False) [] (0 + 1024 * 0) 0 (Ts q))
@@ -103,11 +110,11 @@ theorem Cta.differ {F B N b : Nat} {a : Nat → SgA} {lo hi : Nat → Nat} (hp0 
     Cta (eb h hρ r) (mem0 k d) (Given k) rdU O D false (B + 20) Fin (N + 2) b M Ts := by
   obtain ⟨m, rfl⟩ : ∃ m, F = m + 1 := ⟨F - 1, by omega⟩
   let Z (q : Nat) : Tree := rsA (tb h hρ r q) ((a q).rs r q) 0 (a q).p (a q).rm 0 0 (T14632 (t := tb h hρ r q) (m + 1) (T12956 (t := tb h hρ r q) (m + 1) m)) ((a q).rs r q).nl
-  have hZ (q : Nat) : ∃ K, Z q = .act (.bar 7827) K := rs_arr0
+  have hZ (q : Nat) : ∃ K, Z q = .act (.bar 7784) K := rs_arr0
   have hm1 : m8 min lo < 2 ^ 32 := by obtain ⟨j, hj, e⟩ := (m8_min lo).2; rw [e]; exact (hlo j hj).2
   have hm2 : m8 max hi < 2 ^ 32 := by obtain ⟨j, hj, e⟩ := (m8_max hi).2; rw [e]; exact (hhi j hj).2
   refine Cta.fixed (Z := Z) (lg := fun _ => []) (B := B + 19) (fun q l => q = 0 ∧ (l ∈ wd (blk h hρ r) 128 ∨ l ∈ wd (blk h hρ r) 256)) hO (fun _ h => by cases h) (fun _ _ _ hx => by cases hx) (fun _ _ _ _ _ hx => by cases hx) (fun q _ => by obtain ⟨K, e⟩ := hZ q; rw [e]; exact rfl) (fun q hq => ?_) (fun q hq => ?_)
-    fun M1 hpl1 hs1 _ Ts1 hT1 => .inr ⟨⟨7827, fun q hq => by rw [hT1 q hq]; exact hZ q⟩, fun Ts2 hT2 => ?_⟩
+    fun M1 hpl1 hs1 _ Ts1 hT1 => .inr ⟨⟨7784, fun q hq => by rw [hT1 q hq]; exact hZ q⟩, fun Ts2 hT2 => ?_⟩
   · rw [hT q hq]; exact Free.sg0 h hρ hr hq (by omega) (hp0 q hq) fun h0 l hl => ⟨h0, hl⟩
   · rw [hT q hq]; unfold sg0; rw [T12156_next]
     refine (Lw.sg8 h hρ (n := 10) (lo := lo) (hi := hi) hlo hhi (fun o h1 h2 => ⟨hrd o (by omega), (fun h => by cases h), id, by simp, fun t' _ _ h' => by rcases h'.2 with h' | h' <;> · obtain ⟨_, _, e⟩ := wd_mem.1 h'; have := sr_inj e; omega⟩) (G := sgG (tb h hρ r q) (m + 1) (a q)) ?_).mono (by omega)
@@ -117,8 +124,8 @@ theorem Cta.differ {F B N b : Nat} {a : Nat → SgA} {lo hi : Nat → Nat} (hp0 
     change Lw _ _ _ _ _ _ _ (rsA (tb h hρ r q) ((a q).rs r q) (a q).i (a q).p (a q).rm 0 0 (T12956 (t := tb h hρ r q) (m + 1) (m + 1)) ((a q).rs r q).nl)
     rw [(hp0 q hq).2, T12956_0 (hp0 q hq).1]
     exact .tau (.stop ⟨rfl, rfl⟩ (by obtain ⟨K, e⟩ := hZ q; change (Z q).rests; rw [e]; exact rfl))
-  · have hA {q : Nat} (hq : q < 1024) : ∃ K K', Ts2 q = .act (.arr 7828) K ∧ K [] = .act (.await 7829) K' := by rw [hT2 q hq, hT1 q hq]; exact rs_arr
-    refine Cta.idle (B := B + 19) hpl1 (fun _ h => by cases h) (fun q hq => by obtain ⟨K, _, e, _⟩ := hA hq; rw [e]; exact ⟨rfl, rfl, .inl rfl⟩) fun M2 Ts3 hs2 hT3 => .inl ⟨.inr ⟨7828, fun q hq => by rw [hT3 q hq]; exact hA hq⟩, fin M2 Ts3 (fun l => (hs2 l).trans (hs1 l fun _ _ _ hx => by cases hx)) fun q hq => by rw [hT3 q hq, hT2 q hq, hT1 q hq]; rfl⟩
+  · have hA {q : Nat} (hq : q < 1024) : ∃ K K', Ts2 q = .act (.arr 7785) K ∧ K [] = .act (.await 7786) K' := by rw [hT2 q hq, hT1 q hq]; exact rs_arr
+    refine Cta.idle (B := B + 19) hpl1 (fun _ h => by cases h) (fun q hq => by obtain ⟨K, _, e, _⟩ := hA hq; rw [e]; exact ⟨rfl, rfl, .inl rfl⟩) fun M2 Ts3 hs2 hT3 => .inl ⟨.inr ⟨7785, fun q hq => by rw [hT3 q hq]; exact hA hq⟩, fin M2 Ts3 (fun l => (hs2 l).trans (hs1 l fun _ _ _ hx => by cases hx)) fun q hq => by rw [hT3 q hq, hT2 q hq, hT1 q hq]; rfl⟩
 end
 end
 end Lachesis.TopK

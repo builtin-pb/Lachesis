@@ -31,7 +31,7 @@ theorem paid_exit {b : Word} {j : Nat}
   obtain ⟨t',p',n',ask,lt,made⟩ := Pays.awaited h real due pay
     (show Made t (wins ℓ t) c.spot from ⟨_,List.mem_of_getElem? slot,op,rfl⟩)
   obtain ⟨k,d,r',s',v,past,at_,active,dp,row,_,took⟩ := complete_call a h hr hx ad done (made (wins ℓ t'))
-  obtain ⟨o,sc,x,y,shape⟩ := ask.record h real took
+  obtain ⟨o,sc,x,y,shape,_⟩ := ask.record h real took
   obtain ⟨q,ev⟩ := hx.own_event (t:=t') (i:=k) (k:=1) (j:=0)
     (x := .acc ⟨b.fp,.read (.strong o sc) (.wait (.parity (n' % 2 == 0))) y⟩)
     (by rw [ownAt,row,Option.bind_some,shape];rfl)

@@ -27,12 +27,12 @@ theorem whole_value {n x : Nat} (ad : G.Admitted) (rd : G.Reads c) (size : ((G.f
 
 variable {σ z : State}
 include adm h hr hx ad key inj total
-/-- **What a strip's load leaves**: register `684 + e` holds the number that the read of the row's column `e` returned, from the
+/-- **What a strip's load leaves**: register `685 + e` holds the number that the read of the row's column `e` returned, from the
 turn's last multiply. -/
-theorem strip_loaded (low : kind s < 4) (did : Did runs s ⟨1,i,1,k,734⟩ m r) (few : k < 8)
-    (run : Took ((ℓ.prog text.program).env s) σ (callAt s ⟨1,i,1,k,734⟩ (data σ)) r z) {e : Nat} (he : e < 32) :
+theorem strip_loaded (low : kind s < 4) (did : Did runs s ⟨1,i,1,k,738⟩ m r) (few : k < 8)
+    (run : Took ((ℓ.prog text.program).env s) σ (callAt s ⟨1,i,1,k,738⟩ (data σ)) r z) {e : Nat} (he : e < 32) :
     ∃ c g x t w, G.ev g = .own s (s,m) 0 (.issue .tcLd) ∧ G.issueOf c = some g ∧ G.fp c = [.cell s.1 s.2.val (208 * (i % 2) + 32 * strip i k + e)] ∧ G.rv c = .num x ∧
-      z.regs (684 + e) = some x ∧ G.rf w (.cell s.1 s.2.val (208 * (i % 2) + 32 * strip i k + e)) c ∧ pair t = pair s ∧ Last G runs nm t i (rank s) w := by
+      z.regs (685 + e) = some x ∧ G.rf w (.cell s.1 s.2.val (208 * (i % 2) + 32 * strip i k + e)) c ∧ pair t = pair s ∧ Last G runs nm t i (rank s) w := by
   have lane := Stage.low_warp h low
   have small : strip i k < 8 := by unfold strip; split <;> omega
 
@@ -68,10 +68,10 @@ theorem strip_loaded (low : kind s < 4) (did : Did runs s ⟨1,i,1,k,734⟩ m r)
     ret (n := n) (by rw [rv];exact loaded)]
 
 /-- **`alpha`'s load** returned a number of the launch's four bytes, which its register keeps. -/
-theorem alpha_loaded (did : Did runs s ⟨0,0,0,0,157⟩ m r)
-    (run : Took ((ℓ.prog text.program).env s) σ (callAt s ⟨0,0,0,0,157⟩ (data σ)) r z) : ∃ c x, (∃ o, G.ev c = .own s (s,m) 0 o) ∧ G.rv c = .num x ∧
-    z.regs 141 = some x ∧ (G.fp c).length = 4 ∧ ∀ j < 4, ∃ l w, ℓ.allocLoc 1 (alpha ℓ + j) = some l ∧ (G.fp c)[j]? = some l ∧ G.IsInit w ∧ G.In w l ∧ G.rf w l c := by
-  change Took _ _ (.ld .weak (.sp .global) 4 [141] (.imm (alpha ℓ))) r _ at run
+theorem alpha_loaded (did : Did runs s ⟨0,0,0,0,147⟩ m r)
+    (run : Took ((ℓ.prog text.program).env s) σ (callAt s ⟨0,0,0,0,147⟩ (data σ)) r z) : ∃ c x, (∃ o, G.ev c = .own s (s,m) 0 o) ∧ G.rv c = .num x ∧
+    z.regs 130 = some x ∧ (G.fp c).length = 4 ∧ ∀ j < 4, ∃ l w, ℓ.allocLoc 1 (alpha ℓ + j) = some l ∧ (G.fp c)[j]? = some l ∧ G.IsInit w ∧ G.In w l ∧ G.rf w l c := by
+  change Took _ _ (.ld .weak (.sp .global) 4 [130] (.imm (alpha ℓ))) r _ at run
   obtain ⟨told,pick,step⟩ := run
   obtain ⟨ls,at_,four,byte⟩ : ∃ ls, (Prog.env (ℓ.prog text.program) s).elems (.sp .global) 4 1 (alpha ℓ) = some [ls] ∧ ls.length = 4 ∧
       ∀ j l, ls[j]? = some l → ℓ.allocLoc 1 (alpha ℓ + j) = some l := by

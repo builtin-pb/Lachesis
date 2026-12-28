@@ -1,4 +1,4 @@
-import Kernels.MoeGemmSecond.Flows
+import Kernels.MoeGemmSecond.Values
 
 /-! # The scales in the cells
 
@@ -6,7 +6,7 @@ The turned scales lie as the products read them: each row of a warp's 32 has fou
 -/
 
 namespace Lachesis.MoeGemmSecond
-open Front Exec Exec.Ring
+open Front Exec GemmListener.Ring
 open Flow (State)
 
 variable {k : KLaunch} {d : KDecoded}
@@ -43,7 +43,7 @@ set_option quotPrecheck false in
 local notation "Doo" => Do k d runs P ts H
 
 /-- **The turned scales**: lane `L` leaves, in its four words, the scales of the places `L`, `32 + L`, `64 + L` and `96 + L`. -/
-theorem turned (h : Play.Stg k d runs P ts H c g β 2 w) (hc : c < 148) (hg : g < 16 * its k c) {L q b : Nat} (hL : L < 32) (hq : q < 4) (hb : b < 4) (hl : H.In w (sm c (offB β (g % 8) + 16 * L + 4 * q + b))) :
+theorem turned (h : Play.Stg k d runs P ts H c g β 2 w) (hc : c < 148) (hg : g < 16 * its k c) {L q b : Nat} (hL : L < 32) (hq : q < 4) (hb : b < 4) (hl : H.In w (sm c (offB β (g % 8) + 16 * L + 4 * q + b))) (hrow : β = 2 → 128 * rowOf k (c + 148 * (g / 16)) + (32 * q + L) < count k (expertOf k (c + 148 * (g / 16)))) :
     Leaves H w (sm c (offB β (g % 8) + 16 * L + 4 * q + b)) (scaleOf k c g β (32 * q + L) b) := by
   cases h with
   | @turn t x i _ o n D hc' hw hβ hn h4 ho =>
@@ -80,7 +80,7 @@ theorem turned (h : Play.Stg k d runs P ts H c g β 2 w) (hc : c < 148) (hg : g 
     have hw0 := O.stage_from hst (.inl rfl) hc hg hR (List.mem_of_getElem? hfr) hrf
     rw [ite_eq_right (by omega)] at hw0
     obtain ⟨s1, s2, s3⟩ := spot_scale (q0 := 32 * jj + ln t) (b := b) hβ
-    have hfill := O.fill hw0 hc hg (by omega) (q1 := 0) (q0 := 32 * jj + ln t) (b := b) (by rw [s2]; decide) (by rw [s2]; simp only; omega) (by rw [s3]; exact hb)
+    have hfill := O.fill hw0 hc hg (by omega) (q1 := 0) (q0 := 32 * jj + ln t) (b := b) (by rw [s2]; decide) (by rw [s2]; simp only; omega) (by rw [s3]; exact hb) hrow (by omega)
     rw [s1, show offB β (g % 8) + (4 * (32 * jj + ln t) + b) = offB β (g % 8) + 128 * jj + 4 * ln t + b by omega] at hfill
     have hgot := O.gets hrf hfill hfr hob
     rw [O.bits_sm, hrv] at hgot
@@ -95,13 +95,13 @@ theorem turned (h : Play.Stg k d runs P ts H c g β 2 w) (hc : c < 148) (hg : g 
     exact hgot
 
 /-- **A row's scales in the cells**: column `q` of row `R` holds the four scales of place `32 q + R mod 32`. -/
-theorem scale_cell (h : ScaleW k d runs P ts H c g β w) (hc : c < 148) (hβ : β = 2 ∨ β = 3) {R : Nat} (hq : q < 4) (hl : H.In w (.cell c R (Play.colOfB β + q))) :
+theorem scale_cell (h : ScaleW k d runs P ts H c g β w) (hc : c < 148) (hβ : β = 2 ∨ β = 3) {R : Nat} (hq : q < 4) (hl : H.In w (.cell c R (Play.colOfB β + q))) (hrow : β = 2 → 128 * rowOf k (c + 148 * (g / 16)) + (32 * q + R % 32) < count k (expertOf k (c + 148 * (g / 16)))) :
     ∃ W, Leaves H w (.cell c R (Play.colOfB β + q)) W ∧ ∀ b < 4, bits W (8 * b) 8 = scaleOf k c g β (32 * q + R % 32) b := by
   obtain ⟨t, x, i, i0, ⟨fp, op⟩, w4, D, hw, hlead, hct, ⟨hg, h4⟩, hn, he, ⟨src, rfl⟩, hw4, hfp⟩ := h
   have hgt : g < 16 * its k t.1 := by rw [O.W.its_c hct]; exact hg
-  obtain ⟨mm, hm⟩ : ∃ mm, (⟨1, 64 * g + 6 + β, mm, .cp (offB β (g % 8)) (Play.colOfB β)⟩ : Entry) ∈ plan t := by
+  obtain ⟨mm, hm⟩ : ∃ mm, (⟨1, 64 * g + 7 + β, mm, .cp (offB β (g % 8)) (Play.colOfB β)⟩ : Entry) ∈ plan t := by
     have hl' : ln t = Elected k t.1 (wp t) := hlead
-    exact ⟨_, in1 k t.1 (wp t) (ln t = Elected k t.1 (wp t)) hw (by rw [hct]; unfold ld; omega) (g := g) hgt (y := ⟨1, 64 * g + 6 + β, 6 + 8 * g + g / 16 + 3, .cp (offB β (g % 8)) (Play.colOfB β)⟩) (by
+    exact ⟨_, in1 k t.1 (wp t) (ln t = Elected k t.1 (wp t)) hw (by rw [hct]; unfold ld; omega) (g := g) hgt (y := ⟨1, 64 * g + 7 + β, 6 + 8 * g + g / 16 + 3, .cp (offB β (g % 8)) (Play.colOfB β)⟩) (by
       unfold step1 step1b MoeGemmSecond.only; rcases hβ with rfl | rfl <;> simp [hl', h4, offB, Play.colOfB])⟩
   have hact : x.act = .cp (offB β (g % 8)) (Play.colOfB β) := by rw [O.entry D hm hn.1 hn.2]
   have hin : Loc.cell c R (Play.colOfB β + q) ∈ fp := by simpa [Exec.In, Exec.fp, he] using hl
@@ -138,7 +138,7 @@ theorem scale_cell (h : ScaleW k d runs P ts H c g β w) (hc : c < 148) (hβ : �
     obtain ⟨w', hrf⟩ := O.ha.wf.rf_total src _ hrd (List.mem_of_getElem? hfr)
     have hw2 := O.stage_from hst (.inr rfl) hc hg ⟨Nat.mod_lt _ (by decide), by omega, by omega, by omega⟩ (List.mem_of_getElem? hfr) hrf
     rw [ite_eq_left ⟨rfl, by omega⟩] at hw2
-    have := O.gets hrf (O.turned hw2 hc hg (Nat.mod_lt _ (by decide)) hq hb (O.ha.wf.rf_wf _ _ _ hrf).2.2.1) hfr hob
+    have := O.gets hrf (O.turned hw2 hc hg (Nat.mod_lt _ (by decide)) hq hb (O.ha.wf.rf_wf _ _ _ hrf).2.2.1 hrow) hfr hob
     rwa [O.bits_sm, hrv] at this
   obtain ⟨N, hN⟩ := O.num hrd hob
   rw [hrv] at hN; subst hN

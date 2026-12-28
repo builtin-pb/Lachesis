@@ -8,43 +8,43 @@ open Front Exec Ring
 variable {k : KLaunch} {d : KDecoded}
 
 section
-variable {c w V : Nat} {x : Entry} (h : Kind k c w V x) {r tx s : Nat} {wr : Wr} {sc : Scope} {ds : List Nat}
+variable {c w l W V : Nat} {x : Entry} (h : Kind k c w l W V x) {r tx s : Nat} {wr : Wr} {sc : Scope} {ds : List Nat}
 include h
 
 /-- Where the arrivals stand, by their barrier. -/
-theorem at_full (ha : x.act = .arrive r (fullAt s) tx wr sc) (hs : s < 8) : x.v ≤ V ∧ ∃ j < steps k, x.j = j + 1 ∧ (w = 2 ∧ base j + 5 < x.i ∨ w = 3 ∧ x.i = 1881) := by
+theorem at_full (ha : x.act = .arrive r (fullAt s) tx wr sc) (hs : s < 8) : x.v ≤ V ∧ ∃ j < steps k, x.j = j + 1 ∧ (w = 2 ∧ base j + 5 < x.i ∨ w = 3 ∧ l = W ∧ rk k c % 2 = 1 ∧ x.i = 1907) := by
   have := h.2; rw [ha] at this; dsimp only at this
   unfold fullAt emptyAt goAt askedAt ansAt temptyAt doneAt backAt at this
   rcases this with ⟨-, h⟩ | ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | h | ⟨⟨_, _, h⟩, -⟩ <;> first | exact h | omega
-theorem at_hear (ha : x.act = .arrive r (emptyAt s) tx wr sc) (hs : s < 8) : w = 3 ∧ x.lead = true ∧ x.v ≤ V ∧ ∃ j < steps k, x.j = j + 1 ∧ 1881 < x.i := by
+theorem at_hear (ha : x.act = .arrive r (emptyAt s) tx wr sc) (hs : s < 8) : w = 3 ∧ l = W ∧ rk k c % 2 = 1 ∧ x.v ≤ V ∧ ∃ j < steps k, x.j = j + 1 ∧ 1907 < x.i := by
   have := h.2; rw [ha] at this; dsimp only at this
   unfold fullAt emptyAt goAt askedAt ansAt temptyAt doneAt backAt at this
   rcases this with ⟨⟨_, _, h⟩, -⟩ | ⟨-, h⟩ | ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | h | ⟨⟨_, _, h⟩, -⟩ <;> first | exact h | omega
-theorem at_go (ha : x.act = .arrive r (goAt s) tx wr sc) (hs : s < 2) : x.v ≤ V ∧ x.j = 0 ∧ x.i = 409 := by
+theorem at_go (ha : x.act = .arrive r (goAt s) tx wr sc) (hs : s < 2) : x.v ≤ V ∧ x.j = 0 ∧ x.i = 412 := by
   have := h.2; rw [ha] at this; dsimp only at this
   unfold fullAt emptyAt goAt askedAt ansAt temptyAt doneAt backAt at this
   rcases this with ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | ⟨-, h⟩ | ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | h | ⟨⟨_, _, h⟩, -⟩ <;> first | exact h | omega
-theorem at_asked (ha : x.act = .arrive r (askedAt s) tx wr sc) (hs : s < 2) : x.v ≤ V ∧ x.j = 0 ∧ x.i = 708 := by
+theorem at_asked (ha : x.act = .arrive r (askedAt s) tx wr sc) (hs : s < 2) : x.v ≤ V ∧ x.j = 0 ∧ x.i = 735 := by
   have := h.2; rw [ha] at this; dsimp only at this
   unfold fullAt emptyAt goAt askedAt ansAt temptyAt doneAt backAt at this
   rcases this with ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | ⟨-, h⟩ | ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | h | ⟨⟨_, _, h⟩, -⟩ <;> first | exact h | omega
-theorem at_ans (ha : x.act = .arrive r (ansAt s) tx wr sc) (hs : s < 2) : x.v ≤ V ∧ x.j = 0 ∧ x.i = 719 := by
+theorem at_ans (ha : x.act = .arrive r (ansAt s) tx wr sc) (hs : s < 2) : x.v ≤ V ∧ x.j = 0 ∧ x.i = 746 := by
   have := h.2; rw [ha] at this; dsimp only at this
   unfold fullAt emptyAt goAt askedAt ansAt temptyAt doneAt backAt at this
   rcases this with ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | ⟨-, h⟩ | ⟨⟨_, _, h⟩, -⟩ | h | ⟨⟨_, _, h⟩, -⟩ <;> first | exact h | omega
-theorem at_tempty (ha : x.act = .arrive r (temptyAt s) tx wr sc) (hs : s < 4) : x.v ≤ V ∧ x.j = 0 ∧ x.i = 1715 := by
+theorem at_tempty (ha : x.act = .arrive r (temptyAt s) tx wr sc) (hs : s < 4) : x.v ≤ V ∧ x.j = 0 ∧ x.i = 1762 := by
   have := h.2; rw [ha] at this; dsimp only at this
   unfold fullAt emptyAt goAt askedAt ansAt temptyAt doneAt backAt at this
   rcases this with ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | ⟨-, h⟩ | h | ⟨⟨_, _, h⟩, -⟩ <;> first | exact h | omega
-theorem at_back (ha : x.act = .arrive r (backAt s) tx wr sc) (hs : s < 2) : x.v ≤ V ∧ (w = 2 ∧ x.j = steps k + 1 ∧ x.i = 536 ∨ w = 1 ∧ rk k c = 0 ∧ x.j = 0 ∧ x.i = 760 ∨ w = 0 ∧ x.j = 0 ∧ x.i = 845 ∨ 4 ≤ w ∧ x.j = 0 ∧ x.i = 1115 ∨ w = 3 ∧ x.j = steps k + 1 ∧ x.i = 1943) := by
+theorem at_back (ha : x.act = .arrive r (backAt s) tx wr sc) (hs : s < 2) : x.v ≤ V ∧ (w = 2 ∧ x.j = steps k + 1 ∧ x.i = 563 ∨ w = 1 ∧ rk k c = 0 ∧ x.j = 0 ∧ x.i = 787 ∨ w = 0 ∧ x.j = 0 ∧ x.i = 872 ∨ 4 ≤ w ∧ x.j = 0 ∧ x.i = 1160 ∨ w = 3 ∧ l = W ∧ rk k c % 2 = 1 ∧ x.j = steps k + 1 ∧ x.i = 1949) := by
   have := h.2; rw [ha] at this; dsimp only at this
   unfold fullAt emptyAt goAt askedAt ansAt temptyAt doneAt backAt at this
   rcases this with ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | ⟨⟨_, _, h⟩, -⟩ | h | ⟨-, h⟩ <;> first | exact h | omega
-theorem at_empty (ha : x.act = .commit (emptyAt s) ds) (hs : s < 8) : x.v ≤ V ∧ x.j ≠ 0 ∧ x.j ≤ steps k ∧ x.i = 961 := by
+theorem at_empty (ha : x.act = .commit (emptyAt s) ds) (hs : s < 8) : x.v ≤ V ∧ x.j ≠ 0 ∧ x.j ≤ steps k ∧ x.i = 1005 := by
   have := h.2; rw [ha] at this; dsimp only at this
   unfold emptyAt tfullAt at this
   rcases this with ⟨-, h1, ⟨-, h⟩ | ⟨⟨_, _, h⟩, -⟩⟩ <;> first | exact ⟨h1, h⟩ | omega
-theorem at_tfull (ha : x.act = .commit (tfullAt s) ds) (hs : s < 4) : x.v ≤ V ∧ x.j = steps k + 1 ∧ x.i = 976 := by
+theorem at_tfull (ha : x.act = .commit (tfullAt s) ds) (hs : s < 4) : x.v ≤ V ∧ x.j = steps k + 1 ∧ x.i = 1021 := by
   have := h.2; rw [ha] at this; dsimp only at this
   unfold emptyAt tfullAt at this
   rcases this with ⟨-, h1, ⟨⟨_, _, h⟩, -⟩ | ⟨-, h⟩⟩ <;> first | exact ⟨h1, h⟩ | omega
@@ -60,7 +60,7 @@ theorem clu_fin (h : u.1 = t.1) : clu u = clu t := by unfold clu; rw [h]
 include R
 
 /-- An arrival is an entry's. -/
-theorem arr_do {w : Wd} {m p : Nat} {a : E} (h : W.bars.arr w m p a) : ∃ (u : Thread k) (y : Entry) (i j : Nat) (y' : Ev Loc) (e : E), W.Do u i y j y' e ∧ w.Seat m p u y ∧ y ∈ W.prog u ∧ Kind k u.1 (wp u) (W.sq (clu u)) y := by
+theorem arr_do {w : Wd} {m p : Nat} {a : E} (h : W.bars.arr w m p a) : ∃ (u : Thread k) (y : Entry) (i j : Nat) (y' : Ev Loc) (e : E), W.Do u i y j y' e ∧ w.Seat m p u y ∧ y ∈ W.prog u ∧ Kind k u.1 (wp u) (ln u) (el u) (W.sq (clu u)) y := by
   obtain ⟨-, -, u, i, y, i0, hs, hh⟩ := h
   cases hh with
   | own D => exact ⟨u, y, i, _, _, _, D, hs, (R.mem D).1, kind (R.mem D).1⟩

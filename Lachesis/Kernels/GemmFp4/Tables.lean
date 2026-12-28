@@ -10,19 +10,19 @@ open Flow (Term Valuation State)
 set_option maxRecDepth 100000
 set_option maxHeartbeats 5000000
 
-def Role.setting (r : Role) : Setting := ⟨885,r.rank * PTX.ctaSharedWindow,mapaOf 2⟩
+def Role.setting (r : Role) : Setting := ⟨892,r.rank * PTX.ctaSharedWindow,mapaOf 2⟩
 
 /-- The registers followed. -/
 def Role.followed (r : Role) : List Nat :=
-  if r.w = 4 then [35,50,87,417,418,427,428,574,575,590]
-  else [35,46,47,74,76,97,102,110,596,597,598,599,600,601,635,636,637,638,639,641,642,643,644,645,646,647,648,649,650,651,652,676,802,803,804,805,806,815,816,844]
+  if r.w = 4 then [35,50,76,87,357,409,410,419,420,566,567,572,576,577,592]
+  else [35,46,47,74,76,93,98,598,599,600,601,602,603,637,638,639,640,641,642,643,644,645,646,647,648,649,650,651,652,653,677,803,804,805,806,807,816,817,845,846]
 
 /-- Run the exploration as a compiled program and write each kind's table down, after its barrier. -/
 def explored (r : Role) : Elab.Term.TermElabM (List (List World)) := do
   let .ok d := decodeKernelText text | throwError "the text does not decode"
   let code := d.body.toArray
   -- The parity that starts as the ring's place is followed no further than that.
-  let alive := (live code).mapIdx fun p l => if 449 < p then l.erase 417 else l
+  let alive := (live code).mapIdx fun p l => if 442 < p then l.erase 409 else l
   return (explore r.setting code r.followed alive (r.gate+1) r.stands).toList.drop (r.gate+1)
 
 set_option maxRecDepth 100000 in
@@ -66,10 +66,10 @@ def Role.misses (r : Role) (l : Flow.Line) (w : World) : Bool :=
 
 noncomputable def Role.passes (r : Role) : Bool :=
   Static.lines (fun p l => (r.worlds p).isEmpty ||
-    p != 378 && p != 644 && p != 643 && (mute l.2 || (r.worlds p).all (r.misses l))) 0 text.program.body
+    p != 366 && p != 647 && p != 646 && (mute l.2 || (r.worlds p).all (r.misses l))) 0 text.program.body
 
 noncomputable def Role.sure (r : Role) : Bool :=
-  closed r.setting text.program.body r.worlds && r.passes && (r.worlds (r.gate+1)).contains r.stands && (r.worlds 885).contains []
+  closed r.setting text.program.body r.worlds && r.passes && (r.worlds (r.gate+1)).contains r.stands && (r.worlds 892).contains []
 
 theorem supported_all : text.program.body.all (fun l => supported l.2) = true := by by_reduction
 theorem mma_sure : ([⟨0,4,true⟩,⟨1,4,true⟩].all Role.sure) = true := by by_reduction

@@ -13,22 +13,22 @@ open Flow (Term Valuation State)
 /-- The line that writes a register of the arithmetic: `alpha` and its pair, the loaded numbers and their pairs, the products,
 and each product's two halves with their rounded pair. -/
 def home (d : Nat) : Option Nat :=
-  if d = 141 then some 157 else if d = 653 then some 702 else
-  if 684 ≤ d ∧ d < 716 then some 734 else if 716 ≤ d ∧ d < 732 then some (d+19) else
-  if 737 ≤ d ∧ d < 753 then some (d+23) else
-  if 753 ≤ d ∧ d < 801 then some (776 + 2*((d-753)/3) + (d-753)%3/2) else none
+  if d = 130 then some 147 else if d = 654 then some 706 else
+  if 685 ≤ d ∧ d < 717 then some 738 else if 717 ≤ d ∧ d < 733 then some (d+22) else
+  if 738 ≤ d ∧ d < 754 then some (d+26) else
+  if 754 ≤ d ∧ d < 802 then some (780 + 2*((d-754)/3) + (d-754)%3/2) else none
 
 /-- The product of pair `P` of the strip's 16, and where its halves begin. -/
-def product (P : Nat) : Nat := 740 + 4*(P/4) - P%4
-def halved (P : Nat) : Nat := 753 + 3*(752 - product P)
+def product (P : Nat) : Nat := 741 + 4*(P/4) - P%4
+def halved (P : Nat) : Nat := 754 + 3*(753 - product P)
 
 /-- The four lines of pair `P`. -/
 def paired (P : Nat) : List (Nat × Instr Nat) :=
-  [(750-P,.alu (.pack 32) (731-P) [.reg (684+2*P),.reg (685+2*P)]),(product P + 23,.alu times2 (product P) [.reg 653,.reg (731-P)]),
-   (776+2*(752-product P),.unpack 32 [halved P,halved P+1] (.reg (product P))),(777+2*(752-product P),.alu round2 (halved P+2) [.reg (halved P+1),.reg (halved P)])]
+  [(754-P,.alu (.pack 32) (732-P) [.reg (685+2*P),.reg (686+2*P)]),(product P + 26,.alu times2 (product P) [.reg 654,.reg (732-P)]),
+   (780+2*(753-product P),.unpack 32 [halved P,halved P+1] (.reg (product P))),(781+2*(753-product P),.alu round2 (halved P+2) [.reg (halved P+1),.reg (halved P)])]
 
 /-- The lines of a strip before its stores that every lane passes. -/
-def sheet : List Nat := 734 :: (List.range' 735 16 ++ List.range' 760 48)
+def sheet : List Nat := 738 :: (List.range' 739 16 ++ List.range' 764 48)
 
 section
 set_option maxRecDepth 100000
@@ -37,11 +37,11 @@ set_option maxHeartbeats 4000000
 theorem one_line : (text.program.body.zipIdx.all fun (l,p) => (Instr.dsts l.2).all fun d => (home d).all (· == p)) = true := by by_reduction
 /-- The lines of the pairs, and `alpha`'s. -/
 theorem pair_lines : (List.range 16).all (fun P => (paired P).all fun x => text.program.body[x.1]? == some (none,x.2)) = true := by by_reduction
-theorem alpha_line : text.program.body[702]? = some (none,.alu (.pack 32) 653 [.reg 141,.reg 141]) := by by_reduction
+theorem alpha_line : text.program.body[706]? = some (none,.alu (.pack 32) 654 [.reg 130,.reg 130]) := by by_reduction
 
 noncomputable def _root_.Lachesis.GemmFp4.Role.sheeted (r : Role) : Bool := decide (4 ≤ r.w) ||
   ([r.legs.more,r.legs.final,r.legs.early].all fun l => sheet.all fun q => l.log.any (·.pc == q)) &&
-  ([157,702].all fun q => r.legs.head.log.any (·.pc == q)) && r.legs.logs.tail.all fun l => l.log.all fun a => a.pc != 157 && a.pc != 702
+  ([147,706].all fun q => r.legs.head.log.any (·.pc == q)) && r.legs.logs.tail.all fun l => l.log.all fun a => a.pc != 147 && a.pc != 706
 
 theorem _root_.Lachesis.GemmFp4.Role.Ok.sheeted {r : Role} (ok : r.Ok) : r.sheeted = true := by
   by_roles ok
@@ -78,7 +78,7 @@ theorem on_sheet (low : kind t < 4) (hi : i < turns ℓ (pair t)) (hk : k < 8) (
   obtain rfl := beq_iff_eq.mp e
   exact on_iff.mpr ⟨a.op,tape_iff.mpr (.inr (.inl ⟨i,hi,.inr (.inl ⟨k,by rw [Role.bodies,ite_eq_left (show (role t win).w < 4 from low)]; exact hk,a,ha,rfl,rfl⟩)⟩))⟩
 
-theorem on_alpha (low : kind t < 4) (hq : n ∈ [157,702]) : On t win p ∧ p.pc = n ↔ p = ⟨0,0,0,0,n⟩ := by
+theorem on_alpha (low : kind t < 4) (hq : n ∈ [147,706]) : On t win p ∧ p.pc = n ↔ p = ⟨0,0,0,0,n⟩ := by
   have S := (Contract.kind_role t win).sheeted
   simp only [Role.sheeted,Bool.or_eq_true,Bool.and_eq_true,decide_eq_true_eq] at S
   obtain ⟨⟨_,head⟩,rest⟩ := S.resolve_left (show ¬4 ≤ kind t by omega)
@@ -157,16 +157,16 @@ theorem parted (a : Passed t p m) {d₀ d₁ x : Nat} (ne : d₀ ≠ d₁) (site
 end Passed
 
 /-- The registers of a pair and their lines. -/
-theorem homes : ∀ P < 16, home (684+2*P) = some 734 ∧ home (685+2*P) = some 734 ∧ home (731-P) = some (750-P) ∧ home (product P) = some (product P + 23) ∧
-    home (halved P) = some (776+2*(752-product P)) ∧ home (halved P+1) = some (776+2*(752-product P)) ∧ home (halved P+2) = some (777+2*(752-product P)) := by decide +kernel
-theorem passed_lines : ∀ P < 16, 750-P ∈ sheet ∧ product P + 23 ∈ sheet ∧ 776+2*(752-product P) ∈ sheet ∧ 777+2*(752-product P) ∈ sheet ∧
-    735 ≤ 750-P ∧ product P ≤ 752 ∧ 737 ≤ product P := by decide +kernel
+theorem homes : ∀ P < 16, home (685+2*P) = some 738 ∧ home (686+2*P) = some 738 ∧ home (732-P) = some (754-P) ∧ home (product P) = some (product P + 26) ∧
+    home (halved P) = some (780+2*(753-product P)) ∧ home (halved P+1) = some (780+2*(753-product P)) ∧ home (halved P+2) = some (781+2*(753-product P)) := by decide +kernel
+theorem passed_lines : ∀ P < 16, 754-P ∈ sheet ∧ product P + 26 ∈ sheet ∧ 780+2*(753-product P) ∈ sheet ∧ 781+2*(753-product P) ∈ sheet ∧
+    739 ≤ 754-P ∧ product P ≤ 753 ∧ 738 ≤ product P := by decide +kernel
 
 include trace in
 /-- **Each half of a stored word** is the loaded number times `alpha`, rounded: `m₀` is the record of the strip's load, `m₁` of `alpha`'s. -/
-theorem half_word (low : kind t < 4) (hi : i < turns ℓ (pair t)) (hk : k < 8) (late : 808 ≤ q.pc) (at_ : q = ⟨1,i,1,k,q.pc⟩) (B : Passed t q n) {P h : Nat}
-    (hP : P < 16) (hh : h < 2) : ∃ m₀ m₁ x a w, Passed t ⟨1,i,1,k,734⟩ m₀ ∧ Passed t ⟨0,0,0,0,157⟩ m₁ ∧
-      (X.st (m₀+1)).regs (684+2*P+h) = some x ∧ (X.st (m₁+1)).regs 141 = some a ∧
+theorem half_word (low : kind t < 4) (hi : i < turns ℓ (pair t)) (hk : k < 8) (late : 812 ≤ q.pc) (at_ : q = ⟨1,i,1,k,q.pc⟩) (B : Passed t q n) {P h : Nat}
+    (hP : P < 16) (hh : h < 2) : ∃ m₀ m₁ x a w, Passed t ⟨1,i,1,k,738⟩ m₀ ∧ Passed t ⟨0,0,0,0,147⟩ m₁ ∧
+      (X.st (m₀+1)).regs (685+2*P+h) = some x ∧ (X.st (m₁+1)).regs 130 = some a ∧
       (X.st n).regs (halved P+2) = some w ∧ Scaled x a (bits w (16*h) 16) := by
   obtain ⟨h0,h1,h2,h3,h4,h5,h6⟩ := homes P hP
   obtain ⟨s2,s3,s4,s6,b1,b2,b3⟩ := passed_lines P hP
@@ -179,18 +179,18 @@ theorem half_word (low : kind t < 4) (hi : i < turns ℓ (pair t)) (hk : k < 8) 
     exact ⟨m,a⟩
   have hold {l l' m m' d : Nat} (a : Passed t ⟨1,i,1,k,l⟩ m) (b : Passed t ⟨1,i,1,k,l'⟩ m') (lt : l < l') (one : home d = some l) :=
     Passed.kept trace a b (by rw [Spot.lt_def]; dsimp only; omega) one fun o _ lo hi => by rw [Spot.lt_def] at lo hi; dsimp only at lo hi ⊢; omega
-  obtain ⟨m₀,A0⟩ := line (l := 734) (by decide) (by omega)
+  obtain ⟨m₀,A0⟩ := line (l := 738) (by decide) (by omega)
   obtain ⟨m2,A2⟩ := line s2 (by omega)
   obtain ⟨m3,A3⟩ := line s3 (by omega)
   obtain ⟨m4,A4⟩ := line s4 (by omega)
   obtain ⟨m6,A6⟩ := line s6 (by omega)
   -- alpha and its pair
-  obtain ⟨m5,_,A5⟩ := B.before (((on_alpha low (n := 702) (by decide)).mpr rfl).1) (by rw [at_,Spot.lt_def]; dsimp only; omega)
-  obtain ⟨m₁,_,A1⟩ := A5.before (((on_alpha low (n := 157) (by decide)).mpr rfl).1) (by rw [Spot.lt_def]; dsimp only; omega)
-  have once {l : Nat} (hl : l ∈ [157,702]) : ∀ o, On t (wins ℓ t) o → (⟨0,0,0,0,l⟩ : Spot) < o → o.pc ≠ l := fun o on lt e => by
+  obtain ⟨m5,_,A5⟩ := B.before (((on_alpha low (n := 706) (by decide)).mpr rfl).1) (by rw [at_,Spot.lt_def]; dsimp only; omega)
+  obtain ⟨m₁,_,A1⟩ := A5.before (((on_alpha low (n := 147) (by decide)).mpr rfl).1) (by rw [Spot.lt_def]; dsimp only; omega)
+  have once {l : Nat} (hl : l ∈ [147,706]) : ∀ o, On t (wins ℓ t) o → (⟨0,0,0,0,l⟩ : Spot) < o → o.pc ≠ l := fun o on lt e => by
     rw [(on_alpha low hl).mp ⟨on,e⟩] at lt; exact Spot.irrefl _ lt
-  have k1 := Passed.kept trace A1 A5 (by rw [Spot.lt_def]; dsimp only; omega) (d := 141) rfl fun o on lo _ => once (by decide) o on lo
-  have k5 := Passed.kept trace A5 A3 (by rw [Spot.lt_def]; dsimp only; omega) (d := 653) rfl fun o on lo _ => once (by decide) o on lo
+  have k1 := Passed.kept trace A1 A5 (by rw [Spot.lt_def]; dsimp only; omega) (d := 130) rfl fun o on lo _ => once (by decide) o on lo
+  have k5 := Passed.kept trace A5 A3 (by rw [Spot.lt_def]; dsimp only; omega) (d := 654) rfl fun o on lo _ => once (by decide) o on lo
   obtain ⟨_,pa,v5,g5,r5⟩ := Passed.gave trace A5 alpha_line
   obtain ⟨a,a',ha,ha',rfl⟩ := Warp.mapM_two v5
   obtain rfl := Option.some.inj (ha.symm.trans ha')

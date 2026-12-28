@@ -17,7 +17,7 @@ variable {S : Launches} {C : Calls} {σ : Stall S C} {D : σ.H.Sends}
 private theorem single (w : σ.Waiting t b) (ev : σ.X.ev b = .own t (t,i) k x)
     (ha : (D.path t).Aligned) (one : ((D.path t).recd i).own[k]? = some [y]) :
     σ.X.ev b = .own t (t,i) k y := by
-  obtain ⟨l,h⟩ := σ.wait_own _ checks_none ha w.1 ev
+  obtain ⟨l,h⟩ := σ.wait_own _ checks_pair ha w.1 ev
   rw [one,Option.bind_some] at h
   rw [← List.mem_singleton.mp (List.mem_of_getElem? h)]
   exact ev
@@ -89,7 +89,7 @@ theorem poll_answer (a : σ.Earliest D n 10) (E : D.Election) (K : Clock σ.H)
     (cov : Covered σ.H 0 D.Sent) (A : Exchange.Side σ.H 1)
     (here : t.1.val/8 = n) (w : σ.Waiting t b)
     (hu : t.2.2.val < 8) (yes : (D.plan t hk).last.bid.chosen)
-    (ev : let i := postAt (D.plan t hk).triggerAt (C.rows (t.1.val/48) (t.1.val%8)) t.2.2.val+23
+    (ev : let i := postAt (D.plan t hk).triggerAt (C.rows (t.1.val/48) (t.1.val%8)) t.2.2.val+24
           σ.X.ev b = .own t (t,i) 1 x) : False := by
   let p := D.plan t hk
   have hr : t.1.val%8 < 8 := Nat.mod_lt _ (by decide)
@@ -100,8 +100,8 @@ theorem poll_answer (a : σ.Earliest D n 10) (E : D.Election) (K : Clock σ.H)
   rw [word] at wait
   obtain ⟨g,hg⟩ := a.advertised E (by omega) (σ.H.contract.bound t.1) hu hr
   refine a.toRound.spin (Exchange.Side.both (D.side E K cov) A) (w:=g)
-    (i:=2*(t.1.val/48)) (q:=(t,postAt p.triggerAt (C.rows (t.1.val/48) (t.1.val%8)) t.2.2.val+23))
-    (k:=1) (v:=p.last.flag.spin.own 1) here (by rwa [Exchange.dispatch]) hu hr w.1 ?_ ?_
+    (i:=2*(t.1.val/48)) (q:=(t,postAt p.triggerAt (C.rows (t.1.val/48) (t.1.val%8)) t.2.2.val+24))
+    (k:=1) (v:=p.last.flag.spin.own 1) here (idx.trans (Exchange.dispatch _ _).symm) hu hr w.1 ?_ ?_
   · rw [dispatch_offset]; exact wait
   rw [Exchange.Side.d_sent]; exact hg
 

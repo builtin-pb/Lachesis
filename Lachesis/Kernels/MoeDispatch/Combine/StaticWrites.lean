@@ -5,9 +5,9 @@ import Kernels.MoeDispatch.Exchange.Combine
 
 /-! # Unconditional classification up to the first possible map read
 
-Before the output pointer load, the only possible global write is the
-announcement. At the output pointer the ordinary-prefix and projection
-arguments meet. Later shared replies need not yet be justified. -/
+Before warp selection the only possible global write is the
+announcement. By then every live lane has loaded its output base,
+so projection works without knowing any map or shared reply. -/
 
 namespace Lachesis.Dispatch.Combine.Static
 open Front Exec
@@ -15,7 +15,7 @@ open Front Exec
 variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread}
     {P : H.Prefix t (fun _ => True)} {i k : Nat} {e : H.E} {r : Record}
 
-def limit (t : S.Thread) := barAt t.2.1.val t.2.2.val (entry t.1.val+14) + 5
+def limit (t : S.Thread) := checkAt t.2.1.val t.2.2.val (entry t.1.val+14) + 5
 
 def Early (P : H.Prefix t (fun _ => True)) : Prop :=
   ∀ {a k x w}, a < limit (S:=S) t → H.X.ev w = .own t (t,a) k x → a < P.cut
@@ -58,10 +58,9 @@ theorem writes (h : Early P) (hc : t.1.val/8%6 = 5) (he : H.Global t i k e)
   have start := H.combine_text t hc
   obtain ⟨hx,hu⟩ := H.combine_dims t hc
   have ok : AllowsParams (S:=S) t.1 (fun _ => True) := fun _ _ _ _ => trivial
-  have meet : AllowsMeet (fun _ => True) := fun _ _ _ _ _ _ => trivial
   obtain ⟨p⟩ := prelude P ok hc
   obtain ⟨a,ha,hit⟩ := issued he
-  let b := barAt t.2.1.val t.2.2.val (entry t.1.val+14)
+  let b := checkAt t.2.1.val t.2.2.val (entry t.1.val+14)
   let n := C.rows (t.1.val/48) (t.1.val%8)
   have event := he.1.choose_spec
   have lt : i < limit (S:=S) t → i < P.cut := fun lt => h lt event
@@ -75,29 +74,25 @@ theorem writes (h : Early P) (hc : t.1.val/8%6 = 5) (he : H.Global t i k e)
   by_cases hn : n = 0
   · have q := p.front.resume
     rw [show C.rows (t.1.val/48) (t.1.val%8) = 0 from hn] at q
-    obtain ⟨v,q⟩ := empty start meet q
-    have past : b+3 < P.cut → False := by
+    have q := empty start q
+    have past : b+2 < P.cut → False := by
       intro lt
       exact P.running _ lt (by rw [Exited,q.here.pc,List.getElem?_eq_none le_rfl])
     have near : i < b+5 := by
       by_contra! ge
-      exact past (lt_of_lt_of_le (show b+3 < b+5 by omega) (ready h he ge))
-    have last : i < b+3 := (lt near).trans_le (Nat.le_of_not_lt past)
+      exact past (lt_of_lt_of_le (show b+2 < b+5 by omega) (ready h he ge))
+    have last : i < b+2 := (lt near).trans_le (Nat.le_of_not_lt past)
     rw [← names near] at hit
     rcases (q.path.at_step (Nat.le_of_not_lt before) last).2 with eq|mem
     · rw [eq] at hit; exact hit.silent.elim
-    rcases List.mem_cons.mp mem with eq|mem
-    · rw [(Prod.mk.inj eq).2] at hit; exact hit.barrier.elim
-    · rw [(Prod.mk.inj (List.mem_singleton.mp mem)).2] at hit; exact (hit.empty rfl).elim
+    rw [(Prod.mk.inj (List.mem_singleton.mp mem)).2] at hit; exact (hit.empty rfl).elim
   have bound : t.2.1.val < C.rows (t.1.val/48) (t.1.val%8) := by unfold n at hn; omega
-  obtain ⟨v,q⟩ := select H start ok meet hc rfl rfl hn hu p.front.resume
+  have q := select H start ok hc rfl rfl hn hu p.front.resume
   by_cases early : i < b+5
   · rw [← names early] at hit
     rcases (q.path.at_step (Nat.le_of_not_lt before) early).2 with eq|mem
     · rw [eq] at hit; exact hit.silent.elim
-    rcases List.mem_cons.mp mem with eq|mem
-    · rw [(Prod.mk.inj eq).2] at hit; exact hit.barrier.elim
-    · rw [(Prod.mk.inj (List.mem_singleton.mp mem)).2] at hit; exact (hit.field hc).elim
+    rw [(Prod.mk.inj (List.mem_singleton.mp mem)).2] at hit; exact (hit.field hc).elim
   have across := ready h he (Nat.le_of_not_lt early)
   have keep := q.keep (preserved t.2.1.val t.2.2.val (C.tensor (t.1.val/48) (t.1.val%8) 6))
     (by repeat' first | refine ⟨rfl,?_⟩ | trivial)

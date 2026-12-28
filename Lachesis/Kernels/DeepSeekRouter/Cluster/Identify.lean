@@ -19,14 +19,14 @@ variable {g : Gate} {S : Launches} {A B : Launched} {t : S.Thread}
 def testEnd (d : Contribution) (i : Nat) : Nat := if d.high.bits < 256 then i+10 else i+8
 
 def conversion (t : S.Thread) (k : KLaunch) (d : Contribution) : Regs :=
-  (1394,ind (d.high.bits < 256))::routeRegs t k d
+  (1420,ind (d.high.bits < 256))::routeRegs t k d
 
 set_option maxRecDepth 4500 in
 set_option maxHeartbeats 1100000 in
 theorem testAgain (H : History g S A B) (ht : t.1.val = 1)
     (hs : slot t < 8*rows A.ℓ)
-    (p : Segment T i i 1886 m 4 (routeRegs t A.ℓ d) []) :
-    Segment T i (testEnd d i) 1896 m 4 (conversion t A.ℓ d) [] := by
+    (p : Segment T i i 1912 m 4 (routeRegs t A.ℓ d) []) :
+    Segment T i (testEnd d i) 1922 m 4 (conversion t A.ℓ d) [] := by
   have h := text H ht
   let z := extension d.high.raw
   let neg := ind (toInt 32 z < toInt 32 0)
@@ -54,17 +54,17 @@ theorem testAgain (H : History g S A B) (ht : t.1.val = 1)
     exact p.keep _ (by repeat' first | refine ⟨rfl,?_⟩ | trivial)
 
 def mapsRegs (t : S.Thread) (k : KLaunch) (d : Contribution) (u : Word) : Regs :=
-  [(1397,highWord (slot t)),(1398,slot t),(1399,placeWord d u),(1400,ind (256 ≤ d.high.bits))] ++
+  [(1423,highWord (slot t)),(1424,slot t),(1425,placeWord d u),(1426,ind (256 ≤ d.high.bits))] ++
     routeRegs t k d
 
 set_option maxRecDepth 4500 in
 set_option maxHeartbeats 1100000 in
 theorem identify (H : History g S A B) (ht : t.1.val = 1)
     (hs : slot t < 8*rows A.ℓ)
-    (p : Segment T i i 1886 m 4 (routeRegs t A.ℓ d) []) :
+    (p : Segment T i i 1912 m 4 (routeRegs t A.ℓ d) []) :
     ∃ u : Word, (d.high.bits < 256 →
       u.preferred (Follows (S := S) t.1 allow) (Region.offsets.word (rank t) d.high.bits)) ∧
-      Segment T i (beforeMaps d i) 1906 m 4 (mapsRegs t A.ℓ d u) (offsetRead t d i u) := by
+      Segment T i (beforeMaps d i) 1932 m 4 (mapsRegs t A.ℓ d u) (offsetRead t d i u) := by
   have h := text H ht
   have hr := (limits H ht).1
   have hx := (slot_bound H ht).1

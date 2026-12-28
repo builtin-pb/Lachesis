@@ -3,7 +3,7 @@ import Kernels.DeepSeekRouter.Cluster.WarpWords
 /-! # Addition across warps
 
 The first selector defaults to the total for warp zero. Instruction
-1056 replaces that default with zero for the lanes of warp zero. -/
+1070 replaces that default with zero for the lanes of warp zero. -/
 
 namespace Lachesis.Router.Cluster
 open Front Lachesis.Flow
@@ -48,16 +48,19 @@ set_option maxHeartbeats 1100000 in
 theorem across (H : History g S A B) (ht : t.1.val = 1)
     (ad : Gates (S := S) t allow)
     (d : Contribution) (h : Nat → Nat) (z : Nat)
-    (p : Segment T i i 1032 10 3 (sweepRegs t A.ℓ d h z) []) :
+    (p : Segment T i i 1044 10 3 (sweepRegs t A.ℓ d h z) []) :
     let x := rounded A.ℓ (partialSum h 8)
     ∃ (q : Told) (u v : VectorRead),
       PreferredVec t (Follows (S := S) t.1 allow) 0 u ∧
       PreferredVec t (Follows (S := S) t.1 allow) 4 v ∧
-      Segment T i (i+29) 1061 11 3 (tileRegs t A.ℓ d h (firstTile t x z (warpSums u v))
-        (partialSum (warpSums u v) 8)) (vectorEvents t i q u v) := by
+      Segment T i (i+31) 1075 11 3 (tileRegs t A.ℓ d h (firstTile t x z (warpSums u v))
+        (partialSum (warpSums u v) 8)) (vectorEvents t (i+2) q u v) := by
   have hw := text H ht
   have hu := (limits H ht).2
   have hx : warp t < 8 := by unfold warp; omega
+  have p := p.alu (ns := [tid t]) (w := tid t) hw rfl rfl rfl rfl rfl rfl
+  have p := p.alu (ns := [tid t,256]) (w := 0) hw rfl rfl rfl rfl rfl
+    (by rw [a_ges,toInt_small (by omega),toInt_small (by omega),ind_zero (by omega)])
   obtain ⟨q,p⟩ := p.barSync hw rfl rfl (ad.gate _ _)
   obtain ⟨u,gu,p⟩ := p.readWarp (o := 0) H ht rfl rfl (Or.inl rfl)
   let y := warpSums u u

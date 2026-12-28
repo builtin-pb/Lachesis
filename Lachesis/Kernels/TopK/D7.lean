@@ -31,72 +31,72 @@ theorem turn_gt {bn b0 p v : Nat} {X : Tree} (h1 : bn < 2 ^ 32) :
   rw [← turn_le h1]; exact (br_flip _ _).symm
 
 set_option maxRecDepth 100000 in
-theorem T2195_eq {F m L n g b0 i : Nat} : T2195 (t := t) F (m + 1) L n g b0 i = .tau (br (AluOp.apply (.setp .ge 32 false) [v1342 k t, (AluOp.apply (.min 32 false) [AluOp.apply (.sub 32) [n, AluOp.apply (.shl 32) [i, 14]], 16384])]) (.act (.ld (.sp .shared) 4 1 (dis 32 (AluOp.apply (.add 32) [AluOp.apply (.add 32) [v50 k t, AluOp.apply (.shl 32) [i, 15]], v54 k t]) 17024)) fun u => .act (.pick cvF (cvI (u.getD 0 0))) fun x =>
-    sT id (win k t + 1280) (b0 % 2 ^ 32) (AluOp.apply (.and 32) [AluOp.apply (.shr 32 false) [ky (x.getD 0 0), 6], 1023]) (AluOp.apply (.add 32) [v1342 k t, AluOp.apply (.shl 32) [i, 14]]) (AluOp.apply (.shl 32) [u.getD 0 0, 16]) (T2243 (t := t) F (T2195 (t := t) F m) L n g b0 i (AluOp.apply (.min 32 false) [AluOp.apply (.sub 32) [n, AluOp.apply (.shl 32) [i, 14]], 16384]) (AluOp.apply (.add 32) [AluOp.apply (.add 32) [v50 k t, AluOp.apply (.shl 32) [i, 15]], v54 k t]) (AluOp.apply (.and 32) [u.getD 0 0, 4294901760]) (AluOp.apply (.shr 32 false) [ky (x.getD 0 0), 22]) (AluOp.apply (.add 32) [v1342 k t, AluOp.apply (.shl 32) [i, 14]]))) (T2683 (t := t) F (T2195 (t := t) F m) L n g b0 i)) :=
-  congrArg Tree.tau (congrArg₂ (br _) (congrArg (Tree.act _) (funext fun u => congrArg (Tree.act _) (funext fun x => turn_le (and_lt32 _ _)))) rfl)
+theorem T2195_eq {F m L n g b0 i : Nat} : T2195 (t := t) F (m + 1) L n g b0 i = .tau (br (AluOp.apply (.setp .ge 32 false) [v1342 k t, (AluOp.apply (.min 32 false) [AluOp.apply (.sub 32) [n, AluOp.apply (.shl 32) [i, 14]], 16384])]) (.act (.ld (.sp .shared) 4 1 (dis 32 (AluOp.apply (.add 32) [AluOp.apply (.add 32) [v50 k t, AluOp.apply (.shl 32) [i, 15]], v54 k t]) 17024)) fun u => kT (u.getD 0 0) fun K =>
+    sT id (win k t + 1280) (b0 % 2 ^ 32) (AluOp.apply (.and 32) [AluOp.apply (.shr 32 false) [K, 6], 1023]) (AluOp.apply (.add 32) [v1342 k t, AluOp.apply (.shl 32) [i, 14]]) (AluOp.apply (.shl 32) [u.getD 0 0, 16]) (T2243 (t := t) F (T2195 (t := t) F m) L n g b0 i (AluOp.apply (.min 32 false) [AluOp.apply (.sub 32) [n, AluOp.apply (.shl 32) [i, 14]], 16384]) (AluOp.apply (.add 32) [AluOp.apply (.add 32) [v50 k t, AluOp.apply (.shl 32) [i, 15]], v54 k t]) (AluOp.apply (.and 32) [u.getD 0 0, 4294901760]) (AluOp.apply (.shr 32 false) [K, 22]) (AluOp.apply (.add 32) [v1342 k t, AluOp.apply (.shl 32) [i, 14]]))) (T2683 (t := t) F (T2195 (t := t) F m) L n g b0 i)) :=
+  congrArg Tree.tau (congrArg₂ (br _) (congrArg (Tree.act _) (funext fun u => congrArg (Tree.act _) (funext fun _ => congrArg (Tree.act _) (funext fun _ => congrArg (Tree.act _) (funext fun _ => congrArg (Tree.act _) (funext fun _ => turn_le (and_lt32 _ _))))))) rfl)
 
 set_option maxRecDepth 100000 in
 theorem T2243_eq {rc : Nat → Nat → Nat → Nat → Nat → Tree} {F L n g b0 i r1711 r1717 r1720 r1737 r1738 : Nat} (hbn : r1737 < 2 ^ 32) : T2243 (t := t) F rc L n g b0 i r1711 r1717 r1720 r1737 r1738 = br (AluOp.apply (.setp .ge 32 false) [v1693 k t, r1711]) (sT id (win k t + 1280) (b0 % 2 ^ 32) r1737 (AluOp.apply (.add 32) [r1738, 1]) r1720 (T2263 (t := t) F rc L n g b0 i r1711 r1717 r1738)) (T2263 (t := t) F rc L n g b0 i r1711 r1717 r1738) :=
   congrArg₂ (br _) (turn_le hbn) rfl
 
 set_option maxRecDepth 100000 in
-theorem T2263_eq {rc : Nat → Nat → Nat → Nat → Nat → Tree} {F L n g b0 i r1711 r1717 r1738 : Nat} : T2263 (t := t) F rc L n g b0 i r1711 r1717 r1738 = br (AluOp.apply (.setp .ge 32 false) [v1343 k t, r1711]) (.act (.ld (.sp .shared) 4 1 (dis 32 r1717 21120)) fun u => .act (.pick cvF (cvI (u.getD 0 0))) fun x =>
-    sT id (win k t + 1280) (b0 % 2 ^ 32) (AluOp.apply (.and 32) [AluOp.apply (.shr 32 false) [ky (x.getD 0 0), 6], 1023]) (AluOp.apply (.add 32) [r1738, 2048]) (AluOp.apply (.shl 32) [u.getD 0 0, 16]) (T2303 (t := t) F rc L n g b0 i r1711 r1717 (AluOp.apply (.and 32) [u.getD 0 0, 4294901760]) (AluOp.apply (.shr 32 false) [ky (x.getD 0 0), 22]) (AluOp.apply (.add 32) [r1738, 2048]))) (T2683 (t := t) F rc L n g b0 i) :=
-  congrArg₂ (br _) (congrArg (Tree.act _) (funext fun u => congrArg (Tree.act _) (funext fun x => turn_gt (and_lt32 _ _)))) rfl
+theorem T2263_eq {rc : Nat → Nat → Nat → Nat → Nat → Tree} {F L n g b0 i r1711 r1717 r1738 : Nat} : T2263 (t := t) F rc L n g b0 i r1711 r1717 r1738 = br (AluOp.apply (.setp .ge 32 false) [v1343 k t, r1711]) (.act (.ld (.sp .shared) 4 1 (dis 32 r1717 21120)) fun u => kT (u.getD 0 0) fun K =>
+    sT id (win k t + 1280) (b0 % 2 ^ 32) (AluOp.apply (.and 32) [AluOp.apply (.shr 32 false) [K, 6], 1023]) (AluOp.apply (.add 32) [r1738, 2048]) (AluOp.apply (.shl 32) [u.getD 0 0, 16]) (T2303 (t := t) F rc L n g b0 i r1711 r1717 (AluOp.apply (.and 32) [u.getD 0 0, 4294901760]) (AluOp.apply (.shr 32 false) [K, 22]) (AluOp.apply (.add 32) [r1738, 2048]))) (T2683 (t := t) F rc L n g b0 i) :=
+  congrArg₂ (br _) (congrArg (Tree.act _) (funext fun u => congrArg (Tree.act _) (funext fun _ => congrArg (Tree.act _) (funext fun _ => congrArg (Tree.act _) (funext fun _ => congrArg (Tree.act _) (funext fun _ => turn_gt (and_lt32 _ _))))))) rfl
 
 set_option maxRecDepth 100000 in
 theorem T2303_eq {rc : Nat → Nat → Nat → Nat → Nat → Tree} {F L n g b0 i r1711 r1717 r1766 r1783 r1784 : Nat} (hbn : r1783 < 2 ^ 32) : T2303 (t := t) F rc L n g b0 i r1711 r1717 r1766 r1783 r1784 = br (AluOp.apply (.setp .ge 32 false) [v1695 k t, r1711]) (sT id (win k t + 1280) (b0 % 2 ^ 32) r1783 (AluOp.apply (.add 32) [r1784, 1]) r1766 (T2323 (t := t) F rc L n g b0 i r1711 r1717 r1784)) (T2323 (t := t) F rc L n g b0 i r1711 r1717 r1784) :=
   congrArg₂ (br _) (turn_gt hbn) rfl
 
 set_option maxRecDepth 100000 in
-theorem T2323_eq {rc : Nat → Nat → Nat → Nat → Nat → Tree} {F L n g b0 i r1711 r1717 r1784 : Nat} : T2323 (t := t) F rc L n g b0 i r1711 r1717 r1784 = br (AluOp.apply (.setp .ge 32 false) [v1344 k t, r1711]) (.act (.ld (.sp .shared) 4 1 (dis 32 r1717 25216)) fun u => .act (.pick cvF (cvI (u.getD 0 0))) fun x =>
-    sT id (win k t + 1280) (b0 % 2 ^ 32) (AluOp.apply (.and 32) [AluOp.apply (.shr 32 false) [ky (x.getD 0 0), 6], 1023]) (AluOp.apply (.add 32) [r1784, 2048]) (AluOp.apply (.shl 32) [u.getD 0 0, 16]) (T2363 (t := t) F rc L n g b0 i r1711 r1717 r1784 (AluOp.apply (.and 32) [u.getD 0 0, 4294901760]) (AluOp.apply (.shr 32 false) [ky (x.getD 0 0), 22]))) (T2683 (t := t) F rc L n g b0 i) :=
-  congrArg₂ (br _) (congrArg (Tree.act _) (funext fun u => congrArg (Tree.act _) (funext fun x => turn_gt (and_lt32 _ _)))) rfl
+theorem T2323_eq {rc : Nat → Nat → Nat → Nat → Nat → Tree} {F L n g b0 i r1711 r1717 r1784 : Nat} : T2323 (t := t) F rc L n g b0 i r1711 r1717 r1784 = br (AluOp.apply (.setp .ge 32 false) [v1344 k t, r1711]) (.act (.ld (.sp .shared) 4 1 (dis 32 r1717 25216)) fun u => kT (u.getD 0 0) fun K =>
+    sT id (win k t + 1280) (b0 % 2 ^ 32) (AluOp.apply (.and 32) [AluOp.apply (.shr 32 false) [K, 6], 1023]) (AluOp.apply (.add 32) [r1784, 2048]) (AluOp.apply (.shl 32) [u.getD 0 0, 16]) (T2363 (t := t) F rc L n g b0 i r1711 r1717 r1784 (AluOp.apply (.and 32) [u.getD 0 0, 4294901760]) (AluOp.apply (.shr 32 false) [K, 22]))) (T2683 (t := t) F rc L n g b0 i) :=
+  congrArg₂ (br _) (congrArg (Tree.act _) (funext fun u => congrArg (Tree.act _) (funext fun _ => congrArg (Tree.act _) (funext fun _ => congrArg (Tree.act _) (funext fun _ => congrArg (Tree.act _) (funext fun _ => turn_gt (and_lt32 _ _))))))) rfl
 
 set_option maxRecDepth 100000 in
 theorem T2363_eq {rc : Nat → Nat → Nat → Nat → Nat → Tree} {F L n g b0 i r1711 r1717 r1784 r1812 r1829 : Nat} (hbn : r1829 < 2 ^ 32) : T2363 (t := t) F rc L n g b0 i r1711 r1717 r1784 r1812 r1829 = br (AluOp.apply (.setp .ge 32 false) [v1697 k t, r1711]) (sT id (win k t + 1280) (b0 % 2 ^ 32) r1829 (AluOp.apply (.add 32) [r1784, 2049]) r1812 (T2383 (t := t) F rc L n g b0 i r1711 r1717 r1784)) (T2383 (t := t) F rc L n g b0 i r1711 r1717 r1784) :=
   congrArg₂ (br _) (turn_gt hbn) rfl
 
 set_option maxRecDepth 100000 in
-theorem T2383_eq {rc : Nat → Nat → Nat → Nat → Nat → Tree} {F L n g b0 i r1711 r1717 r1784 : Nat} : T2383 (t := t) F rc L n g b0 i r1711 r1717 r1784 = br (AluOp.apply (.setp .ge 32 false) [v1345 k t, r1711]) (.act (.ld (.sp .shared) 4 1 (dis 32 r1717 29312)) fun u => .act (.pick cvF (cvI (u.getD 0 0))) fun x =>
-    sT id (win k t + 1280) (b0 % 2 ^ 32) (AluOp.apply (.and 32) [AluOp.apply (.shr 32 false) [ky (x.getD 0 0), 6], 1023]) (AluOp.apply (.add 32) [r1784, 4096]) (AluOp.apply (.shl 32) [u.getD 0 0, 16]) (T2423 (t := t) F rc L n g b0 i r1711 r1717 r1784 (AluOp.apply (.and 32) [u.getD 0 0, 4294901760]) (AluOp.apply (.shr 32 false) [ky (x.getD 0 0), 22]))) (T2683 (t := t) F rc L n g b0 i) :=
-  congrArg₂ (br _) (congrArg (Tree.act _) (funext fun u => congrArg (Tree.act _) (funext fun x => turn_gt (and_lt32 _ _)))) rfl
+theorem T2383_eq {rc : Nat → Nat → Nat → Nat → Nat → Tree} {F L n g b0 i r1711 r1717 r1784 : Nat} : T2383 (t := t) F rc L n g b0 i r1711 r1717 r1784 = br (AluOp.apply (.setp .ge 32 false) [v1345 k t, r1711]) (.act (.ld (.sp .shared) 4 1 (dis 32 r1717 29312)) fun u => kT (u.getD 0 0) fun K =>
+    sT id (win k t + 1280) (b0 % 2 ^ 32) (AluOp.apply (.and 32) [AluOp.apply (.shr 32 false) [K, 6], 1023]) (AluOp.apply (.add 32) [r1784, 4096]) (AluOp.apply (.shl 32) [u.getD 0 0, 16]) (T2423 (t := t) F rc L n g b0 i r1711 r1717 r1784 (AluOp.apply (.and 32) [u.getD 0 0, 4294901760]) (AluOp.apply (.shr 32 false) [K, 22]))) (T2683 (t := t) F rc L n g b0 i) :=
+  congrArg₂ (br _) (congrArg (Tree.act _) (funext fun u => congrArg (Tree.act _) (funext fun _ => congrArg (Tree.act _) (funext fun _ => congrArg (Tree.act _) (funext fun _ => congrArg (Tree.act _) (funext fun _ => turn_gt (and_lt32 _ _))))))) rfl
 
 set_option maxRecDepth 100000 in
 theorem T2423_eq {rc : Nat → Nat → Nat → Nat → Nat → Tree} {F L n g b0 i r1711 r1717 r1784 r1858 r1875 : Nat} (hbn : r1875 < 2 ^ 32) : T2423 (t := t) F rc L n g b0 i r1711 r1717 r1784 r1858 r1875 = br (AluOp.apply (.setp .ge 32 false) [v1699 k t, r1711]) (sT id (win k t + 1280) (b0 % 2 ^ 32) r1875 (AluOp.apply (.add 32) [r1784, 4097]) r1858 (T2443 (t := t) F rc L n g b0 i r1711 r1717 r1784)) (T2443 (t := t) F rc L n g b0 i r1711 r1717 r1784) :=
   congrArg₂ (br _) (turn_gt hbn) rfl
 
 set_option maxRecDepth 100000 in
-theorem T2443_eq {rc : Nat → Nat → Nat → Nat → Nat → Tree} {F L n g b0 i r1711 r1717 r1784 : Nat} : T2443 (t := t) F rc L n g b0 i r1711 r1717 r1784 = br (AluOp.apply (.setp .ge 32 false) [v1346 k t, r1711]) (.act (.ld (.sp .shared) 4 1 (dis 32 r1717 33408)) fun u => .act (.pick cvF (cvI (u.getD 0 0))) fun x =>
-    sT id (win k t + 1280) (b0 % 2 ^ 32) (AluOp.apply (.and 32) [AluOp.apply (.shr 32 false) [ky (x.getD 0 0), 6], 1023]) (AluOp.apply (.add 32) [r1784, 6144]) (AluOp.apply (.shl 32) [u.getD 0 0, 16]) (T2483 (t := t) F rc L n g b0 i r1711 r1717 r1784 (AluOp.apply (.and 32) [u.getD 0 0, 4294901760]) (AluOp.apply (.shr 32 false) [ky (x.getD 0 0), 22]))) (T2683 (t := t) F rc L n g b0 i) :=
-  congrArg₂ (br _) (congrArg (Tree.act _) (funext fun u => congrArg (Tree.act _) (funext fun x => turn_gt (and_lt32 _ _)))) rfl
+theorem T2443_eq {rc : Nat → Nat → Nat → Nat → Nat → Tree} {F L n g b0 i r1711 r1717 r1784 : Nat} : T2443 (t := t) F rc L n g b0 i r1711 r1717 r1784 = br (AluOp.apply (.setp .ge 32 false) [v1346 k t, r1711]) (.act (.ld (.sp .shared) 4 1 (dis 32 r1717 33408)) fun u => kT (u.getD 0 0) fun K =>
+    sT id (win k t + 1280) (b0 % 2 ^ 32) (AluOp.apply (.and 32) [AluOp.apply (.shr 32 false) [K, 6], 1023]) (AluOp.apply (.add 32) [r1784, 6144]) (AluOp.apply (.shl 32) [u.getD 0 0, 16]) (T2483 (t := t) F rc L n g b0 i r1711 r1717 r1784 (AluOp.apply (.and 32) [u.getD 0 0, 4294901760]) (AluOp.apply (.shr 32 false) [K, 22]))) (T2683 (t := t) F rc L n g b0 i) :=
+  congrArg₂ (br _) (congrArg (Tree.act _) (funext fun u => congrArg (Tree.act _) (funext fun _ => congrArg (Tree.act _) (funext fun _ => congrArg (Tree.act _) (funext fun _ => congrArg (Tree.act _) (funext fun _ => turn_gt (and_lt32 _ _))))))) rfl
 
 set_option maxRecDepth 100000 in
 theorem T2483_eq {rc : Nat → Nat → Nat → Nat → Nat → Tree} {F L n g b0 i r1711 r1717 r1784 r1904 r1921 : Nat} (hbn : r1921 < 2 ^ 32) : T2483 (t := t) F rc L n g b0 i r1711 r1717 r1784 r1904 r1921 = br (AluOp.apply (.setp .ge 32 false) [v1701 k t, r1711]) (sT id (win k t + 1280) (b0 % 2 ^ 32) r1921 (AluOp.apply (.add 32) [r1784, 6145]) r1904 (T2503 (t := t) F rc L n g b0 i r1711 r1717 r1784)) (T2503 (t := t) F rc L n g b0 i r1711 r1717 r1784) :=
   congrArg₂ (br _) (turn_gt hbn) rfl
 
 set_option maxRecDepth 100000 in
-theorem T2503_eq {rc : Nat → Nat → Nat → Nat → Nat → Tree} {F L n g b0 i r1711 r1717 r1784 : Nat} : T2503 (t := t) F rc L n g b0 i r1711 r1717 r1784 = br (AluOp.apply (.setp .ge 32 false) [v1347 k t, r1711]) (.act (.ld (.sp .shared) 4 1 (dis 32 r1717 37504)) fun u => .act (.pick cvF (cvI (u.getD 0 0))) fun x =>
-    sT id (win k t + 1280) (b0 % 2 ^ 32) (AluOp.apply (.and 32) [AluOp.apply (.shr 32 false) [ky (x.getD 0 0), 6], 1023]) (AluOp.apply (.add 32) [r1784, 8192]) (AluOp.apply (.shl 32) [u.getD 0 0, 16]) (T2543 (t := t) F rc L n g b0 i r1711 r1717 r1784 (AluOp.apply (.and 32) [u.getD 0 0, 4294901760]) (AluOp.apply (.shr 32 false) [ky (x.getD 0 0), 22]))) (T2683 (t := t) F rc L n g b0 i) :=
-  congrArg₂ (br _) (congrArg (Tree.act _) (funext fun u => congrArg (Tree.act _) (funext fun x => turn_gt (and_lt32 _ _)))) rfl
+theorem T2503_eq {rc : Nat → Nat → Nat → Nat → Nat → Tree} {F L n g b0 i r1711 r1717 r1784 : Nat} : T2503 (t := t) F rc L n g b0 i r1711 r1717 r1784 = br (AluOp.apply (.setp .ge 32 false) [v1347 k t, r1711]) (.act (.ld (.sp .shared) 4 1 (dis 32 r1717 37504)) fun u => kT (u.getD 0 0) fun K =>
+    sT id (win k t + 1280) (b0 % 2 ^ 32) (AluOp.apply (.and 32) [AluOp.apply (.shr 32 false) [K, 6], 1023]) (AluOp.apply (.add 32) [r1784, 8192]) (AluOp.apply (.shl 32) [u.getD 0 0, 16]) (T2543 (t := t) F rc L n g b0 i r1711 r1717 r1784 (AluOp.apply (.and 32) [u.getD 0 0, 4294901760]) (AluOp.apply (.shr 32 false) [K, 22]))) (T2683 (t := t) F rc L n g b0 i) :=
+  congrArg₂ (br _) (congrArg (Tree.act _) (funext fun u => congrArg (Tree.act _) (funext fun _ => congrArg (Tree.act _) (funext fun _ => congrArg (Tree.act _) (funext fun _ => congrArg (Tree.act _) (funext fun _ => turn_gt (and_lt32 _ _))))))) rfl
 
 set_option maxRecDepth 100000 in
 theorem T2543_eq {rc : Nat → Nat → Nat → Nat → Nat → Tree} {F L n g b0 i r1711 r1717 r1784 r1950 r1967 : Nat} (hbn : r1967 < 2 ^ 32) : T2543 (t := t) F rc L n g b0 i r1711 r1717 r1784 r1950 r1967 = br (AluOp.apply (.setp .ge 32 false) [v1703 k t, r1711]) (sT id (win k t + 1280) (b0 % 2 ^ 32) r1967 (AluOp.apply (.add 32) [r1784, 8193]) r1950 (T2563 (t := t) F rc L n g b0 i r1711 r1717 r1784)) (T2563 (t := t) F rc L n g b0 i r1711 r1717 r1784) :=
   congrArg₂ (br _) (turn_gt hbn) rfl
 
 set_option maxRecDepth 100000 in
-theorem T2563_eq {rc : Nat → Nat → Nat → Nat → Nat → Tree} {F L n g b0 i r1711 r1717 r1784 : Nat} : T2563 (t := t) F rc L n g b0 i r1711 r1717 r1784 = br (AluOp.apply (.setp .ge 32 false) [v1348 k t, r1711]) (.act (.ld (.sp .shared) 4 1 (dis 32 r1717 41600)) fun u => .act (.pick cvF (cvI (u.getD 0 0))) fun x =>
-    sT id (win k t + 1280) (b0 % 2 ^ 32) (AluOp.apply (.and 32) [AluOp.apply (.shr 32 false) [ky (x.getD 0 0), 6], 1023]) (AluOp.apply (.add 32) [r1784, 10240]) (AluOp.apply (.shl 32) [u.getD 0 0, 16]) (T2603 (t := t) F rc L n g b0 i r1711 r1717 r1784 (AluOp.apply (.and 32) [u.getD 0 0, 4294901760]) (AluOp.apply (.shr 32 false) [ky (x.getD 0 0), 22]))) (T2683 (t := t) F rc L n g b0 i) :=
-  congrArg₂ (br _) (congrArg (Tree.act _) (funext fun u => congrArg (Tree.act _) (funext fun x => turn_gt (and_lt32 _ _)))) rfl
+theorem T2563_eq {rc : Nat → Nat → Nat → Nat → Nat → Tree} {F L n g b0 i r1711 r1717 r1784 : Nat} : T2563 (t := t) F rc L n g b0 i r1711 r1717 r1784 = br (AluOp.apply (.setp .ge 32 false) [v1348 k t, r1711]) (.act (.ld (.sp .shared) 4 1 (dis 32 r1717 41600)) fun u => kT (u.getD 0 0) fun K =>
+    sT id (win k t + 1280) (b0 % 2 ^ 32) (AluOp.apply (.and 32) [AluOp.apply (.shr 32 false) [K, 6], 1023]) (AluOp.apply (.add 32) [r1784, 10240]) (AluOp.apply (.shl 32) [u.getD 0 0, 16]) (T2603 (t := t) F rc L n g b0 i r1711 r1717 r1784 (AluOp.apply (.and 32) [u.getD 0 0, 4294901760]) (AluOp.apply (.shr 32 false) [K, 22]))) (T2683 (t := t) F rc L n g b0 i) :=
+  congrArg₂ (br _) (congrArg (Tree.act _) (funext fun u => congrArg (Tree.act _) (funext fun _ => congrArg (Tree.act _) (funext fun _ => congrArg (Tree.act _) (funext fun _ => congrArg (Tree.act _) (funext fun _ => turn_gt (and_lt32 _ _))))))) rfl
 
 set_option maxRecDepth 100000 in
 theorem T2603_eq {rc : Nat → Nat → Nat → Nat → Nat → Tree} {F L n g b0 i r1711 r1717 r1784 r1996 r2013 : Nat} (hbn : r2013 < 2 ^ 32) : T2603 (t := t) F rc L n g b0 i r1711 r1717 r1784 r1996 r2013 = br (AluOp.apply (.setp .ge 32 false) [v1705 k t, r1711]) (sT id (win k t + 1280) (b0 % 2 ^ 32) r2013 (AluOp.apply (.add 32) [r1784, 10241]) r1996 (T2623 (t := t) F rc L n g b0 i r1711 r1717 r1784)) (T2623 (t := t) F rc L n g b0 i r1711 r1717 r1784) :=
   congrArg₂ (br _) (turn_gt hbn) rfl
 
 set_option maxRecDepth 100000 in
-theorem T2623_eq {rc : Nat → Nat → Nat → Nat → Nat → Tree} {F L n g b0 i r1711 r1717 r1784 : Nat} : T2623 (t := t) F rc L n g b0 i r1711 r1717 r1784 = br (AluOp.apply (.setp .ge 32 false) [v1349 k t, r1711]) (.act (.ld (.sp .shared) 4 1 (dis 32 r1717 45696)) fun u => .act (.pick cvF (cvI (u.getD 0 0))) fun x =>
-    sT id (win k t + 1280) (b0 % 2 ^ 32) (AluOp.apply (.and 32) [AluOp.apply (.shr 32 false) [ky (x.getD 0 0), 6], 1023]) (AluOp.apply (.add 32) [r1784, 12288]) (AluOp.apply (.shl 32) [u.getD 0 0, 16]) (T2663 (t := t) F rc L n g b0 i r1711 r1784 (AluOp.apply (.and 32) [u.getD 0 0, 4294901760]) (AluOp.apply (.shr 32 false) [ky (x.getD 0 0), 22]))) (T2683 (t := t) F rc L n g b0 i) :=
-  congrArg₂ (br _) (congrArg (Tree.act _) (funext fun u => congrArg (Tree.act _) (funext fun x => turn_gt (and_lt32 _ _)))) rfl
+theorem T2623_eq {rc : Nat → Nat → Nat → Nat → Nat → Tree} {F L n g b0 i r1711 r1717 r1784 : Nat} : T2623 (t := t) F rc L n g b0 i r1711 r1717 r1784 = br (AluOp.apply (.setp .ge 32 false) [v1349 k t, r1711]) (.act (.ld (.sp .shared) 4 1 (dis 32 r1717 45696)) fun u => kT (u.getD 0 0) fun K =>
+    sT id (win k t + 1280) (b0 % 2 ^ 32) (AluOp.apply (.and 32) [AluOp.apply (.shr 32 false) [K, 6], 1023]) (AluOp.apply (.add 32) [r1784, 12288]) (AluOp.apply (.shl 32) [u.getD 0 0, 16]) (T2663 (t := t) F rc L n g b0 i r1711 r1784 (AluOp.apply (.and 32) [u.getD 0 0, 4294901760]) (AluOp.apply (.shr 32 false) [K, 22]))) (T2683 (t := t) F rc L n g b0 i) :=
+  congrArg₂ (br _) (congrArg (Tree.act _) (funext fun u => congrArg (Tree.act _) (funext fun _ => congrArg (Tree.act _) (funext fun _ => congrArg (Tree.act _) (funext fun _ => congrArg (Tree.act _) (funext fun _ => turn_gt (and_lt32 _ _))))))) rfl
 
 set_option maxRecDepth 100000 in
 theorem T2663_eq {rc : Nat → Nat → Nat → Nat → Nat → Tree} {F L n g b0 i r1711 r1784 r2042 r2059 : Nat} (hbn : r2059 < 2 ^ 32) : T2663 (t := t) F rc L n g b0 i r1711 r1784 r2042 r2059 = br (AluOp.apply (.setp .ge 32 false) [v1707 k t, r1711]) (sT id (win k t + 1280) (b0 % 2 ^ 32) r2059 (AluOp.apply (.add 32) [r1784, 12289]) r2042 (T2683 (t := t) F rc L n g b0 i )) (T2683 (t := t) F rc L n g b0 i ) :=
@@ -106,17 +106,16 @@ theorem T2683_eq {rc : Nat → Nat → Nat → Nat → Nat → Tree} {F L n g b0
 end
 
 /-- Two turns of a word, plainly. -/
-theorem pair_eq {q r1 r2 z z' a0 a m off j n b0 s0 p0 p1 : Nat} {N1 : List Nat → List Nat → Tree} {f : Nat → Nat} {X Y : Tree} (h1 : r1 = 2 * q + 2048 * j) (h2 : r2 = 2 * q + 2048 * j + 1) (hq : q < 1024) (hj : j < 8) (hm : m ≤ 16384) (hz : z' = z) (ho : dis 32 a off = a0 + 4096 * j) (hp0 : p0 = s0 + 2048 * j + 2 * q) (hp1 : p1 = p0 + 1)
-    (hN : ∀ u x, N1 u x = br (AluOp.apply (.setp .ge 32 false) [r2, m]) (sT f z' b0 (AluOp.apply (.shr 32 false) [ky (x.getD 0 0), 22]) p1 (AluOp.apply (.and 32) [u.getD 0 0, 4294901760]) X) X) (hX : X = v8G (sE f z b0 s0 q) a0 q m Y n (j + 1)) :
-    br (AluOp.apply (.setp .ge 32 false) [r1, m]) (.act (.ld (.sp .shared) 4 1 (dis 32 a off)) fun u => .act (.pick cvF (cvI (u.getD 0 0))) fun x => sT f z' b0 (AluOp.apply (.and 32) [AluOp.apply (.shr 32 false) [ky (x.getD 0 0), 6], 1023]) p0 (AluOp.apply (.shl 32) [u.getD 0 0, 16]) (N1 u x)) Y = v8G (sE f z b0 s0 q) a0 q m Y (n + 1) j := by
+theorem pair_eq {q r1 r2 z z' a0 a m off j n b0 s0 p0 p1 : Nat} {N1 : List Nat → Nat → Tree} {f : Nat → Nat} {X Y : Tree} (h1 : r1 = 2 * q + 2048 * j) (h2 : r2 = 2 * q + 2048 * j + 1) (hq : q < 1024) (hj : j < 8) (hm : m ≤ 16384) (hz : z' = z) (ho : dis 32 a off = a0 + 4096 * j) (hp0 : p0 = s0 + 2048 * j + 2 * q) (hp1 : p1 = p0 + 1)
+    (hN : ∀ u K, N1 u K = br (AluOp.apply (.setp .ge 32 false) [r2, m]) (sT f z' b0 (AluOp.apply (.shr 32 false) [K, 22]) p1 (AluOp.apply (.and 32) [u.getD 0 0, 4294901760]) X) X) (hX : X = v8G (sE f z b0 s0 q) a0 q m Y n (j + 1)) :
+    br (AluOp.apply (.setp .ge 32 false) [r1, m]) (.act (.ld (.sp .shared) 4 1 (dis 32 a off)) fun u => kT (u.getD 0 0) fun K => sT f z' b0 (AluOp.apply (.and 32) [AluOp.apply (.shr 32 false) [K, 6], 1023]) p0 (AluOp.apply (.shl 32) [u.getD 0 0, 16]) (N1 u K)) Y = v8G (sE f z b0 s0 q) a0 q m Y (n + 1) j := by
   subst hX hz
   rw [v8G, ho, a_geu, Nat.mod_eq_of_lt (show m < 2 ^ 32 by omega), Nat.mod_eq_of_lt (show r1 < 2 ^ 32 by omega), h1]
-  refine congrArg₂ (br _) (congrArg (Tree.act _) (funext fun u => congrArg (Tree.act _) (funext fun x => ?_))) rfl
-  have hK := ky_lt (x.getD 0 0)
-  have e1 : AluOp.apply (.and 32) [AluOp.apply (.shr 32 false) [ky (x.getD 0 0), 6], 1023] = cb 0 (ky (x.getD 0 0)) := by
+  refine congrArg₂ (br _) (congrArg (Tree.act _) (funext fun u => kT_congr fun K hK => ?_)) rfl
+  have e1 : AluOp.apply (.and 32) [AluOp.apply (.shr 32 false) [K, 6], 1023] = cb 0 (K) := by
     rw [a_shr, Nat.mod_eq_of_lt hK, show Nat.min (6 % 2 ^ 32) 32 = 6 from rfl, Nat.shiftRight_eq_div_pow, a_and, show 1023 = 2 ^ 10 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
     unfold cb cl; rw [ite_eq_left rfl]; omega
-  have e2 : AluOp.apply (.shr 32 false) [ky (x.getD 0 0), 22] = cb 1 (ky (x.getD 0 0)) := by
+  have e2 : AluOp.apply (.shr 32 false) [K, 22] = cb 1 (K) := by
     rw [a_shr, Nat.mod_eq_of_lt hK, show Nat.min (22 % 2 ^ 32) 32 = 22 from rfl, Nat.shiftRight_eq_div_pow]; rfl
   rw [hN, e1, e2, a_geu, Nat.mod_eq_of_lt (show m < 2 ^ 32 by omega), Nat.mod_eq_of_lt (show r2 < 2 ^ 32 by omega), h2, hp1, hp0]
   rfl

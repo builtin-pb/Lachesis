@@ -18,7 +18,7 @@ variable {g : Gate} {S : Launches} {A B : Launched} {H : History g S A B}
 theorem total_store (hl : l ∈ Region.scan.word c p) (wr : H.X.Writes a)
     (ni : ¬H.X.IsInit a) (hit : H.X.In a l) :
     ∃ t : S.Thread, ∃ ht : t.1.val = 1, rank t = c ∧ warp t = p ∧ lastLane t ∧
-      H.X.ev a = .own t (t,totalAt t A.ℓ (D.view t ht).d+6) 0
+      H.X.ev a = .own t (t,totalAt t A.ℓ (D.view t ht).d+7) 0
         (.acc ⟨Region.scan.word (rank t) (warp t),.write .weak ((D.view t ht).s.scanned A.ℓ % 2^32)⟩) := by
   obtain ⟨t,ht,i,x,ev,h⟩ := D.on_word ni (.inr wr) hit hl
   cases h with
@@ -34,7 +34,7 @@ theorem total_store (hl : l ∈ Region.scan.word c p) (wr : H.X.Writes a)
 theorem cursor_store (hl : l ∈ Region.offsets.word c p) (wr : H.X.Writes a)
     (ni : ¬H.X.IsInit a) (hit : H.X.In a l) :
     ∃ t : S.Thread, ∃ ht : t.1.val = 1, rank t = c ∧ tid t = p ∧
-      H.X.ev a = .own t (t,(D.view t ht).finish.j+7) 0
+      H.X.ev a = .own t (t,(D.view t ht).finish.j+8) 0
         (.acc ⟨Region.offsets.word (rank t) (tid t),.write .weak ((D.view t ht).s.offset t A.ℓ % 2^32)⟩) := by
   obtain ⟨t,ht,i,x,ev,h⟩ := D.on_word ni (.inr wr) hit hl
   cases h with

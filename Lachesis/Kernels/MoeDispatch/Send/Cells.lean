@@ -41,7 +41,7 @@ theorem publish (H : History S C) (hk : t.1.val/8%6 = 1) (hj : t.1.val/48 = j)
     (hr : t.1.val%8 = r) (ha : Open (S := S) t.1 allow)
     (arg : Table C j r (S.launches[t.1].ℓ.arg 1)) (hu : u < 8) (pair : pairOK q y)
     (p : T.Walk i i 201 4 (prepared (C.slots j) n r u z q y) []) :
-    T.Walk i (cellsEnd i (C.slots j) y) Site.destinations 4 (block n r u z)
+    T.Walk i (cellsEnd i (C.slots j) y) 301 4 (block n r u z)
       (cells (S := S) t C i j r q y u) := by
   have h := H.kernel_text t hk
   let m := C.slots j

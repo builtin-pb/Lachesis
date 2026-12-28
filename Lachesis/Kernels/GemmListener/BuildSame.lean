@@ -79,10 +79,10 @@ theorem tag_loads (h : T.tag t i = some (readE k t.1 (wp t) v 1 (.answer (v % 2)
     obtain ⟨-, v', -, h⟩ := this
     have := congrArg Entry.act h
     rw [e] at this; cases this; exact Nat.mod_lt _ (by decide)
-theorem loads_tag (h : (loads t.1 0 (runs t))[v]? = some i) (hi : i < (T.P t).length) : v < N t ∧ Ans.Reads k t.1 (wp t) ∧ T.tag t i = some (readE k t.1 (wp t) v 1 (.answer (v % 2) v)) := by
+theorem loads_tag (h : (loads t.1 0 (runs t))[v]? = some i) (hi : i < (T.P t).length) : v < N t ∧ Ans.Reads k t.1 (wp t) (ln t) (el t) ∧ T.tag t i = some (readE k t.1 (wp t) v 1 (.answer (v % 2) v)) := by
   obtain ⟨r, -, hr, ha⟩ := loads_ans _ _ _ _ (List.mem_of_getElem? h)
   rw [Nat.sub_zero] at hr
-  have key {x : Entry} {s v' : Nat} (ht : T.tag t i = some x) (hx : x.act = .answer s v') : v < N t ∧ Ans.Reads k t.1 (wp t) ∧ T.tag t i = some (readE k t.1 (wp t) v 1 (.answer (v % 2) v)) := by
+  have key {x : Entry} {s v' : Nat} (ht : T.tag t i = some x) (hx : x.act = .answer s v') : v < N t ∧ Ans.Reads k t.1 (wp t) (ln t) (el t) ∧ T.tag t i = some (readE k t.1 (wp t) v 1 (.answer (v % 2) v)) := by
     have := only (Track.mem ht); unfold Only at this; rw [hx] at this
     obtain ⟨hrd, v1, hv, rfl⟩ := this
     have h1 := tag_loads T V ht
@@ -108,7 +108,7 @@ theorem turn_ask (h : T.tag t i = some (askE v)) : turn runs t i = v := by
   obtain ⟨hw, hr, v', hv, h'⟩ : wp t = 1 ∧ rk k t.1 = 0 ∧ ∃ v' < N t, askE v = askE v' := only (Track.mem h)
   obtain rfl : v = v' := by simpa [askE] using congrArg Entry.v h'
   refine filter_lt (loads_sorted t.1 (runs t) 0).1 (fun v' hv' => ?_) fun j hj => ?_
-  · obtain ⟨i', hi, ht⟩ := Track.Came.all V (.inl h) (reads_on (a := a) V (fun _ => hr) (hv'.trans hv)).2.1 (.inl (by simp only [askE, readE]; omega)) rfl
+  · obtain ⟨i', hi, ht⟩ := Track.Came.all V (.inl h) (reads_on (a := a) V ⟨fun _ => hr, fun h => by omega⟩ (hv'.trans hv)).2.1 (.inl (by simp only [askE, readE]; omega)) rfl
     exact ⟨i', hi, tag_loads T V ht⟩
   · by_contra hn
     obtain ⟨-, -, ht⟩ := loads_tag T V hj ((Nat.not_le.1 hn).trans (Track.tag_lt_len h))
@@ -212,7 +212,7 @@ theorem View.common (V : View k d runs st H) : ∃ ans, Common runs st H ans := 
     have hL0 : bl k (World.clu t) 0 = World.clu t := V.set.bl_bl t.1.isLt (by decide) (by decide)
     have hs : v % 2 < 2 := Nat.mod_lt _ (by decide)
     have hv2 : 2 * (v / 2) + v % 2 = v := by omega
-    have z0 {r o cnt : Nat} (hr : r < 4) (ho : o = ansAt (v % 2) ∧ cnt = 1 ∨ o = backAt (v % 2) ∧ cnt = 928) : ∃ z, Zeroed T H (bl k (World.clu t) r) o cnt z := by
+    have z0 {r o cnt : Nat} (hr : r < 4) (ho : o = ansAt (v % 2) ∧ cnt = 1 ∨ o = backAt (v % 2) ∧ cnt = 802) : ∃ z, Zeroed T H (bl k (World.clu t) r) o cnt z := by
       obtain ⟨z, hz⟩ := zeroed V hh he ht (Nat.succ_pos _) rfl hr hs ho
       exact ⟨z, by rwa [show bl k (World.clu t) r = bl k t.1 r from V.set.bl_bl t.1.isLt (by decide) hr]⟩
     obtain ⟨zb, hb⟩ := z0 (r := 0) (by decide) (.inr ⟨rfl, rfl⟩)

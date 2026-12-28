@@ -13,13 +13,13 @@ variable {ℓ : KLaunch} {E : Type} {X : Exec (ids (Thread ℓ) Nat Nat Loc) E}
   (named : ∀ e, (ℓ.prog text.program).evAt runs (name e) = some ((X.ev e).mapE name))
 
 
-noncomputable def Role.leaves (r : Role) : Bool := (r.legs.tail.calls).all (decide <| · ≤ 883)
+noncomputable def Role.leaves (r : Role) : Bool := (r.legs.tail.calls).all (decide <| · ≤ 890)
 
 theorem Role.Ok.leaves {r : Role} (ok : r.Ok) : r.leaves = true := by by_roles ok
 
 /-- **Every thread's last call is its exit.** -/
-theorem exit_last (t : Thread ℓ) (win : Bool) : Made t win (farewell t 883) ∧ ∀ p, Made t win p → p.pc ≠ 883 → p < farewell t 883 := by
-  refine ⟨(made_iff (by decide : 883 ∈ control)).mpr (.inr (.inr ⟨rfl,rfl⟩)),fun p made ne => ?_⟩
+theorem exit_last (t : Thread ℓ) (win : Bool) : Made t win (farewell t 890) ∧ ∀ p, Made t win p → p.pc ≠ 890 → p < farewell t 890 := by
+  refine ⟨(made_iff (by decide : 890 ∈ control)).mpr (.inr (.inr ⟨rfl,rfl⟩)),fun p made ne => ?_⟩
   rcases made_legs.mp made with ⟨e,_⟩ | ⟨i,_,⟨e,_⟩ | ⟨k,_,e,_⟩ | ⟨e,_⟩⟩ | ⟨e,line⟩
   on_goal 5 => have := of_decide_eq_true (List.all_eq_true.mp (Contract.kind_role t win).leaves _ line)
   all_goals rw [e]; earlier
@@ -42,7 +42,7 @@ theorem complete_call {p : Spot} (made : Made t (wins ℓ t) p) :
   exact ⟨j,d,r,s,z,lt,hit,op,rfl,row,ok,took⟩
 
 theorem exits {k : Nat} {x : Ev Loc} (slot : (tape t (wins ℓ t))[m]? = some c)
-    (op : c.op.isSome) (ne : c.spot.pc ≠ 883) (ev : X.ev e = .own t (t,m) k x) :
+    (op : c.op.isSome) (ne : c.spot.pc ≠ 890) (ev : X.ev e = .own t (t,m) k x) :
     ∃ f j, X.ev f = .own t (t,j) 0 .exit ∧ X.ctaOf f = t.1.val ∧ X.po e f := by
   obtain ⟨last,le⟩ := exit_last t (wins ℓ t)
   obtain ⟨j,d,r,s,z,_,hit,_,dp,row,_,told,pick,step⟩ := complete_call a h hr hx ad done last
@@ -55,7 +55,7 @@ theorem exits {k : Nat} {x : Ev Loc} (slot : (tape t (wins ℓ t))[m]? = some c)
   exact ⟨f,j,hf,hx.own_cta hf,hx.upTo.order ev hf (.inl ((sorted_index (tape_sorted _ _) slot hit).1.mp lt))⟩
 
 theorem waits_before_exit {k : Nat} {x : Ev Loc} (slot : (tape t (wins ℓ t))[m]? = some c)
-    (op : c.op.isSome) (ne : c.spot.pc ≠ 883) (ev : X.ev e = .own t (t,m) k x)
+    (op : c.op.isSome) (ne : c.spot.pc ≠ 890) (ev : X.ev e = .own t (t,m) k x)
     (blocks : X.IsWait e) (before : X.Before w e) :
     ∃ f, X.IsExit f ∧ X.ctaOf f = t.1.val ∧ X.Before w f := by
   obtain ⟨f,_,he,cta,po⟩ := exits a h hr hx ad done slot op ne ev

@@ -80,17 +80,17 @@ theorem Counter.describe (act : D.Access t hk i k e) :
     subst i k
     have target := (H.at_buffer ev hq hit).1
     subst q
-    have lt := (D.plan t hk).after_gate (d:=d) (k:=v) (a:=w.2.2.val)
-    have before := (D.plan t hk).before_sent hd hv lane go
-    refine ⟨hq,.inr ⟨?_,B.published sent live (lt.trans (Nat.lt_add_of_pos_right (by decide))) before ev⟩⟩
-    obtain ⟨f,read⟩ := D.loaded (ht:=hk) live hd hv lane ev (by omega)
+    have lt := (D.plan t hk).after_gate (a:=w.2.2.val)
+    have before := (D.plan t hk).before_sent hv lane go
+    refine ⟨hq,.inr ⟨?_,B.published sent live (by unfold Plan.storeStep; omega) before ev⟩⟩
+    obtain ⟨f,read⟩ := D.loaded (ht:=hk) live hv lane ev (by unfold Plan.storeStep; omega)
     have target := B.destination ids live hd lane read same blk hw
     obtain ⟨own,book,small⟩ := target.2 go
     rw [← peer] at own book small
     have row := (H.kernel_dims t hk).1
     refine ⟨t,hk,d,v,w.2.2.val,by unfold Dispatch.launch; omega,by omega,hd,lane,hv,
       target.1.mp go,own,small,?_⟩
-    have record := (D.plan t hk).store_record live hd hv lane go
+    have record := (D.plan t hk).store_record live hv lane go
     have here := (D.place live hd hv lane read same blk rfl hw go).2.2
     rw [← peer,← ticket] at here
     rw [← ticket.trans book]

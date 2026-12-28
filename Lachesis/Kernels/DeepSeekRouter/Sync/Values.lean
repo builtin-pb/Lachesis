@@ -20,7 +20,7 @@ theorem vector_value {t : S.Thread} {i c w : Nat} {a : H.E} {v : Val} (_ht : t.1
     (ev : H.X.ev a = .own t (t,i) 0 (.acc ⟨Region.scan.word c w,.read .weak .ret v⟩)) :
     ∃ u : S.Thread, ∃ hu : u.1.val = 1, rank u = c ∧ warp u = w ∧ lastLane u ∧
       v = .num ((D.view u hu).s.scanned A.ℓ % 2^32) ∧
-      ∃ b, H.X.ev b = .own u (u,totalAt u A.ℓ (D.view u hu).d+6) 0
+      ∃ b, H.X.ev b = .own u (u,totalAt u A.ℓ (D.view u hu).d+7) 0
         (.acc ⟨Region.scan.word (rank u) (warp u),.write .weak ((D.view u hu).s.scanned A.ℓ % 2^32)⟩) := by
   obtain ⟨b,wr,ni,fp,ca⟩ := (D.scan_word c w).source ev
   have hl : Region.scan.byte c (4*w+0) ∈ Region.scan.word c w := Region.mem.mpr ⟨0,by decide,rfl⟩
@@ -32,7 +32,7 @@ theorem lookup_value {t : S.Thread} {i c p : Nat} {a : H.E} {v : Val} (_ht : t.1
     (ev : H.X.ev a = .own t (t,i) 0 (.acc ⟨Region.offsets.word c p,.read .weak .ret v⟩)) :
     ∃ u : S.Thread, ∃ hu : u.1.val = 1, rank u = c ∧ tid u = p ∧
       v = .num ((D.view u hu).s.offset u A.ℓ % 2^32) ∧
-      ∃ b, H.X.ev b = .own u (u,(D.view u hu).finish.j+7) 0
+      ∃ b, H.X.ev b = .own u (u,(D.view u hu).finish.j+8) 0
         (.acc ⟨Region.offsets.word (rank u) (tid u),.write .weak ((D.view u hu).s.offset u A.ℓ % 2^32)⟩) := by
   obtain ⟨b,wr,ni,fp,ca⟩ := (D.offsets_word c p).source ev
   have hl : Region.offsets.byte c (4*p+0) ∈ Region.offsets.word c p := Region.mem.mpr ⟨0,by decide,rfl⟩

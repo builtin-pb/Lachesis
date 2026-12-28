@@ -46,45 +46,30 @@ theorem combine (hc : n%6 = 5) (ans : Answers σ.H route) (front : AfterPoll σ 
   let p := R.path t kt
   have record := (R.view t).agree i hi
   cases st with
-  | start =>
-    rw [p.first.2] at record
-    have meet := ((σ.bar_wait wait.1 record ev).resolve_left (by decide)).2
-    apply σ.meet_answer blocked meet
-    intro u hk _ _
-    obtain ⟨cut,posted⟩ := post u (hu hk) .start
-    exact posted.barrier (((R.view u).agree _ cut).trans (congrArg some (R.path u (ku hk)).first.2))
-  | initial =>
-    rw [p.first.2] at record
-    apply σ.bar_answer blocked wait.1 record ev
-    intro u hk _
-    obtain ⟨cut,posted⟩ := post u (hu hk) .initial
-    let q := R.path u (ku hk)
-    exact ⟨_,_,_,_,((R.view u).agree _ cut).trans (congrArg some q.first.2),posted,
-      (q.initial_zero cut).trans (p.initial_zero hi).symm⟩
   | vote hn hw =>
     rw [(p.voted hn hw).2] at record
     apply σ.meet_answer blocked (σ.vote_wait wait.1 record ev).2
     intro u hk _ warp
-    have hw' : u.2.2.val < 32 := by omega
+    have hw' : u.2.2.val/32 = 1 := by omega
     obtain ⟨cut,posted⟩ := post u (hu hk) (.vote (live hk hn) hw')
     have vote := ((R.path u (ku hk)).voted (live hk hn) hw').2
     exact posted.ballot (((R.view u).agree _ cut).trans (congrArg some vote))
   | compact hn =>
-    rw [(p.second hn).2] at record
+    rw [(p.rows hn).2] at record
     have meet := ((σ.bar_wait wait.1 record ev).resolve_left (by decide)).2
     apply σ.meet_answer blocked meet
     intro u hk _ warp
     obtain ⟨cut,posted⟩ := post u (hu hk) (.compact (live hk hn))
-    have row := ((R.path u (ku hk)).second (live hk hn)).2
-    rw [show rowMeet t.2.2.val = rowMeet u.2.2.val by unfold rowMeet; split_ifs <;> omega]
+    have row := ((R.path u (ku hk)).rows (live hk hn)).2
+    rw [show rowMeet t.2.2.val = rowMeet u.2.2.val by unfold rowMeet; rw [warp]]
     exact posted.barrier (((R.view u).agree _ cut).trans (congrArg some row))
   | rows hn =>
-    rw [(p.second hn).2] at record
+    rw [(p.rows hn).2] at record
     apply σ.bar_answer blocked wait.1 record ev
     intro u hk _
     obtain ⟨cut,posted⟩ := post u (hu hk) (.rows (live hk hn))
     let q := R.path u (ku hk)
-    exact ⟨_,_,_,_,((R.view u).agree _ cut).trans (congrArg some (q.second (live hk hn)).2),posted,
+    exact ⟨_,_,_,_,((R.view u).agree _ cut).trans (congrArg some (q.rows (live hk hn)).2),posted,
       (q.row_ordinal (live hk hn) cut).trans (p.row_ordinal hn hi).symm⟩
 
 end Lachesis.Dispatch.Stall.Round

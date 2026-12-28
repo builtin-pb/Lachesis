@@ -18,7 +18,7 @@ include a h hr hx ad named
 
 theorem Window.written {u o : Nat} (lo : o < 104)
     (ni : ¬ X.IsInit e) (wr : X.Writes e) (mem : X.In e (octet u o)) :
-    (X.obj e = false ∧ ∃ q b n, (q,b,n) ∈ seeds0 ++ seeds5 ∧ Began stop name u q e ∧ b ≤ o ∧ o < b+8) ∨
+    (X.obj e = false ∧ ∃ q b, (q,b) ∈ seeds0 ++ seeds5 ∧ Began stop name u q e ∧ b ≤ o ∧ o < b+8) ∨
     ∃ w, w.Real ℓ ∧ (ledger stop X name).Arr w e := by
   obtain ⟨t,m,r,f,key,row,le,put⟩ :
       ∃ (t : Thread ℓ) (m : Nat) (r : StepOut Loc) (f : Ref), name e = f.name t m ∧ (runs t)[m]? = some r ∧
@@ -55,8 +55,8 @@ theorem Window.written {u o : Nat} (lo : o < 104)
   have mt : mute (callAt t c.spot (data s)) = false := by
     unfold callAt
     simpa only [open',Bool.false_or,Bool.not_eq_true'] using (Bool.and_eq_true_iff.mp ck).1
-  obtain ⟨i,n,seed,at_,rfl,rfl,lo',hi,b,fresh⟩ := initial_write h made run mt lo put paid
-  refine .inl ⟨?_,_,_,_,seed,⟨t,m,c,rfl,le,slot,op,at_,key⟩,lo',hi⟩
+  obtain ⟨i,seed,at_,rfl,rfl,lo',hi,b,fresh⟩ := initial_write h made run mt lo put paid
+  refine .inl ⟨?_,_,_,seed,⟨t,m,c,rfl,le,slot,op,at_,key⟩,lo',hi⟩
   have ev := Prog.ev_own named (show name e = .own t m 0 0 from key)
     (show ownAt runs t m 0 0 = some (.acc ⟨bytes t.1 i 8,.fresh b⟩) by rw [ownAt,row]; simp [fresh])
   rw [Exec.obj,acc?,ev]; rfl

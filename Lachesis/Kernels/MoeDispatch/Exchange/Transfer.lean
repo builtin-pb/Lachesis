@@ -19,12 +19,11 @@ def Acquired (H : History S C) (e g : H.E) : Prop :=
 def Released (H : History S C) (f w : H.E) : Prop :=
   ∃ t q k, H.X.ev f = .own t q k (.fence (.thread .release .sys)) ∧ H.X.po f w
 
-/-- The fence accompanies the store in dispatch, and the receiving
-lane acquires before exit in both grids. -/
+/-- Dispatch releases with a fence before its store. Combine's release
+store follows the grid wait. Each polling lane acquires before exit. -/
 structure Fences : Prop where
   dispatch : ∀ {j s r w}, F.sent (2*j) s r w → ∃ f, Released H f w
-  combine : ∀ {j s r w}, F.sent (2*j+1) s r w → ∃ f t q k,
-    H.X.ev f = .own t q k (.fence .aliased) ∧ H.PastGrid f ∧ H.X.po f w
+  combine : ∀ {j s r w}, F.sent (2*j+1) s r w → H.PastGrid w
   receive : ∀ {i s r e}, F.poll i s r e →
     (∀ t : S.Thread, t.1.val = grid i r → ∃ q k e, H.X.ev e = .own t q k .exit) →
     ∃ g, Acquired H e g

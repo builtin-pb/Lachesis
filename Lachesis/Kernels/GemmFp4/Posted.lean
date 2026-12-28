@@ -37,9 +37,9 @@ private theorem posted (wr : X.Writes e) (loc : X.In e (.hand p)) (real : ¬X.Is
       (b := ⟨[.hand (2 * pair t)],.write (.strong .relaxed .cluster) (if rank t = 1 then 0 else b+1)⟩)
       (by rw [put]; rfl) (by simp)
   obtain ⟨d,slot,op,_,_,mark,pc,_⟩ := (Window.full hx).touched h a hr ad ((Window.full hx).past ev) row touch
-  have line : d.spot.pc = 643 := by
+  have line : d.spot.pc = 646 := by
     obtain ⟨g',a',b',site⟩ := mark
-    have ok : Static.lines (fun p gi => match gi.2 with | .alloc .. => p == 643 | _ => true) 0 text.program.body := by by_reduction
+    have ok : Static.lines (fun p gi => match gi.2 with | .alloc .. => p == 646 | _ => true) 0 text.program.body := by by_reduction
     rw [← pc]
     simpa using Static.lines.get ok site
   obtain ⟨zero,spot⟩ := (steps_iff (by rw [line]; decide)).mp

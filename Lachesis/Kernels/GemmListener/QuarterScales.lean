@@ -12,7 +12,7 @@ variable {k : KLaunch} {d : KDecoded} {E : Type} {W : World k d E} {t u : Thread
 
 /-- Event `e` is, in square `v`, a use of byte `p` of block `c`'s scales: 0 a thread's staging, 1 a load. -/
 inductive Scale (W : World k d E) (c p v : Nat) : Nat → E → Prop
-  | stage {t : Thread k} {i x own v0 e} (D : W.Do t i x 0 (.acc ⟨by_ t.1 (scaleAt (seat t)) 4, .write .weak v0⟩) e) (hx : x.act = .stage (seat t) own) (hc : t.1.val = c) (hw : 4 ≤ wp t) (hv : v < W.sq (World.clu t)) (hp : On v 1321 x)
+  | stage {t : Thread k} {i x own v0 e} (D : W.Do t i x 0 (.acc ⟨by_ t.1 (scaleAt (seat t)) 4, .write .weak v0⟩) e) (hx : x.act = .stage (seat t) own) (hc : t.1.val = c) (hw : 4 ≤ wp t) (hv : v < W.sq (World.clu t)) (hp : On v 1366 x)
       (hb : scaleAt (seat t) ≤ p ∧ p < scaleAt (seat t) + 4) : Scale W c p v 0 e
   | load {t : Thread k} {i x s v0 q n e} (D : W.Do t i x 0 (.acc ⟨by_ t.1 (scaleAt s) 4, .read .weak .ret v0⟩) e) (hs : s < 128) (hc : t.1.val = c) (hw : 4 ≤ wp t) (hv : v < W.sq (World.clu t)) (hq : q < 4) (hn : n < 8) (hp : On v (scL q + n) x)
       (hb : scaleAt s ≤ p ∧ p < scaleAt s + 4) : Scale W c p v 1 e
@@ -77,7 +77,7 @@ theorem Scale.lt {κ κ' : Nat} (R : W.Right) (hf : field k 1304 1 = 1) (h : Sca
     | @stage u i' x' own' v0' _ D' hx' hc' hw' hv' hp' hb' =>
       have htu : t.1 = u.1 := Fin.ext (hc.trans hc'.symm)
       obtain ⟨-, -, ⟨z, hz, hsz⟩, -⟩ := in_quarter W u (v := v) (q := 3) (by rw [← sq_eq W htu]; exact hv) hw' (by decide)
-      exact lapped R D D' htu hw hw' hz hsz.2.2.2.1 (hp.lt hsz.on (.inr ⟨rfl, by have := (lines q hq).2.2.2.2.2; change _ < 1804; omega⟩)) (hsz.on.lt hp' (by omega))
+      exact lapped R D D' htu hw hw' hz hsz.2.2.2.1 (hp.lt hsz.on (.inr ⟨rfl, by have := (lines q hq).2.2.2.2.2; change _ < 1851; omega⟩)) (hsz.on.lt hp' (by omega))
 
 /-- The staging of one entry. -/
 theorem stage_rec {r : Rec} {s : Nat} {own : Bool} (h : W.Rcd t i x r) (hx : x.act = .stage s own) : ∃ v : Nat, r.own = [[.acc ⟨by_ t.1 (scaleAt s) 4, .write .weak v⟩]] := by

@@ -15,11 +15,11 @@ set_option maxRecDepth 100000 in
 theorem list1_stay {F m p rm c1 c2 : Nat} {c : RsP} {Y : Loc → Prop} (hY : ∀ R < 8, ∀ l ∈ wv (blk h hρ R) nmR (4 * r), Y l) (hr : r < 8) (hq : q < 1024) (hpb : c.pb = 1) (hnl : c.nl = 0) :
     Stay (eb h hρ r q) (mem0 k d) (Given k) (fun l => Shr (blk h hρ r) l ∨ Y l) (G5 true) [] (((rsS (tb h hρ r q) F m c 1 p rm c1 c2).next []).next []) := by
   refine Meek.round h (t := tb h hρ r q) (fun M0 Inp => ?_) (mem0 k d) (Given k)
-  have e : ∃ K, rsA (tb h hρ r q) c 1 p rm c1 c2 (T14731 (t := tb h hρ r q) F (T12956 (t := tb h hρ r q) F m)) c.nl = .act (.bar 7914) K := ⟨_, rfl⟩
+  have e : ∃ K, rsA (tb h hρ r q) c 1 p rm c1 c2 (T14731 (t := tb h hρ r q) F (T12956 (t := tb h hρ r q) F m)) c.nl = .act (.bar 7871) K := ⟨_, rfl⟩
   have hx := T14731_next (t := tb h hρ r q) (c := c) F m 1 p rm c1 c2
   obtain ⟨K, e⟩ := e
   rw [e] at hx ⊢
-  refine ⟨rfl, [7946], rfl, ?_⟩
+  refine ⟨rfl, [7903], rfl, ?_⟩
   change K [] = _ at hx
   rw [hx, hpb]
   refine Stay.mild h rfl fun a _ => ?_

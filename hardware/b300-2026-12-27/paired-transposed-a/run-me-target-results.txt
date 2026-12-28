@@ -1,0 +1,138 @@
+Run by us, December 27, 12:06 EST, one B300 (GPU 4, shared with a quiet neighbour), through the board; command of run-me-target.md; exit 0.
+kernel.ptx: OK
+kernel-a2p.ptx: OK
+kernel-target.ptx: OK
+kernel-target-min.ptx: OK
+kernel-letterpx.ptx: OK
+kernel-target.patch: OK
+kernel-target-min.patch: OK
+a2p-target.patch: OK
+a2p-target-min.patch: OK
+target-to-min.patch: OK
+../target.patch: OK
+../target-min.patch: OK
+kernel-shipped.cubin: OK
+kernel-a2p.cubin: OK
+kernel-target.cubin: OK
+kernel-target-min.cubin: OK
+kernel-letterpx.cubin: OK
+pre-shipped.cubin: OK
+pre-edited.cubin: OK
+postq-shipped.cubin: OK
+postq-edited.cubin: OK
+postkv-shipped.cubin: OK
+postkv-edited.cubin: OK
+target.cpp: OK
+target: OK
+device=NVIDIA B300 SXM6 AC sm=103 driver=13050
+replay controls PASS (cancellation, BF16 byte flip, impossible sum)
+loading pre-shipped.cubin
+loading kernel-shipped.cubin
+loading postq-shipped.cubin
+loading postkv-shipped.cubin
+loading pre-edited.cubin
+loading kernel-a2p.cubin
+loading postq-edited.cubin
+loading postkv-edited.cubin
+loading pre-edited.cubin
+loading kernel-target.cubin
+loading postq-edited.cubin
+loading postkv-edited.cubin
+loading pre-edited.cubin
+loading kernel-target-min.cubin
+loading postq-edited.cubin
+loading postkv-edited.cubin
+loading pre-edited.cubin
+loading kernel-letterpx.cubin
+loading postq-edited.cubin
+loading postkv-edited.cubin
+case B=2 QH=64 H=8 M=1024 N=1024 seed=1488640
+same pointers Q=145a9d201000 K=145a9f401000 V=145a9fa01000 G=1000f801000 dQ=10015e01000 dK=10018a01000 dV=10019a01000
+before shipped equal=1
+before a2p equal=1
+before target equal=1
+before target-min equal=1
+round 0 start=shipped
+round 1 start=shipped
+round 2 start=a2p
+round 3 start=target
+round 4 start=target-min
+round 5 start=letterpx
+round 6 start=shipped
+round 7 start=a2p
+round 8 start=target
+round 9 start=target-min
+round 10 start=letterpx
+round 11 start=shipped
+round 12 start=a2p
+round 13 start=target
+round 14 start=target-min
+round 15 start=letterpx
+round 16 start=shipped
+round 17 start=a2p
+round 18 start=target
+round 19 start=target-min
+round 20 start=letterpx
+main shipped us 123.904 124.256 124.160 123.904 123.776 123.936 125.984 125.920 123.904 123.776 123.904 124.096 123.936 125.568 123.968 125.920 123.552 123.808 124.000 125.952 median=123.952
+main a2p us 132.000 132.064 131.968 131.776 132.224 132.064 132.096 132.064 134.144 132.064 132.256 132.128 132.224 131.904 132.320 132.064 132.064 132.064 131.744 132.128 median=132.064
+main target us 134.240 134.144 133.952 134.272 134.144 134.240 134.240 136.160 134.144 134.176 134.144 134.176 134.016 134.112 134.080 136.064 134.208 134.144 134.208 133.952 median=134.160
+main target-min us 132.192 132.096 133.952 132.320 134.144 132.096 131.968 132.192 132.064 134.112 134.144 134.144 132.128 132.320 132.160 134.112 132.320 132.032 132.064 134.144 median=132.256
+main letterpx us 134.176 134.304 134.176 134.144 134.176 134.112 134.176 134.112 134.080 134.240 134.144 134.176 134.176 133.792 134.144 134.112 133.792 134.144 132.320 133.920 median=134.144
+a2p minus shipped us=+8.112 premium=+6.54%
+target minus shipped us=+10.208 premium=+8.24%
+target-min minus shipped us=+8.304 premium=+6.70%
+letterpx minus shipped us=+10.192 premium=+8.22%
+target-min minus target us=-1.904
+target minus a2p us=+2.096
+after target-min equal=1
+after target equal=1
+after a2p equal=1
+after shipped equal=1
+differences=0 unexplained=0
+case PASS
+case B=2 QH=64 H=8 M=992 N=1019 seed=1488635
+same pointers Q=145a9d201000 K=145a9f201000 V=145a9f601000 G=1000f601000 dQ=10015601000 dK=145a9fc01000 dV=10018a01000
+before shipped equal=1
+before a2p equal=1
+before target equal=1
+before target-min equal=1
+round 0 start=shipped
+round 1 start=shipped
+round 2 start=a2p
+round 3 start=target
+round 4 start=target-min
+round 5 start=letterpx
+round 6 start=shipped
+round 7 start=a2p
+round 8 start=target
+round 9 start=target-min
+round 10 start=letterpx
+round 11 start=shipped
+round 12 start=a2p
+round 13 start=target
+round 14 start=target-min
+round 15 start=letterpx
+round 16 start=shipped
+round 17 start=a2p
+round 18 start=target
+round 19 start=target-min
+round 20 start=letterpx
+main shipped us 121.824 121.728 121.856 121.760 123.680 122.112 121.856 123.904 121.984 121.856 121.888 121.888 121.728 122.016 121.824 121.728 121.824 121.792 123.872 121.824 median=121.856
+main a2p us 130.016 130.048 129.728 130.176 130.016 130.080 130.048 130.112 130.016 130.016 129.824 130.048 130.080 130.080 130.048 130.048 130.016 130.240 130.048 129.920 median=130.048
+main target us 132.128 132.096 132.096 132.096 132.256 132.064 132.096 133.984 132.096 132.160 132.064 132.096 132.096 134.144 132.096 132.096 132.064 132.256 132.096 134.176 median=132.096
+main target-min us 130.080 130.048 129.952 132.320 132.096 129.888 129.920 130.080 130.080 130.048 130.240 131.936 130.048 130.048 130.016 130.016 129.920 129.984 132.096 130.048 median=130.048
+main letterpx us 132.096 132.288 132.096 132.096 132.032 132.288 132.256 132.064 132.064 132.096 129.984 132.192 132.096 132.128 130.304 129.888 130.272 132.096 132.096 132.096 median=132.096
+a2p minus shipped us=+8.192 premium=+6.72%
+target minus shipped us=+10.240 premium=+8.40%
+target-min minus shipped us=+8.192 premium=+6.72%
+letterpx minus shipped us=+10.240 premium=+8.40%
+target-min minus target us=-2.048
+target minus a2p us=+2.048
+after target-min equal=1
+after target equal=1
+after a2p equal=1
+after shipped equal=1
+differences=0 unexplained=0
+case PASS
+PASS
+exit 0

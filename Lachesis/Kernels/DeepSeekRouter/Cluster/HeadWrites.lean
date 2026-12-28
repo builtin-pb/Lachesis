@@ -67,7 +67,7 @@ private theorem adds_no (h : (i,r) ∈ d.adds t k) : NoStore r := by
 theorem head_write (h : (i,r) ∈ headEvents t k u v d)
     (hit : (r.own[stage]?).bind (·[l]?) = some (.acc ⟨ls,.write sem val⟩)) :
     stage = 0 ∧ l = 0 ∧ sem = .weak ∧
-      ((i = 41 ∧ ls = Region.hist.word (rank t) (tid t) ∧ val = 0) ∨
+      ((i = 42 ∧ ls = Region.hist.word (rank t) (tid t) ∧ val = 0) ∨
        (slot t < 8*rows k ∧ i = d.afterAtom+2 ∧
         ls = arrayBytes (S := S) k t .weight (2*slot t) 2 ∧ val = d.low.bits)) := by
   simp only [headEvents,List.mem_append] at h

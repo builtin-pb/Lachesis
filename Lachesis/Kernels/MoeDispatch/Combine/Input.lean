@@ -16,12 +16,12 @@ variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread}
     {a : Routes} {l l' : List Location} {v w : Nat}
 
 inductive Expected (t : S.Thread) (C : Calls) (a : Routes) : List Location → Nat → Prop where
-  | index (hn : C.rows (t.1.val/48) (t.1.val%8) ≠ 0) (lane : t.2.2.val < 8) :
-      Expected t C a (cell t.1.val (t.1.val%8) (At.indices C.capacity) t.2.1.val t.2.2.val)
-        (a.ticket t.2.2.val)
-  | rank (hn : C.rows (t.1.val/48) (t.1.val%8) ≠ 0) (live : a.active t.2.2.val) :
-      Expected t C a (cell t.1.val (t.1.val%8) At.ranks t.2.1.val t.2.2.val)
-        (a.rank t.2.2.val)
+  | index (hn : C.rows (t.1.val/48) (t.1.val%8) ≠ 0) (lane : (t.2.2.val%32) < 8) :
+      Expected t C a (cell t.1.val (t.1.val%8) (At.indices C.capacity) t.2.1.val (t.2.2.val%32))
+        (a.ticket (t.2.2.val%32))
+  | rank (hn : C.rows (t.1.val/48) (t.1.val%8) ≠ 0) (live : a.active (t.2.2.val%32)) :
+      Expected t C a (cell t.1.val (t.1.val%8) At.ranks t.2.1.val (t.2.2.val%32))
+        (a.rank (t.2.2.val%32))
   | count : Expected t C a (sharedBytes t.1.val t.2.1.val countName 0 4) a.compact.count
   | ptr (k : Nat) (hk : k < a.compact.count) :
       Expected t C a (sharedBytes t.1.val t.2.1.val sourcesName (8*k) 8)

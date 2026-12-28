@@ -19,7 +19,7 @@ theorem open_mma (R : W.Right) (D : W.Do t i x 0 (.issue c') i0) (hc : c'.tcgen0
   exact after R D' F D (by unfold Entry.lt; simp only; omega) (lt_line hp.1.symm hp.2.1.symm (by simp only; omega)) hy hc
 
 /-- A load comes after all that its thread did before the fence behind the square's wait. -/
-theorem open_load (R : W.Right) (D : W.Do t i x 0 (.issue .tcLd) i0) {n0 : Nat} (hx : x.act = .tcld n0) (D' : W.Do t i' x' j' y' b) (hy : tcEv y' = false) (hlt : x'.v < x.v ∨ x'.v = x.v ∧ x'.j = 0 ∧ x'.i ≤ 1376) : W.H.BasePath b i0 := by
+theorem open_load (R : W.Right) (D : W.Do t i x 0 (.issue .tcLd) i0) {n0 : Nat} (hx : x.act = .tcld n0) (D' : W.Do t i' x' j' y' b) (hy : tcEv y' = false) (hlt : x'.v < x.v ∨ x'.v = x.v ∧ x'.j = 0 ∧ x'.i ≤ 1423) : W.H.BasePath b i0 := by
   obtain ⟨hw, v, hv, q, hq, hp, -⟩ := at_tcld (R.mem D).1 hx
   obtain ⟨-, ⟨m, hm⟩, -⟩ := in_store (k := k) (c := t.1) (l := ln t) (W := el t) (a := W.ans (clu t)) hw hv
   obtain ⟨n, f, F⟩ := D.fence R hm rfl rfl (lt_line hp.1.symm hp.2.1.symm (by simp only; omega))
@@ -27,7 +27,7 @@ theorem open_load (R : W.Right) (D : W.Do t i x 0 (.issue .tcLd) i0) {n0 : Nat} 
 
 /-- A thread that stores is done with the loads of square `v`: its fence there. -/
 structure Fenced (W : World k d E) (u : Thread k) (v : Nat) (f : E) : Prop where
-  ex : ∃ i x, W.Do u i x 0 (.fence .tcBefore) f ∧ x.v = v + 1 ∧ x.j = 0 ∧ x.i = 1712
+  ex : ∃ i x, W.Do u i x 0 (.fence .tcBefore) f ∧ x.v = v + 1 ∧ x.j = 0 ∧ x.i = 1759
   hw : 4 ≤ wp u
   hv : v < W.sq (clu u)
 
@@ -45,8 +45,8 @@ theorem load_rep (R : W.Right) (F : W.Fenced t v f) (U : W.Unit t i x rc n .tcLd
 
 /-- The sums of square `v` are there when a thread of the block comes back from its wait in that square, or in a later one of the same accumulator. -/
 theorem sum_heard (R : W.Right) (U : W.Unit t i x rc n c' b0 i0 e b1) (hc : c'.committed = true) (ho : b1.op.obj = false) {s a' q0 : Nat} {acc : Bool} (hx : x.act = .mma s a' acc q0) (hv : x.v = v + 1)
-    (D : W.Do u i' x' j' y' e') (hw : 4 ≤ wp u) (hu : fst k u.1 = t.1) (hvs : v' < W.sq (clu u)) (hle : v ≤ v') (h4 : v % 4 = v' % 4) (hx' : x'.v = v' + 1 ∧ (0 < x'.j ∨ 1376 < x'.i)) :
-    ∃ n x0 q b, W.Do u n x0 1 (.acc b) q ∧ (x0.v = v' + 1 ∧ x0.j = 0 ∧ x0.i = 1376) ∧ tcEv (.acc b) = false ∧ W.H.BaseCause e q := by
+    (D : W.Do u i' x' j' y' e') (hw : 4 ≤ wp u) (hu : fst k u.1 = t.1) (hvs : v' < W.sq (clu u)) (hle : v ≤ v') (h4 : v % 4 = v' % 4) (hx' : x'.v = v' + 1 ∧ (0 < x'.j ∨ 1423 < x'.i)) :
+    ∃ n x0 q b, W.Do u n x0 1 (.acc b) q ∧ (x0.v = v' + 1 ∧ x0.j = 0 ∧ x0.i = 1423) ∧ tcEv (.acc b) = false ∧ W.H.BaseCause e q := by
   obtain ⟨n1, x0, q, b, Q, h1, h2, h3⟩ := summed R D hw hvs hx'
   obtain ⟨u', n2, xc, ic, a, h5, h6, h7, h8, C, ⟨up, vv, ha⟩, hp⟩ := h3 v hle h4
   obtain ⟨hw', -, hl, v2, hv2, j2, hj2, -, hp2, -⟩ := at_mma (R.mem U.doo).1 hx
@@ -62,7 +62,7 @@ theorem sum_rep (R : W.Right) (F : W.Fenced u v f) (hu : fst k u.1 = t.1) (U : W
   exact h6.path (after R Q F' F (lt_line h4.1 h4.2.1 (by simp only; omega)) (lt_line h1.symm h2.symm (by simp only; omega)) h5 rfl)
 
 /-- From the arrival of a thread that stores back to its fence. -/
-theorem fenced (R : W.Right) {b : Access Loc Empty .thread} (A : W.Do u i x 0 (.acc b) a) (hw : 4 ≤ wp u) (hx : x.v = v + 1 ∧ x.j = 0 ∧ x.i = 1715) (hv : v < W.sq (clu u)) : ∃ n x' f, W.Do u n x' 0 (.fence .tcBefore) f ∧ x'.lt x ∧ W.Fenced u v f := by
+theorem fenced (R : W.Right) {b : Access Loc Empty .thread} (A : W.Do u i x 0 (.acc b) a) (hw : 4 ≤ wp u) (hx : x.v = v + 1 ∧ x.j = 0 ∧ x.i = 1762) (hv : v < W.sq (clu u)) : ∃ n x' f, W.Do u n x' 0 (.fence .tcBefore) f ∧ x'.lt x ∧ W.Fenced u v f := by
   obtain ⟨-, -, -, ⟨m, hm⟩, -⟩ := in_store (k := k) (c := u.1) (l := ln u) (W := el u) (a := W.ans (clu u)) hw hv
   obtain ⟨n, f, F⟩ := A.fence R hm rfl rfl (lt_line hx.1.symm hx.2.1.symm (by simp only; omega))
   exact ⟨n, _, f, F, lt_line hx.1.symm hx.2.1.symm (by simp only; omega), ⟨n, _, F, rfl, rfl, rfl⟩, hw, hv⟩
@@ -83,8 +83,8 @@ theorem to_mma (R : W.Right) (D : W.Do t i x 0 (.issue c') i0) (hc : c'.tcgen05 
   exact .single (.inl (.of (do_po R F' D (.inl (lt_line hp.1.symm hp.2.1.symm (by simp only; omega)))) (.inl (by rw [F'.tc, D.tc]; exact hc.symm)) (allocator_fence F'.ev)))
 
 /-- **At the end** the first block's warp has waited for all loads of the pair, and has a fence behind that. -/
-theorem to_end (R : W.Right) (D : W.Do t i x j y e) (hw' : wp t = 0) (hr : rk k t.1 % 2 = 0) (hx : x.v = W.sq (clu t) + 1 ∧ x.j = 0 ∧ 1035 < x.i) (hu : fst k u.1 = t.1) (hw : 4 ≤ wp u) (hv : v < W.sq (clu t)) :
-    ∃ f, W.Fenced u v f ∧ ∃ n x' f', W.Do t n x' 0 (.fence .tcAfter) f' ∧ (x'.v = W.sq (clu t) + 1 ∧ x'.j = 0 ∧ x'.i = 1035) ∧ ∀ {e z}, W.H.In e z → W.H.space z = .tmem → W.H.Along e f f' := by
+theorem to_end (R : W.Right) (D : W.Do t i x j y e) (hw' : wp t = 0) (hr : rk k t.1 % 2 = 0) (hx : x.v = W.sq (clu t) + 1 ∧ x.j = 0 ∧ 1079 < x.i) (hu : fst k u.1 = t.1) (hw : 4 ≤ wp u) (hv : v < W.sq (clu t)) :
+    ∃ f, W.Fenced u v f ∧ ∃ n x' f', W.Do t n x' 0 (.fence .tcAfter) f' ∧ (x'.v = W.sq (clu t) + 1 ∧ x'.j = 0 ∧ x'.i = 1079) ∧ ∀ {e z}, W.H.In e z → W.H.space z = .tmem → W.H.Along e f f' := by
   obtain ⟨-, h, -, ⟨m', hm'⟩, -⟩ := in_end (k := k) (c := t.1) (l := ln t) (W := el t) (a := W.ans (clu t)) (V := W.sq (clu t)) hw'
   rw [ite_eq_left hr] at h
   obtain ⟨p, hp, h4⟩ : ∃ p < 4, (W.sq (clu t) + p) % 4 = v % 4 := ⟨(v % 4 + 4 - W.sq (clu t) % 4) % 4, by omega, by omega⟩
@@ -104,7 +104,7 @@ theorem clu_oth (W : World k d E) (h : u.1.val = oth k t.1) : clu u = clu t := b
 theorem to_free (R : W.Right) {b1 : Access Loc Empty .thread} (D : W.Do t i x j (.acc b1) b) (hx : x.act = .dealloc) (hb : tcEv (.acc b1) = true) (hu : u.1.val = t.1.val) (hw : 4 ≤ wp u) (hv : v < W.sq (clu t)) :
     ∃ f, W.Fenced u v f ∧ ∀ {e z}, W.H.In e z → W.H.space z = .tmem → W.H.Along e f b := by
   obtain ⟨hw', hp⟩ := at_dealloc (R.mem D).1 hx
-  have last {n x' f'} (F : W.Do t n x' 0 (.fence .tcAfter) f') (h : x'.v = W.sq (clu t) + 1 ∧ x'.j = 0 ∧ x'.i = 1035) : ∀ e, W.H.Along e f' b := fun e =>
+  have last {n x' f'} (F : W.Do t n x' 0 (.fence .tcAfter) f') (h : x'.v = W.sq (clu t) + 1 ∧ x'.j = 0 ∧ x'.i = 1079) : ∀ e, W.H.Along e f' b := fun e =>
     .single (.inl (.of (do_po R F D (.inl (lt_line (h.1.trans hp.1.symm) (h.2.1.trans hp.2.1.symm) (by omega)))) (.inr (.inr (.inr (by simp [allocator, D.tc, hb, acc?, D.ev])))) (allocator_fence F.ev)))
   rcases Nat.mod_two_eq_zero_or_one (rk k t.1) with hr | hr
   · obtain ⟨f, hF, n, x', f', F', h, ha⟩ := to_end R D hw' hr ⟨hp.1, hp.2.1, by omega⟩ (u := u) (by rw [hu]; exact fst_even W.set t.1.isLt hr) hw hv

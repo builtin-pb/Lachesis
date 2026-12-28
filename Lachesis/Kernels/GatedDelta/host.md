@@ -79,7 +79,7 @@ The lines below are in the rebuilt `kernel.ptx`. See the table of full and retur
 | Tensor Memory ordering | S:41255–41265,41399–41405, D-ORD. Add 18 after-fences, eight before-fences and one load wait at 3194. Move the epilogue load wait to 4405 inside the task loop. The state threads publish several completed accesses together on 464,480,496. A register dependency alone would leave the reads unordered against reuse. |
 | Inverse overwrite at 1683,1720,1778 | S:34959,35197,26861–26863, D-BW. A transposed load and straight store give different lanes the same word. Lane 1 reads half 0 from row 2 column 0, written by lane 8. Join just the warp opening that square. |
 | Shared reuse at 1373,2240,2358 and 3814–3818 | S:41415–41421,27078–27106, D-BW. Three proxy fences take MMA reads of inverse and QK back to generic before overwrite. V crosses in the other direction. A warp barrier gathers all its readers before lane zero fences and returns the stage. |
-| K and Q refills at 5256 | S:7162–7165,27046–27055. One elected release restricted to shared memory heads patterns on all four return commits of the pair. This carries original fills through the issuer's waits to the next fills. The products' own reads reach the loader through their commits. |
+| K and Q refills at 5256 | An order that PTX leaves open: it does not say whether the products' commits speak also for the fills that the products had read (S:7240–7244,45127–45135). Our model says not (D-CR). By S:7162–7165,27046–27055, one elected release restricted to shared memory heads patterns on all four return commits of the pair. This carries original fills through the issuer's waits to the next fills. The products' own reads reach the loader through their commits. |
 | Delete the return at 472 and its drain | S:28895–28899, D58. Even one token gives two chunks. Repeated commits with no successful query between them violate the phase rule. QS completion at 304 covers both reads of the rounded state. Leave initialization as for the three similar unused words. |
 | β copies, first pair at 8013,8018 | S:7237–7240,20881–20889. Ordinary zero stores would race the asynchronous writes. Use the two copies themselves for zero fill. Both always take the inverted row predicate as `ignore-src`, avoiding the D57 equal-size exception. A full chunk has both positions in bounds. |
 | Map initialization at 6228–6273,7716–7727 | S:23116–23379,27078–27106, D-LAY. Copy all 128 bytes with `autovec_copy`. CuTe's helper copies only the first 64, leaving half of the object read by each replacement uninitialized. |
@@ -88,15 +88,20 @@ The lines below are in the rebuilt `kernel.ptx`. See the table of full and retur
 
 ## Comparison
 
-**B300, December 26.** We ran shipped, rounding-only and edited builds on a shared B300. At rounds 1 and 16, both the shipped and the rounding-only versions matched the edited version byte for byte in every output and every complete state pool, 0 bytes different in 40 comparisons. The table gives the median kernel time in microseconds over 15 runs; the last column compares edited with shipped. Sharing makes the times noisy, so the last column also gives the change measured on an otherwise idle B300 for the text before the two shuffles.
+**Time.** This kernel's own time, not a served model's, on a B300 with nothing else running, against the library's build: the mean of 3 to 5 processes, with the least and the greatest.
 
-| Prompt lengths | Shipped | Rounding only | Edited | Change (before the shuffles, idle) |
-|---|---:|---:|---:|---:|
-| 45, 129, 66, 260, 93, the sample | 35.360 | 35.200 | 33.664 | −5 % (0) |
-| 1 | 19.456 | 19.424 | 19.872 | +2 % (+9 %) |
-| 63, 64, 65, 127, 128, 129 | 36.544 | 36.320 | 37.120 | +2 % (+7 %) |
-| 45, 129, 66, 260, 93, random | 30.912 | 31.296 | 32.480 | +5 % (+2 %) |
-| 1087, 321, 700, 17, 1088, 513, 191, 384 (4,301 tokens) | 89.088 | 89.088 | 90.336 | +1 % (+2 %) |
+| Load | As shipped, µs | With the edits |
+|---|---:|---:|
+| 593 tokens in 5 sequences | 22.3 | +1.6 % (+1.5 to +1.6) |
+| 1048 tokens in 1 sequence | 39.5 | +1.5 % (+1.5 to +1.6) |
+| 4096 tokens in 1 sequence | 123.4 | +1.7 % (+1.5 to +1.8) |
+| 1 token in 1 sequence | 10.8 | +2.7 % (+2.6 to +2.8) |
+| 63 tokens in 1 sequence | 11.2 | 0.0 % (0.0 to 0.0) |
+| 129 tokens in 1 sequence | 14.7 | +3.2 % (+3.2 to +3.2) |
+| 300 tokens in 1 sequence | 18.3 | +1.3 % (+1.3 to +1.3) |
+| 576 tokens in 6 sequences | 26.9 | +1.3 % (+1.3 to +1.3) |
+
+**B300, December 26.** We ran shipped, rounding-only and edited builds on a shared B300. At rounds 1 and 16, both the shipped and the rounding-only versions matched the edited version byte for byte in every output and every complete state pool, 0 bytes different in 40 comparisons.
 
 The comparison used nvJitLink 13.4. It covers the sample and four seeded random batches, dense and padded states, short tails, ring wrap and task changes. After warmup and at the end it compares output and the entire state pool including padding byte for byte, prints the first difference and exits nonzero on any mismatch. It reports mean and median CUDA event times for 15 launches per version, rotating order and excluding initialization and copies. The rounding-only control separates possible contraction differences from the source edits and branch mark.
 

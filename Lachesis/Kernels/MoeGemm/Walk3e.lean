@@ -11,8 +11,8 @@ section
 variable {k : KLaunch} {d : KDecoded} {t : Thread k} {n : Nat} {F : List Entry}
 
 theorem w3_0o (h : Setup k d) {m : Nat} {w : Nat} {i G it μ ρ X Y : Nat} {e : Prop} [Decidable e]  (hw : t.2.val / 32 = w) (hw5 : 4 < w ∧ w < 8) (hi : i = t.1.val + 148 * it) (hb : i < 2 ^ 30) (hG : Here k i G) (hT : TileAt k i G μ ρ X Y) (hm : m = 5 + 11 * (8 * it + 0))
-    (cont : Go k d t n 1109 (m + 11) 4 [(899, 1), (859, X), (858, Y), (856, (128 * (it % 2) + 2097152 * (w - 4))), (850, (adr t.1 (8 * (it % 2)))), (5, (k.arg 1)), (11, (k.arg 0)), (15, w), (18, (w - 4)), (785, t.1), (786, (2097152 * (w - 4))), (800, 4398049132544), (806, (adr t.1 (rowAt w (ln t)))), (808, (adr t.1 ((rowAt w (ln t)) + 1024))), (810, (adr t.1 ((rowAt w (ln t)) + 4096))), (812, (adr t.1 ((rowAt w (ln t)) + 5120))), (815, (pre k G)), (816, it), (821, G)] F) :
-    Go k d t (n + 46) 1047 m 4 [(5, (k.arg 1)), (11, (k.arg 0)), (15, w), (18, (w - 4)), (785, t.1), (786, (2097152 * (w - 4))), (800, 4398049132544), (806, (adr t.1 (rowAt w (ln t)))), (808, (adr t.1 ((rowAt w (ln t)) + 1024))), (810, (adr t.1 ((rowAt w (ln t)) + 4096))), (812, (adr t.1 ((rowAt w (ln t)) + 5120))), (815, (pre k G)), (816, it), (821, G), (840, ((ρ % (16 * μ) / 16))), (843, ((ρ / (16 * μ) * 16 + ρ % (16 * μ) % 16)))] (step3 k t.1 w e (8 * it + 0) ++ F) := by
+    (cont : Go k d t n 1390 (m + 11) 4 ((1166, 1) :: (1126, X) :: (1125, Y) :: (1123, (128 * (it % 2) + 2097152 * (w - 4))) :: (1117, (adr t.1 (8 * (it % 2)))) :: (5, (k.arg 1)) :: (14, w) :: (17, (w - 4)) :: (1014, t.1) :: (1015, (2097152 * (w - 4))) :: (1029, 4398049132544) :: (1035, (adr t.1 (rowAt w (ln t)))) :: (1037, (adr t.1 ((rowAt w (ln t)) + 1024))) :: (1039, (adr t.1 ((rowAt w (ln t)) + 4096))) :: (1041, (adr t.1 ((rowAt w (ln t)) + 5120))) :: (1043, (pre k G)) :: (1045, it) :: (1050, G) :: cnts k) F) :
+    Go k d t (n + 46) 1328 m 4 ((5, (k.arg 1)) :: (14, w) :: (17, (w - 4)) :: (1014, t.1) :: (1015, (2097152 * (w - 4))) :: (1029, 4398049132544) :: (1035, (adr t.1 (rowAt w (ln t)))) :: (1037, (adr t.1 ((rowAt w (ln t)) + 1024))) :: (1039, (adr t.1 ((rowAt w (ln t)) + 4096))) :: (1041, (adr t.1 ((rowAt w (ln t)) + 5120))) :: (1043, (pre k G)) :: (1045, it) :: (1050, G) :: (1107, ((ρ % (16 * μ) / 16))) :: (1110, ((ρ / (16 * μ) * 16 + ρ % (16 * μ) % 16))) :: cnts k) (step3 k t.1 w e (8 * it + 0) ++ F) := by
   have hl : ln t < 32 := Nat.mod_lt _ (by decide)
   have hG1 := hG.lt; have hG2 := hT.low; have hG3 := hT.yb; have hG4 := roomM h; have hG5 := hT.eY; have hG6 := h.host.room; have hG9 := hT.eX; have hB9 : G * k.arg 1 = G * M k := rfl; have hB4 := hT.q
   have hr0 : rowAt w (ln t) + 16 ≤ 4096 := (rowAt_lt hl).1
@@ -24,59 +24,59 @@ theorem w3_0o (h : Setup k d) {m : Nat} {w : Nat} {i G it μ ρ X Y : Nat} {e : 
   have e3 : ((0 : Nat) = 0) = True := eq_true rfl
   have e4 : (w = 4) = False := eq_false (by omega)
   simp only [step3, only, hx, hy, e0, e1, e2, e3, e4, List.cons_append, List.nil_append, List.append_nil, List.append_assoc, ↓reduceIte]
-  refine Go.alu (pc := 1047) (ns := [(w - 4), 0]) (w := 1) (h.text t) rfl rfl rfl rfl rfl ((a_ne ..).trans (ind_one (by omega))) ?_
-  refine Go.alu (pc := 1048) (ns := [it, 1]) (w := (it / 2)) (h.text t) rfl rfl rfl rfl rfl ((a_shr_div (P := 2) (by decide)).trans (by omega)) ?_
-  refine Go.alu (pc := 1049) (ns := [(it / 2), 1]) (w := (it / 2 % 2)) (h.text t) rfl rfl rfl rfl rfl ((a_low (k := 1) rfl (by decide)).trans (by omega)) ?_
-  refine Go.alu (pc := 1050) (ns := [it, 3]) (w := (8 * it)) (h.text t) rfl rfl rfl rfl rfl ((a_shl (P := 8) (by decide)).trans (by omega)) ?_
-  refine Go.alu (pc := 1051) (ns := [(8 * it), 8]) (w := (8 * (it % 2))) (h.text t) rfl rfl rfl rfl rfl ((a_bit (k := 3) rfl (by decide)).trans (by omega)) ?_
-  refine Go.alu (pc := 1052) (ns := [t.1 % 2 * 2 ^ 24 + 1024]) (w := (adr t.1 0)) (h.text t) rfl rfl rfl rfl rfl sMov ?_
-  refine Go.alu (pc := 1053) (ns := [(adr t.1 0), (8 * (it % 2))]) (w := (adr t.1 (8 * (it % 2)))) (h.text t) rfl rfl rfl rfl rfl (sAdd (by omega) (by omega)) ?_
-  refine Go.alu (pc := 1054) (ns := [(adr t.1 (8 * (it % 2))), 213184]) (w := (adr t.1 (8 * (it % 2) + 213184))) (h.text t) rfl rfl rfl rfl rfl (sAdd (by omega) (by omega)) ?_
-  refine Go.alu (pc := 1055) (ns := [10000000]) (w := 10000000) (h.text t) rfl rfl rfl rfl rfl rfl ?_
-  refine Go.wait (pc := 1056) (o := (8 * (it % 2) + 213184)) h rfl rfl (by first | rfl | omega) (dA rfl (by omega) (by decide) rfl) rfl rfl (by unfold smBytes; omega) (by simp only [fullAt, sfAt, emptyAt, tfullAt, temptyAt] <;> omega) (odd_not (by omega)) ?_
-  refine Go.fence (pc := 1057) h rfl rfl (by first | rfl | omega) ?_
-  refine Go.alu (pc := 1058) (ns := [it, 7]) (w := (128 * it)) (h.text t) rfl rfl rfl rfl rfl ((a_shl (P := 128) (by decide)).trans (by omega)) ?_
-  refine Go.alu (pc := 1059) (ns := [(128 * it), 128]) (w := (128 * (it % 2))) (h.text t) rfl rfl rfl rfl rfl ((a_bit (k := 7) rfl (by decide)).trans (by omega)) ?_
-  refine Go.alu (pc := 1060) (ns := [(128 * (it % 2)), (2097152 * (w - 4))]) (w := (128 * (it % 2) + 2097152 * (w - 4))) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
-  refine Go.alu (pc := 1061) (ns := [((ρ % (16 * μ) / 16)), 7]) (w := (128 * (ρ % (16 * μ) / 16))) (h.text t) rfl rfl rfl rfl rfl ((a_shl (P := 128) (by decide)).trans (by omega)) ?_
-  refine Go.alu (pc := 1062) (ns := [G, (k.arg 1), (128 * (ρ % (16 * μ) / 16))]) (w := Y) (h.text t) rfl rfl rfl rfl rfl ((a_mad ..).trans (by omega)) ?_
-  refine Go.alu (pc := 1063) (ns := [((ρ / (16 * μ) * 16 + ρ % (16 * μ) % 16)), 7]) (w := X) (h.text t) rfl rfl rfl rfl rfl ((a_shl (P := 128) (by decide)).trans (by omega)) ?_
-  refine Go.taken (pc := 1064) (h.text t) rfl rfl rfl (by decide) ?_
-  refine Go.alu (pc := 1067) (ns := [(w - 4), 0]) (w := 1) (h.text t) rfl rfl rfl rfl rfl ((a_ne ..).trans (ind_one (by omega))) ?_
-  refine Go.alu (pc := 1068) (ns := [8]) (w := 8) (h.text t) rfl rfl rfl rfl rfl rfl ?_
-  refine Go.alu (pc := 1069) (ns := [128]) (w := 128) (h.text t) rfl rfl rfl rfl rfl rfl ?_
-  refine Go.bar8 (pc := 1070) h rfl rfl (by first | rfl | omega) rfl rfl rfl ?_
-  refine Go.tcld (pc := 1071) (row := (32 * (w - 4))) (col := (128 * (it % 2))) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v863 v864 v865 v866 => ?_
-  refine Go.alu (pc := 1072) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 1048576]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 1048576)) (h.text t) rfl rfl rfl rfl rfl (aOr20 (z := (w - 4)) (w := (128 * (it % 2))) (by omega) (by omega) (by omega)) ?_
-  refine Go.sel (b' := [(867, (128 * (it % 2) + 2097152 * (w - 4) + 1048576)), (866, v866), (865, v865), (864, v864), (863, v863), (862, 128), (861, 8), (860, 1), (859, X), (858, Y), (856, (128 * (it % 2) + 2097152 * (w - 4))), (850, (adr t.1 (8 * (it % 2)))), (5, (k.arg 1)), (11, (k.arg 0)), (15, w), (18, (w - 4)), (785, t.1), (786, (2097152 * (w - 4))), (800, 4398049132544), (806, (adr t.1 (rowAt w (ln t)))), (808, (adr t.1 ((rowAt w (ln t)) + 1024))), (810, (adr t.1 ((rowAt w (ln t)) + 4096))), (812, (adr t.1 ((rowAt w (ln t)) + 5120))), (815, (pre k G)), (816, it), (821, G)]) ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, trivial⟩ ?_
-  refine Go.tcld (pc := 1073) (row := (32 * (w - 4) + 16)) (col := (128 * (it % 2))) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v868 v869 v870 v871 => ?_
-  refine Go.tcwait (pc := 1074) h rfl rfl (by first | rfl | omega) rfl ?_
-  refine Go.any (pc := 1075) (ns := [v864, v863]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v872 _ => ?_
-  refine Go.any (pc := 1076) (ns := [v866, v865]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v873 _ => ?_
-  refine Go.any (pc := 1077) (ns := [v869, v868]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v874 _ => ?_
-  refine Go.any (pc := 1078) (ns := [v871, v870]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v875 _ => ?_
-  refine Go.stmat (pc := 1079) (f := fun q => 0 + rowAt w q) h rfl rfl (by first | rfl | omega) rfl (dA rfl (by omega) (by decide) (by omega)) rfl rfl rfl rfl (stmat_ok (by omega) (by omega)) (funext fun q => by omega) ?_
-  refine Go.alu (pc := 1080) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 8]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 8)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
-  refine Go.tcld (pc := 1081) (row := (32 * (w - 4))) (col := (128 * (it % 2) + 8)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v877 v878 v879 v880 => ?_
-  refine Go.alu (pc := 1082) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 1048584]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 1048584)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
-  refine Go.tcld (pc := 1083) (row := (32 * (w - 4) + 16)) (col := (128 * (it % 2) + 8)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v882 v883 v884 v885 => ?_
-  refine Go.tcwait (pc := 1084) h rfl rfl (by first | rfl | omega) rfl ?_
-  refine Go.any (pc := 1085) (ns := [v878, v877]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v886 _ => ?_
-  refine Go.any (pc := 1086) (ns := [v880, v879]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v887 _ => ?_
-  refine Go.any (pc := 1087) (ns := [v883, v882]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v888 _ => ?_
-  refine Go.any (pc := 1088) (ns := [v885, v884]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v889 _ => ?_
-  refine Go.stmat (pc := 1089) (f := fun q => 1024 + rowAt w q) h rfl rfl (by first | rfl | omega) rfl (dA rfl (by omega) (by decide) (by omega)) rfl rfl rfl rfl (stmat_ok (by omega) (by omega)) (funext fun q => by omega) ?_
-  refine Go.fence (pc := 1090) h rfl rfl (by first | rfl | omega) ?_
-  refine Go.bar8 (pc := 1091) h rfl rfl (by first | rfl | omega) rfl rfl rfl ?_
-  refine Go.taken (pc := 1092) (h.text t) rfl rfl rfl (by decide) ?_
-  refine Go.alu (pc := 1107) (ns := [(w - 4), 0]) (w := 1) (h.text t) rfl rfl rfl rfl rfl ((a_ne ..).trans (ind_one (by omega))) ?_
-  refine Go.wbar (pc := 1108) h rfl rfl (by first | rfl | omega) rfl rfl ?_
-  refine Go.sel (b' := [(899, 1), (859, X), (858, Y), (856, (128 * (it % 2) + 2097152 * (w - 4))), (850, (adr t.1 (8 * (it % 2)))), (5, (k.arg 1)), (11, (k.arg 0)), (15, w), (18, (w - 4)), (785, t.1), (786, (2097152 * (w - 4))), (800, 4398049132544), (806, (adr t.1 (rowAt w (ln t)))), (808, (adr t.1 ((rowAt w (ln t)) + 1024))), (810, (adr t.1 ((rowAt w (ln t)) + 4096))), (812, (adr t.1 ((rowAt w (ln t)) + 5120))), (815, (pre k G)), (816, it), (821, G)]) ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, trivial⟩ ?_
+  refine Go.alu (pc := 1328) (ns := [(w - 4), 0]) (w := 1) (h.text t) rfl rfl rfl rfl rfl ((a_ne ..).trans (ind_one (by omega))) ?_
+  refine Go.alu (pc := 1329) (ns := [it, 1]) (w := (it / 2)) (h.text t) rfl rfl rfl rfl rfl ((a_shr_div (P := 2) (by decide)).trans (by omega)) ?_
+  refine Go.alu (pc := 1330) (ns := [(it / 2), 1]) (w := (it / 2 % 2)) (h.text t) rfl rfl rfl rfl rfl ((a_low (k := 1) rfl (by decide)).trans (by omega)) ?_
+  refine Go.alu (pc := 1331) (ns := [it, 3]) (w := (8 * it)) (h.text t) rfl rfl rfl rfl rfl ((a_shl (P := 8) (by decide)).trans (by omega)) ?_
+  refine Go.alu (pc := 1332) (ns := [(8 * it), 8]) (w := (8 * (it % 2))) (h.text t) rfl rfl rfl rfl rfl ((a_bit (k := 3) rfl (by decide)).trans (by omega)) ?_
+  refine Go.alu (pc := 1333) (ns := [t.1 % 2 * 2 ^ 24 + 1024]) (w := (adr t.1 0)) (h.text t) rfl rfl rfl rfl rfl sMov ?_
+  refine Go.alu (pc := 1334) (ns := [(adr t.1 0), (8 * (it % 2))]) (w := (adr t.1 (8 * (it % 2)))) (h.text t) rfl rfl rfl rfl rfl (sAdd (by omega) (by omega)) ?_
+  refine Go.alu (pc := 1335) (ns := [(adr t.1 (8 * (it % 2))), 213184]) (w := (adr t.1 (8 * (it % 2) + 213184))) (h.text t) rfl rfl rfl rfl rfl (sAdd (by omega) (by omega)) ?_
+  refine Go.alu (pc := 1336) (ns := [10000000]) (w := 10000000) (h.text t) rfl rfl rfl rfl rfl rfl ?_
+  refine Go.wait (pc := 1337) (o := (8 * (it % 2) + 213184)) h rfl rfl (by first | rfl | omega) (dA rfl (by omega) (by decide) rfl) rfl rfl (by unfold smBytes; omega) (by simp only [fullAt, sfAt, emptyAt, tfullAt, temptyAt] <;> omega) (odd_not (by omega)) ?_
+  refine Go.fence (pc := 1338) h rfl rfl (by first | rfl | omega) ?_
+  refine Go.alu (pc := 1339) (ns := [it, 7]) (w := (128 * it)) (h.text t) rfl rfl rfl rfl rfl ((a_shl (P := 128) (by decide)).trans (by omega)) ?_
+  refine Go.alu (pc := 1340) (ns := [(128 * it), 128]) (w := (128 * (it % 2))) (h.text t) rfl rfl rfl rfl rfl ((a_bit (k := 7) rfl (by decide)).trans (by omega)) ?_
+  refine Go.alu (pc := 1341) (ns := [(128 * (it % 2)), (2097152 * (w - 4))]) (w := (128 * (it % 2) + 2097152 * (w - 4))) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
+  refine Go.alu (pc := 1342) (ns := [((ρ % (16 * μ) / 16)), 7]) (w := (128 * (ρ % (16 * μ) / 16))) (h.text t) rfl rfl rfl rfl rfl ((a_shl (P := 128) (by decide)).trans (by omega)) ?_
+  refine Go.alu (pc := 1343) (ns := [G, (k.arg 1), (128 * (ρ % (16 * μ) / 16))]) (w := Y) (h.text t) rfl rfl rfl rfl rfl ((a_mad ..).trans (by omega)) ?_
+  refine Go.alu (pc := 1344) (ns := [((ρ / (16 * μ) * 16 + ρ % (16 * μ) % 16)), 7]) (w := X) (h.text t) rfl rfl rfl rfl rfl ((a_shl (P := 128) (by decide)).trans (by omega)) ?_
+  refine Go.taken (pc := 1345) (h.text t) rfl rfl rfl (by decide) ?_
+  refine Go.alu (pc := 1348) (ns := [(w - 4), 0]) (w := 1) (h.text t) rfl rfl rfl rfl rfl ((a_ne ..).trans (ind_one (by omega))) ?_
+  refine Go.alu (pc := 1349) (ns := [8]) (w := 8) (h.text t) rfl rfl rfl rfl rfl rfl ?_
+  refine Go.alu (pc := 1350) (ns := [128]) (w := 128) (h.text t) rfl rfl rfl rfl rfl rfl ?_
+  refine Go.bar (pc := 1351) h rfl rfl (by first | rfl | omega) rfl rfl rfl ?_
+  refine Go.tcld (pc := 1352) (row := (32 * (w - 4))) (col := (128 * (it % 2))) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v1130 v1131 v1132 v1133 => ?_
+  refine Go.alu (pc := 1353) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 1048576]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 1048576)) (h.text t) rfl rfl rfl rfl rfl (aOr20 (z := (w - 4)) (w := (128 * (it % 2))) (by omega) (by omega) (by omega)) ?_
+  refine Go.sel (b' := ((1134, (128 * (it % 2) + 2097152 * (w - 4) + 1048576)) :: (1133, v1133) :: (1132, v1132) :: (1131, v1131) :: (1130, v1130) :: (1129, 128) :: (1128, 8) :: (1127, 1) :: (1126, X) :: (1125, Y) :: (1123, (128 * (it % 2) + 2097152 * (w - 4))) :: (1117, (adr t.1 (8 * (it % 2)))) :: (5, (k.arg 1)) :: (14, w) :: (17, (w - 4)) :: (1014, t.1) :: (1015, (2097152 * (w - 4))) :: (1029, 4398049132544) :: (1035, (adr t.1 (rowAt w (ln t)))) :: (1037, (adr t.1 ((rowAt w (ln t)) + 1024))) :: (1039, (adr t.1 ((rowAt w (ln t)) + 4096))) :: (1041, (adr t.1 ((rowAt w (ln t)) + 5120))) :: (1043, (pre k G)) :: (1045, it) :: (1050, G) :: cnts k)) ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, cnts_kept rfl rfl⟩ ?_
+  refine Go.tcld (pc := 1354) (row := (32 * (w - 4) + 16)) (col := (128 * (it % 2))) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v1135 v1136 v1137 v1138 => ?_
+  refine Go.tcwait (pc := 1355) h rfl rfl (by first | rfl | omega) rfl ?_
+  refine Go.any (pc := 1356) (ns := [v1131, v1130]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1139 _ => ?_
+  refine Go.any (pc := 1357) (ns := [v1133, v1132]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1140 _ => ?_
+  refine Go.any (pc := 1358) (ns := [v1136, v1135]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1141 _ => ?_
+  refine Go.any (pc := 1359) (ns := [v1138, v1137]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1142 _ => ?_
+  refine Go.stmat (pc := 1360) (f := fun q => 0 + rowAt w q) h rfl rfl (by first | rfl | omega) rfl (dA rfl (by omega) (by decide) (by omega)) rfl rfl rfl rfl (stmat_ok (by omega) (by omega)) (funext fun q => by omega) ?_
+  refine Go.alu (pc := 1361) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 8]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 8)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
+  refine Go.tcld (pc := 1362) (row := (32 * (w - 4))) (col := (128 * (it % 2) + 8)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v1144 v1145 v1146 v1147 => ?_
+  refine Go.alu (pc := 1363) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 1048584]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 1048584)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
+  refine Go.tcld (pc := 1364) (row := (32 * (w - 4) + 16)) (col := (128 * (it % 2) + 8)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v1149 v1150 v1151 v1152 => ?_
+  refine Go.tcwait (pc := 1365) h rfl rfl (by first | rfl | omega) rfl ?_
+  refine Go.any (pc := 1366) (ns := [v1145, v1144]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1153 _ => ?_
+  refine Go.any (pc := 1367) (ns := [v1147, v1146]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1154 _ => ?_
+  refine Go.any (pc := 1368) (ns := [v1150, v1149]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1155 _ => ?_
+  refine Go.any (pc := 1369) (ns := [v1152, v1151]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1156 _ => ?_
+  refine Go.stmat (pc := 1370) (f := fun q => 1024 + rowAt w q) h rfl rfl (by first | rfl | omega) rfl (dA rfl (by omega) (by decide) (by omega)) rfl rfl rfl rfl (stmat_ok (by omega) (by omega)) (funext fun q => by omega) ?_
+  refine Go.fence (pc := 1371) h rfl rfl (by first | rfl | omega) ?_
+  refine Go.bar (pc := 1372) h rfl rfl (by first | rfl | omega) rfl rfl rfl ?_
+  refine Go.taken (pc := 1373) (h.text t) rfl rfl rfl (by decide) ?_
+  refine Go.alu (pc := 1388) (ns := [(w - 4), 0]) (w := 1) (h.text t) rfl rfl rfl rfl rfl ((a_ne ..).trans (ind_one (by omega))) ?_
+  refine Go.wbar (pc := 1389) h rfl rfl (by first | rfl | omega) rfl rfl ?_
+  refine Go.sel (b' := ((1166, 1) :: (1126, X) :: (1125, Y) :: (1123, (128 * (it % 2) + 2097152 * (w - 4))) :: (1117, (adr t.1 (8 * (it % 2)))) :: (5, (k.arg 1)) :: (14, w) :: (17, (w - 4)) :: (1014, t.1) :: (1015, (2097152 * (w - 4))) :: (1029, 4398049132544) :: (1035, (adr t.1 (rowAt w (ln t)))) :: (1037, (adr t.1 ((rowAt w (ln t)) + 1024))) :: (1039, (adr t.1 ((rowAt w (ln t)) + 4096))) :: (1041, (adr t.1 ((rowAt w (ln t)) + 5120))) :: (1043, (pre k G)) :: (1045, it) :: (1050, G) :: cnts k)) ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, cnts_kept rfl rfl⟩ ?_
   exact cont
 
 theorem w3_1o (h : Setup k d) {m : Nat} {w : Nat} {i G it μ ρ X Y : Nat} {e : Prop} [Decidable e]  (hw : t.2.val / 32 = w) (hw5 : 4 < w ∧ w < 8) (hi : i = t.1.val + 148 * it) (hb : i < 2 ^ 30) (hG : Here k i G) (hT : TileAt k i G μ ρ X Y) (hm : m = 5 + 11 * (8 * it + 1))
-    (cont : Go k d t n 1157 (m + 11) 4 [(942, 1), (5, (k.arg 1)), (11, (k.arg 0)), (15, w), (18, (w - 4)), (785, t.1), (786, (2097152 * (w - 4))), (800, 4398049132544), (806, (adr t.1 (rowAt w (ln t)))), (808, (adr t.1 ((rowAt w (ln t)) + 1024))), (810, (adr t.1 ((rowAt w (ln t)) + 4096))), (812, (adr t.1 ((rowAt w (ln t)) + 5120))), (815, (pre k G)), (816, it), (821, G), (850, (adr t.1 (8 * (it % 2)))), (856, (128 * (it % 2) + 2097152 * (w - 4))), (858, Y), (859, X)] F) :
-    Go k d t (n + 30) 1109 m 4 [(5, (k.arg 1)), (11, (k.arg 0)), (15, w), (18, (w - 4)), (785, t.1), (786, (2097152 * (w - 4))), (800, 4398049132544), (806, (adr t.1 (rowAt w (ln t)))), (808, (adr t.1 ((rowAt w (ln t)) + 1024))), (810, (adr t.1 ((rowAt w (ln t)) + 4096))), (812, (adr t.1 ((rowAt w (ln t)) + 5120))), (815, (pre k G)), (816, it), (821, G), (850, (adr t.1 (8 * (it % 2)))), (856, (128 * (it % 2) + 2097152 * (w - 4))), (858, Y), (859, X), (899, 1)] (step3 k t.1 w e (8 * it + 1) ++ F) := by
+    (cont : Go k d t n 1438 (m + 11) 4 ((1209, 1) :: (5, (k.arg 1)) :: (14, w) :: (17, (w - 4)) :: (1014, t.1) :: (1015, (2097152 * (w - 4))) :: (1029, 4398049132544) :: (1035, (adr t.1 (rowAt w (ln t)))) :: (1037, (adr t.1 ((rowAt w (ln t)) + 1024))) :: (1039, (adr t.1 ((rowAt w (ln t)) + 4096))) :: (1041, (adr t.1 ((rowAt w (ln t)) + 5120))) :: (1043, (pre k G)) :: (1045, it) :: (1050, G) :: (1117, (adr t.1 (8 * (it % 2)))) :: (1123, (128 * (it % 2) + 2097152 * (w - 4))) :: (1125, Y) :: (1126, X) :: cnts k) F) :
+    Go k d t (n + 30) 1390 m 4 ((5, (k.arg 1)) :: (14, w) :: (17, (w - 4)) :: (1014, t.1) :: (1015, (2097152 * (w - 4))) :: (1029, 4398049132544) :: (1035, (adr t.1 (rowAt w (ln t)))) :: (1037, (adr t.1 ((rowAt w (ln t)) + 1024))) :: (1039, (adr t.1 ((rowAt w (ln t)) + 4096))) :: (1041, (adr t.1 ((rowAt w (ln t)) + 5120))) :: (1043, (pre k G)) :: (1045, it) :: (1050, G) :: (1117, (adr t.1 (8 * (it % 2)))) :: (1123, (128 * (it % 2) + 2097152 * (w - 4))) :: (1125, Y) :: (1126, X) :: (1166, 1) :: cnts k) (step3 k t.1 w e (8 * it + 1) ++ F) := by
   have hl : ln t < 32 := Nat.mod_lt _ (by decide)
   have hG1 := hG.lt; have hG2 := hT.low; have hG3 := hT.yb; have hG4 := roomM h; have hG5 := hT.eY; have hG6 := h.host.room; have hG9 := hT.eX; have hB9 : G * k.arg 1 = G * M k := rfl; have hB4 := hT.q
   have hr0 : rowAt w (ln t) + 16 ≤ 4096 := (rowAt_lt hl).1
@@ -88,43 +88,43 @@ theorem w3_1o (h : Setup k d) {m : Nat} {w : Nat} {i G it μ ρ X Y : Nat} {e : 
   have e3 : ((1 : Nat) = 0) = False := eq_false (by decide)
   have e4 : (w = 4) = False := eq_false (by omega)
   simp only [step3, only, hx, hy, e0, e1, e2, e3, e4, List.cons_append, List.nil_append, List.append_nil, List.append_assoc, ↓reduceIte]
-  refine Go.taken (pc := 1109) (h.text t) rfl rfl rfl (by decide) ?_
-  refine Go.alu (pc := 1112) (ns := [(w - 4), 0]) (w := 1) (h.text t) rfl rfl rfl rfl rfl ((a_ne ..).trans (ind_one (by omega))) ?_
-  refine Go.alu (pc := 1113) (ns := [8]) (w := 8) (h.text t) rfl rfl rfl rfl rfl rfl ?_
-  refine Go.alu (pc := 1114) (ns := [128]) (w := 128) (h.text t) rfl rfl rfl rfl rfl rfl ?_
-  refine Go.bar8 (pc := 1115) h rfl rfl (by first | rfl | omega) rfl rfl rfl ?_
-  refine Go.alu (pc := 1116) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 16]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 16)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
-  refine Go.tcld (pc := 1117) (row := (32 * (w - 4))) (col := (128 * (it % 2) + 16)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v904 v905 v906 v907 => ?_
-  refine Go.alu (pc := 1118) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 1048592]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 1048592)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
-  refine Go.tcld (pc := 1119) (row := (32 * (w - 4) + 16)) (col := (128 * (it % 2) + 16)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v909 v910 v911 v912 => ?_
-  refine Go.tcwait (pc := 1120) h rfl rfl (by first | rfl | omega) rfl ?_
-  refine Go.any (pc := 1121) (ns := [v905, v904]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v913 _ => ?_
-  refine Go.any (pc := 1122) (ns := [v907, v906]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v914 _ => ?_
-  refine Go.any (pc := 1123) (ns := [v910, v909]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v915 _ => ?_
-  refine Go.any (pc := 1124) (ns := [v912, v911]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v916 _ => ?_
-  refine Go.stmat (pc := 1125) (f := fun q => 4096 + rowAt w q) h rfl rfl (by first | rfl | omega) rfl (dA rfl (by omega) (by decide) (by omega)) rfl rfl rfl rfl (stmat_ok (by omega) (by omega)) (funext fun q => by omega) ?_
-  refine Go.alu (pc := 1126) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 24]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 24)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
-  refine Go.tcld (pc := 1127) (row := (32 * (w - 4))) (col := (128 * (it % 2) + 24)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v918 v919 v920 v921 => ?_
-  refine Go.alu (pc := 1128) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 1048600]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 1048600)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
-  refine Go.tcld (pc := 1129) (row := (32 * (w - 4) + 16)) (col := (128 * (it % 2) + 24)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v923 v924 v925 v926 => ?_
-  refine Go.tcwait (pc := 1130) h rfl rfl (by first | rfl | omega) rfl ?_
-  refine Go.any (pc := 1131) (ns := [v919, v918]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v927 _ => ?_
-  refine Go.any (pc := 1132) (ns := [v921, v920]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v928 _ => ?_
-  refine Go.any (pc := 1133) (ns := [v924, v923]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v929 _ => ?_
-  refine Go.any (pc := 1134) (ns := [v926, v925]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v930 _ => ?_
-  refine Go.sel (b' := [(930, v930), (929, v929), (928, v928), (927, v927), (902, 128), (901, 8), (900, 1), (5, (k.arg 1)), (11, (k.arg 0)), (15, w), (18, (w - 4)), (785, t.1), (786, (2097152 * (w - 4))), (800, 4398049132544), (806, (adr t.1 (rowAt w (ln t)))), (808, (adr t.1 ((rowAt w (ln t)) + 1024))), (810, (adr t.1 ((rowAt w (ln t)) + 4096))), (812, (adr t.1 ((rowAt w (ln t)) + 5120))), (815, (pre k G)), (816, it), (821, G), (850, (adr t.1 (8 * (it % 2)))), (856, (128 * (it % 2) + 2097152 * (w - 4))), (858, Y), (859, X)]) ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, trivial⟩ ?_
-  refine Go.stmat (pc := 1135) (f := fun q => 5120 + rowAt w q) h rfl rfl (by first | rfl | omega) rfl (dA rfl (by omega) (by decide) (by omega)) rfl rfl rfl rfl (stmat_ok (by omega) (by omega)) (funext fun q => by omega) ?_
-  refine Go.fence (pc := 1136) h rfl rfl (by first | rfl | omega) ?_
-  refine Go.bar8 (pc := 1137) h rfl rfl (by first | rfl | omega) rfl rfl rfl ?_
-  refine Go.taken (pc := 1138) (h.text t) rfl rfl rfl (by decide) ?_
-  refine Go.alu (pc := 1155) (ns := [(w - 4), 0]) (w := 1) (h.text t) rfl rfl rfl rfl rfl ((a_ne ..).trans (ind_one (by omega))) ?_
-  refine Go.wbar (pc := 1156) h rfl rfl (by first | rfl | omega) rfl rfl ?_
-  refine Go.sel (b' := [(942, 1), (5, (k.arg 1)), (11, (k.arg 0)), (15, w), (18, (w - 4)), (785, t.1), (786, (2097152 * (w - 4))), (800, 4398049132544), (806, (adr t.1 (rowAt w (ln t)))), (808, (adr t.1 ((rowAt w (ln t)) + 1024))), (810, (adr t.1 ((rowAt w (ln t)) + 4096))), (812, (adr t.1 ((rowAt w (ln t)) + 5120))), (815, (pre k G)), (816, it), (821, G), (850, (adr t.1 (8 * (it % 2)))), (856, (128 * (it % 2) + 2097152 * (w - 4))), (858, Y), (859, X)]) ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, trivial⟩ ?_
+  refine Go.taken (pc := 1390) (h.text t) rfl rfl rfl (by decide) ?_
+  refine Go.alu (pc := 1393) (ns := [(w - 4), 0]) (w := 1) (h.text t) rfl rfl rfl rfl rfl ((a_ne ..).trans (ind_one (by omega))) ?_
+  refine Go.alu (pc := 1394) (ns := [8]) (w := 8) (h.text t) rfl rfl rfl rfl rfl rfl ?_
+  refine Go.alu (pc := 1395) (ns := [128]) (w := 128) (h.text t) rfl rfl rfl rfl rfl rfl ?_
+  refine Go.bar (pc := 1396) h rfl rfl (by first | rfl | omega) rfl rfl rfl ?_
+  refine Go.alu (pc := 1397) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 16]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 16)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
+  refine Go.tcld (pc := 1398) (row := (32 * (w - 4))) (col := (128 * (it % 2) + 16)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v1171 v1172 v1173 v1174 => ?_
+  refine Go.alu (pc := 1399) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 1048592]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 1048592)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
+  refine Go.tcld (pc := 1400) (row := (32 * (w - 4) + 16)) (col := (128 * (it % 2) + 16)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v1176 v1177 v1178 v1179 => ?_
+  refine Go.tcwait (pc := 1401) h rfl rfl (by first | rfl | omega) rfl ?_
+  refine Go.any (pc := 1402) (ns := [v1172, v1171]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1180 _ => ?_
+  refine Go.any (pc := 1403) (ns := [v1174, v1173]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1181 _ => ?_
+  refine Go.any (pc := 1404) (ns := [v1177, v1176]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1182 _ => ?_
+  refine Go.any (pc := 1405) (ns := [v1179, v1178]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1183 _ => ?_
+  refine Go.stmat (pc := 1406) (f := fun q => 4096 + rowAt w q) h rfl rfl (by first | rfl | omega) rfl (dA rfl (by omega) (by decide) (by omega)) rfl rfl rfl rfl (stmat_ok (by omega) (by omega)) (funext fun q => by omega) ?_
+  refine Go.alu (pc := 1407) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 24]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 24)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
+  refine Go.tcld (pc := 1408) (row := (32 * (w - 4))) (col := (128 * (it % 2) + 24)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v1185 v1186 v1187 v1188 => ?_
+  refine Go.alu (pc := 1409) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 1048600]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 1048600)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
+  refine Go.tcld (pc := 1410) (row := (32 * (w - 4) + 16)) (col := (128 * (it % 2) + 24)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v1190 v1191 v1192 v1193 => ?_
+  refine Go.tcwait (pc := 1411) h rfl rfl (by first | rfl | omega) rfl ?_
+  refine Go.any (pc := 1412) (ns := [v1186, v1185]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1194 _ => ?_
+  refine Go.any (pc := 1413) (ns := [v1188, v1187]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1195 _ => ?_
+  refine Go.any (pc := 1414) (ns := [v1191, v1190]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1196 _ => ?_
+  refine Go.any (pc := 1415) (ns := [v1193, v1192]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1197 _ => ?_
+  refine Go.sel (b' := ((1197, v1197) :: (1196, v1196) :: (1195, v1195) :: (1194, v1194) :: (1169, 128) :: (1168, 8) :: (1167, 1) :: (5, (k.arg 1)) :: (14, w) :: (17, (w - 4)) :: (1014, t.1) :: (1015, (2097152 * (w - 4))) :: (1029, 4398049132544) :: (1035, (adr t.1 (rowAt w (ln t)))) :: (1037, (adr t.1 ((rowAt w (ln t)) + 1024))) :: (1039, (adr t.1 ((rowAt w (ln t)) + 4096))) :: (1041, (adr t.1 ((rowAt w (ln t)) + 5120))) :: (1043, (pre k G)) :: (1045, it) :: (1050, G) :: (1117, (adr t.1 (8 * (it % 2)))) :: (1123, (128 * (it % 2) + 2097152 * (w - 4))) :: (1125, Y) :: (1126, X) :: cnts k)) ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, cnts_kept rfl rfl⟩ ?_
+  refine Go.stmat (pc := 1416) (f := fun q => 5120 + rowAt w q) h rfl rfl (by first | rfl | omega) rfl (dA rfl (by omega) (by decide) (by omega)) rfl rfl rfl rfl (stmat_ok (by omega) (by omega)) (funext fun q => by omega) ?_
+  refine Go.fence (pc := 1417) h rfl rfl (by first | rfl | omega) ?_
+  refine Go.bar (pc := 1418) h rfl rfl (by first | rfl | omega) rfl rfl rfl ?_
+  refine Go.taken (pc := 1419) (h.text t) rfl rfl rfl (by decide) ?_
+  refine Go.alu (pc := 1436) (ns := [(w - 4), 0]) (w := 1) (h.text t) rfl rfl rfl rfl rfl ((a_ne ..).trans (ind_one (by omega))) ?_
+  refine Go.wbar (pc := 1437) h rfl rfl (by first | rfl | omega) rfl rfl ?_
+  refine Go.sel (b' := ((1209, 1) :: (5, (k.arg 1)) :: (14, w) :: (17, (w - 4)) :: (1014, t.1) :: (1015, (2097152 * (w - 4))) :: (1029, 4398049132544) :: (1035, (adr t.1 (rowAt w (ln t)))) :: (1037, (adr t.1 ((rowAt w (ln t)) + 1024))) :: (1039, (adr t.1 ((rowAt w (ln t)) + 4096))) :: (1041, (adr t.1 ((rowAt w (ln t)) + 5120))) :: (1043, (pre k G)) :: (1045, it) :: (1050, G) :: (1117, (adr t.1 (8 * (it % 2)))) :: (1123, (128 * (it % 2) + 2097152 * (w - 4))) :: (1125, Y) :: (1126, X) :: cnts k)) ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, cnts_kept rfl rfl⟩ ?_
   exact cont
 
 theorem w3_2o (h : Setup k d) {m : Nat} {w : Nat} {i G it μ ρ X Y : Nat} {e : Prop} [Decidable e]  (hw : t.2.val / 32 = w) (hw5 : 4 < w ∧ w < 8) (hi : i = t.1.val + 148 * it) (hb : i < 2 ^ 30) (hG : Here k i G) (hT : TileAt k i G μ ρ X Y) (hm : m = 5 + 11 * (8 * it + 2))
-    (cont : Go k d t n 1204 (m + 11) 4 [(984, 1), (5, (k.arg 1)), (11, (k.arg 0)), (15, w), (18, (w - 4)), (785, t.1), (786, (2097152 * (w - 4))), (800, 4398049132544), (806, (adr t.1 (rowAt w (ln t)))), (808, (adr t.1 ((rowAt w (ln t)) + 1024))), (810, (adr t.1 ((rowAt w (ln t)) + 4096))), (812, (adr t.1 ((rowAt w (ln t)) + 5120))), (815, (pre k G)), (816, it), (821, G), (850, (adr t.1 (8 * (it % 2)))), (856, (128 * (it % 2) + 2097152 * (w - 4))), (858, Y), (859, X)] F) :
-    Go k d t (n + 30) 1157 m 4 [(5, (k.arg 1)), (11, (k.arg 0)), (15, w), (18, (w - 4)), (785, t.1), (786, (2097152 * (w - 4))), (800, 4398049132544), (806, (adr t.1 (rowAt w (ln t)))), (808, (adr t.1 ((rowAt w (ln t)) + 1024))), (810, (adr t.1 ((rowAt w (ln t)) + 4096))), (812, (adr t.1 ((rowAt w (ln t)) + 5120))), (815, (pre k G)), (816, it), (821, G), (850, (adr t.1 (8 * (it % 2)))), (856, (128 * (it % 2) + 2097152 * (w - 4))), (858, Y), (859, X), (942, 1)] (step3 k t.1 w e (8 * it + 2) ++ F) := by
+    (cont : Go k d t n 1485 (m + 11) 4 ((1251, 1) :: (5, (k.arg 1)) :: (14, w) :: (17, (w - 4)) :: (1014, t.1) :: (1015, (2097152 * (w - 4))) :: (1029, 4398049132544) :: (1035, (adr t.1 (rowAt w (ln t)))) :: (1037, (adr t.1 ((rowAt w (ln t)) + 1024))) :: (1039, (adr t.1 ((rowAt w (ln t)) + 4096))) :: (1041, (adr t.1 ((rowAt w (ln t)) + 5120))) :: (1043, (pre k G)) :: (1045, it) :: (1050, G) :: (1117, (adr t.1 (8 * (it % 2)))) :: (1123, (128 * (it % 2) + 2097152 * (w - 4))) :: (1125, Y) :: (1126, X) :: cnts k) F) :
+    Go k d t (n + 30) 1438 m 4 ((5, (k.arg 1)) :: (14, w) :: (17, (w - 4)) :: (1014, t.1) :: (1015, (2097152 * (w - 4))) :: (1029, 4398049132544) :: (1035, (adr t.1 (rowAt w (ln t)))) :: (1037, (adr t.1 ((rowAt w (ln t)) + 1024))) :: (1039, (adr t.1 ((rowAt w (ln t)) + 4096))) :: (1041, (adr t.1 ((rowAt w (ln t)) + 5120))) :: (1043, (pre k G)) :: (1045, it) :: (1050, G) :: (1117, (adr t.1 (8 * (it % 2)))) :: (1123, (128 * (it % 2) + 2097152 * (w - 4))) :: (1125, Y) :: (1126, X) :: (1209, 1) :: cnts k) (step3 k t.1 w e (8 * it + 2) ++ F) := by
   have hl : ln t < 32 := Nat.mod_lt _ (by decide)
   have hG1 := hG.lt; have hG2 := hT.low; have hG3 := hT.yb; have hG4 := roomM h; have hG5 := hT.eY; have hG6 := h.host.room; have hG9 := hT.eX; have hB9 : G * k.arg 1 = G * M k := rfl; have hB4 := hT.q
   have hr0 : rowAt w (ln t) + 16 ≤ 4096 := (rowAt_lt hl).1
@@ -136,43 +136,43 @@ theorem w3_2o (h : Setup k d) {m : Nat} {w : Nat} {i G it μ ρ X Y : Nat} {e : 
   have e3 : ((2 : Nat) = 0) = False := eq_false (by decide)
   have e4 : (w = 4) = False := eq_false (by omega)
   simp only [step3, only, hx, hy, e0, e1, e2, e3, e4, List.cons_append, List.nil_append, List.append_nil, List.append_assoc, ↓reduceIte]
-  refine Go.taken (pc := 1157) (h.text t) rfl rfl rfl (by decide) ?_
-  refine Go.alu (pc := 1160) (ns := [(w - 4), 0]) (w := 1) (h.text t) rfl rfl rfl rfl rfl ((a_ne ..).trans (ind_one (by omega))) ?_
-  refine Go.alu (pc := 1161) (ns := [8]) (w := 8) (h.text t) rfl rfl rfl rfl rfl rfl ?_
-  refine Go.alu (pc := 1162) (ns := [128]) (w := 128) (h.text t) rfl rfl rfl rfl rfl rfl ?_
-  refine Go.bar8 (pc := 1163) h rfl rfl (by first | rfl | omega) rfl rfl rfl ?_
-  refine Go.alu (pc := 1164) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 32]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 32)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
-  refine Go.tcld (pc := 1165) (row := (32 * (w - 4))) (col := (128 * (it % 2) + 32)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v947 v948 v949 v950 => ?_
-  refine Go.alu (pc := 1166) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 1048608]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 1048608)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
-  refine Go.tcld (pc := 1167) (row := (32 * (w - 4) + 16)) (col := (128 * (it % 2) + 32)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v952 v953 v954 v955 => ?_
-  refine Go.tcwait (pc := 1168) h rfl rfl (by first | rfl | omega) rfl ?_
-  refine Go.any (pc := 1169) (ns := [v948, v947]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v956 _ => ?_
-  refine Go.any (pc := 1170) (ns := [v950, v949]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v957 _ => ?_
-  refine Go.any (pc := 1171) (ns := [v953, v952]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v958 _ => ?_
-  refine Go.any (pc := 1172) (ns := [v955, v954]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v959 _ => ?_
-  refine Go.stmat (pc := 1173) (f := fun q => 0 + rowAt w q) h rfl rfl (by first | rfl | omega) rfl (dA rfl (by omega) (by decide) (by omega)) rfl rfl rfl rfl (stmat_ok (by omega) (by omega)) (funext fun q => by omega) ?_
-  refine Go.alu (pc := 1174) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 40]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 40)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
-  refine Go.tcld (pc := 1175) (row := (32 * (w - 4))) (col := (128 * (it % 2) + 40)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v961 v962 v963 v964 => ?_
-  refine Go.alu (pc := 1176) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 1048616]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 1048616)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
-  refine Go.tcld (pc := 1177) (row := (32 * (w - 4) + 16)) (col := (128 * (it % 2) + 40)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v966 v967 v968 v969 => ?_
-  refine Go.tcwait (pc := 1178) h rfl rfl (by first | rfl | omega) rfl ?_
-  refine Go.any (pc := 1179) (ns := [v962, v961]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v970 _ => ?_
-  refine Go.any (pc := 1180) (ns := [v964, v963]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v971 _ => ?_
-  refine Go.any (pc := 1181) (ns := [v967, v966]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v972 _ => ?_
-  refine Go.any (pc := 1182) (ns := [v969, v968]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v973 _ => ?_
-  refine Go.sel (b' := [(973, v973), (972, v972), (971, v971), (970, v970), (945, 128), (944, 8), (943, 1), (5, (k.arg 1)), (11, (k.arg 0)), (15, w), (18, (w - 4)), (785, t.1), (786, (2097152 * (w - 4))), (800, 4398049132544), (806, (adr t.1 (rowAt w (ln t)))), (808, (adr t.1 ((rowAt w (ln t)) + 1024))), (810, (adr t.1 ((rowAt w (ln t)) + 4096))), (812, (adr t.1 ((rowAt w (ln t)) + 5120))), (815, (pre k G)), (816, it), (821, G), (850, (adr t.1 (8 * (it % 2)))), (856, (128 * (it % 2) + 2097152 * (w - 4))), (858, Y), (859, X)]) ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, trivial⟩ ?_
-  refine Go.stmat (pc := 1183) (f := fun q => 1024 + rowAt w q) h rfl rfl (by first | rfl | omega) rfl (dA rfl (by omega) (by decide) (by omega)) rfl rfl rfl rfl (stmat_ok (by omega) (by omega)) (funext fun q => by omega) ?_
-  refine Go.fence (pc := 1184) h rfl rfl (by first | rfl | omega) ?_
-  refine Go.bar8 (pc := 1185) h rfl rfl (by first | rfl | omega) rfl rfl rfl ?_
-  refine Go.taken (pc := 1186) (h.text t) rfl rfl rfl (by decide) ?_
-  refine Go.alu (pc := 1202) (ns := [(w - 4), 0]) (w := 1) (h.text t) rfl rfl rfl rfl rfl ((a_ne ..).trans (ind_one (by omega))) ?_
-  refine Go.wbar (pc := 1203) h rfl rfl (by first | rfl | omega) rfl rfl ?_
-  refine Go.sel (b' := [(984, 1), (5, (k.arg 1)), (11, (k.arg 0)), (15, w), (18, (w - 4)), (785, t.1), (786, (2097152 * (w - 4))), (800, 4398049132544), (806, (adr t.1 (rowAt w (ln t)))), (808, (adr t.1 ((rowAt w (ln t)) + 1024))), (810, (adr t.1 ((rowAt w (ln t)) + 4096))), (812, (adr t.1 ((rowAt w (ln t)) + 5120))), (815, (pre k G)), (816, it), (821, G), (850, (adr t.1 (8 * (it % 2)))), (856, (128 * (it % 2) + 2097152 * (w - 4))), (858, Y), (859, X)]) ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, trivial⟩ ?_
+  refine Go.taken (pc := 1438) (h.text t) rfl rfl rfl (by decide) ?_
+  refine Go.alu (pc := 1441) (ns := [(w - 4), 0]) (w := 1) (h.text t) rfl rfl rfl rfl rfl ((a_ne ..).trans (ind_one (by omega))) ?_
+  refine Go.alu (pc := 1442) (ns := [8]) (w := 8) (h.text t) rfl rfl rfl rfl rfl rfl ?_
+  refine Go.alu (pc := 1443) (ns := [128]) (w := 128) (h.text t) rfl rfl rfl rfl rfl rfl ?_
+  refine Go.bar (pc := 1444) h rfl rfl (by first | rfl | omega) rfl rfl rfl ?_
+  refine Go.alu (pc := 1445) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 32]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 32)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
+  refine Go.tcld (pc := 1446) (row := (32 * (w - 4))) (col := (128 * (it % 2) + 32)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v1214 v1215 v1216 v1217 => ?_
+  refine Go.alu (pc := 1447) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 1048608]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 1048608)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
+  refine Go.tcld (pc := 1448) (row := (32 * (w - 4) + 16)) (col := (128 * (it % 2) + 32)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v1219 v1220 v1221 v1222 => ?_
+  refine Go.tcwait (pc := 1449) h rfl rfl (by first | rfl | omega) rfl ?_
+  refine Go.any (pc := 1450) (ns := [v1215, v1214]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1223 _ => ?_
+  refine Go.any (pc := 1451) (ns := [v1217, v1216]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1224 _ => ?_
+  refine Go.any (pc := 1452) (ns := [v1220, v1219]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1225 _ => ?_
+  refine Go.any (pc := 1453) (ns := [v1222, v1221]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1226 _ => ?_
+  refine Go.stmat (pc := 1454) (f := fun q => 0 + rowAt w q) h rfl rfl (by first | rfl | omega) rfl (dA rfl (by omega) (by decide) (by omega)) rfl rfl rfl rfl (stmat_ok (by omega) (by omega)) (funext fun q => by omega) ?_
+  refine Go.alu (pc := 1455) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 40]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 40)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
+  refine Go.tcld (pc := 1456) (row := (32 * (w - 4))) (col := (128 * (it % 2) + 40)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v1228 v1229 v1230 v1231 => ?_
+  refine Go.alu (pc := 1457) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 1048616]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 1048616)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
+  refine Go.tcld (pc := 1458) (row := (32 * (w - 4) + 16)) (col := (128 * (it % 2) + 40)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v1233 v1234 v1235 v1236 => ?_
+  refine Go.tcwait (pc := 1459) h rfl rfl (by first | rfl | omega) rfl ?_
+  refine Go.any (pc := 1460) (ns := [v1229, v1228]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1237 _ => ?_
+  refine Go.any (pc := 1461) (ns := [v1231, v1230]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1238 _ => ?_
+  refine Go.any (pc := 1462) (ns := [v1234, v1233]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1239 _ => ?_
+  refine Go.any (pc := 1463) (ns := [v1236, v1235]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1240 _ => ?_
+  refine Go.sel (b' := ((1240, v1240) :: (1239, v1239) :: (1238, v1238) :: (1237, v1237) :: (1212, 128) :: (1211, 8) :: (1210, 1) :: (5, (k.arg 1)) :: (14, w) :: (17, (w - 4)) :: (1014, t.1) :: (1015, (2097152 * (w - 4))) :: (1029, 4398049132544) :: (1035, (adr t.1 (rowAt w (ln t)))) :: (1037, (adr t.1 ((rowAt w (ln t)) + 1024))) :: (1039, (adr t.1 ((rowAt w (ln t)) + 4096))) :: (1041, (adr t.1 ((rowAt w (ln t)) + 5120))) :: (1043, (pre k G)) :: (1045, it) :: (1050, G) :: (1117, (adr t.1 (8 * (it % 2)))) :: (1123, (128 * (it % 2) + 2097152 * (w - 4))) :: (1125, Y) :: (1126, X) :: cnts k)) ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, cnts_kept rfl rfl⟩ ?_
+  refine Go.stmat (pc := 1464) (f := fun q => 1024 + rowAt w q) h rfl rfl (by first | rfl | omega) rfl (dA rfl (by omega) (by decide) (by omega)) rfl rfl rfl rfl (stmat_ok (by omega) (by omega)) (funext fun q => by omega) ?_
+  refine Go.fence (pc := 1465) h rfl rfl (by first | rfl | omega) ?_
+  refine Go.bar (pc := 1466) h rfl rfl (by first | rfl | omega) rfl rfl rfl ?_
+  refine Go.taken (pc := 1467) (h.text t) rfl rfl rfl (by decide) ?_
+  refine Go.alu (pc := 1483) (ns := [(w - 4), 0]) (w := 1) (h.text t) rfl rfl rfl rfl rfl ((a_ne ..).trans (ind_one (by omega))) ?_
+  refine Go.wbar (pc := 1484) h rfl rfl (by first | rfl | omega) rfl rfl ?_
+  refine Go.sel (b' := ((1251, 1) :: (5, (k.arg 1)) :: (14, w) :: (17, (w - 4)) :: (1014, t.1) :: (1015, (2097152 * (w - 4))) :: (1029, 4398049132544) :: (1035, (adr t.1 (rowAt w (ln t)))) :: (1037, (adr t.1 ((rowAt w (ln t)) + 1024))) :: (1039, (adr t.1 ((rowAt w (ln t)) + 4096))) :: (1041, (adr t.1 ((rowAt w (ln t)) + 5120))) :: (1043, (pre k G)) :: (1045, it) :: (1050, G) :: (1117, (adr t.1 (8 * (it % 2)))) :: (1123, (128 * (it % 2) + 2097152 * (w - 4))) :: (1125, Y) :: (1126, X) :: cnts k)) ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, cnts_kept rfl rfl⟩ ?_
   exact cont
 
 theorem w3_3o (h : Setup k d) {m : Nat} {w : Nat} {i G it μ ρ X Y : Nat} {e : Prop} [Decidable e]  (hw : t.2.val / 32 = w) (hw5 : 4 < w ∧ w < 8) (hi : i = t.1.val + 148 * it) (hb : i < 2 ^ 30) (hG : Here k i G) (hT : TileAt k i G μ ρ X Y) (hm : m = 5 + 11 * (8 * it + 3))
-    (cont : Go k d t n 1252 (m + 11) 4 [(1027, 1), (5, (k.arg 1)), (11, (k.arg 0)), (15, w), (18, (w - 4)), (785, t.1), (786, (2097152 * (w - 4))), (800, 4398049132544), (806, (adr t.1 (rowAt w (ln t)))), (808, (adr t.1 ((rowAt w (ln t)) + 1024))), (810, (adr t.1 ((rowAt w (ln t)) + 4096))), (812, (adr t.1 ((rowAt w (ln t)) + 5120))), (815, (pre k G)), (816, it), (821, G), (850, (adr t.1 (8 * (it % 2)))), (856, (128 * (it % 2) + 2097152 * (w - 4))), (858, Y), (859, X)] F) :
-    Go k d t (n + 30) 1204 m 4 [(5, (k.arg 1)), (11, (k.arg 0)), (15, w), (18, (w - 4)), (785, t.1), (786, (2097152 * (w - 4))), (800, 4398049132544), (806, (adr t.1 (rowAt w (ln t)))), (808, (adr t.1 ((rowAt w (ln t)) + 1024))), (810, (adr t.1 ((rowAt w (ln t)) + 4096))), (812, (adr t.1 ((rowAt w (ln t)) + 5120))), (815, (pre k G)), (816, it), (821, G), (850, (adr t.1 (8 * (it % 2)))), (856, (128 * (it % 2) + 2097152 * (w - 4))), (858, Y), (859, X), (984, 1)] (step3 k t.1 w e (8 * it + 3) ++ F) := by
+    (cont : Go k d t n 1533 (m + 11) 4 ((1294, 1) :: (5, (k.arg 1)) :: (14, w) :: (17, (w - 4)) :: (1014, t.1) :: (1015, (2097152 * (w - 4))) :: (1029, 4398049132544) :: (1035, (adr t.1 (rowAt w (ln t)))) :: (1037, (adr t.1 ((rowAt w (ln t)) + 1024))) :: (1039, (adr t.1 ((rowAt w (ln t)) + 4096))) :: (1041, (adr t.1 ((rowAt w (ln t)) + 5120))) :: (1043, (pre k G)) :: (1045, it) :: (1050, G) :: (1117, (adr t.1 (8 * (it % 2)))) :: (1123, (128 * (it % 2) + 2097152 * (w - 4))) :: (1125, Y) :: (1126, X) :: cnts k) F) :
+    Go k d t (n + 30) 1485 m 4 ((5, (k.arg 1)) :: (14, w) :: (17, (w - 4)) :: (1014, t.1) :: (1015, (2097152 * (w - 4))) :: (1029, 4398049132544) :: (1035, (adr t.1 (rowAt w (ln t)))) :: (1037, (adr t.1 ((rowAt w (ln t)) + 1024))) :: (1039, (adr t.1 ((rowAt w (ln t)) + 4096))) :: (1041, (adr t.1 ((rowAt w (ln t)) + 5120))) :: (1043, (pre k G)) :: (1045, it) :: (1050, G) :: (1117, (adr t.1 (8 * (it % 2)))) :: (1123, (128 * (it % 2) + 2097152 * (w - 4))) :: (1125, Y) :: (1126, X) :: (1251, 1) :: cnts k) (step3 k t.1 w e (8 * it + 3) ++ F) := by
   have hl : ln t < 32 := Nat.mod_lt _ (by decide)
   have hG1 := hG.lt; have hG2 := hT.low; have hG3 := hT.yb; have hG4 := roomM h; have hG5 := hT.eY; have hG6 := h.host.room; have hG9 := hT.eX; have hB9 : G * k.arg 1 = G * M k := rfl; have hB4 := hT.q
   have hr0 : rowAt w (ln t) + 16 ≤ 4096 := (rowAt_lt hl).1
@@ -184,38 +184,38 @@ theorem w3_3o (h : Setup k d) {m : Nat} {w : Nat} {i G it μ ρ X Y : Nat} {e : 
   have e3 : ((3 : Nat) = 0) = False := eq_false (by decide)
   have e4 : (w = 4) = False := eq_false (by omega)
   simp only [step3, only, hx, hy, e0, e1, e2, e3, e4, List.cons_append, List.nil_append, List.append_nil, List.append_assoc, ↓reduceIte]
-  refine Go.taken (pc := 1204) (h.text t) rfl rfl rfl (by decide) ?_
-  refine Go.alu (pc := 1207) (ns := [(w - 4), 0]) (w := 1) (h.text t) rfl rfl rfl rfl rfl ((a_ne ..).trans (ind_one (by omega))) ?_
-  refine Go.alu (pc := 1208) (ns := [8]) (w := 8) (h.text t) rfl rfl rfl rfl rfl rfl ?_
-  refine Go.alu (pc := 1209) (ns := [128]) (w := 128) (h.text t) rfl rfl rfl rfl rfl rfl ?_
-  refine Go.bar8 (pc := 1210) h rfl rfl (by first | rfl | omega) rfl rfl rfl ?_
-  refine Go.alu (pc := 1211) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 48]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 48)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
-  refine Go.tcld (pc := 1212) (row := (32 * (w - 4))) (col := (128 * (it % 2) + 48)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v989 v990 v991 v992 => ?_
-  refine Go.alu (pc := 1213) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 1048624]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 1048624)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
-  refine Go.tcld (pc := 1214) (row := (32 * (w - 4) + 16)) (col := (128 * (it % 2) + 48)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v994 v995 v996 v997 => ?_
-  refine Go.tcwait (pc := 1215) h rfl rfl (by first | rfl | omega) rfl ?_
-  refine Go.any (pc := 1216) (ns := [v990, v989]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v998 _ => ?_
-  refine Go.any (pc := 1217) (ns := [v992, v991]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v999 _ => ?_
-  refine Go.any (pc := 1218) (ns := [v995, v994]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1000 _ => ?_
-  refine Go.any (pc := 1219) (ns := [v997, v996]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1001 _ => ?_
-  refine Go.stmat (pc := 1220) (f := fun q => 4096 + rowAt w q) h rfl rfl (by first | rfl | omega) rfl (dA rfl (by omega) (by decide) (by omega)) rfl rfl rfl rfl (stmat_ok (by omega) (by omega)) (funext fun q => by omega) ?_
-  refine Go.alu (pc := 1221) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 56]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 56)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
-  refine Go.tcld (pc := 1222) (row := (32 * (w - 4))) (col := (128 * (it % 2) + 56)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v1003 v1004 v1005 v1006 => ?_
-  refine Go.alu (pc := 1223) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 1048632]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 1048632)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
-  refine Go.tcld (pc := 1224) (row := (32 * (w - 4) + 16)) (col := (128 * (it % 2) + 56)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v1008 v1009 v1010 v1011 => ?_
-  refine Go.tcwait (pc := 1225) h rfl rfl (by first | rfl | omega) rfl ?_
-  refine Go.any (pc := 1226) (ns := [v1004, v1003]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1012 _ => ?_
-  refine Go.any (pc := 1227) (ns := [v1006, v1005]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1013 _ => ?_
-  refine Go.any (pc := 1228) (ns := [v1009, v1008]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1014 _ => ?_
-  refine Go.any (pc := 1229) (ns := [v1011, v1010]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1015 _ => ?_
-  refine Go.sel (b' := [(1015, v1015), (1014, v1014), (1013, v1013), (1012, v1012), (987, 128), (986, 8), (985, 1), (5, (k.arg 1)), (11, (k.arg 0)), (15, w), (18, (w - 4)), (785, t.1), (786, (2097152 * (w - 4))), (800, 4398049132544), (806, (adr t.1 (rowAt w (ln t)))), (808, (adr t.1 ((rowAt w (ln t)) + 1024))), (810, (adr t.1 ((rowAt w (ln t)) + 4096))), (812, (adr t.1 ((rowAt w (ln t)) + 5120))), (815, (pre k G)), (816, it), (821, G), (850, (adr t.1 (8 * (it % 2)))), (856, (128 * (it % 2) + 2097152 * (w - 4))), (858, Y), (859, X)]) ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, trivial⟩ ?_
-  refine Go.stmat (pc := 1230) (f := fun q => 5120 + rowAt w q) h rfl rfl (by first | rfl | omega) rfl (dA rfl (by omega) (by decide) (by omega)) rfl rfl rfl rfl (stmat_ok (by omega) (by omega)) (funext fun q => by omega) ?_
-  refine Go.fence (pc := 1231) h rfl rfl (by first | rfl | omega) ?_
-  refine Go.bar8 (pc := 1232) h rfl rfl (by first | rfl | omega) rfl rfl rfl ?_
-  refine Go.taken (pc := 1233) (h.text t) rfl rfl rfl (by decide) ?_
-  refine Go.alu (pc := 1250) (ns := [(w - 4), 0]) (w := 1) (h.text t) rfl rfl rfl rfl rfl ((a_ne ..).trans (ind_one (by omega))) ?_
-  refine Go.wbar (pc := 1251) h rfl rfl (by first | rfl | omega) rfl rfl ?_
-  refine Go.sel (b' := [(1027, 1), (5, (k.arg 1)), (11, (k.arg 0)), (15, w), (18, (w - 4)), (785, t.1), (786, (2097152 * (w - 4))), (800, 4398049132544), (806, (adr t.1 (rowAt w (ln t)))), (808, (adr t.1 ((rowAt w (ln t)) + 1024))), (810, (adr t.1 ((rowAt w (ln t)) + 4096))), (812, (adr t.1 ((rowAt w (ln t)) + 5120))), (815, (pre k G)), (816, it), (821, G), (850, (adr t.1 (8 * (it % 2)))), (856, (128 * (it % 2) + 2097152 * (w - 4))), (858, Y), (859, X)]) ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, trivial⟩ ?_
+  refine Go.taken (pc := 1485) (h.text t) rfl rfl rfl (by decide) ?_
+  refine Go.alu (pc := 1488) (ns := [(w - 4), 0]) (w := 1) (h.text t) rfl rfl rfl rfl rfl ((a_ne ..).trans (ind_one (by omega))) ?_
+  refine Go.alu (pc := 1489) (ns := [8]) (w := 8) (h.text t) rfl rfl rfl rfl rfl rfl ?_
+  refine Go.alu (pc := 1490) (ns := [128]) (w := 128) (h.text t) rfl rfl rfl rfl rfl rfl ?_
+  refine Go.bar (pc := 1491) h rfl rfl (by first | rfl | omega) rfl rfl rfl ?_
+  refine Go.alu (pc := 1492) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 48]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 48)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
+  refine Go.tcld (pc := 1493) (row := (32 * (w - 4))) (col := (128 * (it % 2) + 48)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v1256 v1257 v1258 v1259 => ?_
+  refine Go.alu (pc := 1494) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 1048624]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 1048624)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
+  refine Go.tcld (pc := 1495) (row := (32 * (w - 4) + 16)) (col := (128 * (it % 2) + 48)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v1261 v1262 v1263 v1264 => ?_
+  refine Go.tcwait (pc := 1496) h rfl rfl (by first | rfl | omega) rfl ?_
+  refine Go.any (pc := 1497) (ns := [v1257, v1256]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1265 _ => ?_
+  refine Go.any (pc := 1498) (ns := [v1259, v1258]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1266 _ => ?_
+  refine Go.any (pc := 1499) (ns := [v1262, v1261]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1267 _ => ?_
+  refine Go.any (pc := 1500) (ns := [v1264, v1263]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1268 _ => ?_
+  refine Go.stmat (pc := 1501) (f := fun q => 4096 + rowAt w q) h rfl rfl (by first | rfl | omega) rfl (dA rfl (by omega) (by decide) (by omega)) rfl rfl rfl rfl (stmat_ok (by omega) (by omega)) (funext fun q => by omega) ?_
+  refine Go.alu (pc := 1502) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 56]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 56)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
+  refine Go.tcld (pc := 1503) (row := (32 * (w - 4))) (col := (128 * (it % 2) + 56)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v1270 v1271 v1272 v1273 => ?_
+  refine Go.alu (pc := 1504) (ns := [(128 * (it % 2) + 2097152 * (w - 4)), 1048632]) (w := (128 * (it % 2) + 2097152 * (w - 4) + 1048632)) (h.text t) rfl rfl rfl rfl rfl ((a_add ..).trans (by omega)) ?_
+  refine Go.tcld (pc := 1505) (row := (32 * (w - 4) + 16)) (col := (128 * (it % 2) + 56)) h rfl rfl (by first | rfl | omega) rfl rfl (by omega) (by omega) (by omega) (by omega) fun v1275 v1276 v1277 v1278 => ?_
+  refine Go.tcwait (pc := 1506) h rfl rfl (by first | rfl | omega) rfl ?_
+  refine Go.any (pc := 1507) (ns := [v1271, v1270]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1279 _ => ?_
+  refine Go.any (pc := 1508) (ns := [v1273, v1272]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1280 _ => ?_
+  refine Go.any (pc := 1509) (ns := [v1276, v1275]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1281 _ => ?_
+  refine Go.any (pc := 1510) (ns := [v1278, v1277]) (h.text t) rfl rfl rfl rfl (toBf_gives _) fun v1282 _ => ?_
+  refine Go.sel (b' := ((1282, v1282) :: (1281, v1281) :: (1280, v1280) :: (1279, v1279) :: (1254, 128) :: (1253, 8) :: (1252, 1) :: (5, (k.arg 1)) :: (14, w) :: (17, (w - 4)) :: (1014, t.1) :: (1015, (2097152 * (w - 4))) :: (1029, 4398049132544) :: (1035, (adr t.1 (rowAt w (ln t)))) :: (1037, (adr t.1 ((rowAt w (ln t)) + 1024))) :: (1039, (adr t.1 ((rowAt w (ln t)) + 4096))) :: (1041, (adr t.1 ((rowAt w (ln t)) + 5120))) :: (1043, (pre k G)) :: (1045, it) :: (1050, G) :: (1117, (adr t.1 (8 * (it % 2)))) :: (1123, (128 * (it % 2) + 2097152 * (w - 4))) :: (1125, Y) :: (1126, X) :: cnts k)) ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, cnts_kept rfl rfl⟩ ?_
+  refine Go.stmat (pc := 1511) (f := fun q => 5120 + rowAt w q) h rfl rfl (by first | rfl | omega) rfl (dA rfl (by omega) (by decide) (by omega)) rfl rfl rfl rfl (stmat_ok (by omega) (by omega)) (funext fun q => by omega) ?_
+  refine Go.fence (pc := 1512) h rfl rfl (by first | rfl | omega) ?_
+  refine Go.bar (pc := 1513) h rfl rfl (by first | rfl | omega) rfl rfl rfl ?_
+  refine Go.taken (pc := 1514) (h.text t) rfl rfl rfl (by decide) ?_
+  refine Go.alu (pc := 1531) (ns := [(w - 4), 0]) (w := 1) (h.text t) rfl rfl rfl rfl rfl ((a_ne ..).trans (ind_one (by omega))) ?_
+  refine Go.wbar (pc := 1532) h rfl rfl (by first | rfl | omega) rfl rfl ?_
+  refine Go.sel (b' := ((1294, 1) :: (5, (k.arg 1)) :: (14, w) :: (17, (w - 4)) :: (1014, t.1) :: (1015, (2097152 * (w - 4))) :: (1029, 4398049132544) :: (1035, (adr t.1 (rowAt w (ln t)))) :: (1037, (adr t.1 ((rowAt w (ln t)) + 1024))) :: (1039, (adr t.1 ((rowAt w (ln t)) + 4096))) :: (1041, (adr t.1 ((rowAt w (ln t)) + 5120))) :: (1043, (pre k G)) :: (1045, it) :: (1050, G) :: (1117, (adr t.1 (8 * (it % 2)))) :: (1123, (128 * (it % 2) + 2097152 * (w - 4))) :: (1125, Y) :: (1126, X) :: cnts k)) ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, cnts_kept rfl rfl⟩ ?_
   exact cont
 
 end

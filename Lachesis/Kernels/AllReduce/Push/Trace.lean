@@ -47,7 +47,7 @@ theorem trace (hp : t.1.val % 16 < 8) :
     have firstLe : afterFence (entry t.1.val+12) x y ≤ 18 := by unfold afterFence; split <;> omega
     have lastLe : z ≤ 78 := by exact late.trans (Nat.add_le_add_right firstLe 60)
     have endLe : afterSend C (w.shard x r (128*y+u)) z ≤ 94 := by unfold afterSend; split <;> omega
-    change mid ≤ afterSend C (w.shard x r (128*y+u)) z+7+15+22*2^28 at ma
+    change mid ≤ afterSend C (w.shard x r (128*y+u)) z+7+52+2^28 at ma
     omega
   · simp only [before,List.append_assoc] at run ⊢
     exact run

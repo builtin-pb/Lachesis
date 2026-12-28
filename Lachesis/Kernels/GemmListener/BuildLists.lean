@@ -8,28 +8,28 @@ open Front Ans
 
 variable {k : KLaunch} {c w l W : Nat} {a : Nat → Nat} {V : Nat} {x : Entry}
 
-instance (k : KLaunch) (c w : Nat) : Decidable (Reads k c w) := by unfold Reads; infer_instance
+instance (k : KLaunch) (c w l W : Nat) : Decidable (Reads k c w l W) := by unfold Reads; infer_instance
 
 /-- How the barriers of the answers' slots are set up. -/
-def slotInits (w : Nat) : List Entry := [⟨0, 0, 175, u4 w, .init (ansAt 0) 1, true⟩, ⟨0, 0, 178, u4 w, .init (backAt 0) 928, true⟩, ⟨0, 0, 180, u4 w, .init (ansAt 1) 1, true⟩, ⟨0, 0, 182, u4 w, .init (backAt 1) 928, true⟩]
+def slotInits (w : Nat) : List Entry := [⟨0, 0, 178, u4 w, .init (ansAt 0) 1, true⟩, ⟨0, 0, 181, u4 w, .init (backAt 0) 802, true⟩, ⟨0, 0, 183, u4 w, .init (ansAt 1) 1, true⟩, ⟨0, 0, 185, u4 w, .init (backAt 1) 802, true⟩]
 
 /-- Where an entry stands, by its action. -/
-def Fits (k : KLaunch) (c w l V : Nat) (x : Entry) : Prop := (x.lead = true → x.act.isMeet = false ∧ ansOf x = none ∧ (0 < x.v ∨ 9 < x.i)) ∧ match x.act with
-  | .clu true => x = op 249 (u6 w) (.clu true)
-  | .clu false => x = op 359 (u6 w + 1) (.clu false)
+def Fits (k : KLaunch) (c w l W V : Nat) (x : Entry) : Prop := (x.lead = true → x.act.isMeet = false ∧ ansOf x = none ∧ (0 < x.v ∨ 9 < x.i)) ∧ match x.act with
+  | .clu true => x = op 252 (u6 w) (.clu true)
+  | .clu false => x = op 362 (u6 w + 1) (.clu false)
   | .shfl => x.v = 0
-  | .ptr => x = op 796 (m0 w + 3) .ptr ∧ w = 0 ∨ x = op 1050 (m0 w + 1) .ptr ∧ 4 ≤ w
-  | .alloc => x = op 791 (m0 w) .alloc ∧ w = 0
-  | .wbar => x.v = 0 → x = op 792 (m0 w + 1) .wbar ∧ w = 0
-  | .barArr id n => x = op 795 (m0 w + 2) (.barArr 6 160) ∧ w = 0 ∧ id = 6 ∧ n = 160
-  | .barSync id n => 4 ≤ w ∧ (x = op 1049 (m0 w) (.barSync 6 160) ∧ id = 6 ∧ n = 160 ∨ id = 1 ∧ 0 < x.v)
-  | .init o _ => x.v = 0 ∧ x.j = 0 ∧ x.i < 248 ∧ o % 8 = 0 ∧ (208 ≤ o → o < 240 → w = 4 ∧ x ∈ slotInits w)
-  | .wait o _ _ _ => 0 < x.v ∧ o % 8 = 0 ∧ (208 ≤ o → o < 240 → (Reads k c w ∧ ∃ v < V, x = readE k c w v 0 (.wait (ansAt (v % 2)) (odd (v / 2 + 1)) .acquire .cta)) ∨
+  | .ptr => x = op 823 (m0 w + 3) .ptr ∧ w = 0 ∨ x = op 1095 (m0 w + 1) .ptr ∧ 4 ≤ w
+  | .alloc => x = op 818 (m0 w) .alloc ∧ w = 0
+  | .wbar => x.v = 0 → x = op 819 (m0 w + 1) .wbar ∧ w = 0
+  | .barArr id n => x = op 822 (m0 w + 2) (.barArr 6 160) ∧ w = 0 ∧ id = 6 ∧ n = 160
+  | .barSync id n => 4 ≤ w ∧ (x = op 1094 (m0 w) (.barSync 6 160) ∧ id = 6 ∧ n = 160 ∨ id = 1 ∧ 0 < x.v)
+  | .init o _ => x.v = 0 ∧ x.j = 0 ∧ x.i < 251 ∧ o % 8 = 0 ∧ (208 ≤ o → o < 240 → w = 4 ∧ x ∈ slotInits w)
+  | .wait o _ _ _ => 0 < x.v ∧ o % 8 = 0 ∧ (208 ≤ o → o < 240 → (Reads k c w l W ∧ ∃ v < V, x = readE k c w v 0 (.wait (ansAt (v % 2)) (odd (v / 2 + 1)) .acquire .cta)) ∨
       w = 1 ∧ rk k c = 0 ∧ 224 ≤ o)
-  | .arrive r o _ _ _ => 0 < x.v ∧ o % 8 = 0 ∧ (224 ≤ o → o < 240 → r = 0) ∧ (208 ≤ o → o < 224 → w = 1 ∧ rk k c = 0 ∧ l < 4 ∧ ∃ v < V, x = ⟨v + 1, 0, 719, m0 w + v, .arrive l (ansAt (v % 2)) 16 .release .cta, false⟩)
+  | .arrive r o _ _ _ => 0 < x.v ∧ o % 8 = 0 ∧ (224 ≤ o → o < 240 → r = 0) ∧ (208 ≤ o → o < 224 → w = 1 ∧ rk k c = 0 ∧ l < 4 ∧ ∃ v < V, x = ⟨v + 1, 0, 746, m0 w + v, .arrive l (ansAt (v % 2)) 16 .release .cta, false⟩)
   | .ask _ | .answer .. | .tcld _ | .dealloc | .tcwait | .relinquish | .store .. | .row _ | .colOne _ | .mma .. => 0 < x.v
   | .load _ _ o' _ _ _ _ => 0 < x.v ∧ o' % 8 = 0 ∧ o' < 208
-  | .commit o _ => 0 < x.v ∧ o % 8 = 0 ∧ (o < 208 ∨ 240 ≤ o)
+  | .commit o _ | .query o _ _ => 0 < x.v ∧ o % 8 = 0 ∧ (o < 208 ∨ 240 ≤ o)
   | _ => True
 
 /-- What holds of every entry of a list that is written out, one by one. -/
@@ -39,20 +39,20 @@ local macro "each" "[" ls:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tacti
   try (repeat' apply And.intro)
   all_goals try (intros; first | omega | rfl | decide)))
 
-theorem fits_setUp {i m : Nat} {xs : List (Nat × Nat × Nat)} (h : ∀ p ∈ xs, 9 < p.1 ∧ p.1 < 248 ∧ p.2.1 % 8 = 0 ∧ (208 ≤ p.2.1 → p.2.1 < 240 → w = 4 ∧ (⟨0, 0, p.1, m, .init p.2.1 p.2.2, true⟩ : Entry) ∈ slotInits w)) : ∀ x ∈ setUp i m xs, Fits k c w l V x := by
+theorem fits_setUp {i m : Nat} {xs : List (Nat × Nat × Nat)} (h : ∀ p ∈ xs, 9 < p.1 ∧ p.1 < 251 ∧ p.2.1 % 8 = 0 ∧ (208 ≤ p.2.1 → p.2.1 < 240 → w = 4 ∧ (⟨0, 0, p.1, m, .init p.2.1 p.2.2, true⟩ : Entry) ∈ slotInits w)) : ∀ x ∈ setUp i m xs, Fits k c w l W V x := by
   intro x hx
   rcases List.mem_cons.1 hx with rfl | hx
   · exact ⟨nofun, trivial⟩
   · obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hx
     obtain ⟨h1, h2, h3, h4⟩ := h p hp
     exact ⟨fun _ => ⟨rfl, rfl, .inr h1⟩, rfl, rfl, h2, h3, h4⟩
-theorem fits_ite {q : Prop} [Decidable q] {F : List Entry} (h : q → ∀ x ∈ F, Fits k c w l V x) : ∀ x ∈ (if q then F else []), Fits k c w l V x := by split <;> [exact h ‹_›; exact nofun]
-theorem fits_opening : ∀ x ∈ opening k c w l W, Fits k c w l V x := by
+theorem fits_ite {q : Prop} [Decidable q] {F : List Entry} (h : q → ∀ x ∈ F, Fits k c w l W V x) : ∀ x ∈ (if q then F else []), Fits k c w l W V x := by split <;> [exact h ‹_›; exact nofun]
+theorem fits_opening : ∀ x ∈ opening k c w l W, Fits k c w l W V x := by
   unfold opening
-  have one {i m : Nat} {y : Act} (h : Fits k c w l V (op i m y)) : ∀ x ∈ [op i m y], Fits k c w l V x := fun x hx => by obtain rfl := List.mem_singleton.1 hx; exact h
-  have fence {i m : Nat} : Fits k c w l V (initFence i m) := ⟨nofun, trivial⟩
-  have shfl {i m : Nat} : Fits k c w l V (op i m .shfl) := ⟨nofun, rfl⟩
-  have el {i m : Nat} : Fits k c w l V (op i m .elect) := ⟨nofun, trivial⟩
+  have one {i m : Nat} {y : Act} (h : Fits k c w l W V (op i m y)) : ∀ x ∈ [op i m y], Fits k c w l W V x := fun x hx => by obtain rfl := List.mem_singleton.1 hx; exact h
+  have fence {i m : Nat} : Fits k c w l W V (initFence i m) := ⟨nofun, trivial⟩
+  have shfl {i m : Nat} : Fits k c w l W V (op i m .shfl) := ⟨nofun, rfl⟩
+  have el {i m : Nat} : Fits k c w l W V (op i m .elect) := ⟨nofun, trivial⟩
   simp only [List.forall_mem_append, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true, fence, shfl, el, true_and, and_assoc]
   refine ⟨fits_ite fun hw => fits_setUp ?_, fits_ite fun hw => fits_setUp ?_, fits_ite fun hw => fits_setUp ?_, fits_ite fun hw => fits_setUp ?_, fits_ite fun hw => fits_setUp ?_, fits_ite fun hw => fits_setUp ?_, fits_ite fun hw => ?_, ⟨nofun, rfl⟩, nofun, rfl⟩
   · intro p hp
@@ -64,8 +64,8 @@ theorem fits_opening : ∀ x ∈ opening k c w l W, Fits k c w l V x := by
   · subst hw; simp [inits4, slotInits, ansAt, backAt]
   · simp [inits5, tfullAt, temptyAt]
   · simp [inits6, goAt, askedAt]
-  · exact one ⟨nofun, rfl, rfl, (by decide : 246 < 248), by decide, by unfold doneAt; omega⟩
-theorem fits_before : ∀ x ∈ before w, Fits k c w l V x := by
+  · exact one ⟨nofun, rfl, rfl, (by decide : 249 < 251), by decide, by unfold doneAt; omega⟩
+theorem fits_before : ∀ x ∈ before w, Fits k c w l W V x := by
   unfold before op
   split
   · subst w; each [op]; exact .inl trivial
@@ -73,7 +73,7 @@ theorem fits_before : ∀ x ∈ before w, Fits k c w l V x := by
   · each [op]
     all_goals simp [*]
   · each []
-theorem fits_reading {v : Nat} (h : Reads k c w) (hv : v < V) : ∀ x ∈ reading v (stepR k w) (meetR k c w v) (line5 w), Fits k c w l V x := by
+theorem fits_reading {v : Nat} (h : Reads k c w l W) (hv : v < V) : ∀ x ∈ reading v (stepR k w) (meetR k c w v) (line5 w), Fits k c w l W V x := by
   intro x hx
   simp only [reading, List.mem_cons, List.not_mem_nil, or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl
@@ -82,63 +82,63 @@ theorem fits_reading {v : Nat} (h : Reads k c w) (hv : v < V) : ∀ x ∈ readin
   · exact ⟨nofun, trivial⟩
   · exact ⟨nofun, trivial⟩
   · exact ⟨nofun, Nat.succ_pos _, by unfold backAt; omega, fun _ _ => rfl, fun _ h => by unfold backAt at h; omega⟩
-theorem fits_loading {v : Nat} (hv : v < V) : ∀ x ∈ loading k c 2 l W a v, Fits k c 2 l V x := by
+theorem fits_loading {v : Nat} (hv : v < V) : ∀ x ∈ loading k c 2 l W a v, Fits k c 2 l W V x := by
   unfold loading
   dsimp only
   simp only [List.forall_mem_append]
-  refine ⟨⟨⟨?_, ?_⟩, ?_⟩, fits_reading (w := 2) nofun hv⟩
+  refine ⟨⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩, fits_reading (w := 2) ⟨nofun, nofun⟩ hv⟩
   · each [all_ite, askedAt, goAt]
+  · each [emptyAt]
   · unfold load1
     each [all_ite, fullAt, emptyAt]
   · each []
-theorem fits_listening {v : Nat} (hv : v < V) : ∀ x ∈ listening k c 3 v, Fits k c 3 l V x := by
+theorem fits_listening {v : Nat} (hv : v < V) (hr : rk k c % 2 = 1) : ∀ x ∈ listening k c 3 v, Fits k c 3 W W V x := by
   unfold listening
   dsimp only
   simp only [List.forall_mem_append]
-  refine ⟨⟨⟨?_, ?_⟩, ?_⟩, by have := fits_reading (l := l) (k := k) (c := c) (w := 3) nofun hv; simpa [stepR, meetR, line5] using this⟩
-  · each []
-  · unfold hear1
-    each [all_ite, fullAt, emptyAt]
-  · each []
-theorem fits_asking {v : Nat} (hv : v < V) (hr : rk k c = 0) : ∀ x ∈ asking 1 l v, Fits k c 1 l V x := by
+  refine ⟨?_, by have := fits_reading (l := W) (W := W) (k := k) (c := c) (w := 3) ⟨nofun, fun _ => ⟨hr, rfl⟩⟩ hv; simpa [stepR, meetR, line5] using this⟩
+  unfold hear1
+  each [fullAt, emptyAt]
+theorem fits_asking {v : Nat} (hv : v < V) (hr : rk k c = 0) : ∀ x ∈ asking 1 l v, Fits k c 1 l W V x := by
   unfold asking
   dsimp only
   simp only [List.forall_mem_append]
-  refine ⟨⟨⟨?_, ?_⟩, ?_⟩, by have := fits_reading (l := l) (k := k) (c := c) (w := 1) (fun _ => hr) hv; simpa [stepR, meetR, line5] using this⟩
+  refine ⟨⟨⟨?_, ?_⟩, ?_⟩, by have := fits_reading (l := l) (W := W) (k := k) (c := c) (w := 1) ⟨fun _ => hr, nofun⟩ hv; simpa [stepR, meetR, line5] using this⟩
   · each [backAt, askedAt, goAt]
   · each [all_ite, ansAt]
     exact fun hl => ⟨by omega, fun h => by omega, fun _ _ => ⟨hr, hl, v, hv, rfl⟩⟩
   · each []
-theorem fits_multiplying {v : Nat} (hv : v < V) : ∀ x ∈ multiplying k c 0 v, Fits k c 0 l V x := by
-  have hR : Reads k c 0 := nofun
+theorem fits_multiplying {v : Nat} (hv : v < V) : ∀ x ∈ multiplying k c 0 v, Fits k c 0 l W V x := by
+  have hR : Reads k c 0 l W := ⟨nofun, nofun⟩
   unfold multiplying
   dsimp only
   split
   · simp only [List.forall_mem_append]
     refine ⟨⟨⟨by have := fits_reading (l := l) hR hv; simpa [stepR, meetR, line5, *] using this, ?_⟩, ?_⟩, ?_⟩
-    · each [temptyAt]
+    · each [fullAt, temptyAt]
     · unfold mul1
-      each [fullAt, emptyAt]
+      each [all_ite, fullAt, emptyAt]
     · each [tfullAt]
   · have := fits_reading (l := l) hR hv; simpa [stepR, meetR, line5, *] using this
-theorem fits_storing {v : Nat} (hv : v < V) (hw : 4 ≤ w) : ∀ x ∈ storing k c w l a v, Fits k c w l V x := by
-  have hR : Reads k c w := fun h => by omega
-  have s {q m i : Nat} : ∀ x ∈ scales k v q m i, Fits k c w l V x := by unfold scales; each [all_ite]
-  have s' {q m i i' i'' : Nat} : ∀ x ∈ scaled k c w l a v q m i i' i'', Fits k c w l V x := by
+theorem fits_storing {v : Nat} (hv : v < V) (hw : 4 ≤ w) : ∀ x ∈ storing k c w l a v, Fits k c w l W V x := by
+  have hR : Reads k c w l W := ⟨fun h => by omega, fun h => by omega⟩
+  have s {q m i : Nat} : ∀ x ∈ scales k v q m i, Fits k c w l W V x := by unfold scales; each [all_ite]
+  have s' {q m i i' i'' : Nat} : ∀ x ∈ scaled k c w l a v q m i i' i'', Fits k c w l W V x := by
     unfold scaled; dsimp only; each [all_ite, tfullAt, temptyAt, or_true]
-  have s'' {q m i i' : Nat} : ∀ x ∈ copied k c w a v q m i i', Fits k c w l V x := by unfold copied; dsimp only; each [all_ite, or_true]
-  have s3 {m : Nat} : ∀ x ∈ scaleRow k c w l a v m, Fits k c w l V x := by unfold scaleRow; split <;> [split; skip] <;> each []
-  have s4 {m : Nat} : ∀ x ∈ scaleCol k c w l a v m, Fits k c w l V x := by unfold scaleCol; split <;> [split; skip] <;> each [or_true]
+  have s'' {q m i i' : Nat} : ∀ x ∈ copied k c w a v q m i i', Fits k c w l W V x := by unfold copied; dsimp only; each [all_ite, or_true]
+  have s3 {m : Nat} : ∀ x ∈ scaleRow k c w l a v m, Fits k c w l W V x := by unfold scaleRow; split <;> [split; skip] <;> each []
+  have s4 {m : Nat} : ∀ x ∈ scaleCol k c w l a v m, Fits k c w l W V x := by unfold scaleCol; split <;> [split; skip] <;> each [or_true]
   unfold storing
   dsimp only
   simp only [List.forall_mem_append]
-  exact ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨by have := fits_reading (l := l) hR hv; simpa [stepR, meetR, line5, show w ≠ 2 by omega, show w ≠ 3 by omega, show w ≠ 1 by omega, show w ≠ 0 by omega] using this, s3⟩, s4⟩, s⟩, s'⟩, s''⟩, s⟩, s'⟩, s''⟩, s⟩, s'⟩, s''⟩, s⟩, s'⟩, s''⟩
-theorem fits_visit {v : Nat} (hv : v < V) : ∀ x ∈ visit k c w l W a v, Fits k c w l V x := by
+  have s5 {m : Nat} : ∀ x ∈ [(⟨v + 1, 0, 1376, m, .query (tfullAt (v % 4)) (odd (v / 4 + 1)) .cta, false⟩ : Entry)], Fits k c w l W V x := by each [tfullAt]
+  exact ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨by have := fits_reading (l := l) hR hv; simpa [stepR, meetR, line5, show w ≠ 2 by omega, show w ≠ 3 by omega, show w ≠ 1 by omega, show w ≠ 0 by omega] using this, s3⟩, s4⟩, s5⟩, s⟩, s'⟩, s''⟩, s⟩, s'⟩, s''⟩, s⟩, s'⟩, s''⟩, s⟩, s'⟩, s''⟩
+theorem fits_visit {v : Nat} (hv : v < V) : ∀ x ∈ visit k c w l W a v, Fits k c w l W V x := by
   unfold visit
   split
   · subst w; exact fits_loading hv
   split
-  · subst w; exact fits_listening hv
+  · rename_i h; obtain ⟨rfl, hr, rfl⟩ := h; exact fits_listening hv hr
   split
   · rename_i h; obtain ⟨rfl, hr⟩ := h; exact fits_asking hv hr
   split
@@ -146,7 +146,7 @@ theorem fits_visit {v : Nat} (hv : v < V) : ∀ x ∈ visit k c w l W a v, Fits 
   split
   · exact fits_storing hv ‹_›
   · exact nofun
-theorem fits_closing : ∀ x ∈ closing k c w V, Fits k c w l V x := by
+theorem fits_closing : ∀ x ∈ closing k c w V, Fits k c w l W V x := by
   unfold closing
   dsimp only
   split
@@ -157,7 +157,7 @@ theorem fits_closing : ∀ x ∈ closing k c w V, Fits k c w l V x := by
   · split <;> each [temptyAt, doneAt]
   · each []
 
-theorem stands (h : x ∈ acts k c w l W a V) : Fits k c w l V x := by
+theorem stands (h : x ∈ acts k c w l W a V) : Fits k c w l W V x := by
   rcases parts h with h | h | ⟨v, hv, h⟩ | h
   exacts [fits_opening _ h, fits_before _ h, fits_visit hv _ h, fits_closing _ h]
 
@@ -185,7 +185,7 @@ theorem meet_uniq (hx : x ∈ acts k c w l W a V) (hy : y ∈ acts k c w l W a V
   · have := h.2.2 h2; omega
 
 /-- What the opening has. -/
-theorem opens (hx : x ∈ acts k c w l W a V) (hv : x.v = 0) : x ∈ opening k c w l W ∧ x.j = 0 ∧ x.i < 360 ∨ x ∈ before w := by
+theorem opens (hx : x ∈ acts k c w l W a V) (hv : x.v = 0) : x ∈ opening k c w l W ∧ x.j = 0 ∧ x.i < 363 ∨ x ∈ before w := by
   unfold acts at hx
   rw [List.mem_append, List.mem_append, List.mem_append] at hx
   rcases hx with ((hx | hx) | hx) | hx
@@ -252,9 +252,9 @@ local macro "none!" : tactic => `(tactic| (
   simp only [List.forall_mem_append, List.forall_mem_cons, List.forall_mem_map, all_ite, List.not_mem_nil, false_imp_iff, implies_true, ansOf, and_self]))
 theorem ans_load1 {v j g m i : Nat} : (load1 k c l W a v j g m i).filterMap ansOf = [] := by unfold load1; none!
 theorem ans_hear1 {v j g m : Nat} : (hear1 k c v j g m).filterMap ansOf = [] := by unfold hear1; none!
-theorem ans_mul1 {v j g m : Nat} : (mul1 v j g m).filterMap ansOf = [] := by unfold mul1; none!
+theorem ans_mul1 {v j g m : Nat} : (mul1 k v j g m).filterMap ansOf = [] := by unfold mul1; none!
 theorem ans_reading {v j m : Nat} {i : Fin 5 → Nat} : (reading v j m i).filterMap ansOf = [v] := rfl
-theorem ans_visit (hw : w < 8) (v : Nat) : (visit k c w l W a v).filterMap ansOf = if Reads k c w then [v] else [] := by
+theorem ans_visit (hw : w < 8) (v : Nat) : (visit k c w l W a v).filterMap ansOf = if Reads k c w l W then [v] else [] := by
   have e {A B : List Entry} (h : A.filterMap ansOf = []) (h' : B.filterMap ansOf = [v]) : (A ++ B).filterMap ansOf = [v] := by rw [List.filterMap_append, h, h']; rfl
   have e' {A B : List Entry} (h : A.filterMap ansOf = [v]) (h' : B.filterMap ansOf = []) : (A ++ B).filterMap ansOf = [v] := by rw [List.filterMap_append, h, h']; rfl
   have e0 {A B : List Entry} (h : A.filterMap ansOf = []) (h' : B.filterMap ansOf = []) : (A ++ B).filterMap ansOf = [] := by rw [List.filterMap_append, h, h']; rfl
@@ -262,35 +262,37 @@ theorem ans_visit (hw : w < 8) (v : Nat) : (visit k c w l W a v).filterMap ansOf
   by_cases h2 : w = 2
   · subst h2
     rw [ite_eq_left rfl, ite_eq_left (by simp [Reads])]
-    exact e (e0 (e0 (by none!) (none_loop (fun _ => ans_load1) _ _)) (by none!)) ans_reading
+    exact e (e0 (e0 (e0 (by none!) (by none!)) (none_loop (fun _ => ans_load1) _ _)) (by none!)) ans_reading
   by_cases h3 : w = 3
   · subst h3
-    rw [ite_eq_right h2, ite_eq_left rfl, ite_eq_left (by simp [Reads])]
-    exact e (e0 (e0 (by none!) (none_loop (fun _ => ans_hear1) _ _)) (by none!)) ans_reading
+    by_cases h : rk k c % 2 = 1 ∧ l = W
+    · rw [ite_eq_right h2, ite_eq_left ⟨rfl, h⟩, ite_eq_left (by simp [Reads, h])]
+      exact e (none_loop (fun _ => ans_hear1) _ _) ans_reading
+    · simp [h, Reads]
   by_cases h1 : w = 1
   · subst h1
     by_cases hr : rk k c = 0
-    · rw [ite_eq_right h2, ite_eq_right h3, ite_eq_left ⟨rfl, hr⟩, ite_eq_left (by simp [Reads, hr])]
+    · rw [ite_eq_right h2, ite_eq_right (fun h => h3 h.1), ite_eq_left ⟨rfl, hr⟩, ite_eq_left (by simp [Reads, hr])]
       exact e (e0 (e0 (by none!) (by none!)) (by none!)) ans_reading
     · simp [hr, Reads]
   by_cases h0 : w = 0
   · subst h0
-    rw [ite_eq_right h2, ite_eq_right h3, ite_eq_right (by simp), ite_eq_left rfl, ite_eq_left (by simp [Reads])]
+    rw [ite_eq_right h2, ite_eq_right (fun h => h3 h.1), ite_eq_right (by simp), ite_eq_left rfl, ite_eq_left (by simp [Reads])]
     unfold multiplying; dsimp only
     split
     · exact e' (e' (e' ans_reading (by none!)) (none_loop (fun _ => ans_mul1) _ _)) (by none!)
     · exact ans_reading
   · have h4 : 4 ≤ w := by omega
-    rw [ite_eq_right h2, ite_eq_right h3, ite_eq_right (fun h => h1 h.1), ite_eq_right h0, ite_eq_left h4, ite_eq_left (show Reads k c w from fun h => (h1 h).elim)]
+    rw [ite_eq_right h2, ite_eq_right (fun h => h3 h.1), ite_eq_right (fun h => h1 h.1), ite_eq_right h0, ite_eq_left h4, ite_eq_left (show Reads k c w l W from ⟨fun h => (h1 h).elim, fun h => (h3 h).elim⟩)]
     have s {q m i : Nat} : (scales k v q m i).filterMap ansOf = [] := by unfold scales; none!
     have s' {q m i i' i'' : Nat} : (scaled k c w l a v q m i i' i'').filterMap ansOf = [] := by unfold scaled; dsimp only; none!
     have s'' {q m i i' : Nat} : (copied k c w a v q m i i').filterMap ansOf = [] := by unfold copied; dsimp only; none!
     have s3 {m : Nat} : (scaleRow k c w l a v m).filterMap ansOf = [] := by unfold scaleRow; split <;> [split; skip] <;> none!
     have s4 {m : Nat} : (scaleCol k c w l a v m).filterMap ansOf = [] := by unfold scaleCol; split <;> [split; skip] <;> none!
-    exact e' (e' (e' (e' (e' (e' (e' (e' (e' (e' (e' (e' (e' (e' ans_reading s3) s4) s) s') s'') s) s') s'') s) s') s'') s) s') s''
+    exact e' (e' (e' (e' (e' (e' (e' (e' (e' (e' (e' (e' (e' (e' (e' ans_reading s3) s4) rfl) s) s') s'') s) s') s'') s) s') s'') s) s') s''
 
 /-- **A thread's answers are numbered from 0 on**; the threads that read them read one a square. -/
-theorem acts_answers (hw : w < 8) : (acts k c w l W a V).filterMap ansOf = List.range' 0 (if Reads k c w then V else 0) := by
+theorem acts_answers (hw : w < 8) : (acts k c w l W a V).filterMap ansOf = List.range' 0 (if Reads k c w l W then V else 0) := by
   have h0 {F : List Entry} (h : ∀ x ∈ F, x ∈ acts k c w l W a V) (hv : ∀ x ∈ F, x.v = 0 ∨ x.v = V + 1) : F.filterMap ansOf = [] := ans_none fun x hx => by
     cases e : ansOf x with
     | none => rfl

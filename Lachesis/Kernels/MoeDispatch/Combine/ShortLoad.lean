@@ -14,7 +14,7 @@ variable {C : Calls} {S : Launches} {t : S.Thread} {good : Record → Prop}
     {T : Track (S.prog.env t) good} {j r a i m y n : Nat} {d : Rows}
 
 def zeros : Regs :=
-  [(93,0),(94,0),(95,0),(96,0),(97,0),(98,0),(99,0),(100,0)]
+  [(95,0),(96,0),(97,0),(98,0),(99,0),(100,0),(101,0),(102,0)]
 
 set_option maxRecDepth 11000
 set_option maxHeartbeats 1600000

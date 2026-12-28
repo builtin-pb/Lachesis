@@ -63,8 +63,12 @@ while ch:
 
 # read on a path that is never taken without them
 for i in range(len(CODE)):
-    if not 196 <= i <= 206: LIVE[i] -= {140, 143}
-    if not 1040 <= i <= 1063: LIVE[i] -= {840, 843}
+    if not (267 <= i <= 274 or 353 <= i <= 356): LIVE[i] -= {211, 214}
+    if not 1321 <= i <= 1344: LIVE[i] -= {1107, 1110}
+# the registers that hold the 32 counts, named together once all are loaded
+CNT = range(86, 118)
+for l in LIVE:
+    if set(CNT) <= l: l -= set(CNT); l.add('cnts')
 # ---- numbers ----
 class Lin:
     def __init__(s, c=0, t=None): s.c = c; s.t = {a: q for a, q in (t or {}).items() if q}
@@ -113,7 +117,7 @@ def ev(op, a):
     if o == 'setp':
         m = re.match(r'setp \(Cmp\.(\w+)\) (\d+) (\w+)', op); c = m.group(1); w = 2 ** int(m.group(2)); x, y = a[0] % w, a[1] % w
         if m.group(3) == 'true': x, y = [z - w if z >= w // 2 else z for z in (x, y)]
-        return int({'eq': x == y, 'ne': x != y, 'lt': x < y, 'ge': x >= y}[c])
+        return int({'eq': x == y, 'ne': x != y, 'lt': x < y, 'gt': x > y, 'ge': x >= y}[c])
     raise Exception(op)
 
 class Walk:
@@ -121,7 +125,9 @@ class Walk:
     def __init__(s, pc, regs, m='m', cl='cl', W='W', over=None, opts=None):
         s.pc = pc; s.r = dict(regs); s.m0 = m; s.dm = 0; s.cl0 = cl; s.dcl = 0; s.W = W; s.out = []; s.n = 0; s.over = over or {}; s.o = opts or {}
         s.pc0 = pc; s.r0 = dict(regs); s.since = 0
-    def regs(s, r): return '[' + ', '.join(f'({a}, {v})' for a, v in r.items()) + ']'
+    def regs(s, r):
+        z = [f'({a}, {v})' for a, v in r.items() if a != 'cnts']
+        return '(' + ' :: '.join(z + ['cnts k']) + ')' if 'cnts' in r else '[' + ', '.join(z) + ']'
     def emit(s, rule, dst=(), intro=''):
         s.out.append(f'  refine {rule} {intro}?_'); s.n += 1
         for a, v in dst:
@@ -129,16 +135,17 @@ class Walk:
         s.since += 1
     def opd(s, a):
         k = a.split()
+        if k[0] == 'reg' and int(k[1]) in CNT and 'cnts' in s.r: return A(f'(MoeGemm.count k {int(k[1]) - CNT[0]})')
         if k[0] == 'reg': return s.r[int(k[1])]
         if k[0] == 'imm': return Lin(int(k[1]))
         if k[0] == 'shared': return 'SHARED'
         raise Exception(a)
     def sel(s, live):
-        keep = {a: v for a, v in s.r.items() if a in live}
-        if len(keep) < len(s.r) or True:
-            s.out.append(f"  refine Go.sel (b' := {s.regs(keep)}) {'⟨' + 'rfl, ' * len(keep) + 'trivial⟩' if keep else 'trivial'} ?_")
-            s.r = keep
-        s.since = 0
+        keep = {a: v for a, v in s.r.items() if a in live}; n = len([a for a in keep if a != 'cnts']); end = 'trivial'
+        if 'cnts' in keep: end = 'cnts_kept rfl rfl'
+        elif 'cnts' in live: n += len(CNT); keep['cnts'] = None
+        s.out.append(f"  refine Go.sel (b' := {s.regs(keep)}) {'⟨' + 'rfl, ' * n + end + '⟩' if n else end} ?_")
+        s.r = keep; s.since = 0
     def run(s, stop, mx=5000):
         """Until line `stop` is next."""
         while mx:
@@ -167,7 +174,6 @@ class Walk:
         if o == 'add' and isinstance(a[1], Adr): raise Exception('adr right')
         if o == 'madLo' and isinstance(a[2], Adr): go(v or Adr(a[2].o + a[0].mul(a[1].c)), f'(sMad (by omega) (by omega))'); return
         if o == 'cvt' and isinstance(a[0], Adr): go(a[0], '(sCvt (by omega))'); return
-        if o == 'and' and isinstance(a[0], Adr) and a[1].lit() == 4278190072: go(Adr(a[0].o, True), '(sLead (by omega) (by omega))'); return
         if o == 'shr' and isinstance(a[0], Adr): go(L((1024 + a[0].o.lit()) // 16), '(sShr hr (by omega) (by omega))'); return
         if o == 'xor' and isinstance(a[0], Par):
             if a[1].lit() == 1: go(Par(a[0].p, 1 - a[0].f), '((a_flip (by omega) (by decide)).trans (by omega))')
@@ -215,10 +221,10 @@ class Walk:
             i, w = (0, 8) if pc == 0 else (1, 4)
             s.emit(f'Go.param {P} (i := {i}) (w := {w}) h _ rfl rfl rfl rfl rfl rfl (by decide) rfl', [(x.dst[0], A(f'(k.arg {i})'))]); return
         if x.k == 'ld' and 'global' in x.s:
-            G = s.o['G']; s.emit(f'Go.count {P} (g := {G}) h rfl rfl (dV rfl (by omega) rfl) (by omega) (by omega)', [(x.dst[0], A(f'(MoeGemm.count k {G})'))]); return
+            G = x.dst[0] - CNT[0]; s.emit(f'Go.count {P} (g := {G}) h rfl rfl (dV {4 * G} rfl (by omega) rfl) (by omega) (by omega)', [(x.dst[0], A(f'(MoeGemm.count k {G})'))]); return
         if x.k == 'ld':
             o = reg(r'disp (\d+)').o
-            if pc == 973: s.emit(f'Go.ptr {P} h rfl rfl {HM} {DR} (ptr_dead h) fun v783 hv783 =>', [(783, A('v783'))]); return
+            if pc == 1216: s.emit(f'Go.ptr {P} h rfl rfl {HM} {DR} (ptr_dead h) fun v1012 hv =>', [(1012, A('v1012'))]); return
             s.emit(f"Go.lds {P} (o := {o}) h rfl rfl {HM} {DR} (by unfold smBytes; omega) (by simp only [sfaAt, sfbAt] <;> omega) fun v{x.dst[0]} =>", [(x.dst[0], A(f'v{x.dst[0]}'))]); return
         if x.k == 'st':
             o = reg(r'disp (\d+)').o
@@ -230,7 +236,7 @@ class Walk:
             a = reg(r'disp (\d+)'); cl = 'Win.cluster' in x.s; tx = re.search(r'\(imm 1\) \((\w+) (\d+)\)', x.s); T = s.r[int(tx.group(2))].c if tx.group(1) == 'reg' else int(tx.group(2))
             hw = '(.inr ⟨rfl, ld_ld _⟩)' if cl else '(.inl ⟨rfl, rfl⟩)'
             c = '(ld t.1)' if a.lead else 't.1'
-            s.emit(f"Go.arrive {P} (c := {c}) (o := {a.o}) (tx := {T}) h rfl rfl {HM} {hw} {DR} rfl (by unfold smBytes; omega) {s.o.get('ec', 'rfl')} (by simp only [fullAt, sfAt, emptyAt, tfullAt, temptyAt] <;> omega) {s.o.get('et', 'rfl')} fun v{x.dst[0]} =>", [(x.dst[0], A(f'v{x.dst[0]}'))]); return
+            s.emit(f"Go.arrive {P} (c := {c}) (o := {a.o}) (tx := {T}) h rfl rfl {HM} {hw} {DR} rfl (by unfold smBytes; omega) rfl (by simp only [fullAt, sfAt, emptyAt, tfullAt, temptyAt] <;> omega) rfl fun v{x.dst[0]} =>", [(x.dst[0], A(f'v{x.dst[0]}'))]); return
         if x.k == 'mapa':
             a = s.r[int(re.search(r'\(reg (\d+)\)', x.s).group(1))]
             s.emit(f"Go.mapa {P} (v := {a}) (v' := {Adr(a.o, True)}) h rfl rfl rfl rfl (mapaLead h (by omega))", [(x.dst[0], Adr(a.o, True))]); return
@@ -238,17 +244,18 @@ class Walk:
         if x.k == 'policy': s.emit(f'Go.policy {P} h rfl rfl rfl (by decide)'); return
         if x.k == 'prefetchMap': s.emit(f'Go.prefetch {P} (mp := {s.o["mats"][pc]}) h rfl rfl rfl rfl'); return
         if x.k == 'mbInit':
-            o = reg(r'disp (\d+)').o; c = s.r[int(re.search(r'\(reg (\d+)\)', x.s).group(1))].c
-            s.emit(f'Go.init {P} (o := {o}) (cnt := {c}) h rfl rfl {HM} {DR} rfl (by unfold smBytes; omega) ⟨⟨{c}, by decide⟩, rfl, rfl⟩ rfl rfl'); return
+            o = reg(r'disp (\d+)').o; c = s.r[int(re.search(r'\(reg (\d+)\)', x.s).group(1))]
+            count = f'⟨⟨{c}, by decide⟩, rfl, rfl⟩' if c.lit() is not None else 'hfull'
+            s.emit(f'Go.init {P} (o := {o}) (cnt := {c}) h rfl rfl {HM} {DR} rfl (by unfold smBytes; omega) {count} rfl rfl'); return
         if x.k in ('cluArrive', 'cluWait'):
             f = 'Go.clu' if x.k == 'cluArrive' else 'Go.cluW'; s.emit(f'{f} {P} (r := {s.cl0c() // 2}) h rfl rfl {HM} rfl rfl rfl'); s.dm += 1; s.dcl += 1; return
         if x.k == 'barWarp': s.emit(f'Go.wbar {P} h rfl rfl {HM} rfl rfl'); s.dm += 1; return
         if x.k == 'tcWait': s.emit(f'Go.tcwait {P} h rfl rfl {HM} rfl'); s.dm += 1; return
-        if x.k == 'bar': s.emit(f'Go.bar8 {P} h rfl rfl {HM} rfl rfl rfl'); s.dm += 1; return
+        if x.k == 'bar': s.emit(f'Go.bar {P} h rfl rfl {HM} rfl rfl rfl'); s.dm += 1; return
         if x.k == 'shfl':
             a, z = [s.r[int(q)] for q in re.findall(r'reg (\d+)', x.s)] if len(re.findall(r'reg (\d+)', x.s)) == 2 else (s.r[int(re.search(r'reg (\d+)', x.s).group(1))], L(0))
-            if pc == 13: s.emit(f'Go.shfl {P} (v := {a}) (bv := 0) (arg := {a}) h rfl rfl {HM} rfl rfl rfl rfl rfl rfl rfl (by omega) rfl', [(x.dst[0], a), (x.dst[1], L(1))]); s.dm += 1; return
-            arg = (576 + 512 * z.c) if x.srcs[0] == 377 else (4672 + 1024 * z.c)
+            if pc == 12: s.emit(f'Go.shfl {P} (v := {a}) (bv := 0) (arg := {a}) h rfl rfl {HM} rfl rfl rfl rfl rfl rfl rfl (by omega) rfl', [(x.dst[0], a), (x.dst[1], L(1))]); s.dm += 1; return
+            arg = (576 + 512 * z.c) if x.srcs[0] == 418 else (4672 + 1024 * z.c)
             s.emit(f'Go.shfl {P} (bv := {z}) (arg := {arg}) h rfl rfl {HM} rfl rfl rfl rfl rfl rfl rfl (by split <;> omega) rfl', [(x.dst[0], L(arg)), (x.dst[1], L(1))]); s.dm += 1; return
         if x.k == 'elect':
             e = s.o['e']
@@ -274,8 +281,8 @@ class Walk:
         if x.k == 'cpBulk':
             if 'some (disp' in x.s or 'some ((' in x.s or '(some ' in x.s:
                 D_, B = [s.r[int(q)] for q in re.findall(r'disp (\d+)', x.s)][:2]; cx, cy = [s.r[int(q)] for q in re.search(r'\[\[reg (\d+), reg (\d+)\]\]', x.s).groups()]
-                a, w1, w2, ex = s.o['load'](pc, x)
-                s.emit(f"Go.load {P} (a := {a}) (o := {D_.o}) (o' := {B.o}) (c := {'(ld t.1)' if B.lead else 't.1'}) h rfl rfl {HM} {DR} rfl {DR} rfl rfl (by decide) (Within.cast {w1} (by omega) (by omega)) rfl {ex} (by decide) {'(ld_ld _)' if B.lead else 'rfl'} {'(fun e => by cases e)' if x.s.endswith('true') else '(fun _ => rfl)'} rfl (by constructor <;> (change _ ; first | decide | omega)) (by unfold smBytes; omega) (Srcs.cast {w2} (by omega) (by omega))"); return
+                a, w1, ex = s.o['load'](pc, x)
+                s.emit(f"Go.load {P} (a := {a}) (o := {D_.o}) (o' := {B.o}) (c := t.1) h rfl rfl {HM} {DR} rfl {DR} rfl rfl (by decide) (Within.cast {w1} (by omega) (by omega)) rfl {ex} (by decide) rfl (fun _ => rfl) rfl (by constructor <;> (change _ ; first | decide | omega)) (by unfold smBytes; omega)"); return
             cx, cy = [s.r[int(q)] for q in re.search(r'\[\[reg (\d+), reg (\d+)\]\]', x.s).groups()]; o = reg(r'disp (\d+)').o
             s.emit(f"Go.store {P} (o := {o}) h rfl rfl {HM} rfl {DR} rfl rfl {s.o['store'](pc, cx, cy)} (by unfold smBytes; omega) (by decide)"); return
         if x.k == 'alloc': s.emit(f'Go.alloc {P} h rfl rfl {HM} rfl {DR} rfl'); s.dm += 1; return
@@ -289,6 +296,25 @@ class Walk:
         return (f"theorem {name} (h : Setup k d) {binders}\n    (cont : Go k d t {N} {s.pc} {a(s.m0) if not s.dm else '(' + str(s.m0) + ' + ' + str(s.dm) + ')'} {a(s.cl0) if not s.dcl else '(' + str(s.cl0) + ' + ' + str(s.dcl) + ')'} {s.regs(s.r)} {Fend}) :\n"
                 f"    Go k d t ({N} + {s.n}) {st0} ({F}) := by\n" + ''.join(f'  {p}\n' for p in pre) + '\n'.join(s.out) + '\n  exact cont\n')
 
+def tree(ld):
+    """The 41 lines up to `ld` that choose expert G's count among the 32 registers, a bit of G at a time: what each gives."""
+    o = {}; val = {}
+    for pc in range(ld - 40, ld + 1):
+        x = CODE[pc]; o_ = x.op.split()[0]
+        if o_ == 'and':
+            i = int(x.args[1].split()[1]).bit_length() - 1; val[x.dst[0]] = i
+            o[pc] = (A(f'(G / 2 ^ {i} % 2 * 2 ^ {i})'), f'(a_bit (k := {i}) rfl (by decide))')
+        elif o_ == 'setp':
+            i = val[x.srcs[0]]; val[x.dst[0]] = i
+            o[pc] = (A('(G % 2)'), 'bit_ne') if i == 0 else (A(f'(1 - G / 2 ^ {i} % 2)'), 'bit_eq'); assert ('ne' in x.op) == (i == 0)
+        else:
+            a, b, c = [int(z.split()[1]) for z in x.args]; i = val[c]
+            if i == 0: g = b - CNT[0]; assert a == b + 1; pf = f'(pick_low (f := MoeGemm.count k) (b := {g}))'
+            else: g = val[a]; assert val[b] == g + 2 ** i; pf = f'(pick_bit (f := MoeGemm.count k) (b := {g}) (i := {i}))'
+            val[x.dst[0]] = g
+            o[pc] = (A(f'(MoeGemm.count k ({g} + G % {2 ** (i + 1)}))'), pf)
+    o[ld] = (A('(MoeGemm.count k G)'), f"({o[ld][1]}.trans (congrArg (MoeGemm.count k) (by omega)))"); return o
+
 def search(name, at, regs, binders, pre, r):
     """The search for tile i's expert: from line `at['head']` (the iteration's) or `at['loop']` (one expert's count)."""
     out = []
@@ -297,6 +323,13 @@ def search(name, at, regs, binders, pre, r):
     B = "{i G it I : Nat} (hi : i = t.1.val + 148 * it) (hI : (I + 1) % 4294967296 = it) (hb : i < 2 ^ 30)" + binders
     pre0 = ['have hA := arg_lt h; have hc := t.1.isLt'] + pre
     g1 = lambda z: A(f'(pre k ({z}))')
+    if 'mad' in at:
+        R = {**regs, reg['it']: IT, reg['G']: A('G'), reg['pre']: A('(pre k G)')}
+        R = {q: v for q, v in R.items() if q in LIVE[at['mad']]}
+        assert set(R) == LIVE[at['mad']], (LIVE[at['mad']] ^ set(R))
+        w = Walk(at['mad'], R, m='m', cl='4', over={at['mad']: (i, '((a_mad ..).trans (by omega))')}); w.run(at['loop'])
+        out.append(w.theorem(f'{name}_head', '{m : Nat} {i G it : Nat} (hi : i = t.1.val + 148 * it) (hb : i < 2 ^ 30)' + binders, 'F', pre=pre0))
+        B = "{i G it : Nat} (hi : i = t.1.val + 148 * it) (hb : i < 2 ^ 30)" + binders
     if 'head' in at:
         hd = at['head']
         for eq in ((0, 1) if 'eq' in at else (0,)):
@@ -318,7 +351,8 @@ def search(name, at, regs, binders, pre, r):
         l = at['ld']
         o = {l + 1: c + L(127), l + 2: (A(f'(mbs k {gs})'), '((a_shr_div (P := 128) (by decide)).trans (by unfold mbs; omega))'), l + 3: (p, '((a_add ..).trans (by omega))'), at['cmp']: at['val'][case]}
         for q in at.get('eqs', []): o[q] = 1 if case == 'end' else 0
-        w = Walk(lp, R, m='m', cl='4', over=o, opts={'G': gs})
+        if case != 'end': o.update(tree(l))
+        w = Walk(lp, R, m='m', cl='4', over=o)
         w.run({'found': at['found'], 'next': lp, 'end': at['out']}[case])
         hyp = {'found': ' (hG : G < 32) (hh : i < 32 * pre k (G + 1))', 'next': ' (hG : G + 1 < 32) (hh : 32 * pre k (G + 1) ≤ i)', 'end': ' (hh : 32 * pre k 32 ≤ i)'}[case]
         ps = pre0 + [f'have hp : pre k ({gs} + 1) = pre k {gs} + mbs k {gs} := rfl; have hs := pre_small h (g := {gs} + 1) (by omega); have hn := count_lt h (g := {gs}) (by omega); have hm := roomM h']

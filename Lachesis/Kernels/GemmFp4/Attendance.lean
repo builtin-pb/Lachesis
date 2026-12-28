@@ -43,10 +43,10 @@ private theorem not_one (v : Took Eₜ s (.bar (.imm 1) (.imm 128) .sync) r z)
     simp [Touch,syncEvs,meetEv,barEvs,env_meet,env_bar] at hit
 
 private theorem bar_site (v : Valid Eₜ s r z) (hit : Touch r (.bar c 2) wr) :
-    s.pc = 378 ∨ s.pc = 644 := by
+    s.pc = 366 ∨ s.pc = 647 := by
   have sites : Static.lines (fun p gi => match gi.2 with
     | .bar (.imm 1) (.imm 128) .sync => true
-    | .bar .. => p == 378 || p == 644
+    | .bar .. => p == 366 || p == 647
     | _ => true) 0 text.program.body = true := by by_reduction
   obtain ⟨g,b,n,f,line⟩ := hit.source v
   have ok := Static.lines.get sites line
@@ -85,7 +85,7 @@ theorem attendance (t : Thread ℓ) : ∃ n : Nat, ∀ (i : Nat) r, i ≤ stop t
   rw [List.getElem?_append_right (by omega)] at read
   rcases split with rfl|⟨q,rest,b,u,rfl,site,v,more⟩
   · simp at read
-  have gate : (x.st ps.length).pc = 378 ∨ (x.st ps.length).pc = 644 := by
+  have gate : (x.st ps.length).pc = 366 ∨ (x.st ps.length).pc = 647 := by
     rcases site with yes|last
     · exact yes
     have same : i - ps.length = 0 := by omega

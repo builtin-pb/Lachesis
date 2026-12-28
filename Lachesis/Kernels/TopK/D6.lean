@@ -5,9 +5,11 @@ import Kernels.TopK.D5
 namespace Lachesis.TopK
 open Front
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 /-- A word of a shared variable of block `c`. -/
 def wv (c : Nat) (n : String) (o : Nat) : Fp := (List.range 4).map fun j => .byte n (some (c, none)) (o + j)
+omit [Behind] in
 theorem wv_mem {c o : Nat} {n : String} {l : Loc} : l ∈ wv c n o ↔ ∃ j < 4, l = .byte n (some (c, none)) (o + j) := by
   unfold wv; simp only [List.mem_map, List.mem_range, eq_comm]
 /-- The blocks' counts, one word for each block. -/
@@ -24,6 +26,7 @@ abbrev Pw3 (r : Nat) (rd O : Loc → Prop) (B b : Nat) (Fin After : Mem → (Nat
   Ph (eb h hρ r) (mem0 k d) (Given k) rd O (Dl k (blk h hρ r)) false B Fin After b M Ts
 omit h hρ in
 def OwnR (c : Nat) (rd : Loc → Prop) : Prop := ∀ o, o < 148352 ∨ 148416 ≤ o → rd (sr c o)
+omit [Behind] in
 theorem OwnR.wd {c o : Nat} {rd : Loc → Prop} (h : OwnR c rd) (ho : o + 4 ≤ 148352) {l : Loc} (hl : l ∈ TopK.wd c o) : rd l := by
   obtain ⟨j, _, rfl⟩ := wd_mem.1 hl; exact h _ (.inl (by omega))
 
@@ -31,6 +34,7 @@ theorem OwnR.wd {c o : Nat} {rd : Loc → Prop} (h : OwnR c rd) (ho : o + 4 ≤ 
 structure OwnO (k : KLaunch) (c : Nat) (O : Loc → Prop) : Prop where
   own : ∀ o, 32 ≤ o → o < 148352 → O (sr c o)
   given : ∀ l, O l → ¬Given k l
+omit [Behind] in
 theorem OwnO.wd {c o : Nat} {O : Loc → Prop} (h : OwnO k c O) (h1 : 32 ≤ o) (h2 : o + 4 ≤ 148352) {l : Loc} (hl : l ∈ TopK.wd c o) : O l := by
   obtain ⟨j, _, rfl⟩ := wd_mem.1 hl; exact h.own _ (by omega) (by omega)
 
@@ -43,8 +47,9 @@ structure S3 (k : KLaunch) (d : KDecoded) (h : Setup k d) {ρ : Nat} (hρ : ρ <
 include h hρ
 variable {r q : Nat}
 
-omit h hρ in
+omit h hρ [Behind] in
 theorem nmC_ne : nmC ≠ srVar.name := by unfold nmC; decide +kernel
+omit [Behind] in
 theorem x3_shr {l : Loc} (hl : X3 k d h hρ r l) : ∃ R < 8, Shr (blk h hρ R) l ∨ Shr (blk h hρ r) l := by
   rcases hl with ⟨o, _, rfl⟩ | ⟨v, u, o, rfl⟩ | ⟨R, hR, hl⟩
   · exact ⟨0, by omega, .inr ⟨_, _, _, rfl⟩⟩
@@ -54,6 +59,7 @@ theorem x3_given {l : Loc} (hl : X3 k d h hρ r l) : ¬Given k l := fun hg => by
   obtain ⟨R, _, hs | hs⟩ := x3_shr h hρ hl
   · exact not_given h (ρ := ρ) (.inl hs) hg
   · exact not_given h (ρ := ρ) (.inl hs) hg
+omit [Behind] in
 theorem x3_apart {r' : Nat} (hr : r < 8) (hr' : r' < 8) (hne : r' ≠ r) (l : Loc) (h1 : X3 k d h hρ r l) (h2 : X3 k d h hρ r' l) : False := by
   have hb (e : ((blk h hρ r : Fin _) : Nat) = blk h hρ r') : False := hne (blk_inj h hρ hr hr' e).symm
   rcases h1 with ⟨o, _, rfl⟩ | ⟨v, u, o, rfl⟩ | ⟨R, hR, h1⟩ <;> rcases h2 with ⟨o', _, e⟩ | ⟨v', u', o', e⟩ | ⟨R', hR', h2⟩
@@ -68,6 +74,7 @@ theorem x3_apart {r' : Nat} (hr : r < 8) (hr' : r' < 8) (hne : r' ≠ r) (l : Lo
   · obtain ⟨_, _, rfl⟩ := wv_mem.1 h1; obtain ⟨_, _, e⟩ := wv_mem.1 h2
     simp only [Loc.byte.injEq] at e; omega
 theorem x3_own : OwnO k (blk h hρ r) (X3 k d h hρ r) := ⟨fun o h1 _ => .inl ⟨o, h1, rfl⟩, fun _ hl => x3_given h hρ hl⟩
+omit [Behind] in
 theorem wd_x3 {o : Nat} (ho : 32 ≤ o) {l : Loc} (hl : l ∈ wd (blk h hρ r) o) : X3 k d h hρ r l := by
   obtain ⟨j, _, rfl⟩ := wd_mem.1 hl; exact .inl ⟨_, by omega, rfl⟩
 
@@ -81,11 +88,13 @@ theorem S3.nextO {L : Nat} {M M' : Mem} {O : Loc → Prop} (hM : S3 k d h hρ L 
   · exact hp l h'
   · rw [hs l h']; exact hM.plain l hl
 
+omit [Behind] in
 theorem v41s (hq : q < 1024) : v47 k (tb h hρ r q) = q % 32 ∧ v48 k (tb h hρ r q) = q / 32 := by
   have h19 : v2 k (tb h hρ r q) = q := th_val h hq
   constructor
   · rw [v47, h19, a_and, show 31 = 2 ^ 5 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]; omega
   · rw [v48, h19, a_shr, show Nat.min (5 % 2 ^ 32) 32 = 5 from rfl, Nat.shiftRight_eq_div_pow]; omega
+omit [Behind] in
 theorem lanes3 (hq : q < 1024) : v393 k (tb h hρ r q) = ind (q % 32 < 1) ∧ v398 k (tb h hρ r q) = ind (q % 32 < 2) ∧ v403 k (tb h hρ r q) = ind (q % 32 < 4) ∧ v408 k (tb h hρ r q) = ind (q % 32 < 8) ∧ v413 k (tb h hρ r q) = ind (q % 32 < 16) ∧
     v416 k (tb h hρ r q) = ind (¬q % 32 = 31) ∧ v423 k (tb h hρ r q) = ind (q % 32 < q / 32) := by
   obtain ⟨e1, e2⟩ := v41s h hρ (r := r) hq
@@ -98,6 +107,7 @@ theorem lanes3 (hq : q < 1024) : v393 k (tb h hρ r q) = ind (q % 32 < 1) ∧ v3
   · rw [a_ltu]; exact ind_iff (by omega)
   · rw [a_ne]; exact ind_iff (by omega)
   · rw [a_ltu]; exact ind_iff (by omega)
+omit [Behind] in
 theorem adr3 (hr : r < 8) (hq : q < 1024) : dis 32 (v1291 k (tb h hρ r q)) 528 = win k (tb h hρ r q) + (1280 + (528 + 4 * q)) ∧ dis 32 (v418 k (tb h hρ r q)) 400 = win k (tb h hρ r q) + (1280 + (400 + 4 * (q / 32))) ∧ dis 32 (v421 k (tb h hρ r q)) 400 = win k (tb h hρ r q) + (1280 + (400 + 4 * (q % 32))) := by
   have hw := win_r h hρ (q := q) hr
   have h19 : v2 k (tb h hρ r q) = q := th_val h hq
@@ -136,8 +146,8 @@ theorem pre3p {F L B b : Nat} {Fin After : Mem → (Nat → Tree) → Prop} {rd 
     have hv {q : Nat} (hq : q < 32) : (tb h hρ r (32 * w + q)).2.val % 32 = q := by rw [show (tb h hρ r (32 * w + q)).2.val = 32 * w + q from th_val h (hq0 hq)]; omega
     have hl {q : Nat} (hq : q < 32) := lanes3 h hρ (r := r) (hq0 hq)
     have hm {q : Nat} (hq : q < 32) : (32 * w + q) % 32 = q := by omega
-    refine .run (n := B + 8) (fun q es T => es = [] ∧ T = sc 3780 1 q (v393 k (tb h hρ r (32 * w + q))) (ps3 k d ρ L 1 (32 * w + q)) fun x1 =>
-      sc 3784 2 q (v398 k (tb h hρ r (32 * w + q))) x1 fun x2 => sc 3788 4 q (v403 k (tb h hρ r (32 * w + q))) x2 fun x3 => sc 3792 8 q (v408 k (tb h hρ r (32 * w + q))) x3 fun x4 => sc 3796 16 q (v413 k (tb h hρ r (32 * w + q))) x4 fun x5 =>
+    refine .run (n := B + 8) (fun q es T => es = [] ∧ T = sc 3785 1 q (v393 k (tb h hρ r (32 * w + q))) (ps3 k d ρ L 1 (32 * w + q)) fun x1 =>
+      sc 3789 2 q (v398 k (tb h hρ r (32 * w + q))) x1 fun x2 => sc 3793 4 q (v403 k (tb h hρ r (32 * w + q))) x2 fun x3 => sc 3797 8 q (v408 k (tb h hρ r (32 * w + q))) x3 fun x4 => sc 3801 16 q (v413 k (tb h hρ r (32 * w + q))) x4 fun x5 =>
       br (v416 k (tb h hρ r (32 * w + q))) (.act (.st (.sp .shared) 4 (dis 32 (v418 k (tb h hρ r (32 * w + q))) 400) [x5]) fun _ => T2153 (t := tb h hρ r (32 * w + q)) F L (st L r) (ln L r) (sg L r) (tot k d ρ L (32 * w + q)) x5)
         (T2153 (t := tb h hρ r (32 * w + q)) F L (st L r) (ln L r) (sg L r) (tot k d ρ L (32 * w + q)) x5)) (fun q hq => ?_) fun es Ts' hP => ?_
     · rw [hT _ (hq0 hq), T2123_next, hv hq]
@@ -176,7 +186,7 @@ theorem pre3p {F L B b : Nat} {Fin After : Mem → (Nat → Tree) → Prop} {rd 
       · subst he; exact .inr ⟨rfl, rfl⟩
       · exact .inl (wd_disj (by omega))
     exact ⟨fun q hq q' hq' _ x hx y hy => ag hq hq' hx hy, fun q hq => List.pairwise_of_forall_mem_list fun x hx y hy => ag hq hq hx hy⟩
-  · refine .inr ⟨⟨3805, fun q hq => by rw [(hP q hq).2]; exact ⟨_, rfl⟩⟩, fun Ts'' hT'' => next M' Ts'' hpl (hM.nextO h hρ hOw hpl hO fun p hp j hj => hs _ fun ⟨q, hq, x, hx, hl⟩ => ?_) (fun w hw j hj => ?_) fun q hq => by rw [hT'' q hq, (hP q hq).2]⟩
+  · refine .inr ⟨⟨3810, fun q hq => by rw [(hP q hq).2]; exact ⟨_, rfl⟩⟩, fun Ts'' hT'' => next M' Ts'' hpl (hM.nextO h hρ hOw hpl hO fun p hp j hj => hs _ fun ⟨q, hq, x, hx, hl⟩ => ?_) (fun w hw j hj => ?_) fun q hq => by rw [hT'' q hq, (hP q hq).2]⟩
     · rw [(hP q hq).1] at hx
       obtain ⟨_, rfl⟩ := mem hx
       obtain ⟨_, _, e⟩ := wd_mem.1 hl; have := sr_inj e; omega
@@ -184,9 +194,9 @@ theorem pre3p {F L B b : Nat} {Fin After : Mem → (Nat → Tree) → Prop} {rd 
       unfold ps3 at this
       rwa [show max (32 * w + 31 + 1 - 32) (32 * ((32 * w + 31) / 32)) = 32 * w by omega] at this
 
-omit h hρ in
+omit h hρ [Behind] in
 set_option maxRecDepth 100000 in
-theorem T2153_next {t : Thread k} (F L s n g h' x : Nat) : (T2153 (t := t) F L s n g h' x).next [] = .act (.ld (.sp .shared) 4 1 (dis 32 (v421 k t) 400)) fun a => .act (.coll 3810 (a.getD 0 0 % 2 ^ 32) (reduxF (.add 32) 0)) fun a1 => .act (.coll 3813 (AluOp.apply .selp [a.getD 0 0, 0, v423 k t] % 2 ^ 32) (reduxF (.add 32) 0)) fun a2 =>
+theorem T2153_next {t : Thread k} (F L s n g h' x : Nat) : (T2153 (t := t) F L s n g h' x).next [] = .act (.ld (.sp .shared) 4 1 (dis 32 (v421 k t) 400)) fun a => .act (.coll 3815 (a.getD 0 0 % 2 ^ 32) (reduxF (.add 32) 0)) fun a1 => .act (.coll 3818 (AluOp.apply .selp [a.getD 0 0, 0, v423 k t] % 2 ^ 32) (reduxF (.add 32) 0)) fun a2 =>
     br (AluOp.apply (.or 1) [AluOp.apply (.setp .gt 32 false) [AluOp.apply (.sub 32) [a1.getD 0 0, AluOp.apply (.add 32) [x, a2.getD 0 0]], 2047], AluOp.apply (.setp .lt 32 false) [AluOp.apply (.add 32) [AluOp.apply (.sub 32) [a1.getD 0 0, AluOp.apply (.add 32) [x, a2.getD 0 0]], h'], 2048]])
       (.act (.st (.sp .shared) 4 (win k t + 1536) [0]) fun _ => .act (.st (.sp .shared) 4 (win k t + 1408) [0]) fun _ => .act (.st (.sp .shared) 4 (win k t + 1664) [v2 k t, AluOp.apply (.sub 32) [a1.getD 0 0, AluOp.apply (.add 32) [x, a2.getD 0 0]], h', 0]) fun _ => T2172 (t := t) F L s n g) (T2172 (t := t) F L s n g) := by
   unfold T2153; rfl
@@ -238,8 +248,8 @@ theorem fnd3p {F L B b b0 : Nat} {Fin After : Mem → (Nat → Tree) → Prop} {
     let V (q : Nat) : Nat := if q % 32 < w then W (q % 32) else 0
     let K2 (q a1 : Nat) (a : List Nat) : Tree := br (AluOp.apply (.or 1) [AluOp.apply (.setp .gt 32 false) [AluOp.apply (.sub 32) [a1, AluOp.apply (.add 32) [ps3 k d ρ L 32 q, a.getD 0 0]], 2047], AluOp.apply (.setp .lt 32 false) [AluOp.apply (.add 32) [AluOp.apply (.sub 32) [a1, AluOp.apply (.add 32) [ps3 k d ρ L 32 q, a.getD 0 0]], tot k d ρ L q], 2048]])
       (.act (.st (.sp .shared) 4 (win k (tb h hρ r q) + 1536) [0]) fun _ => .act (.st (.sp .shared) 4 (win k (tb h hρ r q) + 1408) [0]) fun _ => .act (.st (.sp .shared) 4 (win k (tb h hρ r q) + 1664) [v2 k (tb h hρ r q), AluOp.apply (.sub 32) [a1, AluOp.apply (.add 32) [ps3 k d ρ L 32 q, a.getD 0 0]], tot k d ρ L q, 0]) fun _ => Te q) (Te q)
-    let K1 (q : Nat) (a : List Nat) : Tree := .act (.coll 3813 (V q) (reduxF (.add 32) 0)) (K2 q (a.getD 0 0))
-    refine .run (n := B + 8) (fun q es T => es = [] ∧ T = .act (.coll 3810 (W ((32 * w + q) % 32)) (reduxF (.add 32) 0)) (K1 (32 * w + q))) (fun q hq => ?_) fun es Ts' hP => ?_
+    let K1 (q : Nat) (a : List Nat) : Tree := .act (.coll 3818 (V q) (reduxF (.add 32) 0)) (K2 q (a.getD 0 0))
+    refine .run (n := B + 8) (fun q es T => es = [] ∧ T = .act (.coll 3815 (W ((32 * w + q) % 32)) (reduxF (.add 32) 0)) (K1 (32 * w + q))) (fun q hq => ?_) fun es Ts' hP => ?_
     · rw [hT _ (hq0 hq), T2153_next]
       have hq1 := hq0 hq
       have hqw : (32 * w + q) / 32 = w := by omega
@@ -255,11 +265,11 @@ theorem fnd3p {F L B b b0 : Nat} {Fin After : Mem → (Nat → Tree) → Prop} {
           exact Nat.mod_eq_of_lt (by split <;> omega)
         simp only [show List.range 1 = [0] from rfl, List.map_cons, List.map_nil, List.getD_cons_zero, Nat.mod_eq_of_lt (show W (q' % 32) < 2 ^ 32 by omega), e1]
         rfl
-    · refine .coll (n := B + 7) (s := 3810) (arg := fun t => W (t % 32)) (f := fun _ => reduxF (.add 32) 0) (K := K1) (x := fun _ => L) (fun q hq => (hP q hq).2) (fun q hq => ?_) fun T1 h1 => ?_
+    · refine .coll (n := B + 7) (s := 3815) (arg := fun t => W (t % 32)) (f := fun _ => reduxF (.add 32) 0) (K := K1) (x := fun _ => L) (fun q hq => (hP q hq).2) (fun q hq => ?_) fun T1 h1 => ?_
       · rw [redux_add]
         have e : ((List.range 32).map fun q => W ((32 * w + q) % 32)) = (List.range 32).map fun i => if i < 32 then W i else 0 := List.map_congr_left fun i hi => by have := List.mem_range.1 hi; rw [ite_eq_left this, show (32 * w + i) % 32 = i by omega]
         rw [e, hsm 32 (by omega), show 32 * 32 = 1024 from rfl, cs3_all hL2.1, Nat.mod_eq_of_lt (by omega)]
-      refine .coll (n := B + 6) (s := 3813) (arg := V) (f := fun _ => reduxF (.add 32) 0) (K := fun q => K2 q L) (x := fun _ => cs3 k d ρ L (32 * w)) (fun q hq => by rw [h1 q hq]; rfl) (fun q hq => ?_) fun T2 h2 => ?_
+      refine .coll (n := B + 6) (s := 3818) (arg := V) (f := fun _ => reduxF (.add 32) 0) (K := fun q => K2 q L) (x := fun _ => cs3 k d ρ L (32 * w)) (fun q hq => by rw [h1 q hq]; rfl) (fun q hq => ?_) fun T2 h2 => ?_
       · rw [redux_add]
         have e : ((List.range 32).map fun q => V (32 * w + q)) = (List.range 32).map fun i => if i < w then W i else 0 := List.map_congr_left fun i hi => by have := List.mem_range.1 hi; simp only [V]; rw [show (32 * w + i) % 32 = i by omega]
         have hlt := cs3_le (k := k) (d := d) (ρ := ρ) (n := 32 * w) hL2.1 (by omega)
@@ -301,7 +311,7 @@ theorem fnd3p {F L B b b0 : Nat} {Fin After : Mem → (Nat → Tree) → Prop} {
       · exact .inl (wd_disj (by omega))
     exact ⟨fun q hq q' hq' _ x hx y hy => ag hq hq' hx hy, fun q hq => List.pairwise_of_forall_mem_list fun x hx y hy => ag hq hq hx hy⟩
   · have get {o v : Nat} (hm : .put (wd (blk h hρ r) o) v ∈ lgF k d ρ (blk h hρ r) L b0) : Holds4 M' (blk h hρ r) o v := fun j hj => hput b0 hb0 (wd (blk h hρ r) o) v (by rw [(hP b0 hb0).1]; simp only [lg, ite_true]; exact hm) j (sr (blk h hρ r) (o + j)) (by simp [wd, hj])
-    refine .inr ⟨⟨3824, fun q hq => by rw [(hP q hq).2]; exact ⟨_, rfl⟩⟩, fun Ts'' hT'' => next M' Ts'' hpl ⟨hM.nextO h hρ hOw hpl hO fun p hp j hj => hs _ fun ⟨q, hq, x, hx, hl⟩ => ?_, get (by simp [lgF]), get (by simp [lgF]), get (by simp [lgF]), get (by simp [lgF]), get (by simp [lgF]), get (by simp [lgF])⟩ fun q hq => by rw [hT'' q hq, (hP q hq).2]⟩
+    refine .inr ⟨⟨3829, fun q hq => by rw [(hP q hq).2]; exact ⟨_, rfl⟩⟩, fun Ts'' hT'' => next M' Ts'' hpl ⟨hM.nextO h hρ hOw hpl hO fun p hp j hj => hs _ fun ⟨q, hq, x, hx, hl⟩ => ?_, get (by simp [lgF]), get (by simp [lgF]), get (by simp [lgF]), get (by simp [lgF]), get (by simp [lgF]), get (by simp [lgF])⟩ fun q hq => by rw [hT'' q hq, (hP q hq).2]⟩
     rw [(hP q hq).1] at hx
     obtain ⟨o, ho, rfl⟩ := mem' (mem hx).2
     obtain ⟨_, _, e⟩ := wd_mem.1 hl; have := sr_inj e; omega

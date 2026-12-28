@@ -24,7 +24,7 @@ theorem word_addr (t : S.Thread) (H : History g S A B) (x : Arr) {idx : Nat}
 theorem Segment.array (q : Segment T i j pc m c b rs)
     (H : History g S A B) (ht : t.1.val = 1)
     (x : Arr) (idx w : Nat) {sp : Win} {src addr : Nat}
-    (hp : Nat.blt pc 2228 = true)
+    (hp : Nat.blt pc 2254 = true)
     (hc : cluster.line pc = (none,.st .weak sp 4 (.disp addr 64 0) [.reg src]))
     (hsp : sp = .generic ∨ sp = .sp .global)
     (hw : x.width g = 4) (hi : idx < x.length A.ℓ)

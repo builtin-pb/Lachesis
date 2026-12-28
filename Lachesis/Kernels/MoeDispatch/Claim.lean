@@ -10,7 +10,7 @@ import Kernels.MoeDispatch.Outcome
 
 The claim concerns the edited fence path. It orders what PTX's text leaves unordered in the
 shipped one: counts, token rows, the phase word and returned rows. The edits also give up early starts
-for prepare-dispatch and sanitize in every layer. The cost is unmeasured.
+for prepare-dispatch and sanitize in every layer. host.md gives the cost on two GPUs.
 
 Only calls whose busiest rank has more than 256 tokens are covered. The reader
 of the dispatched rows is a stand-in for local experts. Combine itself is the

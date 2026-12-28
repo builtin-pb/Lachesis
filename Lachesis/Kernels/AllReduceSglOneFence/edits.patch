@@ -8,20 +8,55 @@
 
  // Kept out of sgl_kernel/utils.cuh: every JIT build's cache key covers that
  // header's contents, so an edit there rebuilds every CUDA kernel.
-@@ -370,7 +371,11 @@
+@@ -370,12 +371,36 @@
    const auto impl = Impl{params, vec_offset};
    PDLWaitPrimary<kUsePDL>();
    const auto barrier = distributed::Barrier<kWorldSize>{params.ws.semaphores.data(), params.rank};
 -  barrier.arrive_relaxed();
-+  if constexpr (std::is_same_v<Impl, MultiCastImpl<vec_t, kWorldSize, false>>) {
-+    barrier.publish_copy();
++  constexpr bool multicast = std::is_same_v<Impl, MultiCastImpl<vec_t, kWorldSize, false>>;
++  if constexpr (multicast) {
++    barrier.open();
 +  } else {
 +    barrier.arrive_relaxed();
 +  }
    __syncthreads();
 
    const auto num_threads = blockDim.x * gridDim.x;
-@@ -392,7 +397,7 @@
+   const auto global_tid = blockIdx.x * blockDim.x + threadIdx.x;
+-  for (auto vid = global_tid; vid < num_vecs; vid += num_threads) {
++  auto vid = global_tid;
++  if constexpr (std::is_same_v<Impl, MultiCastImpl<vec_t, kWorldSize, false>>) {
++    constexpr uint32_t width = 4;
++    for (; vid + (width - 1) * num_threads < num_vecs; vid += width * num_threads) {
++      vec_t group[width];
++#pragma unroll
++      for (uint32_t i = 0; i < width; ++i) impl.load_reduce(group[i], vid + i * num_threads);
++#pragma unroll
++      for (uint32_t i = 0; i < width; ++i) impl.store_multi(group[i], vid + i * num_threads);
++    }
++    if (vid + num_threads < num_vecs) {
++      vec_t a, b;
++      impl.load_reduce(a, vid);
++      impl.load_reduce(b, vid + num_threads);
++      impl.store_multi(a, vid);
++      impl.store_multi(b, vid + num_threads);
++      vid += 2 * num_threads;
++    }
++  }
++  for (; vid < num_vecs; vid += num_threads) {
+     vec_t vec;
+     impl.load_reduce(vec, vid);
+     impl.store_multi(vec, vid);
+@@ -388,11 +413,15 @@
+   ptx::fence_release_sys();
+ #endif
+   __syncthreads();
+-  barrier.arrive_rel_acq();
++  if constexpr (multicast) {
++    barrier.close();
++  } else {
++    barrier.arrive_rel_acq();
++  }
  }
 
  template <uint32_t N>
@@ -30,7 +65,7 @@
    static_assert(N % 4 == 0, "at least 4-bytes aligned for uint32_t load/store");
    using vec_t = device::AlignedVector<uint32_t, N / 4>;
    const auto tid = blockIdx.x * blockDim.x + threadIdx.x;
-@@ -531,7 +536,7 @@
+@@ -531,7 +560,7 @@
            const uint32_t num_copy_threads = 128u;
            const uint32_t num_copy_blocks = div_ceil(num_copy_vecs, num_copy_threads);
            LaunchKernel(num_copy_blocks, num_copy_threads, stream)
@@ -39,7 +74,7 @@
            return;
          }
        }
-@@ -566,7 +571,7 @@
+@@ -566,7 +595,7 @@
          constexpr uint32_t kMulticastNumThreads = 512u;
          const auto num_blocks = comm.get_pull_multicast_blocks();
          LaunchKernel(num_blocks, kMulticastNumThreads, stream)  //
@@ -50,36 +85,63 @@
                                        : all_reduce_2shot_pull_kernel<LS, T, kWorldSize, kUsePDL>;
 --- a/python/sglang/kernels/jit/include/sgl_kernel/distributed/communicator.cuh
 +++ b/python/sglang/kernels/jit/include/sgl_kernel/distributed/communicator.cuh
-@@ -100,6 +100,10 @@
-   SGL_DEVICE void put_release() {
-     ptx::red_add_release_sys(&m_release, 1);
+@@ -117,6 +117,28 @@
+       ;
    }
-+  /// Same counter as put_release, after a system release fence in this thread.
+
++  SGL_DEVICE void wait_until(uint32_t n) {
++    while (ptx::load_acquire_sys(&m_release) < n)
++      ;
++  }
++  SGL_DEVICE void subtract(uint32_t n) {
++    ptx::red_add_relaxed_sys(&m_release, -n);
++  }
++
++  SGL_DEVICE void finish_block() {
++    asm volatile("red.release.gpu.global.add.u32 [%0], 1;" : : "l"(&m_release) : "memory");
++  }
++  SGL_DEVICE void collect_blocks(uint32_t n) {
++    uint32_t seen;
++    do {
++      asm volatile("ld.acquire.gpu.global.u32 %0, [%1];" : "=r"(seen) : "l"(&m_release) : "memory");
++    } while (seen < n);
++    ptx::red_add_relaxed_gpu(&m_release, -n);
++  }
 +  SGL_DEVICE void put_after_fence() {
 +    ptx::red_add_relaxed_sys(&m_release, 1);
 +  }
-   SGL_DEVICE void put_release_multicast() {
-     ptx::multimem_red_add_release(&m_release, 1);
-   }
-@@ -241,6 +245,21 @@
-         if (tx == m_rank) semaphore->take_relaxed(kWorldSize);
-       }
-     }
++
+  private:
+   uint32_t m_relaxed;  // arrivals from put_relaxed*
+   uint32_t m_release;  // arrivals from put_release*
+@@ -251,6 +273,30 @@
+   /// Also makes this block's prior writes visible to every rank after the barrier.
+   SGL_DEVICE void arrive_rel_acq() const {
+     return this->arrive<true>();
 +  }
 +
-+  /// An ordinary stream launch puts the entire preceding copy before this sender.
-+  SGL_DEVICE void publish_copy() const {
-+    if (blockIdx.x == 0 && threadIdx.x == 0) {
-+      ptx::fence_release_sys();
-+#pragma unroll 1
-+      for (uint32_t r = 0; r < kWorldSize; ++r) {
-+#pragma unroll 1
-+        for (uint32_t b = 0; b < gridDim.x; ++b) {
-+          m_semaphores[r][b].put_after_fence();
-+        }
-+      }
++  static constexpr uint32_t entries = kWorldSize - 1;
++
++  SGL_DEVICE void open() const {
++    if (m_idx == 0 && threadIdx.x < kWorldSize && threadIdx.x != m_rank) {
++      m_semaphores[threadIdx.x][0].put_release();
 +    }
-+    if (threadIdx.x == m_rank) m_semaphores[m_rank][m_idx].take_acquire(kWorldSize);
++    if (threadIdx.x == m_rank) m_semaphores[m_rank][0].wait_until(entries);
++  }
++
++  SGL_DEVICE void close() const {
++    if (threadIdx.x != m_rank) return;
++    auto& done = m_semaphores[m_rank][1];
++    done.finish_block();
++    if (m_idx != 0) return;
++    done.collect_blocks(gridDim.x);
++    ptx::fence_release_sys();
++#pragma unroll
++    for (uint32_t r = 0; r < kWorldSize; ++r) m_semaphores[r][0].put_after_fence();
++    const auto total = entries + kWorldSize;
++    auto& gate = m_semaphores[m_rank][0];
++    gate.wait_until(total);
++    gate.subtract(total);
    }
 
-   /// Synchronises only; for an arrival that publishes no data.
+  private:

@@ -41,6 +41,7 @@ theorem Own.whole {c w l W V : Nat} {x : Entry} (hx : Stand k c w l W V x) {j : 
   cases h
   case init => have := (List.getElem?_eq_some_iff.1 hx.2.2.2.2).1; exact .inl ⟨_, _, by omega, hx.2.2.2.1, rfl⟩
   case barArr | barSync | barWait => exact .inr ⟨_, _, rfl⟩
+  case query => exact .inl ⟨_, _, by omega, hx.2.1, rfl⟩
   all_goals
     dsimp only at hx
     refine .inl ⟨_, _, ?_, ?_, rfl⟩ <;> spots <;> omega
@@ -106,7 +107,7 @@ theorem Right.at_barrier (R : W.Right) (hi : ¬W.H.IsInit e) (hl : W.H.In e l) (
       generalize x.act = a at ho hs
       cases ho with
       | init n => exact .set D ⟨_, rfl⟩
-      | test => exact .read D ⟨_, rfl, .inl rfl⟩ fun c o h => ⟨(mb_inj h).1, by simp only [Entry.InSq, Entry.InStep] at hs; omega⟩
+      | test | query => exact .read D ⟨_, rfl, .inl rfl⟩ fun c o h => ⟨(mb_inj h).1, by simp only [Entry.InSq, Entry.InStep] at hs; omega⟩
       | wait => exact .read D ⟨_, rfl, .inr rfl⟩ fun c o h => ⟨(mb_inj h).1, by simp only [Entry.InSq, Entry.InStep] at hs; omega⟩
       | barWait => exact .read D ⟨_, rfl, .inr rfl⟩ fun c o h => (by_bar h.symm).elim
       | arrive | barArr | barSync => exact .hit (.own D)

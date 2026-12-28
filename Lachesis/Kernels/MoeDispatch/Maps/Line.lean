@@ -20,7 +20,7 @@ theorem Calls.Valid.different {C : Calls} (h : C.Valid) : At.indices C.capacity 
   omega
 
 namespace Send.Plan
-variable {P : H.Prefix t (fun _ => True)} (p : Plan P j r n z u)
+variable {P : H.Prefix t (Router.PairSupplied (S:=S) t.1)} (p : Plan P j r n z u)
 
 def line (o : Nat) := if o=At.ranks then p.mapStep+6 else p.mapStep+10
 def mapped (o : Nat) := if o=At.ranks then p.a.lane.peer u else p.a.lane.ticket u

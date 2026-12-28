@@ -21,13 +21,13 @@ def rd1 (w q x y : Nat) (X : Tree) : Tree := br ((AluOp.setp Cmp.ne 32 false).ap
 def rd2 (t : Thread k) (l x y : Nat) (X : Tree) : Tree := br ((AluOp.setp Cmp.gt 32 false).apply [l, 7]) (told (v10165 k t) l fun a => .act (.st .cluster 4 (dis 32 ((AluOp.add 32).apply [a, (AluOp.shl 32).apply [v0 k t, 2]]) 0) [x]) fun _ =>
   told (v10186 k t) l fun a => .act (.st .cluster 4 (dis 32 ((AluOp.add 32).apply [a, (AluOp.shl 32).apply [v0 k t, 2]]) 0) [y]) fun _ => X) X
 set_option maxRecDepth 100000 in
-theorem T12048_next {F mn mx : Nat} {a : SgA} : (T12048 (t := t) F a.s a.n a.b0 a.bz a.pb a.i a.p a.rm mn mx a.g a.ab a.nl a.bs).next [] = mm5 5311 (t.2.val % 32) mn mx fun x y => rd1 (win k t) (v2 k t) x y (a.on (T12078 (t := t) F)) := by
+theorem T12048_next {F mn mx : Nat} {a : SgA} : (T12048 (t := t) F a.s a.n a.b0 a.bz a.pb a.i a.p a.rm mn mx a.g a.ab a.nl a.bs).next [] = mm5 5217 (t.2.val % 32) mn mx fun x y => rd1 (win k t) (v2 k t) x y (a.on (T12078 (t := t) F)) := by
   unfold SgA.on T12048 Tree.next mm5 mmF rd1
   rfl
 set_option maxRecDepth 100000 in
 theorem T12078_next {F : Nat} {a : SgA} : (a.on (T12078 (t := t) F)).next [] = br ((AluOp.setp Cmp.ne 32 false).apply [v48 k t, 0])
     (.act (.ld (.sp .shared) 4 1 (dis 32 ((AluOp.add 32).apply [win k t + 1280, (AluOp.shl 32).apply [v47 k t, 2]]) 148224)) fun x => .act (.ld (.sp .shared) 4 1 (dis 32 ((AluOp.add 32).apply [win k t + 1280, (AluOp.shl 32).apply [v47 k t, 2]]) 148096)) fun x1 =>
-      mm5 5340 (t.2.val % 32) (x1.getD 0 0) (x.getD 0 0) fun x y => rd2 t (v47 k t) x y (a.on (T12156 (t := t) F))) (a.on (T12156 (t := t) F)) := by
+      mm5 5246 (t.2.val % 32) (x1.getD 0 0) (x.getD 0 0) fun x y => rd2 t (v47 k t) x y (a.on (T12156 (t := t) F))) (a.on (T12156 (t := t) F)) := by
   unfold SgA.on T12078 Tree.next mm5 mmF rd2
   rfl
 end
@@ -82,8 +82,8 @@ theorem Cta.least {F B N b : Nat} {a : Nat → SgA} {mn mx : Nat → Nat} (hr : 
   have hhi {w : Nat} (hw : w < 32) : hi w < 2 ^ 32 := by obtain ⟨q, hq, e⟩ := (hiP (wn w mx)).2; simp only [hi]; rw [e]; exact h2 _ (by omega)
   let Z1 (q : Nat) : Tree := (a q).on (T12078 (t := tb h hρ r q) F)
   let Z2 (q : Nat) : Tree := (a q).on (T12156 (t := tb h hρ r q) F)
-  have hZ1 (q : Nat) : ∃ K, Z1 q = .act (.bar 5334) K := ⟨_, rfl⟩
-  have hZ2 (q : Nat) : ∃ K K', Z2 q = .act (.arr 5408) K ∧ K [] = .act (.await (5408 + 1)) K' := ⟨_, _, rfl, rfl⟩
+  have hZ1 (q : Nat) : ∃ K, Z1 q = .act (.bar 5240) K := ⟨_, rfl⟩
+  have hZ2 (q : Nat) : ∃ K K', Z2 q = .act (.arr 5314) K ∧ K [] = .act (.await (5314 + 1)) K' := ⟨_, _, rfl, rfl⟩
   let l1 (q : Nat) : List Eff := if q % 32 = 0 then [.put (wd (blk h hρ r) (148096 + 4 * (q / 32))) (lo (q / 32)), .put (wd (blk h hρ r) (148224 + 4 * (q / 32))) (hi (q / 32))] else []
   have mem1 {q : Nat} {e : Eff} (hq : q < 1024) (he : e ∈ l1 q) : ∃ o v, (o = 148096 + 4 * (q / 32) ∨ o = 148224 + 4 * (q / 32)) ∧ e = .put (wd (blk h hρ r) o) v ∧ q % 32 = 0 := by
     simp only [l1] at he; split at he
@@ -107,7 +107,7 @@ theorem Cta.least {F B N b : Nat} {a : Nat → SgA} {mn mx : Nat → Nat} (hr : 
       exact dsj (by omega)
   have stv {R : Loc → Prop} {q o v : Nat} (ho : o + 4 ≤ 156416) (h4 : o % 4 = 0) (hR : ∀ l ∈ wd (blk h hρ r) o, R l) : (Act.st (.sp .shared) 4 (win k (tb h hρ r q) + (1280 + o)) [v]).into (eb h hρ r q) R :=
     st_intoR h hρ (o := o) rfl (by simpa using ho) (by simp) (by simpa using h4) fun j hj l hl => hR l (by simpa [Nat.lt_one_iff.1 hj] using hl)
-  refine Cta.fixedW (Z := Z1) (lg := l1) (fun q l => q % 32 = 0 ∧ (l ∈ wd (blk h hρ r) (148096 + 4 * (q / 32)) ∨ l ∈ wd (blk h hρ r) (148224 + 4 * (q / 32)))) hO (fun _ h => by cases h) (fun q hq x hx => ?_) (fun q hq q' hq' x hx y hy => ag1 hq hq' hx hy) (fun q hq => ?_) (fun w hw1 => ?_) fun M1 hpl1 hs1 hput1 Ts1 hT1 => .inr ⟨⟨5334, fun q hq => by rw [hT1 q hq]; exact hZ1 q⟩, fun Ts2 hT2 => ?_⟩
+  refine Cta.fixedW (Z := Z1) (lg := l1) (fun q l => q % 32 = 0 ∧ (l ∈ wd (blk h hρ r) (148096 + 4 * (q / 32)) ∨ l ∈ wd (blk h hρ r) (148224 + 4 * (q / 32)))) hO (fun _ h => by cases h) (fun q hq x hx => ?_) (fun q hq q' hq' x hx y hy => ag1 hq hq' hx hy) (fun q hq => ?_) (fun w hw1 => ?_) fun M1 hpl1 hs1 hput1 Ts1 hT1 => .inr ⟨⟨5240, fun q hq => by rw [hT1 q hq]; exact hZ1 q⟩, fun Ts2 hT2 => ?_⟩
   · obtain ⟨o, v, ho, rfl, _⟩ := mem1 hq hx
     exact ⟨_, _, rfl, wd_nodup, fun l hl => by obtain ⟨j, _, rfl⟩ := wd_mem.1 hl; exact (hOw _ (by omega) (by omega)).1⟩
   · rw [hT q hq, T12048_next]
@@ -118,7 +118,7 @@ theorem Cta.least {F B N b : Nat} {a : Nat → SgA} {mn mx : Nat → Nat} (hr : 
     refine Free.br' (fun hc => ?_) fun _ => hX
     have hc := not_not.1 (ind_eq.1 hc)
     exact .inr (.inl ⟨stv (by omega) (by omega) fun l hl => ⟨by omega, .inl hl⟩, fun _ _ => .inr (.inl ⟨stv (by omega) (by omega) fun l hl => ⟨by omega, .inr hl⟩, fun _ _ => hX⟩)⟩)
-  · refine Ww.mm5 (n := B + 10) (s := 5311) (x := wn w mn) (y := wn w mx) (K := fun q x y => rd1 (win k (tb h hρ r (32 * w + q))) (v2 k (tb h hρ r (32 * w + q))) x y (Z1 (32 * w + q))) (fun q hq => ?_) (fun q hq => h1 _ (by omega)) (fun q hq => h2 _ (by omega)) fun T1 h1' => ?_
+  · refine Ww.mm5 (n := B + 10) (s := 5217) (x := wn w mn) (y := wn w mx) (K := fun q x y => rd1 (win k (tb h hρ r (32 * w + q))) (v2 k (tb h hρ r (32 * w + q))) x y (Z1 (32 * w + q))) (fun q hq => ?_) (fun q hq => h1 _ (by omega)) (fun q hq => h2 _ (by omega)) fun T1 h1' => ?_
     · have hq1 : 32 * w + q < 1024 := by omega
       rw [hT _ hq1, T12048_next, hln hq1, show (32 * w + q) % 32 = q by omega]
     · refine .run (n := B + 9) (fun q es T => es = l1 (32 * w + q) ∧ T = Z1 (32 * w + q)) (fun q hq => ?_) fun es2 T2 h2' => .stop h2' fun q hq => by rw [(h2' q hq).2]; exact (show (Z1 (32 * w + q)).halts from rfl)
@@ -158,12 +158,12 @@ theorem Cta.least {F B N b : Nat} {a : Nat → SgA} {mn mx : Nat → Nat} (hr : 
   have hZ2f {q : Nat} {R : Loc → Prop} : Free (eb h hρ r q) (mem0 k d) (Given k) R (fun _ => False) [] (0 + 1024 * 0) 0 (Z2 q) := by obtain ⟨K, _, e, _⟩ := hZ2 q; rw [e]; exact .inl rfl
   have hZ2r {q : Nat} : (Z2 q).rests ∧ (Z2 q).halts := by obtain ⟨K, _, e, _⟩ := hZ2 q; rw [e]; exact ⟨rfl, rfl⟩
   have hTn {q : Nat} (hq : q < 1024) : Ts2 q = br (ind (¬q / 32 = 0)) (.act (.ld (.sp .shared) 4 1 (win k (tb h hρ r q) + (1280 + (148224 + 4 * (q % 32))))) fun a => .act (.ld (.sp .shared) 4 1 (win k (tb h hρ r q) + (1280 + (148096 + 4 * (q % 32))))) fun a1 =>
-      TopK.mm5 5340 (q % 32) (a1.getD 0 0) (a.getD 0 0) fun x y => rd2 (tb h hρ r q) (q % 32) x y (Z2 q)) (Z2 q) := by
+      TopK.mm5 5246 (q % 32) (a1.getD 0 0) (a.getD 0 0) fun x y => rd2 (tb h hρ r q) (q % 32) x y (Z2 q)) (Z2 q) := by
     rw [hT2 q hq, hT1 q hq]
     simp only [Z1]
     rw [T12078_next, hln hq, e47 hq, e48 hq, ad (off := 148096) (z := 148096) rfl (by omega) (by omega), ad (off := 148224) (z := 148224) rfl (by omega) (by omega), a_ne, show ind (¬q / 32 % 2 ^ 32 = 0 % 2 ^ 32) = ind (¬q / 32 = 0) from ind_iff (by omega)]
   have dj2 {q q' o o' : Nat} (hq : q < 8) (hq' : q' < 8) (hne : q ≠ q' ∨ o + 4 ≤ o' ∨ o' + 4 ≤ o) : Disj (wd (blk h hρ q) o) (wd (blk h hρ q') o') := wd_apart h hρ hq hq' hne
-  refine Cta.fixedW (Z := Z2) (lg := l2) (fun q l => q < 8 ∧ (l ∈ wd (blk h hρ q) (148352 + 4 * r) ∨ l ∈ wd (blk h hρ q) (148384 + 4 * r))) hpl1 (fun _ h => by cases h) (fun q hq x hx => ?_) (fun q hq q' hq' x hx y hy => ?_) (fun q hq => ?_) (fun w hw1 => ?_) fun M3 hpl3 hs3 hput3 Ts3 hT3 => .inl ⟨.inr ⟨5408, fun q hq => by rw [hT3 q hq]; exact hZ2 q⟩, fin M3 Ts3 hpl3 (fun l g1 g2 => ?_) ⟨?_, ?_⟩ hT3⟩
+  refine Cta.fixedW (Z := Z2) (lg := l2) (fun q l => q < 8 ∧ (l ∈ wd (blk h hρ q) (148352 + 4 * r) ∨ l ∈ wd (blk h hρ q) (148384 + 4 * r))) hpl1 (fun _ h => by cases h) (fun q hq x hx => ?_) (fun q hq q' hq' x hx y hy => ?_) (fun q hq => ?_) (fun w hw1 => ?_) fun M3 hpl3 hs3 hput3 Ts3 hT3 => .inl ⟨.inr ⟨5314, fun q hq => by rw [hT3 q hq]; exact hZ2 q⟩, fin M3 Ts3 hpl3 (fun l g1 g2 => ?_) ⟨?_, ?_⟩ hT3⟩
   · obtain ⟨h8, rfl | rfl⟩ := mem2 hx
     · exact ⟨_, _, rfl, wd_nodup, fun l hl => hOk q h8 _ (.inl rfl) l hl⟩
     · exact ⟨_, _, rfl, wd_nodup, fun l hl => hOk q h8 _ (.inr rfl) l hl⟩
@@ -196,7 +196,7 @@ theorem Cta.least {F B N b : Nat} {a : Nat → SgA} {mn mx : Nat → Nat} (hr : 
   · by_cases hw0 : w = 0
     · subst hw0
       simp only [Nat.mul_zero, Nat.zero_add]
-      refine .run (n := B + 19) (fun q es T => es = [] ∧ T = TopK.mm5 5340 q (lo q) (hi q) fun x y => rd2 (tb h hρ r q) q x y (Z2 q)) (fun q hq => ?_) fun es2 T2 h2' => ?_
+      refine .run (n := B + 19) (fun q es T => es = [] ∧ T = TopK.mm5 5246 q (lo q) (hi q) fun x y => rd2 (tb h hρ r q) q x y (Z2 q)) (fun q hq => ?_) fun es2 T2 h2' => ?_
       · have hrdl {o : Nat} (ho : 148096 ≤ o ∧ o + 4 ≤ 148352) {l : Loc} (hl : l ∈ wd (blk h hρ r) o) : (rdU l ∧ (false = true → b + 1 ≤ 1 → ¬D l) ∧ ¬False ∧ l ∉ ([] : Fp) ∧ ∀ t' < 1024, t' ≠ 0 * 32 + q → ¬(t' < 8 ∧ (l ∈ wd (blk h hρ t') (148352 + 4 * r) ∨ l ∈ wd (blk h hρ t') (148384 + 4 * r)))) := by
           refine ⟨by obtain ⟨j, _, rfl⟩ := wd_mem.1 hl; exact (hOw _ (by omega) (by omega)).2, (fun h => by cases h), id, by simp, fun t' _ _ ⟨h8, h'⟩ => ?_⟩
           rcases h' with h' | h' <;> exact dj2 hr h8 (by omega) l hl h'
@@ -205,7 +205,7 @@ theorem Cta.least {F B N b : Nat} {a : Nat → SgA} {mn mx : Nat → Nat} (hr : 
         refine Lw.ldR h hρ (n := B + 18) (o := 148224 + 4 * q) (m := 1) (x := fun _ => hi q) (by omega) (by omega) (by omega) (by omega) (fun i hi' => by rw [Nat.lt_one_iff.1 hi']; exact ⟨hmx1 q hq, hhi hq⟩) (fun i hi' l hl => ⟨?_, by simp⟩) (Lw.ldR h hρ (n := B + 17) (o := 148096 + 4 * q) (m := 1) (x := fun _ => lo q) (by omega) (by omega) (by omega) (by omega) (fun i hi' => by rw [Nat.lt_one_iff.1 hi']; exact ⟨hmn1 q hq, hlo hq⟩) (fun i hi' l hl => ⟨?_, by simp⟩) (.stop ⟨rfl, rfl⟩ rfl))
         · have := hrdl (by omega) hl; simpa using this
         · have := hrdl (by omega) hl; simpa using this
-      · refine Ww.mm5 (n := B + 9) (w := 0) (s := 5340) (x := lo) (y := hi) (K := fun q x y => rd2 (tb h hρ r q) q x y (Z2 q)) (fun q hq => by have := (h2' q hq).2; simpa using this) (fun q hq => hlo hq) (fun q hq => hhi hq) fun T3 h3' => ?_
+      · refine Ww.mm5 (n := B + 9) (w := 0) (s := 5246) (x := lo) (y := hi) (K := fun q x y => rd2 (tb h hρ r q) q x y (Z2 q)) (fun q hq => by have := (h2' q hq).2; simpa using this) (fun q hq => hlo hq) (fun q hq => hhi hq) fun T3 h3' => ?_
         refine .run (n := B + 8) (fun q es T => es = l2 q ∧ T = Z2 q) (fun q hq => ?_) fun es4 T4 h4' => .stop (fun q hq => by simpa using h4' q hq) fun q hq => by have := (h4' q hq).2; simp only [Nat.mul_zero, Nat.zero_add] at this ⊢; rw [this]; exact hZ2r.2
         have e3 := h3' q hq; have e2 := (h2' q hq).1
         simp only [Nat.mul_zero, Nat.zero_add] at e3 e2 ⊢

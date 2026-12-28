@@ -19,8 +19,8 @@ private theorem spin_peer (H : History S C)
     (h : OfText (S.prog.env t) combineText.line Site.combineEnd 0)
     (ok : AllowsParams (S:=S) t.1 allow) (hc : t.1.val/8%6 = 5) (hr : t.1.val%8 = r)
     (hu : u < 8)
-    (p : T.Walk (i+2) (i+2) 42 0 (atSignal r n x u z) []) :
-    ∃ s, T.Walk (i+2) (i+12) 52 0 (atSignal r n x u z) (poll (S:=S) t.1 C r u i z s) := by
+    (p : T.Walk (i+2) (i+2) 41 0 (atSignal r n x u z) []) :
+    ∃ s, T.Walk (i+2) (i+12) 51 0 (atSignal r n x u z) (poll (S:=S) t.1 C r u i z s) := by
   subst r
   let r := t.1.val%8
   let b := C.buffer r r
@@ -52,8 +52,8 @@ theorem wait_peer (H : History S C)
     (h : OfText (S.prog.env t) combineText.line Site.combineEnd 0)
     (ok : AllowsParams (S:=S) t.1 allow) (hc : t.1.val/8%6 = 5) (hr : t.1.val%8 = r)
     (hu : u < 32)
-    (p : T.Walk i i 40 0 (atSignal r n x u z) []) :
-    ∃ s, T.Walk i (i+(if u < 8 then 12 else 2)) 52 0 (atSignal r n x u z)
+    (p : T.Walk i i 39 0 (atSignal r n x u z) []) :
+    ∃ s, T.Walk i (i+(if u < 8 then 12 else 2)) 51 0 (atSignal r n x u z)
       (if u < 8 then poll (S:=S) t.1 C r u i z s else []) := by
   have p := p.alu (ns:=[u,8]) (w:=ind (8 ≤ u)) h rfl rfl rfl rfl rfl
     (by rw [a_ges,toInt_small (by decide),toInt_small (by omega)]; simp)

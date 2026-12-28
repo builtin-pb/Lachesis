@@ -35,7 +35,7 @@ theorem arg_bad {ins : Offers} {x : Nat} (h : ArgOk x ins = false) : ∃ j o, in
 def Act.lax : Act → Bool | .clu _ | .shfl | .elect => true | _ => false
 
 /-- **One rule for all meetings**, where the step is a meeting's with the action's offer. `did` says what follows if all is well (in the opening, if all lanes came and offered what they should), `bad` if a check fails; behind a failure at a barrier of the block (`over`) the thread is at its end. -/
-theorem Go.meet (h : Setup k d) {i : Instr Reg} {x : Act} {mk : Src Reg} (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, i)) (hs : x.isMeet = true) (hk : i.mask = some mk) (hv : opd (win t) b mk = some 4294967295) (hn : ∀ a, x ≠ .tcld a)
+theorem Go.meet (h : Setup k d) {i : Instr Reg} {x : Act} {mk : Src Reg} (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, i)) (hs : x.isMeet = true) (hk : i.mask = some mk) (hv : opd (win t) b mk = some 4294967295) (hn : ∀ a, x ≠ .tcld a)
     (can : ∀ s, At s pc m cl q b → ∃ (told : Told) (pick : Pick) (u : Nat) (ord ok : Bool) (rest : List (List (Ev Loc))) (s' : Option State), Instr.step (env k d t) s told pick i = meetStep (env k d t) s i u ord told pick rest s' ok)
     (step : ∀ s told pick r z, At s pc m cl q b → Instr.step (env k d t) s told pick i = some (r, z) → ∃ (u : Nat) (ok : Bool) (rest : List (List (Ev Loc))) (s' : Option State),
       meetStep (env k d t) s i u x.ord told pick rest s' ok = some (r, z) ∧ (∀ o, offer (wp t) x = some o → o = u) ∧ (∀ o, x.given k t.1 q = some o → u = o) ∧
@@ -80,7 +80,7 @@ theorem Go.meet (h : Setup k d) {i : Instr Reg} {x : Act} {mk : Src Reg} (hp : N
     have hd (f : Bool) := Did.bad (k := k) (d := d) (c := t.1) (w := wp t) (l := ln t) (m := s.meets) (q := q) (q' := { q with fl := f }) hs (wrong hb) hgv rfl hn
     rcases bad s pick ha hl with ⟨f, b', hx, hz, cont⟩ | ⟨i', n', hx, hi, hd0, h0⟩
     · exact .inl ⟨some ⟨v, j, pc, m, x, false⟩, _, _, _, _, _, F, .did ha.mt nofun (hd f) (heeds (by simp)) (by rintro _ _ rfl; cases hs) (fun i n e => (hx i n e).elim), hz, cont⟩
-    · refine .inl ⟨some ⟨v, j, pc, m, x, false⟩, _, 1952, m + 1, cl, b, [], .over ha.mt nofun (hd q.fl) hx (by simp [StepOut.fails]), ⟨?_, by simp [ha.mt]; omega, ?_, ha.clu⟩, fun z hz => ?_⟩
+    · refine .inl ⟨some ⟨v, j, pc, m, x, false⟩, _, 1958, m + 1, cl, b, [], .over ha.mt nofun (hd q.fl) hx (by simp [StepOut.fails]), ⟨?_, by simp [ha.mt]; omega, ?_, ha.clu⟩, fun z hz => ?_⟩
       · simp [TState.past, hi, h.length t]
       · intro y u hy; simp only [TState.past, hd0, List.not_mem_nil, ↓reduceIte]; exact ha.kn hy
       · obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt h0)
@@ -107,7 +107,7 @@ theorem Go.meet (h : Setup k d) {i : Instr Reg} {x : Act} {mk : Src Reg} (hp : N
 theorem At.met (hs : At s pc m cl q b) : At { s.adv with meets := s.meets + 1 } (pc + 1) (m + 1) cl q b := ⟨congrArg (· + 1) hs.pc, by simp [hs.mt]; omega, hs.kn, hs.clu⟩
 
 /-- A meeting that tells the thread nothing. -/
-theorem Go.noDst (h : Setup k d) {i : Instr Reg} {x : Act} {mk : Src Reg} (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, i)) (hs : x.isMeet = true) (hl : x.lax = false) (hk : i.mask = some mk) (hv : opd (win t) b mk = some 4294967295)
+theorem Go.noDst (h : Setup k d) {i : Instr Reg} {x : Act} {mk : Src Reg} (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, i)) (hs : x.isMeet = true) (hl : x.lax = false) (hk : i.mask = some mk) (hv : opd (win t) b mk = some 4294967295)
     (hn : (∀ a, x ≠ .tcld a) ∧ ∀ i n, x ≠ .barSync i n) (hi : i.dsts = [] ∧ i.holds = false)
     (step : ∀ s, At s pc m cl q b → (∃ (told : Told) (pick : Pick) (u : Nat) (ord ok : Bool) (rest : List (List (Ev Loc))) (s' : Option State), Instr.step (env k d t) s told pick i = meetStep (env k d t) s i u ord told pick rest s' ok) ∧
       ∀ told pick r z, Instr.step (env k d t) s told pick i = some (r, z) → ∃ (u : Nat) (ok : Bool) (rest : List (List (Ev Loc))), meetStep (env k d t) s i u x.ord told pick rest (some s) ok = some (r, z) ∧
@@ -121,7 +121,7 @@ theorem Go.noDst (h : Setup k d) {i : Instr Reg} {x : Act} {mk : Src Reg} (hp : 
   · intro y u hy; simp only [TState.past, hi.1, List.not_mem_nil, ↓reduceIte]; exact ha.kn hy
 
 /-- An election: it names the warp's lane if the checks pass; else the lane goes by whatever number `u` its register holds. -/
-theorem Go.vote (h : Setup k d) {x y : Nat} {mk : Src Reg} (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, .elect x y mk)) (hv : opd (win t) b mk = some 4294967295)
+theorem Go.vote (h : Setup k d) {x y : Nat} {mk : Src Reg} (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, .elect x y mk)) (hv : opd (win t) b mk = some 4294967295)
     (cont : Go k d t a n (pc + 1) (m + 1) cl { q with fl := decide (ln t = el t) } ((y, if ln t = el t then 1 else 0) :: (x, el t) :: b) F)
     (bad : v ≠ 0 → ∀ u z, Go k d t a n (pc + 1) (m + 1) cl { q with fl := u != 0 } ((y, u) :: (x, z) :: b) F) : Go k d t a (n + 1) pc m cl q b (⟨v, j, pc, m, .elect, false⟩ :: F) := by
   have key {s : State} (hs : At s pc m cl q b) (told : Told) (pick : Pick) : Instr.step (env k d t) s told pick (.elect x y mk) = meetStep (env k d t) s (.elect x y mk) 0 false told pick [] (some ((s.set x (el t)).set y (if ln t = el t then 1 else 0))) := by
@@ -142,7 +142,7 @@ theorem Go.vote (h : Setup k d) {x y : Nat} {mk : Src Reg} (hp : Nat.blt pc 1952
 /-! ## The opening -/
 
 /-- Lane 0 tells the warp's number. -/
-theorem Go.shfl (h : Setup k d) {x y : Nat} {u z e mk : Src Reg} (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, .shfl .idx x y u z e mk)) (hi : i = pc) (hm : mm = m) (hv : opd (win t) b mk = some 4294967295) (ha : opd (win t) b u = some (wp t)) (hb : opd (win t) b z = some 0) (he : opd (win t) b e = some 31)
+theorem Go.shfl (h : Setup k d) {x y : Nat} {u z e mk : Src Reg} (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, .shfl .idx x y u z e mk)) (hi : i = pc) (hm : mm = m) (hv : opd (win t) b mk = some 4294967295) (ha : opd (win t) b u = some (wp t)) (hb : opd (win t) b z = some 0) (he : opd (win t) b e = some 31)
     (cont : Go k d t a n (pc + 1) (m + 1) cl q ((y, 1) :: (x, wp t) :: b) F) : Go k d t a (n + 1) pc m cl q b (⟨0, j, i, mm, .shfl, false⟩ :: F) := by
   subst hi hm
   have hw : wp t % 2 ^ 32 = wp t := Nat.mod_eq_of_lt (by have := h.tid t; change t.2.val / 32 < _; omega)
@@ -154,18 +154,18 @@ theorem Go.shfl (h : Setup k d) {x y : Nat} {u z e mk : Src Reg} (hp : Nat.blt p
   have h2 : o.arg = wp t := h2 _ rfl
   rw [show (⟨0 % 32, Nat.mod_lt _ (by decide)⟩ : Fin 32) = 0 from rfl, h1, Option.map_some, h2]
   exact ⟨_, rfl, .inr ⟨q, cl, _, by rw [List.append_nil]; exact .shfl, nofun, ((hs.set x (wp t)).set y 1).met, cont⟩⟩
-theorem Go.elect0 (h : Setup k d) {x y : Nat} {mk : Src Reg} (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, .elect x y mk)) (hi : i = pc) (hm : mm = m) (hv : opd (win t) b mk = some 4294967295)
+theorem Go.elect0 (h : Setup k d) {x y : Nat} {mk : Src Reg} (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, .elect x y mk)) (hi : i = pc) (hm : mm = m) (hv : opd (win t) b mk = some 4294967295)
     (cont : Go k d t a n (pc + 1) (m + 1) cl { q with fl := decide (ln t = el t) } ((y, if ln t = el t then 1 else 0) :: (x, el t) :: b) F) : Go k d t a (n + 1) pc m cl q b (⟨0, j, i, mm, .elect, false⟩ :: F) := by
   subst hi hm
   exact .vote h hp hc hv cont fun h => (h rfl).elim
-theorem Go.cluArr (h : Setup k d) (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, .cluArrive .relaxed)) (hi : i = pc) (hm : mm = m)
+theorem Go.cluArr (h : Setup k d) (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, .cluArrive .relaxed)) (hi : i = pc) (hm : mm = m)
     (cont : Go k d t a n (pc + 1) (m + 1) 1 q b F) : Go k d t a (n + 1) pc m 0 q b (⟨0, j, i, mm, .clu true, false⟩ :: F) := by
   subst hi hm
   have g (s : State) (hs : At s i mm 0 q b) : (guard (s.clu % 2 = 0) : Option Unit) = some () := by rw [hs.clu]; rfl
   refine .meet h hp hc rfl (mk := .imm full) rfl rfl nofun (fun s hs => ⟨.all, .all, 0, false, true, _, _, by simp only [Instr.step, g s hs, Option.bind_eq_bind, Option.bind_some]; rfl⟩) (fun s told pick r z hs hr => ?_) fun s pick hs hv => nomatch hv rfl
   simp only [Instr.step, g s hs, Option.bind_eq_bind, Option.bind_some, hs.clu, show (env k d t).round (0 / 2) = .cround (bl k t.1 0) 0 from congrArg (Loc.cround · 0) (h.clu_eq t.1)] at hr
   exact ⟨_, _, _, _, hr, nofun, nofun, nofun, fun _ => ⟨_, rfl, .inr ⟨q, 1, b, .arr, by simp [Plain], ⟨congrArg (· + 1) hs.pc, by simp [hs.mt]; omega, hs.kn, rfl⟩, cont⟩⟩⟩
-theorem Go.cluWait (h : Setup k d) (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, .cluWait)) (hi : i = pc) (hm : mm = m)
+theorem Go.cluWait (h : Setup k d) (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, .cluWait)) (hi : i = pc) (hm : mm = m)
     (cont : Go k d t a n (pc + 1) (m + 1) 2 q b F) : Go k d t a (n + 1) pc m 1 q b (⟨0, j, i, mm, .clu false, false⟩ :: F) := by
   subst hi hm
   have g (s : State) (hs : At s i mm 1 q b) : (guard (s.clu % 2 = 1) : Option Unit) = some () := by rw [hs.clu]; rfl
@@ -176,13 +176,13 @@ theorem Go.cluWait (h : Setup k d) (hp : Nat.blt pc 1952 = true) (hc : text.line
 /-! ## Anywhere -/
 
 /-- The lane goes by the number `u` in its register, which is any where the election failed. -/
-theorem Go.elect (h : Setup k d) {x y : Nat} {mk : Src Reg} (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, .elect x y mk)) (hi : i = pc) (hm : mm = m) (hv : opd (win t) b mk = some 4294967295)
+theorem Go.elect (h : Setup k d) {x y : Nat} {mk : Src Reg} (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, .elect x y mk)) (hi : i = pc) (hm : mm = m) (hv : opd (win t) b mk = some 4294967295)
     (cont : ∀ u z, Go k d t a n (pc + 1) (m + 1) cl { q with fl := u != 0 } ((y, u) :: (x, z) :: b) F) : Go k d t a (n + 1) pc m cl q b (⟨v, j, i, mm, .elect, false⟩ :: F) := by
   subst hi hm
   refine .vote h hp hc hv ?_ fun _ => cont
   have := cont (if ln t = el t then 1 else 0) (el t)
   rwa [show ((if ln t = el t then 1 else 0) != 0) = decide (ln t = el t) by split <;> simp [*]] at this
-theorem Go.wbar (h : Setup k d) {mk : Src Reg} (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, .barWarp mk)) (hi : i = pc) (hm : mm = m) (hv : opd (win t) b mk = some 4294967295)
+theorem Go.wbar (h : Setup k d) {mk : Src Reg} (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, .barWarp mk)) (hi : i = pc) (hm : mm = m) (hv : opd (win t) b mk = some 4294967295)
     (cont : Go k d t a n (pc + 1) (m + 1) cl q b F) : Go k d t a (n + 1) pc m cl q b (⟨v, j, i, mm, .wbar, false⟩ :: F) := by
   subst hi hm
   have key {s : State} (hs : At s i mm cl q b) (told : Told) (pick : Pick) : Instr.step (env k d t) s told pick (.barWarp mk) = meetStep (env k d t) s (.barWarp mk) 0 true told pick [] (some s) := by
@@ -201,28 +201,28 @@ theorem bar_step (h : Setup k d) {s : State} {c : Nat} {x y : Src Reg} {id : Fin
   have h3 : Lachesis.weight (env k d t) = 1 := by unfold Lachesis.weight; rw [h.peers t]; split <;> rfl
   rcases hf with rfl | rfl <;> (simp only [Instr.step, h1, hs.opd h hb, h0, h2, h3, Option.bind_eq_bind, Option.bind_some, Option.pure_def]; rfl)
 
-theorem Go.barArr (h : Setup k d) {c c' : Nat} {x y : Src Reg} {id : Fin 16} (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, .bar x y .arrive)) (hi : i = pc) (hm : mm = m) (ha : opd (win t) b x = some id.val) (hb : opd (win t) b y = some c) (hc' : c' = c) (hr : 0 < c ∧ c ≤ 256 ∧ c % 32 = 0)
+theorem Go.barArr (h : Setup k d) {c c' : Nat} {x y : Src Reg} {id : Fin 16} (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, .bar x y .arrive)) (hi : i = pc) (hm : mm = m) (ha : opd (win t) b x = some id.val) (hb : opd (win t) b y = some c) (hc' : c' = c) (hr : 0 < c ∧ c ≤ 256 ∧ c % 32 = 0)
     (cont : Go k d t a n (pc + 1) (m + 1) cl q b F) : Go k d t a (n + 1) pc m cl q b (⟨v, j, i, mm, .barArr id c', false⟩ :: F) := by
   subst hi hm hc'
   exact .noDst h hp hc rfl rfl (mk := .imm full) rfl rfl ⟨nofun, nofun⟩ ⟨rfl, rfl⟩ (fun s hs => ⟨⟨.all, .all, _, _, _, _, _, bar_step h hs ha hb hr (.inl rfl) _ _⟩, fun told pick r z hr' => by
     rw [bar_step h hs ha hb hr (.inl rfl)] at hr'; exact ⟨_, _, _, hr', fun _ e => Option.some.inj e, arg_bad, by simp [Plain, barEvs], .barArr⟩⟩) cont
-theorem Go.barSync (h : Setup k d) {c c' : Nat} {x y : Src Reg} {id : Fin 16} (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, .bar x y .sync)) (hi : i = pc) (hm : mm = m) (ha : opd (win t) b x = some id.val) (hb : opd (win t) b y = some c) (hc' : c' = c) (hr : 0 < c ∧ c ≤ 256 ∧ c % 32 = 0)
+theorem Go.barSync (h : Setup k d) {c c' : Nat} {x y : Src Reg} {id : Fin 16} (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, .bar x y .sync)) (hi : i = pc) (hm : mm = m) (ha : opd (win t) b x = some id.val) (hb : opd (win t) b y = some c) (hc' : c' = c) (hr : 0 < c ∧ c ≤ 256 ∧ c % 32 = 0)
     (cont : Go k d t a n (pc + 1) (m + 1) cl q b F) : Go k d t a (n + 2) pc m cl q b (⟨v, j, i, mm, .barSync id c', false⟩ :: F) := by
   subst hi hm hc'
   refine .meet h hp hc rfl (mk := .imm full) rfl rfl nofun (fun s hs => ⟨.all, .all, _, _, _, _, _, bar_step h hs ha hb hr (.inr rfl) _ _⟩) (fun s told pick r z hs hr' => ?_) fun _ _ _ _ => .inr ⟨_, _, rfl, rfl, rfl, Nat.succ_pos _⟩
   rw [bar_step h hs ha hb hr (.inr rfl)] at hr'
   exact ⟨_, _, _, _, hr', nofun, fun _ e => Option.some.inj e, fun e => ⟨rfl, arg_bad e⟩, fun _ => ⟨s, rfl, .inr ⟨q, cl, b, .barSync, by simp [Plain, barEvs], hs.met, cont.mono (Nat.le_succ _)⟩⟩⟩
-theorem Go.tcwait (h : Setup k d) (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, .tcWait false)) (hi : i = pc) (hm : mm = m) (hV : 0 < v)
+theorem Go.tcwait (h : Setup k d) (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, .tcWait false)) (hi : i = pc) (hm : mm = m) (hV : 0 < v)
     (cont : Go k d t a n (pc + 1) (m + 1) cl q b F) : Go k d t a (n + 1) pc m cl q b (⟨v, j, i, mm, .tcwait, false⟩ :: F) := by
   subst hi hm
   exact .noDst h hp hc rfl rfl (mk := .imm full) rfl rfl ⟨nofun, nofun⟩ ⟨rfl, rfl⟩ (fun s _ => ⟨⟨.all, .all, 0, false, true, _, _, rfl⟩, fun told pick r z hr => ⟨0, true, _, hr, fun _ e => Option.some.inj e, nofun, by simp [Plain], .tcwait⟩⟩) cont
-theorem Go.relinquish (h : Setup k d) (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, .relinquish)) (hi : i = pc) (hm : mm = m) (hV : 0 < v)
+theorem Go.relinquish (h : Setup k d) (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, .relinquish)) (hi : i = pc) (hm : mm = m) (hV : 0 < v)
     (cont : Go k d t a n (pc + 1) (m + 1) cl q b F) : Go k d t a (n + 1) pc m cl q b (⟨v, j, i, mm, .relinquish, false⟩ :: F) := by
   subst hi hm
   refine .noDst h hp hc rfl rfl (mk := .imm full) rfl rfl ⟨nofun, nofun⟩ ⟨rfl, rfl⟩ (fun s _ => ⟨⟨.all, .all, _, _, _, _, _, relinquish_step h _ _⟩, fun told pick r z hr => ?_⟩) cont
   rw [relinquish_step h] at hr
   exact ⟨_, _, _, hr, fun _ e => Option.some.inj e, arg_bad, by split <;> split <;> simp [Plain], .relinquish⟩
-theorem Go.alloc (h : Setup k d) {x y : Src Reg} (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, .alloc x y)) (hi : i = pc) (hm : mm = m) (ha : opd (win t) b x = some (adr (rk k t.1) ptrAt)) (hb : opd (win t) b y = some 512)
+theorem Go.alloc (h : Setup k d) {x y : Src Reg} (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, .alloc x y)) (hi : i = pc) (hm : mm = m) (ha : opd (win t) b x = some (adr (rk k t.1) ptrAt)) (hb : opd (win t) b y = some 512)
     (cont : Go k d t a n (pc + 1) (m + 1) cl q b F) : Go k d t a (n + 1) pc m cl q b (⟨0, j, i, mm, .alloc, false⟩ :: F) := by
   subst hi hm
   refine .noDst h hp hc rfl rfl (mk := .imm full) rfl rfl ⟨nofun, nofun⟩ ⟨rfl, rfl⟩ (fun s hs => ?_) cont
@@ -234,7 +234,7 @@ theorem Go.alloc (h : Setup k d) {x y : Src Reg} (hp : Nat.blt pc 1952 = true) (
   · rcases key told pick with ⟨-, e⟩ | ⟨rest, e, hf, hd⟩
     · rw [e] at hr; cases hr
     · rw [e] at hr; exact ⟨_, _, _, hr, fun _ e => Option.some.inj e, arg_bad, hf, hd⟩
-theorem Go.dealloc (h : Setup k d) {x y : Src Reg} (hp : Nat.blt pc 1952 = true) (hc : text.line pc = (none, .dealloc x y)) (hi : i = pc) (hm : mm = m) (hV : 0 < v) (ha : opd (win t) b x = some q.ptr) (hb : opd (win t) b y = some 512)
+theorem Go.dealloc (h : Setup k d) {x y : Src Reg} (hp : Nat.blt pc 1958 = true) (hc : text.line pc = (none, .dealloc x y)) (hi : i = pc) (hm : mm = m) (hV : 0 < v) (ha : opd (win t) b x = some q.ptr) (hb : opd (win t) b y = some 512)
     (cont : ∀ q', Go k d t a n (pc + 1) (m + 1) cl q' b F) : Go k d t a (n + 1) pc m cl q b (⟨v, j, i, mm, .dealloc, false⟩ :: F) := by
   subst hi hm
   have key (s : State) (hs : At s i mm cl q b) := dealloc_step h (hs.opd h ha) (hs.opd h hb)

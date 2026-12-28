@@ -1,6 +1,6 @@
---- a/include/flashinfer/trtllm/fused_moe/RoutingKernel.cuh	2026-12-23 21:22:30.046482056 -0500
-+++ b/include/flashinfer/trtllm/fused_moe/RoutingKernel.cuh	2026-12-23 21:22:30.097484944 -0500
-@@ -745,6 +745,14 @@
+--- a/include/flashinfer/trtllm/fused_moe/RoutingKernel.cuh
++++ b/include/flashinfer/trtllm/fused_moe/RoutingKernel.cuh
+@@ -745,6 +745,16 @@
    uint32_t const numTiles =
        (expandedIdxSize + MaxExpandedIdxPerBlock - 1) / (MaxExpandedIdxPerBlock);
  
@@ -9,23 +9,39 @@
 +  int32_t const tileTokens =
 +      params.mIsPow2 ? mulLog2<int32_t>(1, params.mPaddingLog2) : params.mTileTokensDim;
 +  uint32_t const filledTiles = min(static_cast<uint32_t>(params.mNumExperts), expandedIdxSize);
-+  uint32_t const maxNumTiles = filledTiles + (expandedIdxSize - filledTiles) / tileTokens;
++  uint32_t const left = expandedIdxSize - filledTiles;
++  uint32_t const maxNumTiles = filledTiles +
++      (params.mIsPow2 ? left >> params.mPaddingLog2 : left / tileTokens);
 +  uint32_t const maxPermutedIdxSize = maxNumTiles * tileTokens;
 +
  #if (defined(__CUDA_ARCH__) && (__CUDA_ARCH__ >= 900))
    // Wait on primary grid.
    if (params.mUsePdl) {
-@@ -821,6 +829,9 @@
+@@ -774,9 +784,9 @@
+ #pragma unroll
+   for (int e = 0; e < ExpertsPerThread; e++) {
+     if (params.mIsPow2) {
+-      numCta[e] = divUpLog2<int32_t>(count[e], params.mPaddingLog2);
++      numCta[e] = divUpLog2<uint32_t>(count[e], params.mPaddingLog2);
+     } else {
+-      numCta[e] = divUpTileN<int32_t>(count[e], params.mTileTokensDim);
++      numCta[e] = divUpTileN<uint32_t>(count[e], params.mTileTokensDim);
+     }
+   }
+   int32_t ctaOffset[ExpertsPerThread];
+@@ -820,7 +830,10 @@
+     int expert = threadIdx.x * ExpertsPerThread + e;
      if (expert < params.mNumExperts) {
        // Strided loop to share this work between blocks.
-       for (int32_t cta = blockIdx.x; cta < numCta[e]; cta += gridDim.x) {
+-      for (int32_t cta = blockIdx.x; cta < numCta[e]; cta += gridDim.x) {
++      for (uint32_t cta = blockIdx.x; cta < static_cast<uint32_t>(numCta[e]); cta += gridDim.x) {
 +        if (static_cast<uint32_t>(ctaOffset[e] + cta) >= maxNumTiles) {
 +          break;
 +        }
          const int32_t localExpertIdx =
              (expert - params.mLocalExpertsStartIdx) >> params.mLocalExpertsStrideLog2;
          params.mPtrCtaIdxXyToBatchIdx[ctaOffset[e] + cta] = localExpertIdx;
-@@ -835,7 +846,8 @@
+@@ -835,7 +848,8 @@
            mnLimit2 = mulTileN<int32_t>(ctaOffset[e], params.mTileTokensDim) + count[e];
          }
          params.mPtrCtaIdxXyToMnLimit[ctaOffset[e] + cta] = min(mnLimit1, mnLimit2);
@@ -35,17 +51,19 @@
        }
      }
    }
-@@ -958,10 +970,11 @@
+@@ -952,9 +966,12 @@
+       auto localExpertIdx = static_cast<int32_t>(expertIdx) - params.mLocalExpertsStartIdx;
+       auto isLocalExpert = localExpertIdx >= 0 && localExpertIdx < localExpertExtent &&
+                            (localExpertIdx & ((1 << params.mLocalExpertsStrideLog2) - 1)) == 0;
+-      auto tokenIdx = expandedIdx / params.mTopK;
+-      auto permutedIdx =
+-          isLocalExpert ? (expertOffsets[ii] + smemExpertTileOffset[expertIdx]) : int32_t{-1};
++      auto tokenIdx = KernelParams::MaxNumTopExperts == 1 ? expandedIdx : expandedIdx / params.mTopK;
++      int32_t permutedIdx = -1;
++      if (isLocalExpert) {
++        uint32_t p = static_cast<uint32_t>(expertOffsets[ii]) + smemExpertTileOffset[expertIdx];
++        permutedIdx = min(p, maxPermutedIdxSize - 1);
++      }
        if (params.mPtrExpandedIdxToPermutedIdx != nullptr) {
          params.mPtrExpandedIdxToPermutedIdx[expandedIdx] = permutedIdx;
        }
--      if (params.mPtrPermutedIdxToExpandedIdx != nullptr && isLocalExpert) {
-+      auto const inBounds = static_cast<uint32_t>(permutedIdx) < maxPermutedIdxSize;
-+      if (params.mPtrPermutedIdxToExpandedIdx != nullptr && isLocalExpert && inBounds) {
-         params.mPtrPermutedIdxToExpandedIdx[permutedIdx] = expandedIdx;
-       }
--      if (params.mPtrPermutedIdxToTokenIdx != nullptr && isLocalExpert) {
-+      if (params.mPtrPermutedIdxToTokenIdx != nullptr && isLocalExpert && inBounds) {
-         params.mPtrPermutedIdxToTokenIdx[permutedIdx] = tokenIdx;
-       }
-     };

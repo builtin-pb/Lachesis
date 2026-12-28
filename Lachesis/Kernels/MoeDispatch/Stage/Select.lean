@@ -1,40 +1,27 @@
 import Kernels.MoeDispatch.Stage.Head
 
-/-! # The copy width partitions the block
-
-The stride is 256 vectors. Exactly the first 128 lanes can fit a fourth
-one within the row. Their path is unrolled, the others take a loop.
--/
+/-! # The fixed shape selects four vectors for each of 224 lanes -/
 
 namespace Lachesis.Dispatch.Stage
 open Front Lachesis.Flow
 variable {S : Launches} {C : Calls} {t : S.Thread}
     {T : Track (S.prog.env t) (Follows (S := S) t.1 (fun _ => True))}
-    {j x u : Nat}
+    {i x u : Nat}
 
 def src (C : Calls) (call r x : Nat) := C.tensor call r 5+x*rowBytes
 def dst (C : Calls) (r x : Nat) := C.buffer r r+At.contributions C.capacity+x*rowBytes
 
 def selected (C : Calls) (call r x u : Nat) : Regs :=
-  [(22,u),(44,src C call r x),(52,dst C r x),(53,rowBytes),(56,256),
-   (57,4096),(58,16*u),(67,if u < 128 then 3 else 2)]
+  [(2,u),(13,8*C.slots call),(41,src C call r x),(49,dst C r x),(54,u)]
 
 set_option maxRecDepth 10000
-set_option maxHeartbeats 2400000
-
-private theorem maximum {y : Nat} (h : y < rowBytes) :
-    AluOp.apply (.max 32 false) [rowBytes,y] = rowBytes := by
-  change (if decide (((rowBytes % 2^32 : Nat) : Int) < ((y % 2^32 : Nat) : Int)) = true then
-    y % 2^32 else rowBytes % 2^32) = _
-  simp only [decide_eq_true_eq,Int.ofNat_lt]
-  unfold rowBytes at *
-  split <;> omega
+set_option maxHeartbeats 1600000
 
 theorem select (H : History S C) (hk : t.1.val/8%6 = 4)
     (staged : C.direct (t.1.val/48) (t.1.val%8) = false)
     (hx : x < 8*C.slots (t.1.val/48)) (hu : u < 256)
-    (p : T.Walk (j+13) (j+13) 42 0 (ready C (t.1.val/48) (t.1.val%8) x u) []) :
-    T.Walk (j+13) (j+47) (if u < 128 then 90 else 76) 0
+    (p : T.Walk (i+36) (i+36) 36 0 (ready C (t.1.val/48) (t.1.val%8) x u) []) :
+    T.Walk (i+36) (i+58) (if u < 224 then 58 else Site.stageBarrier) 0
       (selected C (t.1.val/48) (t.1.val%8) x u) [] := by
   let r := t.1.val%8
   let n := t.1.val/48
@@ -79,38 +66,16 @@ theorem select (H : History S C) (hk : t.1.val/8%6 = 4)
   let tmp := AluOp.apply .selp [x*rowBytes,dst C r x,localRank]
   have p := p.alu (ns := [x*rowBytes,dst C r x,localRank]) (w := tmp) h rfl rfl rfl rfl rfl rfl
   have p := p.alu (ns := [tmp,dst C r x,0]) (w := dst C r x) h rfl rfl rfl rfl rfl rfl
-  have p := p.alu (ns := [7168,1]) (w := rowBytes) h rfl rfl rfl rfl rfl rfl
-  have p := p.alu (ns := [7168,7]) (w := 0) h rfl rfl rfl rfl rfl rfl
+  have p := p.alu (ns := [256]) (w := 256) h rfl rfl rfl rfl rfl rfl
+  have p := p.alu (ns := [256,256]) (w := 0) h rfl rfl rfl rfl rfl rfl
+  have p := p.alu (ns := [7168,7168]) (w := 0) h rfl rfl rfl rfl rfl rfl
   have p := p.alu (ns := [0,0]) (w := 0) h rfl rfl rfl rfl rfl rfl
   have p := p.branch (w := 0) h rfl rfl rfl
-  have p := p.alu (ns := [256]) (w := 256) h rfl rfl rfl rfl rfl rfl
-  have p := p.alu (ns := [256,4]) (w := 4096) h rfl rfl rfl rfl rfl rfl
-  have p := p.alu (ns := [u,4]) (w := 16*u) h rfl rfl rfl rfl rfl (by rw [a_shl (P := 16) rfl]; omega)
-  have p := p.alu (ns := [16*u,rowBytes]) (w := 0) h rfl rfl rfl rfl rfl
-    (by rw [a_ges,row,positive32 (by decide),positive32 (by omega)]; exact ind_zero (by omega))
-  have p := p.branch (w := 0) h rfl rfl rfl
-  let y := 16*u+4096
-  have hy : y < rowBytes := by rw [row]; unfold y; omega
-  have p := p.alu (ns := [16*u,4096]) (w := y) h rfl rfl rfl rfl rfl (by rw [a_add]; unfold y; omega)
-  have p := p.alu (ns := [rowBytes,y]) (w := rowBytes) h rfl rfl rfl rfl rfl (maximum hy)
-  have p := p.alu (ns := [y,rowBytes]) (w := 1) h rfl rfl rfl rfl rfl (by rw [a_ltu]; exact ind_one (by omega))
-  have p := p.alu (ns := [1,0,1]) (w := 1) h rfl rfl rfl rfl rfl rfl
-  have p := p.alu (ns := [y,1]) (w := y+1) h rfl rfl rfl rfl rfl (by rw [a_add]; omega)
-  let rem := rowBytes-(y+1)
-  have p := p.alu (ns := [rowBytes,y+1]) (w := rem) h rfl rfl rfl rfl rfl (a_sub_nat hy (by decide))
-  have p := p.alu (ns := [rem,4096]) (w := rem/4096) h rfl rfl rfl rfl (div_ok (by decide))
-    (a_div_nat (by unfold rem; omega) (by decide))
-  let runs := if u < 128 then 3 else 2
-  have p := p.alu (ns := [rem/4096,1]) (w := runs) h rfl rfl rfl rfl rfl
-    (by rw [a_add]; unfold runs rem y; split <;> omega)
-  have p := p.alu (ns := [runs,3]) (w := runs) h rfl rfl rfl rfl rfl
-    (by unfold runs; split <;> rfl)
-  have p := p.alu (ns := [runs,3]) (w := ind (u < 128)) h rfl rfl rfl rfl rfl
-    (by unfold runs; split <;> rename_i h'
-        · rw [ind_one h']; rfl
-        · rw [ind_zero h']; rfl)
-  have p := p.branch (w := ind (u < 128)) h rfl rfl rfl
-  simp only [ind_eq,ite_not] at p
+  have p := p.alu (ns := [u]) (w := u) h rfl rfl rfl rfl rfl rfl
+  have p := p.alu (ns := [u,223]) (w := ind (¬u < 224)) h rfl rfl rfl rfl rfl
+    (by rw [a_gtu]; unfold ind; split <;> split <;> omega)
+  have p := p.branch (w := ind (¬u < 224)) h rfl rfl rfl
+  simp only [ind_eq,not_not] at p
   exact p.keep _ (by repeat' first | refine ⟨rfl,?_⟩ | trivial)
 
 end Lachesis.Dispatch.Stage

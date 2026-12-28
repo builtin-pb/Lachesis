@@ -12,7 +12,7 @@ open Front Exec Send
 open AllReduce (sharedBytes)
 variable {S : Launches} {C : Calls} {H : History S C} (D : H.Sends)
     {t w : S.Thread} {ht : t.1.val/8%6 = 1} {hw : w.1.val/8%6 = 1}
-    {d k a : Nat} {e f g : H.E}
+    {d a : Nat} {e f g : H.E}
 
 theorem only_publisher (small : w.2.2.val < 8) (pub : D.Published w hw d f)
     (l : Location) (hl : l ∈ H.X.fp f) (ni : ¬H.X.IsInit g) (write : H.X.Writes g)
@@ -29,7 +29,7 @@ theorem only_publisher (small : w.2.2.val < 8) (pub : D.Published w hw d f)
   exact (D.plan v hv).cell_record hn sm hp
 
 theorem supplied (hn : Row (S:=S) C t) (hd : d < 4) (ha : a < 8)
-    (read : D.Loaded t ht d k a e)
+    (read : D.Loaded t ht d a e)
     (idx : w.1=t.1) (cta : w.2.1.val=t.2.1.val) (lane : w.2.2.val=a) :
     ∃ f, D.Published w (by rw [idx]; exact ht) d f ∧ H.X.Cause f e ∧ H.X.fp f=H.X.fp e := by
   have hw : w.1.val/8%6 = 1 := by rw [idx]; exact ht
@@ -47,9 +47,9 @@ theorem supplied (hn : Row (S:=S) C t) (hd : d < 4) (ha : a < 8)
   · rw [(fp_own hf).trans sharedBytes.mapped,(fp_own read).trans sharedBytes.mapped,congrArg Fin.val idx,cta,lane]
 
 theorem resolve (hn : Row (S:=S) C t) (hd : d < 4) (ha : a < 8)
-    (read : D.Loaded t ht d k a e)
+    (read : D.Loaded t ht d a e)
     (idx : w.1=t.1) (cta : w.2.1.val=t.2.1.val) (lane : w.2.2.val=a) :
-    ((D.plan t ht).ptr d k a).told.own 0 =
+    ((D.plan t ht).a.ptr a).told.own 0 =
       .num ((D.plan w (by rw [idx]; exact ht)).cellValue d%2^64) := by
   obtain ⟨f,pub,before,same⟩ := D.supplied hn hd ha read idx cta lane
   unfold Loaded at read

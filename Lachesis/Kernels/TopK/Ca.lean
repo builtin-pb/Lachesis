@@ -498,32 +498,22 @@ theorem ca2868 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) (n : Nat
   induction n with
   | zero => intros; exact Calm.more'
   | succ n ih => intro a1283 a2088 a2219 a57809 a57833; round caB2868 (k := k) (t := t) F  (T2868 (k := k) (t := t) F  n) ih a1283 a2088 a2219 a57809 a57833
-theorem ca2853 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) : ∀ (a1283 a2087 a2088 a2149 : Nat), Calm e (T2853 (k := k) (t := t) F  a1283 a2087 a2088 a2149) := by
+theorem ca2853 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) : ∀ (a1283 a2087 a2088 a67970 : Nat), Calm e (T2853 (k := k) (t := t) F  a1283 a2087 a2088 a67970) := by
   intros; calm
-theorem ca2846 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) (rec0 : Nat → Nat → Nat → Nat → Nat → Nat → Nat → Tree) (hrec0 : ∀ (a1283 a2086 a2087 a2088 a2149 a2174 a57808 : Nat), Calm e (rec0 a1283 a2086 a2087 a2088 a2149 a2174 a57808)) : ∀ (a1283 a2086 a2087 a2088 a2149 a2174 a57808 : Nat), Calm e (T2846 (k := k) (t := t) F rec0 a1283 a2086 a2087 a2088 a2149 a2174 a57808) := by
+theorem caB39609 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) (rec0 : Nat → Nat → Nat → Nat → Nat → Nat → Nat → Tree) (hrec0 : ∀ (a62748 a67906 a67907 a67908 a67970 a67976 a67994 : Nat), Calm e (rec0 a62748 a67906 a67907 a67908 a67970 a67976 a67994)) : ∀ (a62748 a67906 a67907 a67908 a67970 a67976 a67994 : Nat), Calm e (B39609 (k := k) (t := t) F rec0 a62748 a67906 a67907 a67908 a67970 a67976 a67994) := by
   intros; calm
-theorem ca2838 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) (rec0 : Nat → Nat → Nat → Nat → Nat → Nat → Nat → Tree) (hrec0 : ∀ (a1283 a2086 a2087 a2088 a2149 a2174 a57808 : Nat), Calm e (rec0 a1283 a2086 a2087 a2088 a2149 a2174 a57808)) : ∀ (a1283 a2086 a2087 a2088 a2149 a2174 a57808 a57815 : Nat), Calm e (T2838 (k := k) (t := t) F rec0 a1283 a2086 a2087 a2088 a2149 a2174 a57808 a57815) := by
-  intros; calm
-theorem ca2830 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) (rec0 : Nat → Nat → Nat → Nat → Nat → Nat → Nat → Tree) (hrec0 : ∀ (a1283 a2086 a2087 a2088 a2149 a2174 a57808 : Nat), Calm e (rec0 a1283 a2086 a2087 a2088 a2149 a2174 a57808)) : ∀ (a1283 a2086 a2087 a2088 a2149 a2174 a57808 a57815 : Nat), Calm e (T2830 (k := k) (t := t) F rec0 a1283 a2086 a2087 a2088 a2149 a2174 a57808 a57815) := by
-  intros; calm
-theorem ca2822 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) (rec0 : Nat → Nat → Nat → Nat → Nat → Nat → Nat → Tree) (hrec0 : ∀ (a1283 a2086 a2087 a2088 a2149 a2174 a57808 : Nat), Calm e (rec0 a1283 a2086 a2087 a2088 a2149 a2174 a57808)) : ∀ (a1283 a2086 a2087 a2088 a2149 a2174 a57808 a57815 : Nat), Calm e (T2822 (k := k) (t := t) F rec0 a1283 a2086 a2087 a2088 a2149 a2174 a57808 a57815) := by
-  intros; calm
-theorem caB2815 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) (rec0 : Nat → Nat → Nat → Nat → Nat → Nat → Nat → Tree) (hrec0 : ∀ (a1283 a2086 a2087 a2088 a2149 a2174 a57808 : Nat), Calm e (rec0 a1283 a2086 a2087 a2088 a2149 a2174 a57808)) : ∀ (a1283 a2086 a2087 a2088 a2149 a2174 a57808 : Nat), Calm e (B2815 (k := k) (t := t) F rec0 a1283 a2086 a2087 a2088 a2149 a2174 a57808) := by
-  intros; calm
-theorem ca2815 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) (n : Nat) : ∀ (a1283 a2086 a2087 a2088 a2149 a2174 a57808 : Nat), Calm e (T2815 (k := k) (t := t) F  n a1283 a2086 a2087 a2088 a2149 a2174 a57808) := by
+theorem ca39609 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) (n : Nat) : ∀ (a62748 a67906 a67907 a67908 a67970 a67976 a67994 : Nat), Calm e (T39609 (k := k) (t := t) F  n a62748 a67906 a67907 a67908 a67970 a67976 a67994) := by
   induction n with
   | zero => intros; exact Calm.more'
-  | succ n ih => intro a1283 a2086 a2087 a2088 a2149 a2174 a57808; round caB2815 (k := k) (t := t) F  (T2815 (k := k) (t := t) F  n) ih a1283 a2086 a2087 a2088 a2149 a2174 a57808
-theorem ca2807 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) : ∀ (a1283 a2086 a2087 a2088 a2149 a2150 a2153 a2156 : Nat), Calm e (T2807 (k := k) (t := t) F  a1283 a2086 a2087 a2088 a2149 a2150 a2153 a2156) := by
+  | succ n ih => intro a62748 a67906 a67907 a67908 a67970 a67976 a67994; round caB39609 (k := k) (t := t) F  (T39609 (k := k) (t := t) F  n) ih a62748 a67906 a67907 a67908 a67970 a67976 a67994
+theorem ca2807 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) : ∀ (a1283 a2086 a2087 a2088 a2149 a2153 a2156 : Nat), Calm e (T2807 (k := k) (t := t) F  a1283 a2086 a2087 a2088 a2149 a2153 a2156) := by
   intros; calm
-theorem ca2802 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) (rec0 : Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Tree) (hrec0 : ∀ (a1283 a2086 a2087 a2088 a2149 a2150 a2153 a2156 a57819 : Nat), Calm e (rec0 a1283 a2086 a2087 a2088 a2149 a2150 a2153 a2156 a57819)) : ∀ (a1283 a2086 a2087 a2088 a2149 a2150 a2153 a2156 a2163 a57819 : Nat), Calm e (T2802 (k := k) (t := t) F rec0 a1283 a2086 a2087 a2088 a2149 a2150 a2153 a2156 a2163 a57819) := by
+theorem caB39589 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) (rec0 : Nat → Nat → Nat → Nat → Nat → Nat → Nat → Tree) (hrec0 : ∀ (a62748 a67906 a67907 a67908 a67969 a67976 a67980 : Nat), Calm e (rec0 a62748 a67906 a67907 a67908 a67969 a67976 a67980)) : ∀ (a62748 a67906 a67907 a67908 a67969 a67976 a67980 : Nat), Calm e (B39589 (k := k) (t := t) F rec0 a62748 a67906 a67907 a67908 a67969 a67976 a67980) := by
   intros; calm
-theorem caB2795 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) (rec0 : Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Tree) (hrec0 : ∀ (a1283 a2086 a2087 a2088 a2149 a2150 a2153 a2156 a57819 : Nat), Calm e (rec0 a1283 a2086 a2087 a2088 a2149 a2150 a2153 a2156 a57819)) : ∀ (a1283 a2086 a2087 a2088 a2149 a2150 a2153 a2156 a57819 : Nat), Calm e (B2795 (k := k) (t := t) F rec0 a1283 a2086 a2087 a2088 a2149 a2150 a2153 a2156 a57819) := by
-  intros; calm
-theorem ca2795 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) (n : Nat) : ∀ (a1283 a2086 a2087 a2088 a2149 a2150 a2153 a2156 a57819 : Nat), Calm e (T2795 (k := k) (t := t) F  n a1283 a2086 a2087 a2088 a2149 a2150 a2153 a2156 a57819) := by
+theorem ca39589 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) (n : Nat) : ∀ (a62748 a67906 a67907 a67908 a67969 a67976 a67980 : Nat), Calm e (T39589 (k := k) (t := t) F  n a62748 a67906 a67907 a67908 a67969 a67976 a67980) := by
   induction n with
   | zero => intros; exact Calm.more'
-  | succ n ih => intro a1283 a2086 a2087 a2088 a2149 a2150 a2153 a2156 a57819; round caB2795 (k := k) (t := t) F  (T2795 (k := k) (t := t) F  n) ih a1283 a2086 a2087 a2088 a2149 a2150 a2153 a2156 a57819
+  | succ n ih => intro a62748 a67906 a67907 a67908 a67969 a67976 a67980; round caB39589 (k := k) (t := t) F  (T39589 (k := k) (t := t) F  n) ih a62748 a67906 a67907 a67908 a67969 a67976 a67980
 theorem ca2773 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) : ∀ (a1283 a2086 a2087 a2088 : Nat), Calm e (T2773 (k := k) (t := t) F  a1283 a2086 a2087 a2088) := by
   intros; calm
 theorem ca2766 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) : ∀ (a1283 a2086 a2087 a2088 a2139 a2141 : Nat), Calm e (T2766 (k := k) (t := t) F  a1283 a2086 a2087 a2088 a2139 a2141) := by
@@ -1109,8 +1099,6 @@ theorem ca12078 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) : ∀ (
 theorem ca12048 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) : ∀ (a9655 a9656 a9657 a9679 a9682 a9690 a9691 a9695 a9756 a9757 a52845 a53306 a53927 a53930 : Nat), Calm e (T12048 (k := k) (t := t) F  a9655 a9656 a9657 a9679 a9682 a9690 a9691 a9695 a9756 a9757 a52845 a53306 a53927 a53930) := by
   intros; calm
 theorem ca12019 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) : ∀ (a9655 a9656 a9657 a9679 a9682 a9690 a9691 a9695 a9756 a9757 a9865 a9868 a52845 a53306 a53927 : Nat), Calm e (T12019 (k := k) (t := t) F  a9655 a9656 a9657 a9679 a9682 a9690 a9691 a9695 a9756 a9757 a9865 a9868 a52845 a53306 a53927) := by
-  intros; calm
-theorem ca35219 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) : ∀ (a62748 a62752 a62754 a63108 a63161 a63176 a63753 a63760 a63761 a63763 a63766 a63769 a63778 a63779 a64077 a64085 : Nat), Calm e (T35219 (k := k) (t := t) F  a62748 a62752 a62754 a63108 a63161 a63176 a63753 a63760 a63761 a63763 a63766 a63769 a63778 a63779 a64077 a64085) := by
   intros; calm
 theorem ca11954 {k : KLaunch} {t : Thread k} {e : Env Reg Loc} (F : Nat) : ∀ (a9655 a9656 a9657 a9679 a9682 a9690 a9691 a9695 a9756 a9757 a9865 a9868 a9875 a9876 a52845 a53306 a53927 : Nat), Calm e (T11954 (k := k) (t := t) F  a9655 a9656 a9657 a9679 a9682 a9690 a9691 a9695 a9756 a9757 a9865 a9868 a9875 a9876 a52845 a53306 a53927) := by
   intros; calm

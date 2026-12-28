@@ -13,7 +13,7 @@ variable {S : Launches} {C : Calls} {t : S.Thread} {allow : Record → Prop}
     {i m x u y : Nat} {a : Routes} {v : Told}
 
 def voted (x u y : Nat) (a : Routes) (v : Told) : Regs :=
-  (55,mask v)::indexed x u y a
+  (57,mask v)::indexed x u y a
 
 def countWrite (κ x : Nat) (v : Told) :=
   writeVec (sharedVec κ x countName 0 4 1) .weak 4 [number v]
@@ -24,7 +24,7 @@ def publishCount (κ x u i : Nat) (v : Told) : Actions :=
   if u = 0 then [(i+3,countWrite κ x v)] else []
 
 def voteAt (t : S.Thread) (u i : Nat) (a : Routes) (v : Told) : Actions :=
-  [(i+2,ballot (S:=S) t 1 Site.combineVote (ind (a.active u)) v)]
+  [(i+2,ballot (S:=S) t 0 Site.combineVote (ind (a.active u)) v)]
 
 private theorem tests (ha : a.Valid m) (hm : m ≤ 16384) (u : Nat) :
     AluOp.apply (.setp .gt 32 true) [a.ticket u,invalid] = ind (a.active u) ∧
@@ -39,8 +39,8 @@ private theorem tests (ha : a.Valid m) (hm : m ≤ 16384) (u : Nat) :
 
 theorem ballot_mask (h : OfText (S.prog.env t) combineText.line Site.combineEnd 0)
     (meet : AllowsMeet allow) (ha : a.Valid m) (hm : m ≤ 16384)
-    (p : T.Walk i i 70 1 (indexed x u y a) []) :
-    ∃ v, T.Walk i (i+3) 73 2 (voted x u y a v) (voteAt (S:=S) t u i a v) := by
+    (p : T.Walk i i 70 0 (indexed x u y a) []) :
+    ∃ v, T.Walk i (i+3) 73 1 (voted x u y a v) (voteAt (S:=S) t u i a v) := by
   have p := p.alu (ns:=[a.ticket u,invalid]) (w:=ind (a.active u)) h rfl rfl rfl rfl rfl
     (tests ha hm u).1
   have p := p.alu (ns:=[invalid]) (w:=invalid) h rfl rfl rfl rfl rfl rfl
@@ -52,8 +52,8 @@ theorem ballot_mask (h : OfText (S.prog.env t) combineText.line Site.combineEnd 
 theorem write_count (H : History S C)
     (h : OfText (S.prog.env t) combineText.line Site.combineEnd 0)
     (hc : t.1.val/8%6 = 5) (hu : u < 32)
-    (p : T.Walk i i 73 2 (voted x u y a v) []) :
-    T.Walk i (countDone i u) 77 2 (voted x u y a v)
+    (p : T.Walk i i 73 1 (voted x u y a v) []) :
+    T.Walk i (countDone i u) 77 1 (voted x u y a v)
       (publishCount t.1.val t.2.1.val u i v) := by
   have p := p.alu (ns:=[u,0]) (w:=ind (u ≠ 0)) h rfl rfl rfl rfl rfl
     (by rw [setp_s32 (by omega) (by decide)]; simp [Cmp.test,ind])
@@ -70,8 +70,8 @@ theorem write_count (H : History S C)
 
 theorem branch_active (h : OfText (S.prog.env t) combineText.line Site.combineEnd 0)
     (ha : a.Valid m) (hm : m ≤ 16384)
-    (p : T.Walk i i 77 2 (voted x u y a v) []) :
-    T.Walk i (i+2) (if a.active u then 79 else 99) 2 (voted x u y a v) [] := by
+    (p : T.Walk i i 77 1 (voted x u y a v) []) :
+    T.Walk i (i+2) (if a.active u then 79 else 99) 1 (voted x u y a v) [] := by
   have p := p.alu (ns:=[a.ticket u,0]) (w:=ind (¬a.active u)) h rfl rfl rfl rfl rfl
     (tests ha hm u).2
   have p := p.branch (w:=ind (¬a.active u)) h rfl rfl rfl

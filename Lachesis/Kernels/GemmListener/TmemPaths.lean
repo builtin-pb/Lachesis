@@ -78,12 +78,12 @@ theorem after (R : W.Right) (D : W.Do t i x j y b) (F : W.Do t i' x0 j' (.fence 
   path_after F.ev (do_po R D F (.inl h1)) (do_po R F D' (.inl h2)) (D'.tc.trans hy') (not_allocator (D.tc.trans hy))
 
 /-- **The warp that allocates meets behind the allocation**: whoever goes on has come after every lane. -/
-theorem met_ (R : W.Right) (D : W.Do t i x j y e) (hw : wp t = 0) (hx : (op 792 (m0 0 + 1) .wbar).lt x) :
-    ∃ i' q v, W.Do t i' (op 792 (m0 0 + 1) .wbar) 1 (.acc ⟨[.meet t.1 0 full (m0 0 + 1)], .read (.strong .acquire .cta) (.wait (.reached 32)) v⟩) q ∧
-      ∀ u : Thread k, u.1 = t.1 → wp u = 0 → ∃ n m a b, W.Do u n (op 792 (m0 0 + 1) .wbar) m (.acc b) a ∧ tcEv (.acc b) = false ∧ W.H.BasePath a q := by
-  have hmem : op 792 (m0 0 + 1) .wbar ∈ W.prog t := in_before (by unfold before; rw [hw]; exact .tail _ (.head _))
+theorem met_ (R : W.Right) (D : W.Do t i x j y e) (hw : wp t = 0) (hx : (op 819 (m0 0 + 1) .wbar).lt x) :
+    ∃ i' q v, W.Do t i' (op 819 (m0 0 + 1) .wbar) 1 (.acc ⟨[.meet t.1 0 full (m0 0 + 1)], .read (.strong .acquire .cta) (.wait (.reached 32)) v⟩) q ∧
+      ∀ u : Thread k, u.1 = t.1 → wp u = 0 → ∃ n m a b, W.Do u n (op 819 (m0 0 + 1) .wbar) m (.acc b) a ∧ tcEv (.acc b) = false ∧ W.H.BasePath a q := by
+  have hmem : op 819 (m0 0 + 1) .wbar ∈ W.prog t := in_before (by unfold before; rw [hw]; exact .tail _ (.head _))
   obtain ⟨i', q, _, ⟨v, rfl⟩, Q⟩ := D.earlier R (j' := 1) (S := fun y => ∃ v, y = .acc ⟨[.meet t.1 0 full (m0 0 + 1)], .read (.strong .acquire .cta) (.wait (.reached 32)) v⟩) hmem (fun h => by cases h) hx fun h0 hf h => by
-    change Did k d t.1 (wp t) (ln t) 792 (m0 0 + 1) .wbar _ _ _ _ at h
+    change Did k d t.1 (wp t) (ln t) 819 (m0 0 + 1) .wbar _ _ _ _ at h
     rw [hw] at h
     cases h with
     | wbar => exact ⟨0, _, rfl, _, rfl⟩
@@ -97,11 +97,11 @@ theorem met_ (R : W.Right) (D : W.Do t i x j y e) (hw : wp t = 0) (hx : (op 792 
   exact ⟨n, m, a, _, A, rfl, (hs rfl).base (not_restrictedFence_acc A.ev) (not_restrictedFence_acc Q.ev)⟩
 
 /-- **Barrier 6**: a warp that stores comes after the lane that made the allocation. -/
-theorem six (R : W.Right) (D : W.Do t i x j y e) (hw : 4 ≤ wp t) (hx : (op 1049 (m0 (wp t)) (.barSync 6 160)).lt x) (hu : u.1.val = t.1.val) (hu0 : wp u = 0 ∧ ln u = 0) :
-    ∃ i' q b, W.Do t i' (op 1049 (m0 (wp t)) (.barSync 6 160)) 3 (.acc b) q ∧ tcEv (.acc b) = false ∧ ∃ n m a b, W.Do u n (op 795 (m0 0 + 2) (.barArr 6 160)) m (.acc b) a ∧ tcEv (.acc b) = false ∧ W.H.BasePath a q := by
-  have hmem : op 1049 (m0 (wp t)) (.barSync 6 160) ∈ W.prog t := in_before (by unfold before; rw [ite_eq_right (by omega), ite_eq_left hw]; exact .head _)
+theorem six (R : W.Right) (D : W.Do t i x j y e) (hw : 4 ≤ wp t) (hx : (op 1094 (m0 (wp t)) (.barSync 6 160)).lt x) (hu : u.1.val = t.1.val) (hu0 : wp u = 0 ∧ ln u = 0) :
+    ∃ i' q b, W.Do t i' (op 1094 (m0 (wp t)) (.barSync 6 160)) 3 (.acc b) q ∧ tcEv (.acc b) = false ∧ ∃ n m a b, W.Do u n (op 822 (m0 0 + 2) (.barArr 6 160)) m (.acc b) a ∧ tcEv (.acc b) = false ∧ W.H.BasePath a q := by
+  have hmem : op 1094 (m0 (wp t)) (.barSync 6 160) ∈ W.prog t := in_before (by unfold before; rw [ite_eq_right (by omega), ite_eq_left hw]; exact .head _)
   obtain ⟨i', q, _, ⟨p, v, rfl⟩, Q⟩ := D.earlier R (j' := 3) (S := fun y => ∃ p v, y = .acc ⟨[.bar t.1 6], .read (.strong .acquire .cta) (.wait (.past p)) v⟩) hmem (fun h => by cases h) hx fun h0 hf h => by
-    change Did k d t.1 (wp t) (ln t) 1049 _ (.barSync 6 160) _ _ _ _ at h
+    change Did k d t.1 (wp t) (ln t) 1094 _ (.barSync 6 160) _ _ _ _ at h
     cases h with
     | barSync => exact ⟨0, _, rfl, _, _, rfl⟩
     | bad => simp [StepOut.fails] at hf
@@ -125,11 +125,11 @@ theorem wait_there (R : W.Right) (D : W.Do t i x j y e) {o : Nat} {od : Bool} {r
   obtain ⟨v, q, Q⟩ := O.wait ha; exact ⟨i', q, v, Q⟩
 
 /-- **The sums are there**: behind its wait in square `v` a thread that stores comes after the commit of each square before, up to `v`, of its accumulator. -/
-theorem summed (R : W.Right) (D : W.Do t i x j y e) (hw : 4 ≤ wp t) (hv : v < W.sq (clu t)) (hx : x.v = v + 1 ∧ (0 < x.j ∨ 1376 < x.i)) :
-    ∃ i' x0 q b, W.Do t i' x0 1 (.acc b) q ∧ (x0.v = v + 1 ∧ x0.j = 0 ∧ x0.i = 1376) ∧ tcEv (.acc b) = false ∧
-      ∀ v' ≤ v, v' % 4 = v % 4 → ∃ u n xc i0 a, u.1.val = fst k t.1 ∧ wp u = 0 ∧ ln u = chosen k u.1 0 ∧ (xc.v = v' + 1 ∧ xc.j = steps k + 1 ∧ xc.i = 976) ∧ W.Do u n xc 0 (.issue .commit) i0 ∧ (∃ up vv, W.H.ev a = .unit i0 (.signal (mb t.1 (tfullAt (v % 4))) up vv)) ∧ W.H.BasePath a q := by
+theorem summed (R : W.Right) (D : W.Do t i x j y e) (hw : 4 ≤ wp t) (hv : v < W.sq (clu t)) (hx : x.v = v + 1 ∧ (0 < x.j ∨ 1423 < x.i)) :
+    ∃ i' x0 q b, W.Do t i' x0 1 (.acc b) q ∧ (x0.v = v + 1 ∧ x0.j = 0 ∧ x0.i = 1423) ∧ tcEv (.acc b) = false ∧
+      ∀ v' ≤ v, v' % 4 = v % 4 → ∃ u n xc i0 a, u.1.val = fst k t.1 ∧ wp u = 0 ∧ ln u = chosen k u.1 0 ∧ (xc.v = v' + 1 ∧ xc.j = steps k + 1 ∧ xc.i = 1021) ∧ W.Do u n xc 0 (.issue .commit) i0 ∧ (∃ up vv, W.H.ev a = .unit i0 (.signal (mb t.1 (tfullAt (v % 4))) up vv)) ∧ W.H.BasePath a q := by
   obtain ⟨⟨m, hm⟩, -⟩ := in_store (k := k) (c := t.1) (l := ln t) (W := el t) (a := W.ans (clu t)) hw hv
-  obtain ⟨i', q, vq, Q⟩ := wait_there R D (x0 := ⟨v + 1, 0, 1376, m, .wait (tfullAt (v % 4)) (odd (v / 4 + 1)) .acquire .cta, false⟩) hm rfl rfl (by unfold Entry.lt; simp only; omega)
+  obtain ⟨i', q, vq, Q⟩ := wait_there R D (x0 := ⟨v + 1, 0, 1423, m, .wait (tfullAt (v % 4)) (odd (v / 4 + 1)) .acquire .cta, false⟩) hm rfl rfl (by unfold Entry.lt; simp only; omega)
   refine ⟨i', _, q, _, Q, ⟨rfl, rfl, rfl⟩, rfl, fun v' hv' h4 => ?_⟩
   have hq : W.bars.wait (.tfull t.1 (v % 4)) (v / 4 + 1) q := ⟨⟨t.1.isLt, by omega⟩, t, i', _, 1, _, _, _, Q, rfl, hw, by simp, by simp only; omega⟩
   obtain ⟨a, u, n, xa, i0, -, ⟨h1, h2, h3, h4', h5, -, ds, h6⟩, h7, h8⟩ := reached R hq (n := v' / 4) (p := 0) (by omega) (by change 0 < 1; decide)
@@ -177,7 +177,7 @@ theorem reader_ext (W : World k d E) (h0 : bl k t.1 0 = bl k u.1 0) (hl : lead (
 
 /-- **The loads are over**: whoever has waited at `tempty` for the readers of square `v` has observed the arrival there of each thread of the pair that stores. -/
 theorem read_over (R : W.Right) (hq : W.bars.wait (.tempty t.1 (v % 4)) m q) (hj : v / 4 < m) {us : Use .thread} {vq : Val} (Q : W.Do t i x0 j (.acc ⟨mb t.1 (temptyAt (v % 4)), .read (.strong .relaxed .cluster) us vq⟩) q) (hu : fst k u.1 = t.1) (hw : 4 ≤ wp u) :
-    ∃ n xr b a, W.Do u n xr 0 (.acc b) a ∧ (xr.v = v + 1 ∧ xr.j = 0 ∧ xr.i = 1715) ∧ v < W.sq (clu u) ∧ W.H.Obs a q := by
+    ∃ n xr b a, W.Do u n xr 0 (.acc b) a ∧ (xr.v = v + 1 ∧ xr.j = 0 ∧ xr.i = 1762) ∧ v < W.sq (clu u) ∧ W.H.Obs a q := by
   have h1 := ln_lt u; have h2 := W.set.wp_lt u
   have hr := rk_fst W.set u.1.isLt
   rw [hu] at hr
@@ -192,11 +192,11 @@ theorem read_over (R : W.Right) (hq : W.bars.wait (.tempty t.1 (v % 4)) m q) (hj
   exact ⟨n, xr, _, a, A, hp, hv2, h11 (moral A.ev Q.ev rfl rfl h12)⟩
 
 /-- **The other block is done**: whoever has waited at `gone` has observed the arrival there of each lane of the other block's warp that multiplies. -/
-theorem gone_ (R : W.Right) (D : W.Do t i x j y e) (hw : wp t = 0) (hx : x.v = W.sq (clu t) + 1 ∧ (0 < x.j ∨ 1034 < x.i)) (hu : u.1.val = oth k t.1) (hu0 : wp u = 0) :
-    ∃ i' x0 q v0, W.Do t i' x0 1 (.acc ⟨mb t.1 doneAt, .read (.strong .acquire .cluster) (.wait (.parity (odd 1))) v0⟩) q ∧ (x0.v = W.sq (clu t) + 1 ∧ x0.j = 0 ∧ x0.i = 1034) ∧
-      ∃ n xg b a, W.Do u n xg 0 (.acc b) a ∧ (xg.v = W.sq (clu t) + 1 ∧ xg.j = 0 ∧ xg.i = if rk k u.1 % 2 = 0 then 1041 else 1028) ∧ W.H.Obs a q := by
+theorem gone_ (R : W.Right) (D : W.Do t i x j y e) (hw : wp t = 0) (hx : x.v = W.sq (clu t) + 1 ∧ (0 < x.j ∨ 1078 < x.i)) (hu : u.1.val = oth k t.1) (hu0 : wp u = 0) :
+    ∃ i' x0 q v0, W.Do t i' x0 1 (.acc ⟨mb t.1 doneAt, .read (.strong .acquire .cluster) (.wait (.parity (odd 1))) v0⟩) q ∧ (x0.v = W.sq (clu t) + 1 ∧ x0.j = 0 ∧ x0.i = 1078) ∧
+      ∃ n xg b a, W.Do u n xg 0 (.acc b) a ∧ (xg.v = W.sq (clu t) + 1 ∧ xg.j = 0 ∧ xg.i = if rk k u.1 % 2 = 0 then 1086 else 1073) ∧ W.H.Obs a q := by
   obtain ⟨-, -, ⟨m, hm⟩, -⟩ := in_end (k := k) (c := t.1) (l := ln t) (W := el t) (a := W.ans (clu t)) (V := W.sq (clu t)) hw
-  obtain ⟨i', q, vq, Q⟩ := wait_there R D (x0 := ⟨W.sq (clu t) + 1, 0, 1034, m, .wait doneAt (odd 1) .acquire .cluster, false⟩) hm rfl rfl (by unfold Entry.lt; simp only; omega)
+  obtain ⟨i', q, vq, Q⟩ := wait_there R D (x0 := ⟨W.sq (clu t) + 1, 0, 1078, m, .wait doneAt (odd 1) .acquire .cluster, false⟩) hm rfl rfl (by unfold Entry.lt; simp only; omega)
   refine ⟨i', _, q, vq, Q, ⟨rfl, rfl, rfl⟩, ?_⟩
   have hq : W.bars.wait (.gone t.1) 1 q := ⟨t.1.isLt, t, i', _, 1, _, _, _, Q, rfl, hw, rfl⟩
   obtain ⟨a, u', n, xg, i0, -, ⟨h3, h4, -, h5, h6, wr, sc, h9⟩, h10, h11⟩ := reached R hq (n := 0) (p := ln u) (by decide) (by have := ln_lt u; change _ < 32; exact this)

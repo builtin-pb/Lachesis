@@ -158,7 +158,7 @@ theorem alloc_step {env : Env Reg Loc} {s : State} {a e : Src Reg} {A r : Nat} {
           | some _ => rfl
 
 /-- The allocation. -/
-theorem Go.alloc (h : Setup k d) {ph q mm p : Nat} {a e : Src Reg} (hp : Nat.blt pc 1465 = true) (hc : line pc = (none, .alloc a e)) (hm : mm = m) (e1 : p = pc) (ha : opd (win t) b a = some (adr t.1 ptrAt)) (he : opd (win t) b e = some 512)
+theorem Go.alloc (h : Setup k d) {ph q mm p : Nat} {a e : Src Reg} (hp : Nat.blt pc 1753 = true) (hc : line pc = (none, .alloc a e)) (hm : mm = m) (e1 : p = pc) (ha : opd (win t) b a = some (adr t.1 ptrAt)) (he : opd (win t) b e = some 512)
     (cont : Go k d t n (pc + 1) (m + 1) cl b F) : Go k d t (n + 1) pc m cl b (⟨ph, q, mm, .alloc p⟩ :: F) := by
   subst e1
   have hl4 := four h t (show ptrAt + 4 ≤ smBytes by decide) (show ptrAt % 4 = 0 by decide)
@@ -233,7 +233,7 @@ theorem dealloc_step {env : Env Reg Loc} {s : State} {a e : Src Reg} {mine : Fp}
   simp only [Instr.step, ha, he, show nUnits 512 = some 16 from rfl, hal, hs', hp, hr, Env.peerWait, Option.bind_eq_bind, Option.bind_some, tcStep]
   cases env.leads <;> cases (pick.num 0 != 0) <;> rfl
 
-theorem Go.dealloc (h : Setup k d) {ph q mm p : Nat} {a e : Src Reg} (hp : Nat.blt pc 1465 = true) (hc : line pc = (none, .dealloc a e)) (hm : mm = m) (e1 : p = pc) (ha : opd (win t) b a = some 0) (he : opd (win t) b e = some 512)
+theorem Go.dealloc (h : Setup k d) {ph q mm p : Nat} {a e : Src Reg} (hp : Nat.blt pc 1753 = true) (hc : line pc = (none, .dealloc a e)) (hm : mm = m) (e1 : p = pc) (ha : opd (win t) b a = some 0) (he : opd (win t) b e = some 512)
     (cont : Go k d t n (pc + 1) (m + 1) cl b F) : Go k d t (n + 1) pc m cl b (⟨ph, q, mm, .dealloc p⟩ :: F) := by
   subst e1
   have key (s : State) (hs' : At s p m cl b) (told : Told) (pick : Pick) := dealloc_step (hs'.kn.opd (h.text t) ha) (hs'.kn.opd (h.text t) he) (span_all (k := k) (d := d) (t := t)) (pair_eq h) (side_eq h) (alloc_eq h) told pick

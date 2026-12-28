@@ -5,7 +5,7 @@ import Kernels.MoeDispatch.Choice.Times
 namespace Lachesis.Dispatch.Send.Plan
 open Front
 variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread}
-    {P : H.Prefix t (fun _ => True)} {j r n z u : Nat}
+    {P : H.Prefix t (Router.PairSupplied (S:=S) t.1)} {j r n z u : Nat}
     (p : Plan P j r n z u) (hn : n ≠ 0) (hu : u < 8)
 
 include hn hu in

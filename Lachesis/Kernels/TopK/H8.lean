@@ -6,13 +6,16 @@ namespace Lachesis.TopK
 open Front
 noncomputable section
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
 /-- `T` goes on as `T'`, or does so once it is told where its place in another block lies. -/
 def Mp (e : Env Reg Loc) (T T' : Tree) : Prop := T = T' ∨ ∃ a r K m, T = told a r K ∧ e.mapa a r = some m ∧ m < 2 ^ 27 ∧ K m = T'
+omit [Behind] in
 theorem Mp.free {e : Env Reg Loc} {M1 : Mem} {I1 R A : Loc → Prop} {x : Fp} {B r : Nat} {T T' : Tree} (h : Mp e T T') (hT : Free e M1 I1 R A x B r T') : Free e M1 I1 R A x B r T := by
   rcases h with rfl | ⟨a, r', K, y, rfl, h1, h2, rfl⟩
   · exact hT
   · exact Free.told h1 h2 hT
+omit [Behind] in
 theorem Mp.run {e : Nat → Env Reg Loc} {M : Mem} {rd : Nat → Loc → Prop} {q n : Nat} {Q : List Eff → Tree → Prop} {es : List Eff} {T T' : Tree} (h : Mp (e q) T T') (hT : Lw e M rd q Q n es T') : Lw e M rd q Q (n + 2) es T := by
   rcases h with rfl | ⟨a, r', K, y, rfl, h1, h2, rfl⟩
   · exact hT.mono (by omega)
@@ -21,6 +24,7 @@ theorem Mp.run {e : Nat → Env Reg Loc} {M : Mem} {rd : Nat → Loc → Prop} {
 /-- A word added up over eight lanes, in three exchanges from line `s` on, and stored where it was. -/
 def sm1 (s ad q : Nat) (K : Tree) : Tree := .act (.ld .cluster 4 1 ad) fun a => bf s 4 q (a.getD 0 0) fun x => bf (s + 2) 2 q x fun x => bf (s + 4) 1 q x fun x => .act (.st .cluster 4 ad [x]) fun _ => K
 
+omit [Behind] in
 theorem sum_eight {f : Nat → Nat} {q : Nat} {x0 x1 x2 : Nat → Nat} (hq : q < 32) (h0 : ∀ q' < 32, q' / 8 = q / 8 → x0 q' = f (q' % 8)) (h1 : ∀ q, x1 q = x0 q + x0 (q ^^^ 4)) (h2 : ∀ q, x2 q = x1 q + x1 (q ^^^ 2)) :
     x2 q + x2 (q ^^^ 1) = f 0 + f 1 + f 2 + f 3 + f 4 + f 5 + f 6 + f 7 := by
   rw [← bfly_sum (f := f) (q := q % 8) (by omega)]

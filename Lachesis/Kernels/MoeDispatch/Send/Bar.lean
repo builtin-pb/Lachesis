@@ -11,7 +11,7 @@ same two CTA ordinals for all 256 threads. -/
 namespace Lachesis.Dispatch.Send.Plan
 open Front Warp
 variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread}
-    {P : H.Prefix t (fun _ => True)} {j r n z u i m : Nat}
+    {P : H.Prefix t (Router.PairSupplied (S:=S) t.1)} {j r n z u i m : Nat}
     (p : Plan P j r n z u) (hn : n ≠ 0)
 include hn
 

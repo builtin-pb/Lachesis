@@ -41,17 +41,17 @@ theorem stage_from (R : W.Right) (hc : c < k.nctas) (hp : 33792 ≤ p) (T : Stg.
 def Prod (W : World k d E) (c v n : Nat) (e : E) : Prop := ∃ (t : Thread k) (i : Nat) (x : Entry) (rc : Rec) (b0 : Access Loc Nat .unit) (i0 : E) (b1 : Access Loc E .unit) (s : Nat) (acc : Bool) (q z : Nat),
   W.Unit t i x rc (rk k c % 2) (.mma (128 * (v % 4)) (256, 128)) b0 i0 e b1 ∧ x.act = .mma s (v % 4) acc q ∧ t.1.val = fst k c ∧ x.v = v + 1 ∧ 4 * x.j + q = n + 4 ∧ b1.op = .write .weak z
 
-theorem prod_mem {l0 L V : Nat} {a : Nat → Nat} {q : Nat} (hr : rk k c % 2 = 0) (hv : v < V) (hj : j < steps k) (hq : q < 4) : ∃ m s acc, (⟨v + 1, j + 1, 894 + 19 * q, m, .mma s (v % 4) acc q, true⟩ : Entry) ∈ acts k c 0 l0 L a V := by
+theorem prod_mem {l0 L V : Nat} {a : Nat → Nat} {q : Nat} (hr : rk k c % 2 = 0) (hv : v < V) (hj : j < steps k) (hq : q < 4) : ∃ m s acc, (⟨v + 1, j + 1, 938 + 19 * q, m, .mma s (v % 4) acc q, true⟩ : Entry) ∈ acts k c 0 l0 L a V := by
   have one {x : Entry} (h : x ∈ Stg.use1 k v j) : x ∈ acts k c 0 l0 L a V := Stg.use_mem hr hv hj h
   unfold Stg.use1 mul1 at one
   interval_cases q
-  · exact ⟨_, _, _, one (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))⟩
-  · exact ⟨_, _, _, one (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))⟩
-  · exact ⟨_, _, _, one (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))))⟩
-  · exact ⟨_, _, _, one (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))))))⟩
+  · exact ⟨_, _, _, one (List.mem_append_right _ (.tail _ (.head _)))⟩
+  · exact ⟨_, _, _, one (List.mem_append_right _ (.tail _ (.tail _ (.tail _ (.head _)))))⟩
+  · exact ⟨_, _, _, one (List.mem_append_right _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))⟩
+  · exact ⟨_, _, _, one (List.mem_append_right _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))))⟩
 
 /-- Before what the warp does later stands each product of the square, with its write of all the accumulator. -/
-theorem prod_ex (R : W.Right) (hc : c < k.nctas) {q0 r0 m0 : Nat} (D : W.Do t i x j' y e) (hw : wp t = 0) (hl : ln t = el t) (hct : t.1.val = fst k c) (hv : v < W.sq (World.clu t)) (hj : j < steps k) (hq : q0 < 4) (hx : x.v = v + 1 ∧ (j + 1 < x.j ∨ j + 1 = x.j ∧ 894 + 19 * q0 < x.i))
+theorem prod_ex (R : W.Right) (hc : c < k.nctas) {q0 r0 m0 : Nat} (D : W.Do t i x j' y e) (hw : wp t = 0) (hl : ln t = el t) (hct : t.1.val = fst k c) (hv : v < W.sq (World.clu t)) (hj : j < steps k) (hq : q0 < 4) (hx : x.v = v + 1 ∧ (j + 1 < x.j ∨ j + 1 = x.j ∧ 938 + 19 * q0 < x.i))
     (hr : r0 < 128) (hm : m0 < 128) : ∃ a, Prod W c v (4 * j + q0) a ∧ W.H.In a (.cell c r0 (128 * (v % 4) + m0)) := by
   have he : rk k t.1 % 2 = 0 := by rw [hct]; exact even_fst W.set hc
   obtain ⟨m, s, acc, hmem⟩ := prod_mem (l0 := ln t) (L := el t) (a := W.ans (World.clu t)) he hv hj hq
@@ -83,7 +83,7 @@ theorem prod_ex (R : W.Right) (hc : c < k.nctas) {q0 r0 m0 : Nat} (D : W.Do t i 
     simp only [Exec.In, Exec.fp, he1, hb]; rw [show b1.fp = accFp c (v % 4) from congrArg Access.fp hb]
     exact mem_acc.2 ⟨r0, hr, m0, hm, rfl⟩
   refine ⟨a, ?_, hla⟩
-  have same {t' : Thread k} {i' : Nat} {x' : Entry} {rc' : Rec} {n' : Nat} {c' : AsyncOp} {b0 : Access Loc Nat .unit} {i3 : E} {b2 : Access Loc E .unit} (U : W.Unit t' i' x' rc' n' c' b0 i3 a b2) : t = t' ∧ i1 = i' ∧ (⟨v + 1, j + 1, 894 + 19 * q0, m, .mma s (v % 4) acc q0, true⟩ : Entry) = x' ∧ b1 = b2 := by
+  have same {t' : Thread k} {i' : Nat} {x' : Entry} {rc' : Rec} {n' : Nat} {c' : AsyncOp} {b0 : Access Loc Nat .unit} {i3 : E} {b2 : Access Loc E .unit} (U : W.Unit t' i' x' rc' n' c' b0 i3 a b2) : t = t' ∧ i1 = i' ∧ (⟨v + 1, j + 1, 938 + 19 * q0, m, .mma s (v % 4) acc q0, true⟩ : Entry) = x' ∧ b1 = b2 := by
     obtain ⟨rfl, rfl⟩ := Event.unit.inj (he1.symm.trans U.ev)
     obtain ⟨rfl, h, -⟩ := Event.own.inj (hi2.symm.trans U.issue)
     obtain ⟨-, rfl⟩ := Prod.mk.inj h

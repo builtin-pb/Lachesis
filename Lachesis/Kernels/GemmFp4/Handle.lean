@@ -17,7 +17,7 @@ variable {ℓ : KLaunch} {issued : Thread ℓ → List (StepOut Loc)}
 def Ordered (issued : Thread ℓ → List (StepOut Loc)) (X : Exec (ids (Thread ℓ) Nat Nat Loc) E) : Prop :=
   ∀ (t : Thread ℓ) i s, Run ((ℓ.prog text.program).env t) ((ℓ.prog text.program).env t).start
     ((issued t).take i) s → (∀ r ∈ (issued t).take i, r.fails = false) →
-    (s.pc = 379 ∨ s.pc = 645) →
+    (s.pc = 367 ∨ s.pc = 650) →
     ∀ e v, X.ev e = .own t (t,i) 0 (.acc ⟨bytes t.1 hand 4,.read .weak .ret v⟩) →
       ∃ w u j k n, X.ev w = .own u (u,j) k (.acc ⟨bytes t.1 hand 4,.write .weak n⟩) ∧ X.BasePath w e
 

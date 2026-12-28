@@ -49,7 +49,7 @@ theorem demand (V : Values A.ℓ) (hi : i < D.d.arrived t A.ℓ)
       ⟨j,hit⟩ rfl).2
     exact (ini.no_shared _ _ _ _ rfl).elim
   intro n _ x u eq
-  let b := exchange_named (S:=S) t (5+n) (1006+4*n) x (source .up (tid t) (2^n) 0) u
+  let b := exchange_named (S:=S) t (5+n) (1017+4*n) x (source .up (tid t) (2^n) 0) u
   rw [← eq] at b
   have hit := b.first
   have meet : Warp.MeetR (P.recd i) _ _ _ := ⟨0,0,hit⟩
@@ -61,7 +61,7 @@ theorem demand (V : Values A.ℓ) (hi : i < D.d.arrived t A.ℓ)
 
 theorem replay (V : Values A.ℓ) {z} (tail : P.Tail z) (le : D.d.arrived t A.ℓ ≤ P.cut) :
     ∃ U : H.Prefix t (Demand V t), P.Keeps U (D.d.arrived t A.ℓ) ∧ U.Tail z ∧
-      Segment U.toTrack 0 (D.d.arrived t A.ℓ) 778 2 0 (D.d.retained t A.ℓ)
+      Segment U.toTrack 0 (D.d.arrived t A.ℓ) 782 2 0 (D.d.retained t A.ℓ)
         (headEvents t A.ℓ D.first D.block D.d) := by
   obtain ⟨U,h,s⟩ := P.replay (Demand V t) tail le (fun _ hi => D.demand V hi)
     (fun _ v => v.toIntake)

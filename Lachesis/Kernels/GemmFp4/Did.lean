@@ -42,6 +42,13 @@ theorem Did.prior (d : Did runs t p m r) (made : Made t (wins ℓ t) p') (lt : p
     (fun _ => le_rfl) (List.getElem?_eq_some_iff.mp d.row).1.le hc made lt
   exact ⟨i,r',less,row,⟨_,slot,op,spot⟩,s,z,took⟩
 
+include hx in
+theorem Did.fence {c : Fence} (D : Did runs t p m r) (call : ∀ x, callAt t p x = .fence c) : ∃ f, X.ev f = .own t (t,m) 0 (.fence c) := by
+  obtain ⟨_,_,told,pick,step⟩ := D.took
+  rw [call] at step
+  simp only [Instr.step,Option.pure_def,Option.some.injEq,Prod.mk.injEq] at step
+  exact hx.own_event (t:=t) (i:=m) (k:=0) (j:=0) (x := .fence c) (by rw [ownAt,D.row,← step.1]; rfl)
+
 include a h hr hx ad done in
 theorem did (made : Made t (wins ℓ t) p) : ∃ i r, Did runs t p i r := by
   obtain ⟨i,c,r,s,z,_,slot,op,spot,row,_,took⟩ := complete_call a h hr hx ad done made
@@ -61,7 +68,7 @@ theorem unit_call {b : Access Loc E .unit} {l : Loc} (ev : X.ev e = .unit g b) (
   exact ⟨t,_,m,r,i,j,z,⟨row,⟨_,hc,op,rfl⟩,s,f,took⟩,ne,hit,ng,eq⟩
 
 include a h hr hx ad in
-theorem Did.started {x : Ev Loc} (d : Did runs t p m r) (late : heading 156 < p)
+theorem Did.started {x : Ev Loc} (d : Did runs t p m r) (late : heading 146 < p)
     (ev : X.ev g = .own t (t,m) k x) (who : X.issueOf e = some g) (near : u / 2 = pair t) : ∃ o, X.IsThread o ∧ X.ctaOf o = u ∧ X.BaseOrBefore o e := by
   obtain ⟨c,slot,_,rfl⟩ := d.slot
   obtain ⟨o,th,home,path⟩ := starts_after a h hr hx ad slot late ev (.inr who) near

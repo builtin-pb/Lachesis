@@ -39,13 +39,13 @@ inductive Access (H : History S C) (t : S.Thread) (base n : Nat) (a : Data)
       (ev : H.X.ev e = .own t (t,i) k (.acc ⟨heapBytes t.1.val (t.1.val%8) 0 4,
         .read .weak .ret (a.flag.phase.told.own 0)⟩))
   | signal (lane : t.2.2.val < 8) (won : a.bid.chosen)
-      (pos : i = postAt base n t.2.2.val+13) (stage : k = 0)
+      (pos : i = postAt base n t.2.2.val+14) (stage : k = 0)
       (ev : H.X.ev e = .own t (t,i) k (.acc ⟨heapBytes t.1.val t.2.2.val (At.dispatch (t.1.val%8)) 4,
-        .write (.strong .relaxed .sys) (a.flag.phase.get 0%2^32)⟩))
+        .write (.strong .relaxed .sys) (a.flag.value%2^32)⟩))
   | poll {v : Val} {op : Use .thread} (lane : t.2.2.val < 8) (won : a.bid.chosen)
-      (pos : i = postAt base n t.2.2.val+23)
-      (stage : (k = 0 ∧ op = .test (.cmp .ne 32 true (a.flag.phase.get 0) true)) ∨
-        (k = 1 ∧ op = .wait (.cmp .ne 32 true (a.flag.phase.get 0) true)))
+      (pos : i = postAt base n t.2.2.val+24)
+      (stage : (k = 0 ∧ op = .test (.cmp .ne 32 true a.flag.value true)) ∨
+        (k = 1 ∧ op = .wait (.cmp .ne 32 true a.flag.value true)))
       (ev : H.X.ev e = .own t (t,i) k (.acc ⟨heapBytes t.1.val (t.1.val%8)
         (At.dispatch t.2.2.val) 4,.read (.strong .relaxed .sys) op v⟩))
 

@@ -29,7 +29,7 @@ private theorem update_position {name : E → Name (Thread ℓ) Loc}
     (role : match ix with | none => ∃ b, X.upd? e = some (.alloc b 16) | some i => X.upd? e = some (.dealloc i 0 16)) :
     ∃ (t : Thread ℓ) (m : Nat) (c : Slot), t.2.val = 0 ∧ 2 * pair t = u ∧ rank t = ix.getD 0 ∧
       (tape t (wins ℓ t))[m]? = some c ∧
-      c.spot = (if ix.isSome then farewell t 881 else grantAt) ∧ name e = .own t m 2 0 := by
+      c.spot = (if ix.isSome then farewell t 888 else grantAt) ∧ name e = .own t m 2 0 := by
   obtain ⟨t,m,c,lane,zero,pair',slot,op,site⟩ := (Window.full hx).pool_writer h a hr ad edit.real edit.writes edit.mem
   refine ⟨t,m,c,lane,pair',?_,slot,?_,?_⟩
   · rcases site with ⟨_,even,_,_,ev,_⟩ | ⟨pc,rfl|rfl,_,_,ev⟩ <;>

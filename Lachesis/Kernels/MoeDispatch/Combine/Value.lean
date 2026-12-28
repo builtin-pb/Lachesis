@@ -19,25 +19,25 @@ theorem Expected.writer
   cases expected with
   | index | rank => simp [Share,cell,heapBytes] at shared
   | count =>
-    obtain ⟨u,hk,hx,hu⟩ := first_warp H t hc (by decide : 0 < 32)
+    obtain ⟨u,hk,hx,warp,hu⟩ := map_lane H t hc (by decide : 0 < 32)
     refine ⟨u,countStep (S:=S) u,countName,0,4,hk,hx,rfl,?_⟩
     have same : forThread (S:=S) route u = forThread (S:=S) route t := by
       unfold forThread; rw [congrArg Fin.val hk,hx]
     rw [same]
-    exact .count hu
+    exact .count (by omega)
   | ptr k hk =>
     let a := forThread (S:=S) route t
     obtain ⟨live,place⟩ := picked hk
-    obtain ⟨u,id,hx,hu⟩ := first_warp H t hc ((Routes.live_lane live).trans (by decide))
+    obtain ⟨u,id,hx,warp,hu⟩ := map_lane H t hc ((Routes.live_lane live).trans (by decide))
     refine ⟨u,sourceStep (S:=S) u,sourcesName,8*k,8,id,hx,rfl,?_⟩
     have same : forThread (S:=S) route u = a := by
       unfold a forThread; rw [congrArg Fin.val id,hx]
-    have on_ : a.active u.2.2.val := by rw [hu]; exact live
-    have idx : indexOf a u.2.2.val = k := by rw [hu]; exact place
+    have on_ : a.active (u.2.2.val%32) := by rw [hu]; exact live
+    have idx : indexOf a (u.2.2.val%32) = k := by rw [hu]; exact place
     have eq := (placement on_ C (u.1.val/48) (u.1.val%8)).2
     rw [idx,congrArg Fin.val id] at eq
     have d : Deposit (S:=S) u C a (sourceStep (S:=S) u) sourcesName
-        (8*indexOf a u.2.2.val) 8 (a.ptr C (u.1.val/48) (u.1.val%8) u.2.2.val) := .ptr on_
+        (8*indexOf a (u.2.2.val%32)) 8 (a.ptr C (u.1.val/48) (u.1.val%8) (u.2.2.val%32)) := .ptr warp on_
     rw [idx,congrArg Fin.val id,eq] at d
     rw [same]
     exact d
@@ -45,16 +45,12 @@ theorem Expected.writer
 theorem Deposit.ordinal {ok : Record → Prop} {P : H.Prefix t ok}
     (d : Deposit (S:=S) t C a i name o n z) (p : Plan P a)
     (hn : active (S:=S) t C) (cut : rowsStep (S:=S) t a < P.cut) :
-    H.barIndex t i ≤ 1 ∧ ¬H.barAt t i := by
-  have lt := d.span.2.trans cut
-  constructor
-  · by_contra! h
-    obtain ⟨k,hk,arr,index⟩ := H.barIndex_before t h
-    have eq := p.before_rows hn (hk.trans lt) (hk.trans d.span.2) arr
-    rw [eq,p.initial_zero (d.span.1.trans lt)] at index
-    contradiction
-  intro arr
-  exact d.span.1.ne (p.before_rows hn lt d.span.2 arr).symm
+    H.barIndex t i ≤ 0 ∧ ¬H.barAt t i := by
+  have lt := d.span.trans cut
+  refine ⟨?_,p.before_rows hn lt d.span⟩
+  by_contra! h
+  obtain ⟨k,hk,arr,_⟩ := H.barIndex_before t h
+  exact p.before_rows hn (hk.trans lt) (hk.trans d.span) arr
 
 theorem Block.source (all : Block R t) (early : R.Through)
     (hc : t.1.val/8%6 = 5)

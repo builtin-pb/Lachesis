@@ -10,7 +10,7 @@ variable {S : Launches} {C : Calls} {σ : Stall S C} {route : Router}
 
 def AfterPoll (σ : Stall S C) (n : Nat) : Prop :=
   ∀ {t : S.Thread} {b i k y}, t.1.val/8=n → t.1.val/8%6=5 →
-    σ.X.WaitsAt σ.D b → σ.X.ev b = .own t (t,i) k y → barStep (S:=S) t ≤ i
+    σ.X.WaitsAt σ.D b → σ.X.ev b = .own t (t,i) k y → checkStep (S:=S) t ≤ i
 
 def Halt (R : Combine.Replay σ.H route) (n m : Nat) : Prop :=
   ∃ (t : S.Thread), ∃ b i k x, t.1.val/8=n ∧ σ.Waiting t b ∧ σ.X.ev b = .own t (t,i) k x ∧
@@ -46,8 +46,8 @@ theorem combine_stop (R : Combine.Replay σ.H route) (hc : n%6 = 5)
   subst v
   obtain ⟨_,_,_,hn,_⟩ := σ.hx.upTo
   obtain ⟨i,_,rfl,_⟩ := Prog.own_name hn ev
-  have inside := σ.wait_seen (R.view t) checks aligned hw.1 ev
-  obtain ⟨j,hj⟩ := σ.wait_own (R.view t) checks aligned hw.1 ev
+  have inside := σ.wait_seen (R.view t) checks.guard aligned hw.1 ev
+  obtain ⟨j,hj⟩ := σ.wait_own (R.view t) checks.guard aligned hw.1 ev
   obtain ⟨s,hs,hx⟩ := Option.bind_eq_some_iff.mp hj
   have mem : x ∈ ((R.view t).recd i).own.flatten :=
     List.mem_flatten.mpr ⟨s,List.mem_of_getElem? hs,List.mem_of_getElem? hx⟩
@@ -60,13 +60,9 @@ theorem combine_stop (R : Combine.Replay σ.H route) (hc : n%6 = 5)
   generalize eq : (R.view t).recd i = r at pause record
   cases pause with
   | spin lane =>
-    unfold barStep barAt acquireAt at late
+    unfold checkStep checkAt acquireAt at late
     rw [ite_eq_left (show t.2.2.val < 32 by omega),ite_eq_left lane] at late
     omega
-  | initial =>
-    rcases σ.bar_wait hw.1 record ev with rfl|⟨rfl,_⟩
-    · exact ⟨_,_,_,_,ev,inside,.initial⟩
-    exact ⟨_,_,_,_,ev,inside,.start⟩
   | voted hn hw' =>
     obtain ⟨rfl,_⟩ := σ.vote_wait hw.1 record ev
     exact ⟨_,_,_,_,ev,inside,.vote hn hw'⟩

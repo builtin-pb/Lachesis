@@ -1,5 +1,4 @@
 import Kernels.Sampler.Lockstep.Phase
-import Lean
 
 /-!
 # Reading a kernel's lines

@@ -1,5 +1,5 @@
 import Tools.Decode.Names
-import Lean
+import Lean.Elab.ElabRules
 /-! # A body read item by item -/
 namespace Lachesis.Shape
 open Front

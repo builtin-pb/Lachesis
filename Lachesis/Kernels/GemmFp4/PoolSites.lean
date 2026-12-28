@@ -8,7 +8,7 @@ set_option maxRecDepth 30000
 set_option maxHeartbeats 1800000
 variable {ℓ : KLaunch} {t : Thread ℓ} {win : Bool} {p : Spot} {i : Nat}
 
-theorem steps_iff {p : Spot} (line : p.pc ∈ tensorLines) : Made t win p ↔ kind t = 0 ∧ (p = ⟨0,0,0,0,643⟩ ∨ p = farewell t 872 ∨ p = farewell t 881) := by
+theorem steps_iff {p : Spot} (line : p.pc ∈ tensorLines) : Made t win p ↔ kind t = 0 ∧ (p = ⟨0,0,0,0,646⟩ ∨ p = farewell t 875 ∨ p = farewell t 888) := by
   constructor
   · intro made
     simp only [tensorLines,List.mem_cons,List.not_mem_nil,or_false] at line
@@ -21,7 +21,7 @@ theorem steps_iff {p : Spot} (line : p.pc ∈ tensorLines) : Made t win p ↔ ki
 theorem first_lane (zero : kind t = 0) (lane : t.2.val % 32 = 0) : t.2.val = 0 := by
   unfold kind at zero; split_ifs at zero <;> omega
 
-abbrev grantAt : Spot := ⟨0,0,0,0,643⟩
+abbrev grantAt : Spot := ⟨0,0,0,0,646⟩
 
 theorem Contract.even (h : Contract ℓ text.program) (t : Thread ℓ) :
     evenCta ℓ.clusters t.1 = 2 * pair t := by
@@ -60,7 +60,7 @@ theorem leader (h : Contract ℓ text.program) (t : Thread ℓ) (i : Nat) (lt : 
   change (2*pair t + i)%2 = i
   omega
 
-theorem at_tensor (zero : kind t = 0) (site : p = grantAt ∨ p = farewell t 872 ∨ p = farewell t 881) :
+theorem at_tensor (zero : kind t = 0) (site : p = grantAt ∨ p = farewell t 875 ∨ p = farewell t 888) :
     ∃ i : Nat, ∃ c : Slot, (tape t (wins ℓ t))[i]? = some c ∧ c.op.isSome ∧ c.spot = p := by
   have line : p.pc ∈ tensorLines := by rcases site with rfl|rfl|rfl <;> simp [tensorLines,farewell]
   obtain ⟨c,mem,op,eq⟩ := (steps_iff (win := wins ℓ t) line).mpr ⟨zero,site⟩

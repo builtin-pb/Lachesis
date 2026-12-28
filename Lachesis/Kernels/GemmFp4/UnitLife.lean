@@ -28,7 +28,7 @@ theorem moves_data (ev : X.ev e = .unit g b) (mv : moves b.op) :
 
 include h in
 theorem Did.unit_line {us} (d : Did runs t p m r) (list : us ∈ r.unit) :
-    p.pc ∈ payLines ∨ p.pc ∈ feeds ∨ p.pc = 830 ∨ p.pc = 734 := by
+    p.pc ∈ payLines ∨ p.pc ∈ feeds ∨ p.pc = 834 ∨ p.pc = 738 := by
   obtain ⟨s,v,run⟩ := d.took
   by_contra bad
   simp only [not_or] at bad
@@ -62,12 +62,12 @@ theorem unit_life (remote : X.Remote e l) (ev : X.ev e = .unit g b) (mv : moves 
   · exact load_life a h hr hx ad named inj done cover ev mem d ng hit where_ data one move inside (gives h d.made pay) run
   · exact feed_life a h hr hx ad named done ev mem d work ng hit where_ data one
   · unfold callAt call at run
-    simp only [out,show ¬830 < 189 by decide,show ¬830 < 378 by decide,show ¬830 < 643 by decide,ite_false] at run
+    simp only [out,show ¬834 < 179 by decide,show ¬834 < 366 by decide,show ¬834 < 646 by decide,ite_false] at run
     rcases store_local h (Nat.mod_lt _ (by decide)) run us list z visit loc with ⟨_,_,rfl,_⟩|⟨_,rfl,_⟩
     · exact (inside trivial).elim
     exact (ne rfl).elim
   unfold callAt call at run
-  simp only [read,show ¬734 < 189 by decide,show ¬734 < 378 by decide,show ¬734 < 643 by decide,ite_false] at run
+  simp only [read,show ¬738 < 179 by decide,show ¬738 < 366 by decide,show ¬738 < 646 by decide,ite_false] at run
   exact (ne (lane_local run us list z visit loc).1.symm).elim
 
 end Lachesis.GemmFp4

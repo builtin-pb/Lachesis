@@ -22,10 +22,7 @@ theorem prepare_store (hk : t.1.val/8%6=0) (act : Prepare.Access H t i k e) :
     obtain ⟨rfl,y,hy,rfl⟩ := H.at_buffer ev hr hit
     subst i k
     rw [Nat.zero_add,Area.at_clock hr hy]
-    apply Store.tick (i:=2*(t.1.val/48))
-    refine ⟨t,by rw [prepare_at]; exact idx,by omega,lane,?_⟩
-    rw [tickAt,ite_eq_left (show 2*(t.1.val/48)%2=0 by omega)]
-    exact ⟨_,ev⟩
+    exact Store.tick (i:=t.1.val/48) ⟨t,idx,by omega,lane,_,ev⟩
   | done _ _ _ _ _ _ ev =>
     obtain ⟨rfl,y,hy,rfl⟩ := H.at_buffer ev hr hit
     rw [Area.at_done hr hy]
@@ -44,15 +41,7 @@ theorem stage_store (hk : t.1.val/8%6=4) (act : Stage.Access H t i k e) :
   have hr : t.1.val%8 < 8 := by omega
   have keep := act
   cases act with
-  | advance _ _ zero pos step _ ev =>
-    obtain ⟨rfl,y,hy,rfl⟩ := H.at_buffer ev hr hit
-    subst i k
-    rw [Nat.zero_add,Area.at_clock hr hy]
-    apply Store.tick (i:=2*(t.1.val/48)+1)
-    refine ⟨t,by rw [stage_at]; unfold Dispatch.launch; omega,zero.1,zero.2,?_⟩
-    rw [tickAt,ite_eq_right (show (2*(t.1.val/48)+1)%2≠0 by omega)]
-    exact ⟨_,ev⟩
-  | send _ _ _ _ _ _ _ _ _ _ _ ev =>
+  | send _ _ _ _ _ _ _ _ _ _ _ _ ev =>
     obtain ⟨rfl,y,hy,rfl⟩ := H.at_buffer ev hr hit
     rw [Area.at_returns hr (by omega)]
     exact .returns ev rfl (.inr ⟨hk,keep⟩)

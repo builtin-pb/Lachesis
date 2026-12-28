@@ -6,7 +6,9 @@ import Kernels.TopK.S2
 namespace Lachesis.TopK
 open Front
 variable {k : KLaunch} {d : KDecoded}
+variable [Behind]
 
+omit [Behind] in
 theorem Mp.stay {e : Env Reg Loc} {M1 : Mem} {I1 R : Loc → Prop} {G : Nat → Option (List Nat)} {L : List Nat} {T T' : Tree} (h : Mp e T T') (hT : Stay e M1 I1 R G L T') : Stay e M1 I1 R G L T := by
   rcases h with rfl | ⟨a, r', K, y, rfl, h1, h2, rfl⟩
   · exact hT
@@ -23,7 +25,7 @@ theorem Grp.glue (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k) {L : Nat} {M M' 
     · rw [k3 l (fun r hr h2 => h1 ⟨r, hr, h2⟩) hl]; exact hl
   refine ⟨fun l hl => ?_, fun R hR l hl ho => hp (hM.plain R hR l hl ho), fun R hR p hp j hj => ?_, fun l hl => hp (hM.mine l hl)⟩
   · rw [k3 l (fun r hr hl' => by obtain ⟨_, _, _, _, rfl⟩ := (hO r hr l hl').1; exact not_given h (ρ := ρ) (.inl ⟨_, _, _, rfl⟩) hl) ?_, hM.given l hl]
-    rw [hM.given l hl]; obtain ⟨_, hb⟩ := mem0_known h hl; rw [hb]; trivial
+    rw [hM.given l hl]; exact mem0_plain h hl
   · have e := hM.score R hR p hp j hj
     rw [k3 _ (fun r hr h2 => (hO r hr _ h2).2.2 R hR p hp j hj rfl) (by rw [e]; trivial)]; exact e
 
@@ -31,9 +33,11 @@ section
 variable (h : Setup k d) {ρ : Nat} (hρ : ρ < rows k)
 include h hρ
 
+omit [Behind] in
 theorem xsT_apart {o r r' : Nat} (h4 : o % 4 = 0) (hr : r < 8) (hr' : r' < 8) (hne : r' ≠ r) (l : Loc) (h1 : XsT k d h hρ o r l) (h2 : XsT k d h hρ o r' l) : False := by
   obtain ⟨R, hR, b, hb, h1⟩ := h1; obtain ⟨R', hR', b', hb', h2⟩ := h2
   exact wd_apart h hρ hR hR' (by omega) l h1 h2
+omit [Behind] in
 theorem xsT_shr {o r : Nat} (hr : r < 8) {l : Loc} (h1 : XsT k d h hρ o r l) : ∃ R < 8, ∃ i, o ≤ i ∧ i < o + 8192 ∧ l = sr (blk h hρ R) i := by
   obtain ⟨R, hR, b, hb, h1⟩ := h1; obtain ⟨j, hj, rfl⟩ := wd_mem.1 h1
   exact ⟨R, hR, _, by omega, by omega, rfl⟩

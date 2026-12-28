@@ -19,11 +19,11 @@ variable {S : Launches} {t : S.Thread} {k : KLaunch} {d : Contribution}
 inductive Initial (t : S.Thread) (k : KLaunch) (d : Contribution) :
     Nat → Access Location Empty .thread → Prop where
   | field (i o n v) : Initial t k d i ⟨paramBytes (S:=S) t.1 param o n,.read .weak .ret v⟩
-  | zero : Initial t k d 41 ⟨Region.hist.word (rank t) (tid t),.write .weak 0⟩
+  | zero : Initial t k d 42 ⟨Region.hist.word (rank t) (tid t),.write .weak 0⟩
   | packed (i o v) (active : slot t < 8*rows k) (late : 10 < i) (half : o = 0 ∨ o = 2) (early : i < d.arrived t k) :
       Initial t k d i ⟨arrayBytes (S:=S) k t .packed (4*slot t+o) 2,.read .weak .ret v⟩
   | inc (active : slot t < 8*rows k) (valid : d.high.bits < 256) :
-      Initial t k d 76 ⟨Region.hist.word (rank t) d.high.bits,addOne d.prior⟩
+      Initial t k d 78 ⟨Region.hist.word (rank t) d.high.bits,addOne d.prior⟩
   | weight (active : slot t < 8*rows k) :
       Initial t k d (d.afterAtom+2)
         ⟨arrayBytes (S:=S) k t .weight (2*slot t) 2,.write .weak d.low.bits⟩

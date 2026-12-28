@@ -57,13 +57,13 @@ theorem sum_exit (hp : t.1.val%16 < 8) {q} (exit : H.X.ev e = .own t q k .exit)
       Poll.Result (S.prog.env t) 8
         ((B.plan t hp).w.ptr C (t.1.val%8) (row (S:=S) C t) (lane (S:=S) C t)) tests V 8 32 ∧
       PushData R ∧ PushNarrow R ∧ PushPack R ∧
-      (∀ s < 8, ∀ w < 4, R (136+4*s+w) = V s w) ∧
+      (∀ s < 8, ∀ w < 4, R (150+4*s+w) = V s w) ∧
       ∀ r < 8, ∀ w < 4, ∃ a, H.slotSend (t.1.val/16) r
         (C.sumSlot (t.1.val/16) (row (S:=S) C t) (lane (S:=S) C t) + 4*w) a ∧
-        H.X.wv a = .num (bits (R 581) (32*w) 32) := by
+        H.X.wv a = .num (bits (R 595) (32*w) 32) := by
   have given := (B.end_push hp exit).1
   obtain ⟨i,tests,V,R,eq,path,res,data,narrow,pack,link⟩ := (B.plan t hp).sum.owner owner
-  replace eq := eq.trans (congrArg (tests ++ ·) (B.publish given i (R 581)))
+  replace eq := eq.trans (congrArg (tests ++ ·) (B.publish given i (R 595)))
   refine ⟨tests,V,R,⟨fun h => (path.record h).2.2,?_⟩,res,data,narrow,pack,link,?_⟩
   · intro j rc m w x mem hit
     refine B.present hp exit ?_ (show rc.Has m x from ⟨w,hit⟩)
@@ -73,7 +73,7 @@ theorem sum_exit (hp : t.1.val%16 < 8) {q} (exit : H.X.ev e = .own t q k .exit)
     exact List.mem_append_left _ mem
   · intro r hr w hw
     have last : (i+20,Push.broadcast t.1.val
-        (C.sumSlot (t.1.val/16) (row (S:=S) C t) (lane (S:=S) C t)) (R 581)) ∈
+        (C.sumSlot (t.1.val/16) (row (S:=S) C t) (lane (S:=S) C t)) (R 595)) ∈
         (B.plan t hp).payload := by
       apply List.mem_append_left
       apply List.mem_append_right

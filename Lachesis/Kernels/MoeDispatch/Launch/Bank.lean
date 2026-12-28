@@ -2,8 +2,8 @@ import Proofs.Kit.Flow.Arith
 
 /-! # Which bank holds the counts
 
-Subtract one before reading bit one. The odd and even tags of one call give
-the same answer, including when the even tag wraps. Prepare clears its
+Subtract one before reading bit one. The even tag selects this call’s bank,
+including when it wraps. Prepare clears its
 complement. Dispatch, sanitize and stage test the bit with a signed shift.
 -/
 
@@ -11,10 +11,6 @@ namespace Lachesis.Dispatch
 open Flow
 
 def bank (x : Nat) := (x+3)/2%2
-
-theorem bank_odd (h : Nat) : bank ((2*h+1)%2^32) = h%2 := by
-  unfold bank
-  omega
 
 theorem bank_even (h : Nat) : bank ((2*h+2)%2^32) = h%2 := by
   unfold bank

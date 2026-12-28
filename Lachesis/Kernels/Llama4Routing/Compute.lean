@@ -188,7 +188,7 @@ theorem final_placeOf (h0 : Arr.placeOf.addr k ≠ 0) (hi : i < tokens k) : Fina
   have hL := (W.ex_at hF hb hq hi).1
   have hlt : (if Local k (id_ k (tk k t it q)) then pl k A t it q else 2 ^ 32 - 1) < 2 ^ 32 := by
     split
-    · exact Nat.mod_lt _ (by norm_num)
+    · exact (Nat.min_le_right _ _).trans_lt (Nat.mod_lt _ (by norm_num))
     · norm_num
   refine W.final h0 hi hlt ?_ fun t' j fp o hu _ => ?_
   · obtain ⟨j, e, he⟩ := W.stored_token hF hb hq hi (f := word k .placeOf (tk k t it q)) (n := if Local k (id_ k (tk k t it q)) then pl k A t it q else 2 ^ 32 - 1)
@@ -235,13 +235,10 @@ theorem tile_at (he : e < experts k) (hj : j < tilesOf k e) : ∃ (t : Thread k)
   have c1 : k.grid.1 ≤ 1024 := by rw [W.set.host.grid1]; omega
   have ej : t.1.val + j / k.grid.1 * k.grid.1 = j := by rw [h1, Nat.mul_comm]; exact Nat.mod_add_div _ _
   rw [upTo_succ] at l2 l3
-  refine ⟨t, j / k.grid.1, _, rfl, ⟨by rw [ej]; omega, by rw [ej, ho]; omega, by omega, fun b hb => ?_, ?_⟩, trace_head (by simp [headE, he]; rfl)⟩
-  · have := Nat.mul_le_mul_right k.grid.1 hb
-    rw [hn, W.set.host.up_tokensOf, toInt_small (by omega), toInt_small (by omega)]
-    omega
-  · rw [ho]
-    have := W.set.cta t
-    omega
+  refine ⟨t, j / k.grid.1, _, rfl, ⟨by rw [ej, ho]; omega, by omega, by rw [ej, hn, W.set.host.up_tokensOf]; exact hj, ?_⟩, trace_head (by simp [headE, he]; rfl)⟩
+  rw [ho]
+  have := W.set.cta t
+  omega
 
 theorem stored_tile (he : e < experts k) (hj : j < tilesOf k e) : ∃ (t : Thread k) (i : Nat), t.2.val = e ∧ Mine k A ts t i (upTo k e + j) ∧
     ∀ f n, TileWords k t.2 (cnt k t.2 (A t)) (off k t.2 (A t)) (upTo k e + j) (padFrom k (cnt k t.2 (A t)) (off k t.2 (A t)) (upTo k e + j)) f n → ∃ (i : Nat) (e : E), G.ev e = .own t (t, i) 0 (.acc ⟨f, .write .weak n⟩) := by

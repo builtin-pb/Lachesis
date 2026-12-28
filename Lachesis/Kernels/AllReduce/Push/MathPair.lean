@@ -37,10 +37,10 @@ namespace Push
 private def previous (q y : ℕ) : Src Reg := if q=0 then .imm 0 else .reg y
 
 private theorem pair_text {q d : ℕ} (hq : q<8) (hd : d<4) :
-    let p := 398+20*q+5*d
-    let x := 342+24*q+6*d
-    let z := 321+24*q+6*d
-    text.line p = (none,.unpack 16 [x,x+1] (.reg (136+4*q+d))) ∧
+    let p := 413+20*q+5*d
+    let x := 356+24*q+6*d
+    let z := 335+24*q+6*d
+    text.line p = (none,.unpack 16 [x,x+1] (.reg (150+4*q+d))) ∧
     text.line (p+1) = (none,.alu (.fcvt (.flt bf16) f32 1 1 .rn false false false)
       (x+2) [.reg x]) ∧
     text.line (p+2) = (none,.alu (.flt .add f32 1 .rn true false)
@@ -64,17 +64,17 @@ private theorem add_src {k : ℕ} (hx : k < x) (s : q≠0 → ∃ u, b.lookup k 
 
 set_option maxHeartbeats 800000 in
 theorem add_pair (h : OfText e text.line Site.pushEnd 0) (hq : q < 8) (ht : t < 4)
-    (p : T.Walk i j (398+20*q+5*t) m b rs) (hv : b.lookup (136+4*q+t) = some v)
-    (init : ∀ z, 342 ≤ z → z < 342+24*q+6*t → ∃ u, b.lookup z = some u) :
-    ∃ c, T.Walk i (j+5) (398+20*q+5*t+5) m c rs ∧
-      Defined b c (342+24*q+6*t) (342+24*q+6*t+6) ∧
-      ∀ R, Snapshot c (342+24*q+6*t+6) R → AddPair R q t := by
+    (p : T.Walk i j (413+20*q+5*t) m b rs) (hv : b.lookup (150+4*q+t) = some v)
+    (init : ∀ z, 356 ≤ z → z < 356+24*q+6*t → ∃ u, b.lookup z = some u) :
+    ∃ c, T.Walk i (j+5) (413+20*q+5*t+5) m c rs ∧
+      Defined b c (356+24*q+6*t) (356+24*q+6*t+6) ∧
+      ∀ R, Snapshot c (356+24*q+6*t+6) R → AddPair R q t := by
   obtain ⟨l0,l1,l2,l3,l4⟩ := pair_text hq ht
-  let x := 342+24*q+6*t
-  let z := 321+24*q+6*t
+  let x := 356+24*q+6*t
+  let z := 335+24*q+6*t
   let lo := if q=0 then 0 else (b.lookup z).getD 0
   let hi := if q=0 then 0 else (b.lookup (z+2)).getD 0
-  have live (k : ℕ) (hk : k≤4) : Nat.blt (398+20*q+5*t+k) Site.pushEnd = true :=
+  have live (k : ℕ) (hk : k≤4) : Nat.blt (413+20*q+5*t+k) Site.pushEnd = true :=
     Nat.blt_eq.mpr (by unfold Site.pushEnd; omega)
   have p := p.unpack h (live 0 (by decide)) l0 hv
   obtain ⟨a,wa,p⟩ := p.float (ns:=[bits v 0 16]) h (live 1 (by decide)) l1
@@ -103,7 +103,7 @@ theorem add_pair (h : OfText e text.line Site.pushEnd 0) (hq : q < 8) (ht : t < 
   refine ⟨c,p,defs,?_⟩
   intro R hr
   have old := defs.before (by omega) hr
-  have input : R (136+4*q+t) = v := by rw [old _ (by omega),hv]; rfl
+  have input : R (150+4*q+t) = v := by rw [old _ (by omega),hv]; rfl
   have out (k : ℕ) (hk : k<6) : R (x+k) = (c.lookup (x+k)).getD 0 := hr _ (by omega)
   have e0 := out 0 (by decide)
   have e1 := out 1 (by decide)
@@ -114,15 +114,15 @@ theorem add_pair (h : OfText e text.line Site.pushEnd 0) (hq : q < 8) (ht : t < 
   simp (disch:=omega) only [c,lookup_ne,lookup_head,Nat.add_zero,Option.getD_some] at e0 e1 e2 e3 e4 e5
   have l := old z (by omega)
   have r := old (z+2) (by omega)
-  have prior : 323+24*q+6*t = z+2 := by omega
-  have eqs : 343+24*q+6*t=x+1 ∧ 344+24*q+6*t=x+2 ∧ 345+24*q+6*t=x+3 ∧
-      346+24*q+6*t=x+4 ∧ 347+24*q+6*t=x+5 := by omega
+  have prior : 337+24*q+6*t = z+2 := by omega
+  have eqs : 357+24*q+6*t=x+1 ∧ 358+24*q+6*t=x+2 ∧ 359+24*q+6*t=x+3 ∧
+      360+24*q+6*t=x+4 ∧ 361+24*q+6*t=x+5 := by omega
   obtain ⟨o1,o2,o3,o4,o5⟩ := eqs
   constructor
   · exact e0.trans (by rw [input])
   · rw [o1,e1,input]
-  · rw [o2,e2,show 342+24*q+6*t=x by rfl,e0]; exact wa
-  · rw [o2,o3,e2,e3,show 321+24*q+6*t=z by rfl,l]; exact ad
+  · rw [o2,e2,show 356+24*q+6*t=x by rfl,e0]; exact wa
+  · rw [o2,o3,e2,e3,show 335+24*q+6*t=z by rfl,l]; exact ad
   · rw [o1,o4,e1,e4]; exact wa'
   · rw [o4,o5,e4,e5,prior,r]; exact ad'
 

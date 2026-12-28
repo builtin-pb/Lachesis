@@ -234,7 +234,7 @@ def main (args : List String) : IO UInt32 := do
     let text ← IO.FS.readFile f
     if f.endsWith ".ptx" then
       let l := kernelLine text
-      say s!"{(l.splitOn "\t").headD ""}\t{f}\t-\t{((l.splitOn "\t").drop 1).headD ""}"
+      say s!"{(l.splitOn "\t").headD ""}\t{f}\t-\t{" ".intercalate ((l.splitOn "\t").drop 1)}"
       continue
     let t0 ← IO.monoMsNow
     if let .ok (_, ds, _) := expectLines text then

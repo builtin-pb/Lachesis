@@ -1,7 +1,7 @@
 import Kernels.MoeDispatch.Combine.Hit
 
 /-! # The phase read, release and poll are all the global events up
-to the first barrier. -/
+through the empty-rank test. -/
 
 namespace Lachesis.Dispatch.Combine
 open Front Exec
@@ -39,9 +39,8 @@ theorem front_access (hc : t.1.val/8%6 = 5) (hit : Hit H t i k e r)
     case isFalse => contradiction
     rename_i live
     simp only [signal,List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] at signal'
-    rcases signal' with ⟨_,rfl⟩|⟨_,rfl⟩|⟨pos,rfl⟩
+    rcases signal' with ⟨_,rfl⟩|⟨pos,rfl⟩
     · exact (hit.field hc).elim
-    · exact (hit.empty rfl).elim
     obtain ⟨k,ev⟩ := hit.singleton
     exact .signal (v:=reply f c 0 % 2^32) live.2 live.1 pos k ev
   · split at spin'

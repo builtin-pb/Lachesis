@@ -28,11 +28,11 @@ theorem ends_back (D : W.Do t i x j (.acc ⟨mb (bl k t.1 0) (backAt (v % 2)), .
   obtain ⟨n1, n2, n3⟩ := near (t := t) W.set (r := 0) (by decide)
   have hr := W.set.rk_lt t.1
   have ht := And.intro (W.set.wp_lt t) (ln_lt t)
-  have hp : Wd.readAt (rk k t.1) (wp t) (ln t) < 928 := by
+  have hp : Wd.readAt (rk k t.1) (wp t) (ln t) < 802 := by
     unfold Wd.readAt; split_ifs <;> omega
   rw [hu] at hq
   refine ends_counted R hd (w := .back (bl k t.1 0) (v % 2)) ⟨⟨n3, n2, Nat.mod_lt _ (by decide)⟩, hp, t, i, x, e, ⟨n1, by omega, by omega, rfl, _, _, hx⟩, ?_⟩ hq hm (.inl rfl)
-  change W.Hit t i x _ ((Mode.ring 928 []).upd _) e e
+  change W.Hit t i x _ ((Mode.ring 802 []).upd _) e e
   rw [Mode.upd_ring hp]; exact .own D
 
 theorem ends_tempty (D : W.Do t i x j (.acc ⟨mb (bl k t.1 (lead (rk k t.1))) (temptyAt (v % 4)), .rmw (.strong (.relaxed, wr) s) (.mb 1 (0 : Nat)) (some .ret) w⟩) e) (hw : 4 ≤ wp t) (hv : v < W.sq (clu t)) (hxv : x.v = v + 1) (hx : x.act = .arrive (lead (rk k t.1)) (temptyAt (v % 4)) 0 wr s) : W.Ends (bl k t.1 (lead (rk k t.1))) e := by
@@ -73,27 +73,29 @@ theorem step_lt {V : Nat} (hv : v < V) (hj : j < steps k) : v * steps k + j < V 
   have := Nat.mul_le_mul_right (steps k) (Nat.succ_le_of_lt hv); rw [Nat.succ_mul] at this; omega
 
 /-- Arrivals at `empty`: the block's loader waits once more for each stage in the end. -/
-theorem ends_at_empty {p : Nat} (D : W.Do t i x i' y i0) (hr : r < 4) (hv : v < W.sq (clu t)) (hj : j < steps k) (hp : p < 4) (hs : (Wd.empty (bl k t.1 r) ((v * steps k + j) % 8)).Seat ((v * steps k + j) / 8) p t x)
+theorem ends_at_empty {p : Nat} (D : W.Do t i x i' y i0) (hr : r < 4) (hv : v < W.sq (clu t)) (hj : j < steps k) (hp : p < 2 + 2 * (r % 2)) (hs : (Wd.empty (bl k t.1 r) ((v * steps k + j) % 8)).Seat ((v * steps k + j) / 8) p t x)
     (H : W.Hit t i x (mb (bl k t.1 r) (emptyAt ((v * steps k + j) % 8))) (.mb 1 0) e i0) : W.Ends (bl k t.1 r) e := by
   obtain ⟨u, hu, h1, -, hc, hL, hk⟩ := other D.ev hr (w' := 2) (l := 0) (by decide) (by decide)
   obtain ⟨m, q, hq, hm⟩ := wait_empty hd hL h1 (hc ▸ step_lt hv hj)
+  obtain ⟨-, n2, n3⟩ := near (t := t) W.set hr
   rw [hu] at hq
-  refine ends_counted R hd (w := .empty (bl k t.1 r) ((v * steps k + j) % 8)) (p := p) ⟨⟨(near (t := t) W.set hr).2.2, Nat.mod_lt _ (by decide)⟩, hp, t, i, x, i0, hs, ?_⟩ hq hm (.inl rfl)
-  change W.Hit t i x _ ((Mode.ring 4 []).upd _) e i0
+  rw [← n2] at hp
+  refine ends_counted R hd (w := .empty (bl k t.1 r) ((v * steps k + j) % 8)) (p := p) ⟨⟨n3, Nat.mod_lt _ (by decide)⟩, hp, t, i, x, i0, hs, ?_⟩ hq hm (.inl rfl)
+  change W.Hit t i x _ ((Mode.ring (2 + 2 * (rk k (bl k t.1 r) % 2)) []).upd _) e i0
   rw [Mode.upd_ring hp]; exact H
 
 theorem ends_empty (D : W.Do t i x 0 (.issue .commit) i0) (he : W.H.ev e = .unit i0 (.signal (mb (bl k t.1 r) (emptyAt ((v * steps k + j) % 8))) (.mb 1 0) w)) (hw : wp t = 0 ∧ rk k t.1 % 2 = 0) (hr : r < 4) (hv : v < W.sq (clu t)) (hj : j < steps k) (hxv : x.v = v + 1) (hxj : x.j = j + 1) (hx : x.act = .commit (emptyAt ((v * steps k + j) % 8)) [0, 1, 2, 3]) : W.Ends (bl k t.1 r) e := by
   have hk4 := W.set.rk_lt t.1
   exact ends_at_empty R hd D hr hv hj (p := rk k t.1 / 2) (by omega) ⟨(near W.set hr).1, by omega, by omega, by rw [hxv, hxj, Nat.add_sub_cancel, Nat.add_sub_cancel]; omega, .inl ⟨hw.1, hx, by omega, by omega⟩⟩ (.unit D he)
 
-/-- The listeners' arrivals there. -/
-theorem ends_hear {i j : Nat} {n : Nat} (D : W.Do t i x n (.acc ⟨mb (bl k t.1 r) (emptyAt ((v * steps k + j) % 8)), .rmw (.strong (.relaxed, wr) s) (.mb 1 (0 : Nat)) (some .ret) w⟩) e) (hw : wp t = 3 ∧ r < 4 ∧ rk k t.1 % 2 = r % 2) (hv : v < W.sq (clu t)) (hj : j < steps k) (hxv : x.v = v + 1) (hxj : x.j = j + 1)
+/-- The listeners' arrivals there, at the second block of each pair. -/
+theorem ends_hear {i j : Nat} {n : Nat} (D : W.Do t i x n (.acc ⟨mb (bl k t.1 r) (emptyAt ((v * steps k + j) % 8)), .rmw (.strong (.relaxed, wr) s) (.mb 1 (0 : Nat)) (some .ret) w⟩) e) (hw : wp t = 3 ∧ r < 4 ∧ rk k t.1 % 2 = 1 ∧ r % 2 = 1) (hv : v < W.sq (clu t)) (hj : j < steps k) (hxv : x.v = v + 1) (hxj : x.j = j + 1)
     (hx : x.act = .arrive r (emptyAt ((v * steps k + j) % 8)) 0 wr s) : W.Ends (bl k t.1 r) e := by
   have hk4 := W.set.rk_lt t.1
   obtain ⟨n1, n2, -⟩ := near (t := t) W.set hw.2.1
   refine ends_at_empty R hd D hw.2.1 hv hj (p := 2 + rk k t.1 / 2) (by omega) ⟨n1, by omega, by omega, by rw [hxv, hxj, Nat.add_sub_cancel, Nat.add_sub_cancel]; omega, .inr ⟨hw.1, ?_, ?_, rfl⟩⟩ (.own D) <;> simp only [Wd.blk, n2]
   · exact ⟨_, _, hx⟩
-  · exact hw.2.2
+  · exact hw.2.2.1.trans hw.2.2.2.symm
 
 theorem ends_tfull {h : Nat} (hh : h < 2) (D : W.Do t i x 0 (.issue .commit) i0) (he : W.H.ev e = .unit i0 (.signal (mb (bl k t.1 (rk k t.1 + h)) (tfullAt (v % 4))) (.mb 1 0) w)) (hw : wp t = 0 ∧ rk k t.1 % 2 = 0) (hv : v < W.sq (clu t)) (hxv : x.v = v + 1) (hx : x.act = .commit (tfullAt (v % 4)) [rk k t.1, rk k t.1 + 1]) (h' : e' = e ∨ W.H.Before e' e) : W.Ends (bl k t.1 (rk k t.1 + h)) e' := by
   have hk4 := W.set.rk_lt t.1
@@ -109,7 +111,7 @@ theorem ends_tfull {h : Nat} (hh : h < 2) (D : W.Do t i x 0 (.issue .commit) i0)
 /-- **What comes before a square's last commit is over in both blocks of the pair** before their storing warps go on. -/
 theorem tile {h : Nat} (hh : h < 2) (hL : W.Live t) (hw : wp t = 0 ∧ rk k t.1 % 2 = 0) (hl : ln t = el t) (hv : v < W.sq (clu t)) : ∃ i x i0 fp w e, x.v = v + 1 ∧ x.j = steps k + 1 ∧ W.Do t i x 0 (.issue .commit) i0 ∧ W.H.ev e = .unit i0 (.signal fp (.mb 1 0) w) ∧
     ∀ e', W.H.Before e' e → W.Ends (bl k t.1 (rk k t.1 + h)) e' := by
-  have hx : ∃ m, (⟨v + 1, steps k + 1, 976, m, .commit (tfullAt (v % 4)) [rk k t.1, rk k t.1 + 1], true⟩ : Entry) ∈ W.prog t := by
+  have hx : ∃ m, (⟨v + 1, steps k + 1, 1021, m, .commit (tfullAt (v % 4)) [rk k t.1, rk k t.1 + 1], true⟩ : Entry) ∈ W.prog t := by
     refine Exists.imp (fun _ => of_visit hv) ?_
     unfold visit
     rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left hw.1]
@@ -137,11 +139,16 @@ theorem ends_mma {g : AsyncOp} {b : Access Loc E .unit} {b0 : Access Loc Nat .un
   obtain ⟨i', x', i1, _, _, s, h1, h2, D', hs, H⟩ := tile R hd hh ⟨t, i0, _, _, _, rfl, D.ev⟩ hw hl hv
   exact H e (before_commit he hb h0 D.ev hg hs D'.ev ((R.order D D').2 (.inr ⟨by omega, .inl (by omega)⟩)))
 
-/-- Arrivals and signals at `full`: the block's own listener waits for each filling. -/
+/-- Arrivals and signals at `full`: the block's multiplying warp, or its listener, waits for each filling. -/
 theorem ends_at_full {n p : Nat} (D : W.Do t i x n y i0) (hr : r < 4) (hv : v < W.sq (clu t)) (hj : j < steps k) (hp : p < ((Wd.full (bl k t.1 r) ((v * steps k + j) % 8)).mode k).slots) (hs : (Wd.full (bl k t.1 r) ((v * steps k + j) % 8)).Seat ((v * steps k + j) / 8) p t x)
     (H : W.Hit t i x (mb (bl k t.1 r) (fullAt ((v * steps k + j) % 8))) (((Wd.full (bl k t.1 r) ((v * steps k + j) % 8)).mode k).upd p) e i0) (h : e' = e ∨ W.H.Before e' e) : W.Ends (bl k t.1 r) e' := by
-  obtain ⟨u, hu, h1, h2, hc, hL, hk⟩ := other D.ev hr (w' := 3) (l := chosen k (bl k t.1 r) 3) (by decide) (chosen_lt _ _)
-  obtain ⟨q, hq⟩ := wait_full hd hL h1 (by rw [el, h2, hu, h1]) (v := v) (hc ▸ hv) hj
+  obtain ⟨u, hu, hw, hc, hL⟩ : ∃ u : Thread k, u.1.val = bl k t.1 r ∧ (wp u = 0 ∧ rk k u.1 % 2 = 0 ∨ wp u = 3 ∧ rk k u.1 % 2 = 1 ∧ ln u = el u) ∧ clu u = clu t ∧ W.Live u := by
+    rcases Nat.mod_two_eq_zero_or_one r with h2 | h2
+    · obtain ⟨u, hu, h1, -, hc, hL, hk⟩ := other D.ev hr (w' := 0) (l := 0) (by decide) (by decide)
+      exact ⟨u, hu, .inl ⟨h1, hk ▸ h2⟩, hc, hL⟩
+    · obtain ⟨u, hu, h1, hl, hc, hL, hk⟩ := other D.ev hr (w' := 3) (l := chosen k (bl k t.1 r) 3) (by decide) (chosen_lt _ _)
+      exact ⟨u, hu, .inr ⟨h1, hk ▸ h2, by rw [el, hl, hu, h1]⟩, hc, hL⟩
+  obtain ⟨q, hq⟩ := wait_full hd hL hw (v := v) (hc ▸ hv) hj
   rw [hu] at hq
   exact ends_counted R hd (w := .full (bl k t.1 r) ((v * steps k + j) % 8)) ⟨⟨(near (t := t) W.set hr).2.2, Nat.mod_lt _ (by decide)⟩, hp, t, i, x, i0, hs, H⟩ hq (Nat.lt_succ_self _) h
 
@@ -154,7 +161,7 @@ theorem ends_load {p : Nat} (hr : r < 4) (D : W.Do t i x 0 (.issue .bulkMb) i0) 
   · simp only [Wd.blk, n2]; exact hs
   · simp only [Wd.mode]; rw [Wd.upd_full hp]; exact .unit D he
 
-/-- The word of a pair's second listener to the first. -/
+/-- The listener's word to its pair's first block. -/
 theorem ends_heard {n : Nat} (D : W.Do t i x n (.acc ⟨mb (bl k t.1 (lead (rk k t.1))) (fullAt ((v * steps k + j) % 8)), .rmw (.strong (.relaxed, wr) s) (.mb 1 (0 : Nat)) (some .ret) w⟩) e) (hw : wp t = 3 ∧ rk k t.1 % 2 = 1) (hv : v < W.sq (clu t)) (hj : j < steps k) (hxv : x.v = v + 1) (hxj : x.j = j + 1)
     (hx : x.act = .arrive (lead (rk k t.1)) (fullAt ((v * steps k + j) % 8)) 0 wr s) : W.Ends (bl k t.1 (lead (rk k t.1))) e := by
   have hk4 := W.set.rk_lt t.1

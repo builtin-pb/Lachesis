@@ -11,11 +11,11 @@ namespace Lachesis.Dispatch.Send
 open Front Lachesis.Flow
 
 variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread}
-    {P : H.Prefix t (fun _ => True)} {j r n z u : Nat}
+    {P : H.Prefix t (Router.PairSupplied (S:=S) t.1)} {j r n z u : Nat}
 
 def rowAt (k n : Nat) := gridAt (entry k) n
 
-structure Plan (P : H.Prefix t (fun _ => True)) (j r n z u : Nat) where
+structure Plan (P : H.Prefix t (Router.PairSupplied (S:=S) t.1)) (j r n z u : Nat) where
   a : Batch
   last : Finish.Data
   enter : P.toTrack.Walk 0 (rowAt t.1.val n) (if n=0 then Site.dispatchTrigger else 20)
@@ -47,11 +47,10 @@ theorem walk : P.toTrack.Walk 0 p.endStep (S.prog.env t).code.length
 
 end Plan
 
-theorem trace (P : H.Prefix t (fun _ => True)) (hk : t.1.val/8%6 = 1) :
+theorem trace (P : H.Prefix t (Router.PairSupplied (S:=S) t.1)) (hk : t.1.val/8%6 = 1) :
     Nonempty (Plan P (t.1.val/48) (t.1.val%8) (C.rows (t.1.val/48) (t.1.val%8))
       t.2.1.val t.2.2.val) := by
-  have ok : Open (S := S) t.1 (fun _ => True) :=
-    ⟨fun _ _ _ _ => trivial,fun _ _ _ _ _ _ => trivial⟩
+  have ok := open_pairs (S:=S) t.1
   have args := table H t.1 hk
   have start := P.beginAt (H.kernel_regs t hk)
   obtain ⟨hz,hu⟩ := H.kernel_dims t hk
@@ -59,7 +58,7 @@ theorem trace (P : H.Prefix t (fun _ => True)) (hk : t.1.val/8%6 = 1) :
   have bound := (step.2.2.1 (t.1.val%8) (by omega)).trans
     (step.2.1.trans H.contract.valid.room)
   have p := head H hk rfl rfl rfl rfl ok hz (by omega) start.resume
-  obtain ⟨a,b⟩ := batch H hk rfl rfl rfl hz ok args hu p.resume
+  obtain ⟨a,b⟩ := batch H hk rfl rfl rfl hz args hu p.resume
   obtain ⟨f,s⟩ := Finish.finish H hk rfl rfl rfl ok args hu b.resume
   exact ⟨a,f,start.join p,b,s⟩
 
@@ -70,7 +69,7 @@ open Front
 variable {S : Launches} {C : Calls}
 
 structure Sends (H : History S C) where
-  path : ∀ t, H.Prefix t (fun _ => True)
+  path : ∀ t, H.Prefix t (Router.PairSupplied (S:=S) t.1)
   aligned : ∀ t : S.Thread, t.1.val/8%6 = 1 → (path t).Aligned
   plan : ∀ t : S.Thread, t.1.val/8%6 = 1 →
     Send.Plan (path t) (t.1.val/48) (t.1.val%8) (C.rows (t.1.val/48) (t.1.val%8))

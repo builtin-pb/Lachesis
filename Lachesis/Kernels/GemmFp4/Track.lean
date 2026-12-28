@@ -50,7 +50,7 @@ def Legs.facts (g : Legs) : List (List (Term × Bool)) :=
 
 /-- The legs meet at their cuts, and rename only what `headNames` and `turnNames` list. -/
 def Legs.joined (r : Role) (g : Legs) : Bool :=
-  g.more.next == g.inner.pc && g.early.next == g.inner.pc && g.after.next == g.top.pc && g.tail.next == 885 &&
+  g.more.next == g.inner.pc && g.early.next == g.inner.pc && g.after.next == g.top.pc && g.tail.next == 892 &&
   g.after.owed.facts.isEmpty && g.last.owed.facts.isEmpty &&
   g.before.owed.cuts.isEmpty && g.more.owed.cuts.isEmpty && g.early.owed.cuts.isEmpty && g.final.owed.cuts.isEmpty &&
   g.tail.owed.cuts.isEmpty &&
@@ -180,7 +180,7 @@ theorem Ranges.branches (h : Ranges ℓ r tid z) : Branches ℓ r tid z r.facts 
 /-! ## The run -/
 
 set_option maxRecDepth 100000 in
-theorem size : 885 = text.program.body.length := by by_reduction
+theorem size : 892 = text.program.body.length := by by_reduction
 
 variable {L : Type} [DecidableEq L] {e : Env Nat L} {rs : List (StepOut L)}
 
@@ -242,7 +242,7 @@ theorem Ranges.follows (h' : Ranges ℓ r tid z) (x : Flow.Tape e rs) (code : e.
   simp only [List.getD_cons_zero,List.getD_cons_succ] at s0 s1 s2 s3 s4 s5 s6
   have paid0 : ∀ {o : Owed} {ρ : Valuation}, o.cuts = [] → (∀ p ∈ o.facts, (p.1.eval ρ != 0) = p.2) → o.Paid ρ :=
     fun h g => ⟨g,by rw [h]; intro p hp; cases hp⟩
-  have len : (885 : Nat) = e.code.length := by rw [code]; exact size
+  have len : (892 : Nat) = e.code.length := by rw [code]; exact size
   rw [show (fun x => text.program.body[x]?) = (fun x => e.code[x]?) by rw [code]] at *
   refine Nest.follows
     (top := fun i s => if i < turns ℓ z then Cut.On ⟨head.next,rebind Role.top head.regs⟩ (rho ℓ r.rank r.w tid z i 0) s

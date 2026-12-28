@@ -2,7 +2,7 @@ import Kernels.MoeDispatch.Entry
 
 /-! # A loop with a variable path length
 
-All three dispatch loops keep the meeting count unchanged. The path
+The meeting count stays fixed through the unrolled loop. The path
 of one iteration depends on its reads. The starting step of the next
 iteration follows from those reads. -/
 

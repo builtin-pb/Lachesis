@@ -2,7 +2,7 @@ import Kernels.AllReduce.Clear.Body
 
 /-! # Clearing a whole part
 
-Induct on the slots still above a lane's cursor. An iteration can take either path through the size guard. Both paths advance the cursor by exactly one launch. -/
+Induct on the slots still above a lane's cursor. An iteration can take either path through the size guard. Both paths advance the cursor by exactly one launch, more than an iteration has instructions. -/
 
 namespace Lachesis.AllReduce.Clear
 open Front Lachesis.Flow Push
@@ -11,7 +11,8 @@ inductive Sweep (κ : Nat) (L : Lane) (a stop : Nat) : Nat → Actions → Prop
   | done {idx} : stop ≤ idx → Sweep κ L a stop idx []
   | step {idx i rs} (lt : idx < stop) (v : Nat → Val) (tail : Sweep κ L a stop (idx+896*L.n) rs) :
       Sweep κ L a stop idx
-        (access κ L.r (L.C.buffer L.r L.r) L.C.size ((a+16*idx)%2^64) i v ++ rs)
+        (access κ L.r (L.C.buffer L.r L.r) L.C.size ((a+16*Calls.lead idx)%2^64)
+          (Calls.share stop idx) (idx%32) i v ++ rs)
 
 variable {S : Launches} {t : S.Thread} {T : Track (S.prog.env t) (Follows (S := S) t.1)}
     {L : Lane} {second : Bool} {i a idx stop : Nat}
@@ -19,7 +20,7 @@ variable {S : Launches} {t : S.Thread} {T : Track (S.prog.env t) (Follows (S := 
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1600000
 
-def test (second : Bool) : Nat := if second then 661 else 130
+def test (second : Bool) : Nat := if second then 691 else 145
 
 theorem increment (h : OfText (S.prog.env t) text.line Site.pushEnd 0)
     (hn : L.n ≤ 2048) (lt : idx < stop) (small : stop ≤ 2^28)
@@ -59,11 +60,9 @@ theorem loop {i idx : Nat} (H : History S L.C) (h : OfText (S.prog.env t) text.l
     (pos : 0 < L.n) (hn : L.n ≤ 2048) (lt : idx < stop) (small : stop ≤ 2^28)
     (p : T.Walk i i (head second) 0 (L.live second a stop idx) []) :
     ∃ j rs, T.Walk i j (finish second) 0 (L.saved second) rs ∧ Sweep t.1.val L a stop idx rs ∧
-      j ≤ i+22*(stop-idx) := by
-  obtain ⟨v,b⟩ := body H h g lt small p
+      j ≤ i+37+(stop-idx) := by
+  obtain ⟨v,m,mi,b⟩ := body H h g lt small p
   obtain ⟨k,ki,inc⟩ := increment h hn lt small b.resume
-  unfold later at ki
-  have upper : k+2 ≤ i+22 := by split at ki <;> omega
   have test := branch h (by omega : idx + 896*L.n < 2^32) small inc.resume
   have path := (b.join inc).join test
   simp only [List.append_nil] at path

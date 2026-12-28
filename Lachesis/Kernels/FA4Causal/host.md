@@ -45,7 +45,7 @@ What FlashAttention's source with `source.patch` compiles to, by the host's opti
 |---|---|---|
 | `flash_fwd_sm100.py`: one `setmaxnreg` for the last four warps, before they part, for one in each one's code; in builds with one Q stage the same for warps 4 to 7 | 238 | PTX: all warps of a warpgroup execute the same one, else undefined (S:46453-46457) |
 | `tile_scheduler.py`: the coordinates of a cancelled block are read under a guard, and are 0 where none was cancelled. The guard is on the instruction, in inline assembly: around it, a branch does not hold, since the compiler moves the query out | 363 and on, 15 | PTX: undefined after a failed request (S:30511-30512). The 0 is for the model: the kernel goes on to compute with them before it leaves its loop, and a register that nothing wrote is an error (D82) |
-| `pipeline.py`: before a stage of shared memory is filled again, a wait for its last fill | 547 and on, 7 | PTX: two copies to one place, which nothing orders, race; the products' commit, for which the kernel waits, orders what the products read, and not the fill before them (S:7240-7244). The seventh, at the loader's end (1023), is not needed: the wrapper has no other place. In a cluster of two, which this kernel has not, it covers the leader's fills alone |
+| `pipeline.py`: before a stage of shared memory is filled again, a wait for its last fill | 547 and on, 7 | An order that PTX leaves open: the products' commit, for which the kernel waits, reports the products (S:45127-45135); PTX does not say whether it speaks also for the fill that they had read, whose own signal reports that fill alone (S:7240-7244). Our model says not (D-CR), so in it two fills of one place race. The seventh, at the loader's end (1023), is not needed: the wrapper has no other place. In a cluster of two, which this kernel has not, it covers the leader's fills alone |
 | `flash_fwd_sm100.py`: `tcgen05.wait::ld` after reads of Tensor Memory, before their place or their registers are used again. For the output it is pull request 3008; for scores and rescaled sums it stands beside the wait for the stores | 3040, 4204, 4903; 5559, 5794; 6185, 6572 | PTX: S:41399-41405. A load and a later store of one thread are ordered by PTX (S:41193-41195), but the scores fill twice the columns that the probabilities take |
 | `flash_fwd_sm100.py`: a proxy fence after the wait for a store's reads, before its staging is written again | 333, 337 | PTX: `.read` waits for the reads alone (S:23095-23100), with no fence of its own |
 | `pipeline.py`: `tcgen05.fence::after_thread_sync` after the waits, and `::before_thread_sync` before the arrives, of the pipelines between the products and the warps that use Tensor Memory: pull request 3300, as it stands | 9 of the 21 after-fences, 12 of the 15 before-fences | PTX's patterns have them (S:41255-41265); that their absence is a race is the model's reading (D-ORD) |
@@ -54,15 +54,13 @@ What FlashAttention's source with `source.patch` compiles to, by the host's opti
 
 **What the model orders and PTX's letter does not**, as shipped. The 32 lanes of a warp store the same bytes of the result (314-316, 329-330), by PTX's letter a race (S:7116-7119), in our model none (D-SAME). The answer to a request is read behind the wait for it with no proxy fence, as in PTX's own example (S:30441-30449; D-CLCF). And `bar.warp.sync` orders a warp's lanes with each other (S:26861-26863); that one lane's arrive behind it then speaks for them all to another warp (3044, 3056, and twice more) is our reading (D-BW). Two more orders are our reading: a commit's signal hands on the products that it reports (D-CR), and a barrier's setting up comes before the signal of a copy issued behind it (D-INIT). DETAILS.md names the other departures that the claim rests on.
 
-**What they cost: less than 1 %, no more than the noise.** On a B300 that others were using too, FlashAttention's own calls, the shipped source against the edited one, launched in turns in random order; and a second process of the shipped one, to show the noise. Medians of 500 rounds of about 30 ms (the middle half of them lies within 4 % for the first two calls, 7 to 14 % for the others):
+**Time.** This kernel's own time, not a served model's, on a B300 with nothing else running, against the library's build: the mean of 5 processes, with the least and the greatest.
 
-| Call: sequences, heads, queries, keys | shipped, ms | edited / shipped | shipped / shipped |
-|---|---|---|---|
-| 4, 32, 4,096, 4,096 | 0.66 | 0.995 | 0.989 |
-| the same, with scores that grow, so that sums are rescaled | 0.61 | 0.995 | 0.990 |
-| 8, 32, 1,024, 8,192 | 1.32 | 0.995 | 0.989 |
-| 1, 16, 32,768, 32,768 | 5.64 | 0.990 | 0.991 |
-| 16, 32, 512, 512 | 0.115 | 1.005 | 1.006 |
+| Load | As shipped, µs | With the edits |
+|---|---:|---:|
+| batch 16, 32 heads, 512 tokens | 53.2 | +0.7 % (+0.7 to +0.8) |
+| batch 4, 32 heads, 4096 tokens | 347.4 | +0.4 % (+0.3 to +0.4) |
+| batch 1, 16 heads, 32768 tokens | 2708.9 | 0.0 % (0.0 to +0.1) |
 
 By ptxas 13.3, with the text's `.version` lowered to its 9.3: 128 registers and no spill, as shipped; 4,344 instructions, then 4,480, of which 35 are more `NOP`s, to which the fences and waits of `tcgen05` compile.
 

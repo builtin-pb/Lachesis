@@ -195,7 +195,7 @@ theorem answer_num (T : Track k d runs st (fun t => ans (World.clu t)) fun t => 
       have hO := off (Track.mem ht)
       generalize hx : x.act = y at hA hO
       cases hA
-      case init | test | wait | arrive => unfold Off at hO; exact nsm hl2 (by omega)
+      case init | test | query | wait | arrive => unfold Off at hO; exact nsm hl2 (by omega)
       case answer | ptr => simp [Exec.Writes, acc?, hev, Op.writes] at hw
       case ptrPut => exact nsm hl2 (by unfold ptrAt; omega)
       case stage | cols => exact nsm hl2 (by unfold scaleAt; omega)

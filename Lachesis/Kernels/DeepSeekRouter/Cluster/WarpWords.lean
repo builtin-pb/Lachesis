@@ -23,14 +23,15 @@ private theorem scanOffset : ∀ i : Fin 256,
 set_option maxRecDepth 4500 in
 set_option maxHeartbeats 1100000 in
 theorem publishWarp (H : History g S A B) (ht : t.1.val = 1) (d : Contribution)
-    (h : Nat → Nat) (z : Nat) (p : Segment T i i 1025 10 3 (sweepRegs t A.ℓ d h z) []) :
-    Segment T i (warpGate t i) 1032 10 3 (sweepRegs t A.ℓ d h z) (publishedTotal t i z) := by
+    (h : Nat → Nat) (z : Nat) (p : Segment T i i 1036 10 3 (sweepRegs t A.ℓ d h z) []) :
+    Segment T i (warpGate t i) 1044 10 3 (sweepRegs t A.ℓ d h z) (publishedTotal t i z) := by
   have hw := text H ht
   obtain ⟨hr,hu⟩ := limits H ht
   have p := p.alu (ns := [tid t%32,31]) (w := ind (tid t%32 ≠ 31)) hw rfl rfl rfl rfl rfl
     (test31 _)
   by_cases last : lastLane t
   · have p := p.next hw rfl rfl (congrArg some (ind_zero (not_not.mpr last)))
+    have p := p.alu (ns := [tid t]) (w := tid t) hw rfl rfl rfl rfl rfl rfl
     have p := p.alu (ns := [tid t,3]) (w := tid t/8) hw rfl rfl rfl rfl rfl
       (by rw [a_shr_div (P := 8) rfl,Nat.mod_eq_of_lt (by omega)])
     have p := p.alu (ns := [tid t/8,124]) (w := 4*warp t) hw rfl rfl rfl rfl rfl
@@ -75,7 +76,7 @@ theorem scan_vec (H : History g S A B) (ht : t.1.val = 1) {o : Nat} (ho : o = 0 
 
 theorem Segment.readWarp {j pc m c x y z w o : Nat} {b : Regs} {rs : Events}
     (p : Segment T i j pc m c b rs) (H : History g S A B) (ht : t.1.val = 1)
-    (hp : Nat.blt pc 2228 = true)
+    (hp : Nat.blt pc 2254 = true)
     (hc : cluster.line pc = (none,.ld .weak (.sp .shared) 4 [x,y,z,w] (.shared (1024+4*o))))
     (ho : o = 0 ∨ o = 4) :
     ∃ v : VectorRead, PreferredVec t (Follows (S := S) t.1 allow) o v ∧

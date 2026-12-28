@@ -11,7 +11,7 @@ namespace Lachesis.Dispatch
 open Front Exec
 
 variable {S : Launches} {C : Calls} {H : History S C} {t : S.Thread}
-    {P : H.Prefix t (fun _ => True)} {j r n z u d i : Nat}
+    {P : H.Prefix t (Router.PairSupplied (S:=S) t.1)} {j r n z u d i : Nat}
 
 namespace History
 theorem Prefix.same_event {allow : Record → Prop} {Q : H.Prefix t allow}

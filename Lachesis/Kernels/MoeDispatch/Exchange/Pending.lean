@@ -1,7 +1,7 @@
 import Kernels.MoeDispatch.Exchange.Announce
 import Kernels.MoeDispatch.Launch.Stall
 
-/-! # The only pending step before combine's first CTA meeting -/
+/-! # The only pending step up to the empty-rank test -/
 
 namespace Lachesis.Dispatch.Combine
 open Front Exec Exchange
@@ -48,7 +48,7 @@ private theorem locate {f c s}
       rcases h with h|h <;> have bad := small h.2 <;> cases bad
     · split at h
       · simp only [signal,List.mem_cons,Prod.mk.injEq,List.not_mem_nil,or_false] at h
-        rcases h with h|h|h <;> have bad := small h.2 <;> cases bad
+        rcases h with h|h <;> have bad := small h.2 <;> cases bad
       contradiction
     · split at h
       · rename_i hu
@@ -68,7 +68,7 @@ private theorem locate {f c s}
 
 theorem Prelude.pending (p : Prelude P r n x u)
     (ev : σ.X.ev b = .own t (t,i) k y) (pending : σ.X.WaitsAt σ.D b)
-    (seen : i < P.cut) (lt : i < barAt x u (entry t.1.val+14)) :
+    (seen : i < P.cut) (lt : i < checkAt x u (entry t.1.val+14)) :
     u < 8 ∧ i = pollStart x u (entry t.1.val+14)+8 ∧ k = 1 ∧
       y = .acc ⟨heapBytes t.1.val r (At.combine C.capacity u) 4,
         .read (.strong .relaxed .sys) (.wait (.cmp .ne 32 true (reply p.f p.c 0) true)) (p.s.own 1)⟩ := by

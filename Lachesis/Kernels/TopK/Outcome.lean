@@ -56,7 +56,7 @@ theorem score_sco {r j : Nat} (hr : r < rows k) (hj : j < len k r) : score k r j
     have := Lachesis.KLaunch.Holds.init h.admits hh (j := 0) (by decide) (h.gb_in (Lachesis.KLaunch.Written.buffer ⟨A2, hA, by omega, by omega, e3⟩) (by omega) hi)
     unfold hby mem0
     rw [Nat.add_zero] at this
-    rw [hbi, ite_eq_left (given_num h hg).1, ite_eq_left hg, this]
+    rw [hbi, ite_eq_left (given_isB h hg), ite_eq_left hg, this]
     simp [Nat.mod_eq_of_lt v.isLt]
   unfold score sco sbase
   rw [hp, show p + 4 * (j / 2) = w from rfl, hw]

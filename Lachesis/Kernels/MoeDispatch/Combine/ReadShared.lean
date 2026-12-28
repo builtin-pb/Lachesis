@@ -78,7 +78,7 @@ theorem Plan.read_shared (p : Plan P a) (cut : i < P.cut)
     simp only [Reads,acc?,ev,Option.any_some] at rd
     cases h : access.op <;> rw [h] at rd <;> exact rd))
   refine ⟨hn,lt,?_⟩
-  have lower := (initial_lt_rows (S:=S) t a).trans lt
+  have lower := (check_lt_rows (S:=S) t a).trans lt
   have mem := (p.back.path.at_step lower.le (cut.trans_le p.last)).2.resolve_left
     (fun h => by rw [h] at touch; exact touch.silent)
   rw [records,ite_eq_left hn] at mem

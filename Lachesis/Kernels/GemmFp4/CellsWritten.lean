@@ -18,8 +18,8 @@ variable {ℓ : KLaunch} {E : Type} {runs : Thread ℓ → List (StepOut Loc)} {
   {e f g g' x y w : E} {o o' : AsyncOp} {X Y : Access Loc E .unit} {r r' : StepOut Loc}
 
 theorem Acc.split (use : Acc G runs nm u a b n x) :
-    b < 512 ∧ ((∃ t i k m r g X, kind t < 4 ∧ t.1.val = u ∧ Did runs t ⟨1,i,1,k,734⟩ m r ∧ G.ev g = .own t (t,m) 0 (.issue .tcLd) ∧ G.ev x = .unit g X ∧ X.op.obj = false ∧ moves X.op) ∨
-      ∃ t i k n q o X, Work G runs nm t i k n q o x X ∧ 467 < n ∧ n < 628 ∧ o.tcgen05 = true ∧ o.committed = true ∧ u / 2 = pair t ∧ X.op.obj = false ∧ moves X.op) := by
+    b < 512 ∧ ((∃ t i k m r g X, kind t < 4 ∧ t.1.val = u ∧ Did runs t ⟨1,i,1,k,738⟩ m r ∧ G.ev g = .own t (t,m) 0 (.issue .tcLd) ∧ G.ev x = .unit g X ∧ X.op.obj = false ∧ moves X.op) ∨
+      ∃ t i k n q o X, Work G runs nm t i k n q o x X ∧ 458 < n ∧ n < 631 ∧ o.tcgen05 = true ∧ o.committed = true ∧ u / 2 = pair t ∧ X.op.obj = false ∧ moves X.op) := by
   cases use with
   | load low home did few issue ev col =>
     exact ⟨by unfold strip at col; split at col <;> omega, .inl ⟨_,_,_,_,_,_,_,low,home,did,issue,ev,rfl,rfl⟩⟩
@@ -60,7 +60,7 @@ theorem fill (ae : Of G runs nm u a b n e) (rd : G.Reads e) :
   obtain ⟨inE,low,ae⟩ := ae
   /- The write that opens a turn of the accumulator. -/
   have opened {t : Thread ℓ} {i m : Nat} {r : StepOut Loc} (hu : u / 2 = pair t) (col : 208 * (i % 2) ≤ b ∧ b < 208 * (i % 2) + 256)
-      (d : Did runs t ⟨1,i,1,0,568⟩ m r) : ∃ w X, Work G runs nm t i 0 568 (u % 2) (sumOp i 0) w X ∧ X.op.operand? = none ∧ X.op.obj = false ∧ G.Writes w ∧
+      (d : Did runs t ⟨1,i,1,0,559⟩ m r) : ∃ w X, Work G runs nm t i 0 559 (u % 2) (sumOp i 0) w X ∧ X.op.operand? = none ∧ X.op.obj = false ∧ G.Writes w ∧
         Of G runs nm u a b (2*i+1) w := by
     obtain ⟨⟨w,X,work,⟨z,op⟩,c⟩,_⟩ := d.summed h key total (j := 0) rfl (q := u % 2) (Nat.mod_lt _ (by decide))
     have of : Of G runs nm u a b (2*i+1) w := ⟨(c _).mpr ⟨a,b,by congr 1; omega,low,col⟩,low,
@@ -77,11 +77,11 @@ theorem fill (ae : Of G runs nm u a b n e) (rd : G.Reads e) :
       · exact no
     obtain ⟨m,r,_,did,_⟩ := work.issued
     have steps_pos : 0 < steps ℓ := by have := work.step; omega
-    have before : (⟨1,i,1,0,568⟩ : Spot) < ⟨1,i,1,k,n⟩ := by
+    have before : (⟨1,i,1,0,559⟩ : Spot) < ⟨1,i,1,k,n⟩ := by
       rcases Nat.eq_zero_or_pos k with rfl | pos
-      · have := sums_rise (j := 0) (n := 568) rfl at_; earlier
+      · have := sums_rise (j := 0) (n := 559) rfl at_; earlier
       · earlier
-    obtain ⟨m',r',_,d⟩ := did.prior adm h hr hx ad (((made_mma work.lead.warp work.lead.first did.inside).2 0 steps_pos).2 work.lead.won 568 (by decide)) before
+    obtain ⟨m',r',_,d⟩ := did.prior adm h hr hx ad (((made_mma work.lead.warp work.lead.first did.inside).2 0 steps_pos).2 work.lead.won 559 (by decide)) before
     obtain ⟨w,Y,first,oy,plain,wr,of⟩ := opened (by omega) col d
     have pipe := Exec.BasePath.reach (first.pipe hx work before (sum_pipe (.inl oy) ((sum_op op).2.imp And.left And.left) (.inl oy)))
     refine ⟨w,of,wr,?_,pipe⟩
@@ -95,7 +95,7 @@ theorem fill (ae : Of G runs nm u a b n e) (rd : G.Reads e) :
     obtain ⟨m₁,r₁,f,d,hf,st⟩ := load_starts adm h hr hx ad key total low' did issue ev (unit_data ev rfl)
     obtain ⟨t',m₂,r₂,_,_,lead,same,com,_⟩ := received adm h hr hx ad key inj total d hf low'
     have steps_pos := GemmFp4.steps_pos h
-    obtain ⟨m₃,r₃,_,d₃⟩ := com.prior adm h hr hx ad (((made_mma lead.warp lead.first (same ▸ did.inside)).2 0 steps_pos).2 lead.won 568 (by decide)) (by earlier)
+    obtain ⟨m₃,r₃,_,d₃⟩ := com.prior adm h hr hx ad (((made_mma lead.warp lead.first (same ▸ did.inside)).2 0 steps_pos).2 lead.won 559 (by decide)) (by earlier)
     have col' : 208 * (i % 2) ≤ b ∧ b < 208 * (i % 2) + 256 := by unfold strip at col; split at col <;> omega
     obtain ⟨w,Y,first,oy,plain,wr,of⟩ := opened (by rw [same]; unfold pair; omega) col' d₃
     obtain ⟨m₄,r₄,g',d₄,_,hg,ev',_⟩ := first.issued

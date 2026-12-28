@@ -21,10 +21,14 @@ theorem Free.known {e : Env Reg Loc} {M1 : Mem} {I1 I2 R A : Loc → Prop} {x : 
       cases a <;> first | exact this | exact fun fps he hl => this fps he fun fp hf l hl' => hI l (hl fp hf l hl')
     · exact .inr (.inr ⟨p, h1, h2, h3, fun y hy => ih _ (h4 y hy)⟩)
 
-/-- The probe is taken where the bin's exponent is neither all ones nor zero. -/
+/-- The probe is taken where the bin is of positive scores and its exponent neither all ones nor zero. -/
 def probed (b : Nat) : Prop := c1 b = 0 ∧ c2 b = 0
 theorem c3_of {b : Nat} (h : c2 b ≠ 0) : c3 b = 0 := by
-  unfold c2 at h; unfold c3; rw [a_eq, ind_ne] at h; rw [a_ne, ind_eq]; exact not_not.2 h
+  unfold c2 at h; unfold c3; rw [a_eq, a_ltu, ind_or, ind_ne] at h
+  rw [a_ne, a_gtu]
+  rcases h with h | h
+  · rw [show ind (511 % 2 ^ 32 < b % 2 ^ 32) = 0 from ind_eq.2 (by omega)]; exact (congrArg (· % 2 ^ 1) (Nat.zero_and _)).trans rfl
+  · rw [show ind (¬cX b % 2 ^ 32 = 0 % 2 ^ 32) = 0 from ind_eq.2 (not_not.2 h)]; exact (congrArg (· % 2 ^ 1) (Nat.and_zero _)).trans rfl
 
 section
 variable {t : Thread k}
@@ -95,8 +99,8 @@ set_option maxRecDepth 100000 in
 /-- RECOVER1's first phase, run. -/
 theorem Lw.recH {M : Mem} {rd : Nat → Loc → Prop} {Q : List Eff → Tree → Prop} {F L s n g b ab N : Nat} (hF : 2 ≤ F) (hr : r < 8) (hq : q < 1024) (hab : ab ≤ 2048)
     (h2 : Holds4 M (blk h hρ r) 388 ab) (hrd : ∀ l, l ∈ wd (blk h hρ r) 388 → rd q l)
-    (g1 : probed b → ∀ y, cvB.gives [bh b] y = true → Lw (eb h hρ r) M rd q Q N [.put (wd (blk h hρ r) (148096 + 4 * q)) 0, .put (wd (blk h hρ r) (148096 + 4 * (q + 1024))) 0] (.act (.bar 3921) fun _ => prB (t := tb h hρ r q) F L s n b (2048 - ab) (bs' y) g))
-    (g2 : ¬probed b → ∀ y, cvB.gives [bh b] y = true → Lw (eb h hρ r) M rd q Q N [.put (wd (blk h hρ r) (528 + 4 * q)) 0, .put (wd (blk h hρ r) (528 + 4 * (q + 1024))) 0] (.act (.bar 4552) fun _ => sgB (t := tb h hρ r q) F s n b (bs' y) 0 0 0 2048 g (2048 - ab) 0)) :
+    (g1 : probed b → ∀ y, cvB.gives [bh b] y = true → Lw (eb h hρ r) M rd q Q N [.put (wd (blk h hρ r) (148096 + 4 * q)) 0, .put (wd (blk h hρ r) (148096 + 4 * (q + 1024))) 0] (.act (.bar 3929) fun _ => prB (t := tb h hρ r q) F L s n b (2048 - ab) (bs' y) g))
+    (g2 : ¬probed b → ∀ y, cvB.gives [bh b] y = true → Lw (eb h hρ r) M rd q Q N [.put (wd (blk h hρ r) (528 + 4 * q)) 0, .put (wd (blk h hρ r) (528 + 4 * (q + 1024))) 0] (.act (.bar 4610) fun _ => sgB (t := tb h hρ r q) F s n b (bs' y) 0 0 0 2048 g (2048 - ab) 0)) :
     Lw (eb h hρ r) M rd q Q (N + 10) [] (recH (t := tb h hρ r q) F L s n g b) := by
   obtain ⟨F, rfl⟩ : ∃ F', F = F' + 1 + 1 := ⟨F - 2, by omega⟩
   have hv : v2 k (tb h hρ r q) = q := th_val h hq

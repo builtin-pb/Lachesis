@@ -1,10 +1,12 @@
 import Kernels.DeepSeekRouter.Cluster.Remote
 import Kernels.DeepSeekRouter.Cluster.Discard
 
-/-! # Eight conditional reads, at 23-instruction intervals
+/-! # Eight conditional reads
 
 The conditions are tests on the token count, independent of the expert
-or its multiplicity. Skipped ranks contribute zero. -/
+or its multiplicity. Skipped ranks contribute zero.
+The first read takes 23 instructions. Each later one takes another to
+read the thread index again. -/
 
 namespace Lachesis.Router.Cluster
 open Front Lachesis.Flow
@@ -31,8 +33,8 @@ set_option maxRecDepth 3500 in
 set_option maxHeartbeats 1050000 in
 theorem peer (H : History g S A B) (ht : t.1.val = 1) {r : Nat} (hr : r < 8)
     (p : Segment T i i (localAt r) 4 2 b [])
-    (low : Segment.Below (571+21*r) b)
-    (b2 : b.lookup 2 = some 8) (b6 : b.lookup 6 = some (tid t))
+    (low : Segment.Below (575+22*r-min r 1) b)
+    (b0 : b.lookup 0 = some (tid t)) (b2 : b.lookup 2 = some 8) (b6 : b.lookup 6 = some (tid t))
     (b24 : b.lookup 24 = some (rows A.ℓ)) :
     ∃ w : Word, Peer A.ℓ t r (Follows (S := S) t.1 allow) w ∧
       Segment T i (movePast A.ℓ i r) (localAt (r+1)) 4 2
@@ -63,6 +65,9 @@ theorem peer (H : History g S A B) (ht : t.1.val = 1) {r : Nat} (hr : r < 8)
     a_sub_nat (Nat.zero_le _) (by omega)
   have size : AluOp.apply (.mulWide 32 false) [tid t,4] = 4*tid t := by
     rw [a_wide (by omega) (by decide),Nat.mul_comm]
+  have again (x y v w : Nat) :
+      vals (window t) ((x+1,v)::(y+1,w)::b) [.reg 0] = some [tid t] := by
+    simp [vals,opd,List.lookup_cons,b0]
   rcases cases8 hr with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
   all_goals
     have p := p.alu (ns := [rows A.ℓ,8*dest+1]) (w := ind (rows A.ℓ ≤ 8*dest))
@@ -75,6 +80,7 @@ theorem peer (H : History g S A B) (ht : t.1.val = 1) {r : Nat} (hr : r < 8)
       simp only [movePast,obtained,remoteRead,skip,ite_true]
       exact p.discard 1 low rfl rfl
     have p := p.next h rfl rfl (congrArg some (ind_zero skip))
+    try have p := p.alu (ns := [tid t]) (w := tid t) h rfl rfl (again _ _ _ _) rfl rfl rfl
     have p := p.alu (ns := [base]) (w := base) h rfl rfl rfl rfl rfl rfl
     have p := p.alu (ns := [base]) (w := base) h rfl rfl rfl rfl rfl
       cvt
@@ -115,6 +121,6 @@ theorem peer (H : History g S A B) (ht : t.1.val = 1) {r : Nat} (hr : r < 8)
     refine ⟨w,fun _ => good,?_⟩
     unfold dest at skip
     simp only [movePast,obtained,remoteRead,skip,ite_false]
-    exact p.discard 21 low rfl rfl
+    first | exact p.discard 21 low rfl rfl | exact p.discard 22 low rfl rfl
 
 end Lachesis.Router.Cluster

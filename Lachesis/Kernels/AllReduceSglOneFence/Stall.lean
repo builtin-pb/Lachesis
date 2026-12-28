@@ -4,7 +4,7 @@ import Proofs.Kit.Answer
 
 /-! # The program does not hang
 
-Suppose it does. Launches come in groups of eight, one of each rank: a call's copies in, its sums, its copies out. Take the first group with a launch that has not ended (`ended`): nothing keeps its threads back (`free`), so each has ended or waits. Of these waits take the one of least label and stage. Then every thread of the group has done all of its script before that (`Fate.before`), so all have come for whom the wait is: a warp to its meeting, a block to its barrier, the eight ranks to the word (`last_value`). -/
+Suppose it does. Launches come in groups of eight, one of each rank: a call's copies in, its sums, its copies out. Take the first group with a launch that has not ended (`ended`): nothing keeps its threads back (`free`), so each has ended or waits. Of these waits take the one of least label and stage. Then every thread of the group has done all of its script before that (`Fate.before`), so all have come for whom the wait is: a warp to its meeting, a block to its barrier, the eight ranks or a rank's blocks to a word (`last_value`). -/
 
 namespace Lachesis.AllReduceSglOneFence
 open Front Flow Exec
@@ -28,9 +28,8 @@ structure Halt (S : Launches) extends Host S where
     (∀ r y, ¬Valid (S.prog.env t) z r y) ∨ ∃ e t' q r, D e ∧ X.ev e = .own t' q 0 (.issue (.tryCancel r)) ∧ S.prog.answer r = some (some (S.prog.clu (S.prog.cta t))))
 
 namespace Halt
-open Host (base isSum Takes Arrives wordOf)
+open Host (isSum Sends Looks slot nums want pay)
 open Classical
-open Hist (Arr Tk Lk Pass index)
 variable {S : Launches} (q : Halt S) {t u : S.Thread} {a b k n m : Nat} {x y : Ev (Option Nat × Loc)} {e : q.E}
 
 /-- What is done. -/
@@ -224,11 +223,11 @@ theorem fate (prev : ∀ u : S.Thread, u.1.val / 8 < t.1.val / 8 → q.X.Ended q
 
 /-! ## What a thread can wait for -/
 
-/-- A wait of a warp for its threads, of a block for its own, or of a rank for all eight. -/
+/-- A wait of a warp for its threads, of a block for its own, or of a rank for its blocks or the other ranks. -/
 inductive Kind (h : Hist S) (t : S.Thread) : Nat → Nat → Ev (Option Nat × Loc) → Prop
   | warp {m : Nat} {v : Val} : m < 2 → isSum t → Kind h t (gate m) 1 (.acc ⟨[(some t.1.val, .meet t.2.1.val (t.2.2.val / 32) full m)], .read .weak (.wait (.reached 32)) v⟩)
   | block {m : Nat} : m < 2 → isSum t → Kind h t (gate m) 3 (h.waiting t m)
-  | ranks {j : Nat} {v : Val} : j < 2 → Takes t → ¬ready (h.o t (base j + 2)) → Kind h t (base j + 3) 1 (.acc ⟨wordOf t, .read (.strong .acquire .sys) (.wait owed) v⟩)
+  | ranks {a c θ : Nat} {v : Val} : Looks t a c θ → Kind h t a 1 (.acc ⟨word t.1 (t.1.val % 8) c, .read (.strong .acquire (reach c)) (.wait (short θ)) v⟩)
 
 variable {q}
 
@@ -248,15 +247,15 @@ theorem Waits.kind {b : q.E} (w : q.Waits t a k b y) : Kind q.h t a k y := by
   cases q.toHost.line t m' with
   | bar0 s => exact go (m := 0) (by decide) s hs
   | bar1 s => exact go (m := 1) (by decide) s hs
-  | look hj T nr =>
+  | look d =>
     rcases k with _ | _ | k <;> simp [look] at hs <;> subst st <;> simp at hx <;> subst y
     · simp [blocks, acc?, ev, Op.blocks] at bl
-    · exact .ranks hj T nr
+    · exact .ranks d
   | gather | scatter | fetch | put =>
     obtain rfl := List.mem_singleton.1 hs'
     obtain ⟨_, -, rfl⟩ := List.mem_map.1 hx
     simp [blocks, acc?, ev, Op.blocks] at bl
-  | _ => simp [arg, one, letGo, arrive, take, add] at hs'; subst st; simp at hx; subst y; simp [blocks, acc?, ev, Op.blocks] at bl
+  | _ => simp [arg, one, letGo, add] at hs'; subst st; simp at hx; subst y; simp [blocks, acc?, ev, Op.blocks] at bl
 
 /-- A thread that has come to a block's meeting and is not before its first wait has met. -/
 theorem Fate.met {m : Nat} (f : q.Fate t (gate m) k) (hk : 1 ≤ k) (hm : m < 2) (s : isSum t) : q.h.Met t m := by
@@ -335,75 +334,67 @@ theorem block_free {b : q.E} {m : Nat} (hm : m < 2) (s : isSum t) (w : q.Waits t
     obtain ⟨e, he⟩ := come bl
     exact ⟨e, Hist.arrives_of he bl, he.turn hm⟩
 
-theorem owed_none {v : Nat} (hv : v < 2 ^ 31) : owed.eval (.num v) = some true := by
-  have c : ¬toInt 32 v < toInt 32 0 := by rw [Hist.sign _ (by omega), Hist.sign _ (by decide)]; simp; omega
-  unfold owed
-  rw [Cond.eval_cmp, show Cmp.on .lt 32 true v 0 = false from decide_eq_false c]; rfl
-
 /-- **A rank's wait has its answer.** -/
-theorem ranks_free {b : q.E} {j : Nat} {v : Val} (hj : j < 2) (T : Takes t) (nr : ¬ready (q.h.o t (base j + 2))) (w : q.Waits t (base j + 3) 1 b (.acc ⟨wordOf t, .read (.strong .acquire .sys) (.wait owed) v⟩))
-    (prev : ∀ u : S.Thread, u.1.val / 8 < t.1.val / 8 → q.X.Ended q.D u) (f : ∀ u : S.Thread, u.1.val / 8 = t.1.val / 8 → q.Fate u (base j + 3) 1) : ¬q.X.Blocked q.D q.G b := by
-  have hc := q.toHost.block_lt t T.1
-  -- the take is done, and no pass
-  obtain ⟨T0, htk⟩ := w.before (.inl (by omega)) (Host.Line.mem _ _ (.take hj T) (by unfold Host.base; split <;> simp [far])) (k' := 0) rfl (List.mem_singleton_self _)
-  have tk : q.h.Tk t j T0 := ⟨hj, T, htk⟩
-  have np : ∀ p, ¬q.h.Pass t j p := by
-    rintro p (⟨r, -⟩ | ⟨-, -, v', hp⟩)
-    · exact nr r
+theorem ranks_free {b : q.E} {c θ : Nat} {v : Val} (d : Looks t a c θ) (w : q.Waits t a 1 b (.acc ⟨word t.1 (t.1.val % 8) c, .read (.strong .acquire (reach c)) (.wait (short θ)) v⟩))
+    (prev : ∀ u : S.Thread, u.1.val / 8 < t.1.val / 8 → q.X.Ended q.D u) (f : ∀ u : S.Thread, u.1.val / 8 = t.1.val / 8 → q.Fate u a 1) : ¬q.X.Blocked q.D q.G b := by
+  have q8 : t.1.val % 8 < 8 := by omega
+  have hc := d.isSum.2
+  have a1 := Hist.sum_at d.isSum.1.1
+  obtain ⟨cw, sub⟩ := Host.card_want q8 d
+  obtain ⟨e0, h0⟩ := w.before (.inr ⟨rfl, Nat.zero_lt_one⟩) (d.mem q.toHost) (k' := 0) rfl (List.mem_singleton_self _)
+  have np : ∀ p, ¬q.h.Pass t a c θ p := by
+    rintro p ⟨-, v', hp⟩
     obtain ⟨name, inj, _, hn, _⟩ := q.hx.upTo
     obtain ⟨i, l, e1, n1, o1⟩ := Prog.own_name hn (q.hp.own_iff.1 hp.ev)
     obtain ⟨i', l', e2, n2, o2⟩ := Prog.own_name hn w.ev
     cases e1; cases e2
     obtain ⟨r, m, -⟩ := w.act
-    have m0 := Hist.script_of m
-    obtain rfl := Hist.unique m0 (Host.Line.mem _ _ (.look hj T nr) (by unfold Host.base; split <;> simp [far]))
-    have rec_ : (q.runs t)[q.h.pos t (base j + 3)]? = _ := (q.h.prefix_ t).record _ m
+    obtain rfl := Hist.unique (Hist.script_of m) (d.mem q.toHost)
+    have rec_ : (q.runs t)[q.h.pos t a]? = _ := (q.h.prefix_ t).record _ m
     simp only [ownAt, rec_, Option.bind_some, look, List.getElem?_cons_succ, List.getElem?_cons_zero] at o1 o2
     obtain rfl : l = 0 := by have := (List.getElem?_eq_some_iff.1 o1).1; simpa using this
     obtain rfl : l' = 0 := by have := (List.getElem?_eq_some_iff.1 o2).1; simpa using this
     exact w.at_.1 (inj (n1.trans n2.symm) ▸ p.2)
   -- all have come
-  have all : ∀ i ≤ index t j, ∀ r < 8, ∃ u n a, q.h.Arr u n a ∧ u.1.val % 8 = r ∧ Hist.On u (t.1.val % 8) t.2.1 ∧ index u n = i := fun i hi r hr => by
-    have s := T.1; unfold Host.isSum at s
+  have all : ∀ i b, i < t.1.val / 24 ∧ b ∈ nums (t.1.val % 8) c ∨ i = t.1.val / 24 ∧ b ∈ want (t.1.val % 8) c θ → ∃ e, q.h.Comes (t.1.val % 8) c i b e := fun i b why => by
     have len := q.hc.calls.2
     have tl := t.1.isLt
-    unfold index at hi
-    obtain ⟨u, h1, A, h2, on, ix⟩ := q.h.sum_thread (i := i) (r := r) (c := t.2.1) (v := t.1.val % 8) hr hc (by omega) (by omega)
-    let v := Host.sender u (i % 2)
-    have ev : v.1 = u.1 := Host.sender_launch _ _
-    have line := Host.Line.mem q.toHost v (o := q.h.o v) (.arrive (Nat.mod_lt i Nat.two_pos) A rfl) (q.toHost.post_np _ A _)
-    refine ⟨u, i % 2, ?_⟩
-    suffices ∃ e, q.h.At e v (Host.post u (i % 2)) 0 (.acc ⟨wordOf u, .rmw (.strong (.relaxed, Host.mode (i % 2)) .sys) (.atom (.alu (.add 32)) [1] 4) none ((q.h.o v (Host.post u (i % 2))).1.own 0)⟩) from let ⟨e, he⟩ := this; ⟨e, ⟨Nat.mod_lt _ (by decide), A, _, he⟩, h2, on, ix⟩
-    by_cases old : u.1.val / 8 < t.1.val / 8
-    · exact Hist.ended (q.ended_h (prev v (by rwa [ev]))) line (k := 0) rfl (List.mem_singleton_self _)
-    · refine (f v (by rw [ev]; omega)).before (.inl ?_) line (k' := 0) rfl (List.mem_singleton_self _)
-      have := q.toHost.block_lt u A.1
-      have := A.2
-      by_cases z : i % 2 = 0
-      · simp only [Host.post, z, ite_true, Host.startAt, Host.base, far]; split <;> omega
-      · have e : i % 2 = j := by omega
-        rw [Host.post, ite_eq_right z, e]; omega
+    obtain ⟨u, l, ord, ui, s, sl, dd⟩ := q.h.sender (i := i) q8 hc (by omega) (why.elim And.right fun x => sub x.2)
+    have a2 := Hist.sum_at s
+    suffices ∃ e, q.h.At e u l 0 (.acc ⟨word u.1 (t.1.val % 8) c, .rmw (.strong (.relaxed, ord) (reach c)) (.atom (.alu (.add 32)) [1] 4) none ((q.h.o u l).1.own 0)⟩) from
+      let ⟨e, he⟩ := this; ⟨e, u, l, ui, sl, _, _, dd, he⟩
+    rcases why with ⟨lt, -⟩ | ⟨rfl, m⟩
+    · exact Hist.ended (q.ended_h (prev u (by omega))) (dd.mem q.toHost) (k := 0) rfl (List.mem_singleton_self _)
+    · refine (f u (by omega)).before (.inl ?_) (dd.mem q.toHost) (k' := 0) rfl (List.mem_singleton_self _)
+      have fr : far = 2 ^ 40 := rfl
+      have p0 : pay 0 = far + 41 := rfl; have p1 : pay 1 = far + 13 := rfl
+      rcases dd.kind.2 with ⟨-, ⟨rfl, rfl, -⟩ | ⟨rfl, rfl, -⟩ | ⟨rfl, rfl, -⟩⟩ | ⟨ne, -⟩ <;> rcases d.kind with ⟨rfl, k, rfl⟩ | ⟨rfl, -⟩ <;> try first | exact absurd rfl ne | (cases k; done) | omega
+      subst sl
+      simp only [want, slot, ite_true, Finset.mem_erase, Finset.mem_range] at m
+      rw [ite_eq_right (by omega)] at m; omega
   -- the last write
-  obtain ⟨z0, hz0⟩ := MegaMoeEightGpus.inits_of q.hx (none, .heap (8 + t.1.val % 8) (128 * t.2.1.val + 4 + 0))
+  obtain ⟨b0, m0⟩ := Finset.card_pos.1 (cw.symm ▸ d.lt.2.2.1)
+  obtain ⟨_, A0⟩ := all _ b0 (.inr ⟨rfl, m0⟩)
+  obtain ⟨z0, hz0⟩ := MegaMoeEightGpus.inits_of q.hx (none, .heap (8 + t.1.val % 8) (128 * c + 4 + 0))
   have i0 : q.X.IsInit z0 := ⟨_, _, hz0⟩
-  obtain ⟨z, zs, last⟩ := Hist.last_step (h := q.h) (z0 := ⟨z0, q.hang.1 _ i0⟩) (by omega) tk.step ((q.hp.IsInit _).2 i0) ((q.hp.In _ _).2 (by simp [In, Exec.fp, hz0]))
-  obtain ⟨n, hn, val⟩ := Hist.last_value tk np hc all zs last
-  have fb : q.X.fp b = cell (t.1.val % 8) t.2.1 := by
-    rw [fp_own w.ev]; simp only [Ev.fp, wordOf, word]
-    rw [Hist.map_mem, (Hist.memory_work q.toHost t.1 _ T.arrives.2).2.1, T.2]; rfl
+  obtain ⟨z, zs, last⟩ := Hist.last_step (h := q.h) (z0 := ⟨z0, q.hang.1 _ i0⟩) q8 A0.step ((q.hp.IsInit _).2 i0) ((q.hp.In _ _).2 (by simp [In, Exec.fp, hz0]))
+  obtain ⟨n, hn, le, val⟩ := Hist.last_value d h0 np all zs last
+  have fb : q.X.fp b = cell (t.1.val % 8) c := by
+    rw [fp_own w.ev]; simp only [Ev.fp, word]
+    rw [Hist.map_mem, (Hist.memory_work q.toHost t.1 _ q8).2.1]; rfl
   rintro ⟨_, v', ret, fail⟩
   rw [fb] at ret
   have eq : v' = .num n := by
     refine last_num (G := q.G) (w := z) zs.fp val (fun l hl => by
       have : q.G.space l = _ := Hist.cell_space (h := q.h) hl
-      rw [this]; rfl) (by simp [cell, bytes]; omega) (fun l hl => ⟨by rw [In, fb]; exact hl, zs.writes, zs.in_ hl, fun w' hw hin => last w' hw l hl hin⟩) ?_ ret
+      rw [this]; rfl) (by simpa [cell, bytes] using hn) (fun l hl => ⟨by rw [In, fb]; exact hl, zs.writes, zs.in_ hl, fun w' hw hin => last w' hw l hl hin⟩) ?_ ret
     rintro u l ⟨hl, uw, ul, ulast⟩
     rw [In, fb] at hl
     by_contra ne
     exact (q.ok.wf.co_total _ _ uw zs.writes ⟨l, ul, zs.in_ hl⟩ ne).elim (ulast z zs.writes (zs.in_ hl)) (last u uw l hl ul)
   rw [eq, acc?, w.ev] at fail
-  change some (owed.eval (.num n) == some true) = some false at fail
-  rw [owed_none hn] at fail
+  change some ((short θ).eval (.num n) == some true) = some false at fail
+  rw [(Hist.short_num hn d.lt.2.2.2).2 le] at fail
   cases fail
 
 /-- A thread that waits has not ended. -/
@@ -412,7 +403,7 @@ theorem Waits.not_ended {b : q.E} (w : q.Waits t a k b y) : ¬q.X.Ended q.D t :=
   have lt : a < Host.stop t := by
     cases w.kind with
     | warp hm s | block hm s => rw [Host.stop_sum t s]; unfold gate; split <;> simp [far]
-    | ranks hj T => rw [Host.stop_sum t T.1]; unfold Host.base; split <;> simp [far]
+    | ranks d => rw [Host.stop_sum t d.isSum.1.1]; exact d.lt.2.1.trans_le (by unfold pay; split <;> simp [far])
   obtain ⟨r, m, -⟩ := w.act; obtain ⟨r', m', -⟩ := he.act
   obtain ⟨_, _, _, _, ro, _⟩ := q.hx.upTo
   exact w.at_.1 (q.hang.before (fun _ _ _ => q.hx.upTo.po_trans) _ _ e.2 (Prog.po_own ro w.ev (q.hp.own_iff.1 he.ev) (.inl ((q.h.prefix_ t).inc _ m _ m' lt))))
@@ -442,7 +433,7 @@ theorem ended : ∀ n, ∀ t : S.Thread, t.1.val / 8 = n → q.X.Ended q.D t := 
   cases w.kind with
   | warp hm s => exact warp_free hm s w fun u hu => f u (same u hu)
   | block hm s => exact block_free hm s w fun u hu => f u (same u hu)
-  | ranks hj T nr => exact ranks_free hj T nr w (prev ht) f
+  | ranks d => exact ranks_free d w (prev ht) f
 
 end Halt
 

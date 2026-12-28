@@ -22,8 +22,7 @@ theorem once_low (h : Setup k d) (t : Thread k) (hlen : ¬(16384 : Int) < toInt 
   refine Once.act' rfl fun as hs => ?_
   obtain ⟨fps, h1, h2, h3⟩ := h.load_len t rfl
   have := hs.2 fps h1 h3
-  rw [h2] at this
-  cases this
+  obtain rfl := this _ h2
   refine Once.br' (fun _ => Once.br' (fun _ => ca34 _ _ _ _ _ _ _ _ _ _) fun _ => ca9460 _ _ _ _ _ _) fun _ => ?_
   refine Once.br' (fun _ => Once.br' (fun _ => ?_) fun _ => ca9460 _ _ _ _ _ _) fun hb => ?_
   · refine Once.act' rfl fun _ _ => Once.br' (fun _ => Once.act' rfl fun _ _ => Once.act' rfl fun _ _ => ?_) fun _ => ?_

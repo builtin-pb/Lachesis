@@ -1,0 +1,189 @@
+Run by us, December 27, 11:00 EST, one idle B300 (GPU 5), through the board; command of run-me-1.md.
+split: OK
+split-combine-edited.cubin: OK
+split-combine-shipped.cubin: OK
+split-forward-edited.cubin: OK
+split-forward-shipped.cubin: OK
+split-prepare-edited.cubin: OK
+split-prepare-shipped.cubin: OK
+device=NVIDIA B300 SXM6 AC sm=103 driver=13050
+
+case one-16384 queries 256 keys 16384 capacity=9 grids=1,144,512
+largest score size 100.7 of 1024
+pieces shipped 4 of 9; words missing=0, written in unused slots=0
+exact shipped O words=524288 rms=0.000596 of 0.301 max=0.00893 over=0 worst/bound=0.6541; log-sums=4096 max=9.75e-06 over=0 worst/bound=0.0135; rows over=0
+pieces edited 4 of 9; words missing=0, written in unused slots=0
+exact edited O words=524288 rms=0.000596 of 0.301 max=0.00893 over=0 worst/bound=0.6541; log-sums=4096 max=8.16e-06 over=0 worst/bound=0.0123; rows over=0
+pieces shipped 4 of 9; words missing=0, written in unused slots=0
+exact shipped O words=524288 rms=0.000596 of 0.301 max=0.00893 over=0 worst/bound=0.6541; log-sums=4096 max=9.75e-06 over=0 worst/bound=0.0135; rows over=0
+pieces edited 4 of 9; words missing=0, written in unused slots=0
+exact edited O words=524288 rms=0.000596 of 0.301 max=0.00893 over=0 worst/bound=0.6541; log-sums=4096 max=8.16e-06 over=0 worst/bound=0.0123; rows over=0
+compare shipped-twice counts differ=0 of 1, largest 0, relative 0
+compare shipped-twice stages differ=0 of 1, largest 0, relative 0
+compare shipped-twice partial-O differ=0 of 4718592, largest 0, relative 0
+compare shipped-twice partial-log differ=0 of 36864, largest 0, relative 0
+compare shipped-twice O differ=0 of 524288, largest 0, relative 0
+compare shipped-twice log-sum differ=0 of 4096, largest 0, relative 0
+compare edited-twice counts differ=0 of 1, largest 0, relative 0
+compare edited-twice stages differ=0 of 1, largest 0, relative 0
+compare edited-twice partial-O differ=0 of 4718592, largest 0, relative 0
+compare edited-twice partial-log differ=0 of 36864, largest 0, relative 0
+compare edited-twice O differ=0 of 524288, largest 0, relative 0
+compare edited-twice log-sum differ=0 of 4096, largest 0, relative 0
+compare shipped-edited counts differ=0 of 1, largest 0, relative 0
+compare shipped-edited stages differ=0 of 1, largest 0, relative 0
+compare shipped-edited partial-O differ=0 of 4718592, largest 0, relative 0
+compare shipped-edited partial-log differ=0 of 36864, largest 0, relative 0
+compare shipped-edited O differ=121 of 524288, largest 0.00391, relative 0.0993
+compare shipped-edited log-sum differ=508 of 4096, largest 1.91e-06, relative 1.01e-07
+words one-16384 same text twice differ=0, shipped and edited differ=629
+us one-16384 prepare shipped 7.136 7.168 7.232 7.168 7.296 7.136 7.168 7.104 7.200 7.168 7.008 7.200 7.200 7.200 7.232 7.200 7.200 7.168 7.104 7.040
+us one-16384 prepare edited 7.168 7.104 7.168 7.168 7.168 7.168 7.200 7.168 7.136 7.168 7.136 6.976 7.168 7.168 7.200 7.168 7.072 7.168 7.008 7.136
+time one-16384 prepare shipped median=7.168 quartiles=7.136..7.200 range=7.008..7.296 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time one-16384 prepare edited median=7.168 quartiles=7.136..7.168 range=6.976..7.200 us; to shipped +0.00% (same round -0.44%, quartiles -0.89..+0.45)
+us one-16384 forward shipped 93.216 93.184 89.024 93.184 88.928 93.376 89.088 93.408 89.088 93.184 89.088 93.344 89.056 93.152 89.056 93.152 89.312 93.216 89.248 93.152
+us one-16384 forward edited 95.232 89.088 93.184 89.120 93.568 89.088 93.152 89.088 95.296 89.088 93.280 89.088 93.248 89.088 93.152 89.088 93.152 89.120 93.248 89.088
+time one-16384 forward shipped median=93.152 quartiles=89.088..93.192 range=88.928..93.408 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time one-16384 forward edited median=91.136 quartiles=89.088..93.248 range=89.088..95.296 us; to shipped -2.16% (same round -1.10%, quartiles -4.39..+4.62)
+us one-16384 combine shipped 9.216 9.216 9.216 9.216 9.184 8.992 9.184 9.024 9.184 9.216 9.184 8.992 9.216 9.184 9.216 9.216 8.960 9.376 9.024 9.248
+us one-16384 combine edited 9.184 9.312 9.184 9.184 8.832 9.184 9.184 9.248 9.120 9.248 9.120 9.216 9.152 9.216 9.280 9.184 9.216 9.184 9.152 9.184
+time one-16384 combine shipped median=9.200 quartiles=9.144..9.216 range=8.960..9.376 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time one-16384 combine edited median=9.184 quartiles=9.176..9.216 range=8.832..9.312 us; to shipped -0.17% (same round -0.17%, quartiles -0.69..+1.14)
+us one-16384 call shipped 95.232 95.424 95.200 97.280 95.264 96.128 95.232 97.504 95.072 96.288 95.232 96.288 96.000 97.408 95.296 97.280 95.232 97.120 97.472 96.288
+us one-16384 call edited 96.320 97.248 97.280 96.256 97.248 95.360 97.280 97.280 96.224 95.232 96.256 95.232 97.536 95.264 97.248 95.616 97.344 97.280 97.280 95.200
+time one-16384 call shipped median=96.064 quartiles=95.232..97.160 range=95.072..97.504 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time one-16384 call edited median=96.784 quartiles=95.552..97.280 range=95.200..97.536 us; to shipped +0.75% (same round +0.62%, quartiles -1.06..+1.95)
+exact after-timing O words=524288 rms=0.000596 of 0.301 max=0.00893 over=0 worst/bound=0.6541; log-sums=4096 max=9.75e-06 over=0 worst/bound=0.0135; rows over=0
+exact shipped-control-key O words=524288 rms=0.0343 of 0.301 max=3.04 over=959 worst/bound=525.4849; log-sums=4096 max=119 over=43 worst/bound=171349.3162; rows over=43
+key control moved 0 words outside its request and head
+exact shipped-control-exchange O words=524288 rms=0.196 of 0.301 max=3.22 over=161597 worst/bound=3338.0953; log-sums=4096 max=9.75e-06 over=0 worst/bound=0.0135; rows over=1814
+exact shipped-control-byte O words=524288 rms=3.41e+32 of 0.301 max=2.47e+35 over=1 worst/bound=28230255507592679806862108753477500928.0000; log-sums=4096 max=9.75e-06 over=0 worst/bound=0.0135; rows over=1
+controls shipped rejected key=1 exchange=1 byte=1
+exact edited-control-key O words=524288 rms=0.0343 of 0.301 max=3.04 over=959 worst/bound=525.4849; log-sums=4096 max=119 over=43 worst/bound=171349.3162; rows over=43
+key control moved 0 words outside its request and head
+exact edited-control-exchange O words=524288 rms=0.196 of 0.301 max=3.22 over=161597 worst/bound=3338.0953; log-sums=4096 max=8.16e-06 over=0 worst/bound=0.0123; rows over=1814
+exact edited-control-byte O words=524288 rms=3.41e+32 of 0.301 max=2.47e+35 over=1 worst/bound=28230255507592679806862108753477500928.0000; log-sums=4096 max=8.16e-06 over=0 worst/bound=0.0123; rows over=1
+controls edited rejected key=1 exchange=1 byte=1
+case one-16384 PASS
+
+case batch queries 256 192 77 keys 16384 8200 3001 capacity=3 grids=1,148,1052
+largest score size 101.5 of 1024
+pieces shipped 3 of 3 2 of 3 1 of 3; words missing=0, written in unused slots=0
+exact shipped O words=1075200 rms=0.000627 of 0.313 max=0.00959 over=0 worst/bound=0.6493; log-sums=8400 max=9.36e-06 over=0 worst/bound=0.0128; rows over=0
+pieces edited 3 of 3 2 of 3 1 of 3; words missing=0, written in unused slots=0
+exact edited O words=1075200 rms=0.000627 of 0.313 max=0.00959 over=0 worst/bound=0.6493; log-sums=8400 max=9.36e-06 over=0 worst/bound=0.0127; rows over=0
+pieces shipped 3 of 3 2 of 3 1 of 3; words missing=0, written in unused slots=0
+exact shipped O words=1075200 rms=0.000627 of 0.313 max=0.00959 over=0 worst/bound=0.6493; log-sums=8400 max=9.36e-06 over=0 worst/bound=0.0128; rows over=0
+pieces edited 3 of 3 2 of 3 1 of 3; words missing=0, written in unused slots=0
+exact edited O words=1075200 rms=0.000627 of 0.313 max=0.00959 over=0 worst/bound=0.6493; log-sums=8400 max=9.36e-06 over=0 worst/bound=0.0127; rows over=0
+compare shipped-twice counts differ=0 of 3, largest 0, relative 0
+compare shipped-twice stages differ=0 of 3, largest 0, relative 0
+compare shipped-twice partial-O differ=0 of 3225600, largest 0, relative 0
+compare shipped-twice partial-log differ=0 of 25200, largest 0, relative 0
+compare shipped-twice O differ=0 of 1075200, largest 0, relative 0
+compare shipped-twice log-sum differ=0 of 8400, largest 0, relative 0
+compare edited-twice counts differ=0 of 3, largest 0, relative 0
+compare edited-twice stages differ=0 of 3, largest 0, relative 0
+compare edited-twice partial-O differ=0 of 3225600, largest 0, relative 0
+compare edited-twice partial-log differ=0 of 25200, largest 0, relative 0
+compare edited-twice O differ=0 of 1075200, largest 0, relative 0
+compare edited-twice log-sum differ=0 of 8400, largest 0, relative 0
+compare shipped-edited counts differ=0 of 3, largest 0, relative 0
+compare shipped-edited stages differ=0 of 3, largest 0, relative 0
+compare shipped-edited partial-O differ=0 of 3225600, largest 0, relative 0
+compare shipped-edited partial-log differ=0 of 25200, largest 0, relative 0
+compare shipped-edited O differ=181 of 1075200, largest 0.00391, relative 0.506
+compare shipped-edited log-sum differ=1097 of 8400, largest 1.91e-06, relative 1.08e-07
+words batch same text twice differ=0, shipped and edited differ=1278
+us batch prepare shipped 7.168 7.168 7.168 6.144 7.168 7.104 7.040 7.200 5.312 7.136 7.200 7.200 7.392 7.200 7.136 7.136 7.200 7.136 7.200 7.200
+us batch prepare edited 7.072 7.232 7.072 7.168 7.200 7.168 7.168 7.104 7.168 7.200 7.168 7.232 7.168 7.168 7.200 7.200 6.976 7.168 7.200 7.200
+time batch prepare shipped median=7.168 quartiles=7.136..7.200 range=5.312..7.392 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time batch prepare edited median=7.168 quartiles=7.168..7.200 range=6.976..7.232 us; to shipped +0.00% (same round +0.45%, quartiles -0.67..+0.90)
+us batch forward shipped 115.776 117.760 115.712 117.760 115.744 115.712 115.680 115.744 115.552 115.936 115.680 115.680 115.520 115.808 115.680 115.712 115.712 115.712 115.680 117.728
+us batch forward edited 117.760 117.728 118.016 115.840 117.792 115.680 117.760 115.712 117.760 115.680 119.808 115.648 115.744 117.760 117.824 115.744 117.760 117.184 117.760 115.744
+time batch forward shipped median=115.712 quartiles=115.680..115.784 range=115.520..117.760 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time batch forward edited median=117.744 quartiles=115.744..117.760 range=115.648..119.808 us; to shipped +1.76% (same round +1.48%, quartiles -0.03..+1.80)
+us batch combine shipped 11.200 11.264 11.264 11.392 11.232 11.264 11.264 11.168 11.136 11.040 11.360 11.264 11.264 11.136 11.296 11.264 11.264 11.264 11.264 11.264
+us batch combine edited 11.264 11.264 11.328 11.424 11.232 11.296 11.264 11.264 11.264 11.296 11.264 11.360 11.200 11.264 11.200 11.232 11.264 10.816 11.264 11.232
+time batch combine shipped median=11.264 quartiles=11.224..11.264 range=11.040..11.392 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time batch combine edited median=11.264 quartiles=11.232..11.272 range=10.816..11.424 us; to shipped +0.00% (same round +0.00%, quartiles -0.28..+0.64)
+us batch call shipped 124.928 125.952 123.872 125.856 123.936 123.904 123.936 125.824 124.960 123.904 123.936 125.856 124.928 123.872 123.904 124.032 124.768 123.904 124.000 123.936
+us batch call edited 125.952 126.048 124.960 124.224 125.920 126.112 125.984 123.904 126.176 124.960 127.008 125.952 124.896 125.984 126.016 124.064 124.064 126.976 125.952 125.984
+time batch call shipped median=123.968 quartiles=123.904..124.936 range=123.872..125.952 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time batch call edited median=125.952 quartiles=124.944..126.024 range=123.904..127.008 us; to shipped +1.60% (same round +0.93%, quartiles +0.06..+1.67)
+exact after-timing O words=1075200 rms=0.000627 of 0.313 max=0.00959 over=0 worst/bound=0.6493; log-sums=8400 max=9.36e-06 over=0 worst/bound=0.0128; rows over=0
+exact shipped-control-key O words=1075200 rms=0.0193 of 0.313 max=2.86 over=1065 worst/bound=397.2300; log-sums=8400 max=137 over=38 worst/bound=194452.5977; rows over=38
+key control moved 0 words outside its request and head
+exact shipped-control-exchange O words=1075200 rms=0.159 of 0.313 max=3.15 over=168236 worst/bound=4100.7302; log-sums=8400 max=9.36e-06 over=0 worst/bound=0.0128; rows over=1840
+exact shipped-control-byte O words=1075200 rms=1.91e+33 of 0.313 max=1.98e+36 over=1 worst/bound=224455457739807881394053168751938895872.0000; log-sums=8400 max=9.36e-06 over=0 worst/bound=0.0128; rows over=1
+controls shipped rejected key=1 exchange=1 byte=1
+exact edited-control-key O words=1075200 rms=0.0193 of 0.313 max=2.86 over=1065 worst/bound=397.2300; log-sums=8400 max=137 over=38 worst/bound=194452.5977; rows over=38
+key control moved 0 words outside its request and head
+exact edited-control-exchange O words=1075200 rms=0.159 of 0.313 max=3.15 over=168236 worst/bound=4100.7302; log-sums=8400 max=9.36e-06 over=0 worst/bound=0.0127; rows over=1840
+exact edited-control-byte O words=1075200 rms=1.91e+33 of 0.313 max=1.98e+36 over=1 worst/bound=224455457739807881394053168751938895872.0000; log-sums=8400 max=9.36e-06 over=0 worst/bound=0.0127; rows over=1
+controls edited rejected key=1 exchange=1 byte=1
+case batch PASS
+
+case one-40000 queries 256 keys 40000 capacity=9 grids=1,144,512
+largest score size 105.3 of 1024
+pieces shipped 5 of 9; words missing=0, written in unused slots=0
+exact shipped O words=524288 rms=0.000535 of 0.268 max=0.00838 over=0 worst/bound=0.5867; log-sums=4096 max=1.24e-05 over=0 worst/bound=0.0160; rows over=0
+pieces edited 5 of 9; words missing=0, written in unused slots=0
+exact edited O words=524288 rms=0.000535 of 0.268 max=0.00838 over=0 worst/bound=0.5867; log-sums=4096 max=1.06e-05 over=0 worst/bound=0.0140; rows over=0
+pieces shipped 5 of 9; words missing=0, written in unused slots=0
+exact shipped O words=524288 rms=0.000535 of 0.268 max=0.00838 over=0 worst/bound=0.5867; log-sums=4096 max=1.24e-05 over=0 worst/bound=0.0160; rows over=0
+pieces edited 5 of 9; words missing=0, written in unused slots=0
+exact edited O words=524288 rms=0.000535 of 0.268 max=0.00838 over=0 worst/bound=0.5867; log-sums=4096 max=1.06e-05 over=0 worst/bound=0.0140; rows over=0
+compare shipped-twice counts differ=0 of 1, largest 0, relative 0
+compare shipped-twice stages differ=0 of 1, largest 0, relative 0
+compare shipped-twice partial-O differ=0 of 4718592, largest 0, relative 0
+compare shipped-twice partial-log differ=0 of 36864, largest 0, relative 0
+compare shipped-twice O differ=0 of 524288, largest 0, relative 0
+compare shipped-twice log-sum differ=0 of 4096, largest 0, relative 0
+compare edited-twice counts differ=0 of 1, largest 0, relative 0
+compare edited-twice stages differ=0 of 1, largest 0, relative 0
+compare edited-twice partial-O differ=0 of 4718592, largest 0, relative 0
+compare edited-twice partial-log differ=0 of 36864, largest 0, relative 0
+compare edited-twice O differ=0 of 524288, largest 0, relative 0
+compare edited-twice log-sum differ=0 of 4096, largest 0, relative 0
+compare shipped-edited counts differ=0 of 1, largest 0, relative 0
+compare shipped-edited stages differ=0 of 1, largest 0, relative 0
+compare shipped-edited partial-O differ=0 of 4718592, largest 0, relative 0
+compare shipped-edited partial-log differ=0 of 36864, largest 0, relative 0
+compare shipped-edited O differ=122 of 524288, largest 0.00391, relative 0.0478
+compare shipped-edited log-sum differ=496 of 4096, largest 1.91e-06, relative 9.75e-08
+words one-40000 same text twice differ=0, shipped and edited differ=618
+us one-40000 prepare shipped 7.328 6.976 7.200 7.168 7.200 7.104 7.200 7.200 7.168 7.168 7.200 7.168 7.168 7.200 7.200 7.200 7.040 7.168 7.168 7.264
+us one-40000 prepare edited 7.040 7.200 7.168 7.232 7.008 7.168 7.168 7.328 7.104 7.008 7.200 7.168 7.200 7.200 7.136 7.168 7.200 7.136 7.200 7.296
+time one-40000 prepare shipped median=7.184 quartiles=7.168..7.200 range=6.976..7.328 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time one-40000 prepare edited median=7.168 quartiles=7.136..7.200 range=7.008..7.328 us; to shipped -0.22% (same round +0.00%, quartiles -0.56..+0.56)
+us one-40000 forward shipped 162.688 162.816 158.720 162.848 158.880 162.816 158.720 160.768 158.880 162.752 160.832 160.896 158.752 162.720 158.752 160.768 158.720 162.816 158.720 162.720
+us one-40000 forward edited 162.816 158.720 162.816 158.688 162.816 158.752 162.848 158.560 162.912 158.688 164.864 160.768 162.816 158.720 162.816 158.752 162.816 158.752 162.784 158.592
+time one-40000 forward shipped median=160.800 quartiles=158.752..162.728 range=158.720..162.848 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time one-40000 forward edited median=161.776 quartiles=158.720..162.816 range=158.560..164.864 us; to shipped +0.61% (same round -0.00%, quartiles -2.50..+2.56)
+us one-40000 combine shipped 9.280 9.216 9.152 9.184 9.056 9.184 9.216 9.184 8.992 9.344 8.992 9.184 9.184 9.152 9.120 9.184 9.216 9.216 9.216 9.280
+us one-40000 combine edited 9.184 9.280 9.248 9.216 9.184 9.184 9.184 9.216 9.312 9.184 9.088 9.216 9.216 9.312 9.216 9.216 9.216 9.184 9.216 9.184
+time one-40000 combine shipped median=9.184 quartiles=9.152..9.216 range=8.992..9.344 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time one-40000 combine edited median=9.216 quartiles=9.184..9.216 range=9.088..9.312 us; to shipped +0.35% (same round +0.35%, quartiles -0.09..+1.05)
+us one-40000 call shipped 166.912 164.928 164.864 164.896 166.912 166.944 164.864 166.880 164.832 164.896 164.800 165.920 164.864 167.584 166.944 166.912 164.896 166.912 165.760 165.184
+us one-40000 call edited 166.880 166.848 166.944 165.024 166.944 165.888 166.944 166.752 166.880 166.912 167.072 164.928 166.880 167.136 166.912 166.784 166.752 164.896 166.816 164.896
+time one-40000 call shipped median=165.472 quartiles=164.888..166.912 range=164.800..167.584 us; to shipped +0.00% (same round +0.00%, quartiles +0.00..+0.00)
+time one-40000 call edited median=166.864 quartiles=166.536..166.920 range=164.896..167.136 us; to shipped +0.84% (same round +0.05%, quartiles -0.10..+1.22)
+exact after-timing O words=524288 rms=0.000535 of 0.268 max=0.00838 over=0 worst/bound=0.5867; log-sums=4096 max=1.24e-05 over=0 worst/bound=0.0160; rows over=0
+exact shipped-control-key O words=524288 rms=0.0198 of 0.268 max=2.57 over=979 worst/bound=273.2345; log-sums=4096 max=122 over=26 worst/bound=161334.5268; rows over=26
+key control moved 0 words outside its request and head
+exact shipped-control-exchange O words=524288 rms=0.156 of 0.268 max=3.39 over=129565 worst/bound=3292.3259; log-sums=4096 max=1.24e-05 over=0 worst/bound=0.0160; rows over=1599
+exact shipped-control-byte O words=524288 rms=4.62e+33 of 0.268 max=3.34e+36 over=1 worst/bound=372651853817106903186223716023662542848.0000; log-sums=4096 max=1.24e-05 over=0 worst/bound=0.0160; rows over=1
+controls shipped rejected key=1 exchange=1 byte=1
+exact edited-control-key O words=524288 rms=0.0198 of 0.268 max=2.57 over=979 worst/bound=273.2345; log-sums=4096 max=122 over=26 worst/bound=161334.5268; rows over=26
+key control moved 0 words outside its request and head
+exact edited-control-exchange O words=524288 rms=0.156 of 0.268 max=3.39 over=129565 worst/bound=3292.3259; log-sums=4096 max=1.06e-05 over=0 worst/bound=0.0140; rows over=1599
+exact edited-control-byte O words=524288 rms=4.62e+33 of 0.268 max=3.34e+36 over=1 worst/bound=372651853817106903186223716023662542848.0000; log-sums=4096 max=1.06e-05 over=0 worst/bound=0.0140; rows over=1
+controls edited rejected key=1 exchange=1 byte=1
+case one-40000 PASS
+PASS
+
+real	0m37.346s
+user	0m54.651s
+sys	0m4.476s
+exit 0

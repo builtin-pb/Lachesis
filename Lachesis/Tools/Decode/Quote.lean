@@ -1,5 +1,5 @@
 import Front.Prog
-import Lean
+import Lean.Elab.Deriving.ToExpr
 
 /-!
 # Constructor terms for the front end

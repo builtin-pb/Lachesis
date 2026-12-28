@@ -61,7 +61,7 @@ text = true
 name = "Texts"
 allowNonModules = true
 needs = ["texts"]
-globs = ["Kernels.Adam.Text", "Kernels.AllReduce.Text", "Kernels.Cast.Text", "Kernels.MoeDispatch.Text", "Kernels.Example.Text", "Kernels.FA4Causal.Text", "Kernels.GemmFp4.Text", "Kernels.GatedDelta.Text", "Kernels.Gemm.Text", "Kernels.GemmListener.Text", "Kernels.GemmSgl.Text", "Kernels.MegaMoeEightGpus.Text", "Kernels.SparseScores.Text", "Kernels.DeepSeekRouter.Text", "Kernels.Sampler.Text", "Kernels.AllReduceSgl.Text", "Kernels.AllReduceSglOneFence.Text", "Kernels.TopkMask.Text", "Kernels.Llama4Routing.Text", "Kernels.TopK.Gen", "Kernels.TopK.Text", "Kernels.MoeGemm.Text", "Kernels.MoeGemmSecond.Text", "Kernels.MegaMoe.Text", "Kernels.Llama4RoutingNext.Text", "Kernels.SparseAttention.Text"]
+globs = ["Kernels.Adam.Text", "Kernels.AllReduce.Text", "Kernels.FA4Backward.Text", "Kernels.Cast.Text", "Kernels.MoeDispatch.Text", "Kernels.Example.Text", "Kernels.FA4Causal.Text", "Kernels.GemmFp4.Text", "Kernels.GatedDelta.Text", "Kernels.GemmListener.Text", "Kernels.GemmSgl.Text", "Kernels.MegaMoeEightGpus.Text", "Kernels.MegaMhc.Text", "Kernels.SparseScores.Text", "Kernels.DeepSeekRouter.Text", "Kernels.Sampler.Text", "Kernels.AllReduceSgl.Text", "Kernels.AllReduceSglOneFence.Text", "Kernels.SpeculativeTree.Text", "Kernels.FA4SplitContext.Text", "Kernels.TopkMask.Text", "Kernels.Llama4Routing.Text", "Kernels.TopK.Gen", "Kernels.TopK.Text", "Kernels.MoeGemm.Text", "Kernels.MoeGemmSecond.Text", "Kernels.MegaMoe.Text", "Kernels.Llama4RoutingNext.Text", "Kernels.SparseAttention.Text"]
 
 [[lean_lib]]
 name = "Readers"

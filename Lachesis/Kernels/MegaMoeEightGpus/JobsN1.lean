@@ -1,4 +1,6 @@
 import Kernels.MegaMoeEightGpus.JobsT0
+import Kernels.MegaMoeEightGpus.RingR
+import Kernels.MegaMoeEightGpus.RingS
 import Kernels.MegaMoeEightGpus.WordM
 import Kernels.MegaMoeEightGpus.OwnShut
 import Kernels.MegaMoeEightGpus.SlotP

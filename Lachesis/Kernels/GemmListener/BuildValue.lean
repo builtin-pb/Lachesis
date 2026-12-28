@@ -95,7 +95,7 @@ theorem wrote_at (T : Track k d runs st a N) (hL0 : bl k L 0 = L) (hL : L < k.nc
       have hO := off (Track.mem ht)
       generalize hx : x.act = y at hA hO
       cases hA
-      case init | test | wait | arrive => unfold Off at hO; exact nsm hl2 (by omega)
+      case init | test | query | wait | arrive => unfold Off at hO; exact nsm hl2 (by omega)
       case answer => simp [Exec.Writes, acc?, hev, Op.mapR, Op.writes] at hw
       case ptr | ptrPut => exact nsm hl2 (by unfold ptrAt; omega)
       case stage | cols => exact nsm hl2 (by unfold scaleAt; omega)
@@ -149,7 +149,7 @@ theorem wrote_at (T : Track k d runs st a N) (hL0 : bl k L 0 = L) (hL : L < k.nc
     case mmaA | mmaW => obtain ⟨_, -, _, -, h⟩ := mem_acc.1 hl2; exact cell ⟨_, _, _, h⟩
     case tcld h => rw [List.mem_singleton.1 hl2] at cell; unfold ldCells at h; obtain ⟨_, -, h⟩ := List.mem_map.1 h; exact cell ⟨_, _, _, h.symm⟩
 
-variable (T) (hL : L < k.nctas) (hL0 : bl k L 0 = L) (hs : s < 2) {zb : E} (hb : Zeroed T H L (backAt s) 928 zb) {zr : Reader → E} (hr : ∀ p : Reader, Zeroed T H (bl k L p.1.1) (ansAt s) 1 (zr p))
+variable (T) (hL : L < k.nctas) (hL0 : bl k L 0 = L) (hs : s < 2) {zb : E} (hb : Zeroed T H L (backAt s) 802 zb) {zr : Reader → E} (hr : ∀ p : Reader, Zeroed T H (bl k L p.1.1) (ansAt s) 1 (zr p))
 include hL hL0 hs hb hr
 
 /-- **A slot is written again only when all have given it back**: whatever touches only the shared memory of a reader's block, and has come to that reader's proxy fence behind its load, goes on to the request for a later answer in the same slot. -/
@@ -158,11 +158,11 @@ theorem given_back {m' : Nat} (ht : T.tag t i = some (askE (2 * m + s))) (htL : 
       ∀ z, H.IsMemOp z → (∀ l, H.In z l → H.space l = .shared ∧ H.home l = u.1.val) → H.Along z g i0 := by
   obtain ⟨hw, hrk, hv, hl⟩ := ask_lane V hh ht (.of hi)
   have on := asks_on (a := a) V hw hrk hv
-  obtain ⟨iq, hiq, tq⟩ := Track.Came.all V (.inl ht) on.1 (.inr ⟨rfl, .inr ⟨rfl, show 713 < 730 by decide⟩⟩) rfl
-  obtain ⟨iA, hiA, tA⟩ := Track.Came.all V (.inl ht) on.2.1 (.inr ⟨rfl, .inr ⟨rfl, show 714 < 730 by decide⟩⟩) rfl
+  obtain ⟨iq, hiq, tq⟩ := Track.Came.all V (.inl ht) on.1 (.inr ⟨rfl, .inr ⟨rfl, show 740 < 757 by decide⟩⟩) rfl
+  obtain ⟨iA, hiA, tA⟩ := Track.Came.all V (.inl ht) on.2.1 (.inr ⟨rfl, .inr ⟨rfl, show 741 < 757 by decide⟩⟩) rfl
   obtain ⟨zq, q, hq⟩ := wait_ev V tq (ask_act hs) (.of hi) hiq
   obtain ⟨A, hA⟩ := fence_ev V tA rfl (.of hi) hiA
-  have hqA := (Track.lt_iff V tq tA).2 (.inr ⟨rfl, .inr ⟨rfl, show 713 < 714 by decide⟩⟩)
+  have hqA := (Track.lt_iff V tq tA).2 (.inr ⟨rfl, .inr ⟨rfl, show 740 < 741 by decide⟩⟩)
   obtain ⟨b, ⟨u', ib, zb', hu', tb, heb⟩, hch⟩ := ask_ret T V hh hL hL0 hs hb hr (l := ⟨ln t, Nat.mod_lt _ (by decide)⟩) ⟨t, iq, zq, htL, hw, rfl, hv, tq, htL ▸ hq⟩ (htL ▸ hl) hm p
   obtain rfl := hu.eq hu'
   obtain ⟨hrd, hv'⟩ := lt_of_ret V (Track.mem tb)
@@ -175,7 +175,7 @@ theorem given_back {m' : Nat} (ht : T.tag t i = some (askE (2 * m + s))) (htL : 
   have hgF := (Track.lt_iff V tg tF).2 (.inr ⟨rfl, .inr ⟨rfl, hln.1⟩⟩)
   have hc : World.clu u = World.clu t := by unfold World.clu; rw [hu.1, htL, V.set.bl_bl hL p.1.1.isLt (by decide)]
   have ms : H.MorallyStrong b q := .of_acc heb (htL ▸ hq) (.inr ⟨by simp [ScopeIncludes, scope?, acc?, heb, Op.mapR, Op.scope?, V.clu_own heb, V.clu_own hq, hc], by simp [ScopeIncludes, scope?, acc?, hq, Op.mapR, Op.scope?, V.clu_own heb, V.clu_own hq, hc]⟩)
-  refine ⟨ig, g, tg, hg, fun z hz hl => ((V.path hg hF (.inl hgF)).along z).trans ((fences V.set V.he hF hA heb hq hiF hqA ?_ ?_ (heads_own hq rfl fun _ => rfl) (hch.obs ms) hc hz hl).trans ((V.path hA hi (.inl hiA)).along z))⟩
+  refine ⟨ig, g, tg, hg, fun z hz hl => ((V.path hg hF (.inl hgF)).along z).trans ((fences V.set V.he hF hA (released V.he hF heb hiF ?_) hq hqA ?_ (heads_own hq rfl fun _ => rfl) (hch.obs ms) hc hz hl).trans ((V.path hA hi (.inl hiA)).along z))⟩
   · simp [strong, scope?, acc?, heb, Op.mapR, Op.scope?]
   · simp [strong, scope?, acc?, hq, Op.mapR, Op.scope?]
 
@@ -201,7 +201,7 @@ theorem wrote_seen {q : E} (hu : Is L p u) (ht : T.tag u i = some (gotE k u.1 (w
 theorem loaded {z : Val} (hu : Is L p u) (ht : T.tag u i = some (readE k u.1 (wp u) (2 * m + s) 1 (.answer s (2 * m + s)))) (he : H.ev e = .own u (u, i) 0 (.acc ⟨by_ u.1 (respAt s) 16, .read .weak .ret z⟩)) :
     ∃ n w, Wrote H T L (2 * m + s) p.1.1 n w ∧ z = .num n := by
   have hsN : (2 * m + s) % 2 = s := (slot_eq hs).1
-  have hrd : Ans.Reads k u.1 (wp u) := hu.reads V hL
+  have hrd : Ans.Reads k u.1 (wp u) (ln u) (el u) := hu.reads V hL
   have hv : 2 * m + s < N u := by
     have := (only (Track.mem ht)); simp only [Only, readE] at this
     obtain ⟨-, v', hv', h⟩ := this

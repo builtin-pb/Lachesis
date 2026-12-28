@@ -33,7 +33,7 @@ def beginGrid (κ : Fin S.launches.length) (i : Nat) (first : Bool) : Actions :=
 def update (k r i u : Nat) (prev : VectorRead) : Actions :=
   if u = 0 then
     [(i+15,readVec (heapVec k r 0 4 1) .weak prev.told),
-     (i+17,writeVec (heapVec k r 0 4 1) .weak 4 [(prev.get 0+1)%2^32]),
+     (i+17,writeVec (heapVec k r 0 4 1) .weak 4 [(prev.get 0+2)%2^32]),
      (i+19,writeVec (heapVec k r At.done 4 1) .weak 4 [0])]
   else []
 

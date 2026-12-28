@@ -69,7 +69,7 @@ theorem copy (idx : t.1.val = launch j 4 q)
   obtain ⟨_,_,_,ev⟩ := ended
   obtain ⟨i,rfl,_⟩ := H.exit_pos ev
   have last := History.Prefix.exit_lower pa ev p.walk
-  simp only [Stage.last,Bool.false_eq_true,ite_false] at last
+  simp only [Stage.last,Stage.tailAt,Stage.joinAt,Bool.false_eq_true,ite_false] at last
   rw [counts.stage K hq idx pa p live ev (by split_ifs at last <;> omega),div,mod]
   exact hs
 

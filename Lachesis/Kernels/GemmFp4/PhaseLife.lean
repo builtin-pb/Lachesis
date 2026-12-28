@@ -42,7 +42,7 @@ theorem phase_life {o : Nat} (lo : o < 104) (remote : X.Remote e (octet u o)) :
   obtain ⟨nm,one,_,key,_⟩ := id hx
   have win := Window.full hx
   by_cases wr : X.Writes e
-  · rcases win.written a h hr ad key lo hi wr mem with ⟨_,q,b,n,_,⟨t,m,c,home,_,_,_,_,pos⟩,_⟩|⟨b,_,k,j,arr⟩
+  · rcases win.written a h hr ad key lo hi wr mem with ⟨_,q,b,_,⟨t,m,c,home,_,_,_,_,pos⟩,_⟩|⟨b,_,k,j,arr⟩
     · cases ev : X.ev e with
       | init => exact (hi ⟨_,_,ev⟩).elim
       | own s r i x =>

@@ -15,9 +15,9 @@ variable {g : Gate} {S : Launches} {A B : Launched} {t : S.Thread}
 set_option maxRecDepth 4500 in
 set_option maxHeartbeats 1100000 in
 theorem storeCounters (H : History g S A B) (ht : t.1.val = 1)
-    (ha : allow (Dispatch.ballot (S := S) t 11 1548 0 (offers 1548 0)))
-    (p : Segment T i i 1540 11 3 (tileRegs t A.ℓ d h a n) []) :
-    ∃ u, Segment T i (afterCounters t i) 1558 (counterMeet t) 3 (d.retained t A.ℓ)
+    (ha : allow (Dispatch.ballot (S := S) t 11 1571 0 (offers 1571 0)))
+    (p : Segment T i i 1563 11 3 (tileRegs t A.ℓ d h a n) []) :
+    ∃ u, Segment T i (afterCounters t i) 1581 (counterMeet t) 3 ((1148,rank t)::d.retained t A.ℓ)
       (counters t A.ℓ i n u) := by
   have hw := text H ht
   obtain ⟨hr,hu⟩ := limits H ht

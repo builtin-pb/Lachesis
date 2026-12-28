@@ -39,21 +39,21 @@ theorem T12855_eq (F s n b0 bz pb i p rm g lg bs : Nat) : T12855 (t := t) F s n 
 
 /-- What follows the cluster's sum of a round's table, from its second barrier on. -/
 def rsS (t : Thread k) (F m : Nat) (c : RsP) (i p rm c1 c2 : Nat) : Tree := (((((((((((((rsA t c i p rm c1 c2 (T14632 (t := t) F (T12956 (t := t) F m)) c.nl).next []).next []).next []).next [0]).next [0]).next [0]).next [0]).next []).next [0]).next [0]).next [0]).next [0]).next []
-theorem rs_arr0 {F m i p rm c1 c2 : Nat} : ∃ K, rsA t c i p rm c1 c2 (T14632 (t := t) F (T12956 (t := t) F m)) c.nl = .act (.bar 7827) K := ⟨_, rfl⟩
-theorem rs_arr {F m i p rm c1 c2 : Nat} : ∃ K K', (rsA t c i p rm c1 c2 (T14632 (t := t) F (T12956 (t := t) F m)) c.nl).next [] = .act (.arr 7828) K ∧ K [] = .act (.await 7829) K' := ⟨_, _, rfl, rfl⟩
+theorem rs_arr0 {F m i p rm c1 c2 : Nat} : ∃ K, rsA t c i p rm c1 c2 (T14632 (t := t) F (T12956 (t := t) F m)) c.nl = .act (.bar 7784) K := ⟨_, rfl⟩
+theorem rs_arr {F m i p rm c1 c2 : Nat} : ∃ K K', (rsA t c i p rm c1 c2 (T14632 (t := t) F (T12956 (t := t) F m)) c.nl).next [] = .act (.arr 7785) K ∧ K [] = .act (.await 7786) K' := ⟨_, _, rfl, rfl⟩
 set_option maxRecDepth 100000 in
-theorem rsS_arr {F m i p rm c1 c2 : Nat} : ∃ K K', rsS t F m c i p rm c1 c2 = .act (.arr 7846) K ∧ K [] = .act (.await 7847) K' := ⟨_, _, rfl, rfl⟩
+theorem rsS_arr {F m i p rm c1 c2 : Nat} : ∃ K K', rsS t F m c i p rm c1 c2 = .act (.arr 7803) K ∧ K [] = .act (.await 7804) K' := ⟨_, _, rfl, rfl⟩
 /-- The second of a round's two words of the cluster's sum. -/
-def rsU (t : Thread k) (F m : Nat) (c : RsP) (i p rm c1 c2 : Nat) : Tree := sm1 7839 (dis 32 c.cb 0) (t.2.val % 32) (rsS t F m c i p rm c1 c2)
+def rsU (t : Thread k) (F m : Nat) (c : RsP) (i p rm c1 c2 : Nat) : Tree := sm1 7796 (dis 32 c.cb 0) (t.2.val % 32) (rsS t F m c i p rm c1 c2)
 set_option maxRecDepth 100000 in
-theorem T14632_next (F m i p rm c1 c2 : Nat) : (((rsA t c i p rm c1 c2 (T14632 (t := t) F (T12956 (t := t) F m)) c.nl).next []).next []).next [] = sm1 7831 (dis 32 c.ca 0) (t.2.val % 32) (rsU t F m c i p rm c1 c2) := by
+theorem T14632_next (F m i p rm c1 c2 : Nat) : (((rsA t c i p rm c1 c2 (T14632 (t := t) F (T12956 (t := t) F m)) c.nl).next []).next []).next [] = sm1 7788 (dis 32 c.ca 0) (t.2.val % 32) (rsU t F m c i p rm c1 c2) := by
   unfold rsU rsS rsA T14632; rfl
 set_option maxRecDepth 100000 in
-theorem rsS_next (F m i p rm c1 c2 : Nat) : ((rsS t F m c i p rm c1 c2).next []).next [] = pfT 7850 7853 7856 7859 7862 (t.2.val % 32) (v393 k t) (v398 k t) (v403 k t) (v408 k t) (v413 k t) (v416 k t)
+theorem rsS_next (F m i p rm c1 c2 : Nat) : ((rsS t F m c i p rm c1 c2).next []).next [] = pfT 7807 7810 7813 7816 7819 (t.2.val % 32) (v393 k t) (v398 k t) (v403 k t) (v408 k t) (v413 k t) (v416 k t)
     (dis 32 (v9521 k t) 528) (dis 32 (v418 k t) 400) fun a0 a1 x => rsA t c i p rm c1 c2 (T14681 (t := t) F (T12956 (t := t) F m)) a0 a1 x c.nl := by
   unfold rsS rsA T14632; rfl
 set_option maxRecDepth 100000 in
-theorem T14681_next (F m i p rm c1 c2 a0 a1 x : Nat) : (rsA t c i p rm c1 c2 (T14681 (t := t) F (T12956 (t := t) F m)) a0 a1 x c.nl).next [] = w0T 7876 7879 7882 7885 7888 (t.2.val % 32) (v393 k t) (v398 k t) (v403 k t) (v408 k t) (v413 k t) (v3548 k t)
+theorem T14681_next (F m i p rm c1 c2 a0 a1 x : Nat) : (rsA t c i p rm c1 c2 (T14681 (t := t) F (T12956 (t := t) F m)) a0 a1 x c.nl).next [] = w0T 7833 7836 7839 7842 7845 (t.2.val % 32) (v393 k t) (v398 k t) (v403 k t) (v408 k t) (v413 k t) (v3548 k t)
     (dis 32 (v421 k t) 400) (rsA t c i p rm c1 c2 (T14709 (t := t) F (T12956 (t := t) F m)) a0 a1 x c.nl) := by
   unfold rsA T14681; rfl
 set_option maxRecDepth 100000 in
@@ -100,10 +100,10 @@ theorem T12855_mp {F s n b0 bz pb i p rm g lg bs : Nat} (hr : r < 8) (hq : q < 1
   refine ⟨_, .inr ⟨_, _, _, q % 8 * 2 ^ 24 + (1280 + (528 + 4 * (256 * r + q / 8))), T12855_eq .., ?_, by omega, rfl⟩, .inr ⟨_, _, _, q % 8 * 2 ^ 24 + (1280 + (528 + 4 * (256 * r + 128 + q / 8))), rfl, ?_, by omega, rfl⟩⟩
   · rw [hv0, h2, e7, rA_half g0 (by omega) hr hq (by omega)]; exact mapa_own h hρ hr (by omega) (by omega)
   · rw [hv0, h2, x2, rA_eq g0 (by omega) (by omega) (by omega), e7]; exact mapa_own h hρ hr (by omega) (by omega)
-/-- A round's two words, as `sum2` has them (`o = 528`, lines 7831 and 7839). -/
+/-- A round's two words, as `sum2` has them (`o = 528`, lines 7788 and 7796). -/
 theorem rs_sum {F m s n b0 bz pb g bs nl i p rm c1 c2 : Nat} (hr : r < 8) (hq : q < 1024) : Mp (eb h hρ r q) ((((rsA (tb h hρ r q) (rsc r q s n b0 bz pb g bs nl) i p rm c1 c2 (T14632 (t := tb h hρ r q) F (T12956 (t := tb h hρ r q) F m)) nl).next []).next []).next [])
-      (sm1 7831 (q % 8 * 2 ^ 24 + (1280 + (528 + 4 * (256 * r + q / 8)))) (q % 32) (rsU (tb h hρ r q) F m (rsc r q s n b0 bz pb g bs nl) i p rm c1 c2)) ∧
-    Mp (eb h hρ r q) (rsU (tb h hρ r q) F m (rsc r q s n b0 bz pb g bs nl) i p rm c1 c2) (sm1 7839 (q % 8 * 2 ^ 24 + (1280 + (528 + 4 * (256 * r + 128 + q / 8)))) (q % 32) (rsS (tb h hρ r q) F m (rsc r q s n b0 bz pb g bs nl) i p rm c1 c2)) := by
+      (sm1 7788 (q % 8 * 2 ^ 24 + (1280 + (528 + 4 * (256 * r + q / 8)))) (q % 32) (rsU (tb h hρ r q) F m (rsc r q s n b0 bz pb g bs nl) i p rm c1 c2)) ∧
+    Mp (eb h hρ r q) (rsU (tb h hρ r q) F m (rsc r q s n b0 bz pb g bs nl) i p rm c1 c2) (sm1 7796 (q % 8 * 2 ^ 24 + (1280 + (528 + 4 * (256 * r + 128 + q / 8)))) (q % 32) (rsS (tb h hρ r q) F m (rsc r q s n b0 bz pb g bs nl) i p rm c1 c2)) := by
   have hl : (tb h hρ r q).2.val % 32 = q % 32 := by rw [show (tb h hρ r q).2.val = q from th_val h hq]
   constructor
   · refine .inl ?_
@@ -127,15 +127,15 @@ theorem rnd2 {F m' m i p rm c1 c2 x B b : Nat} {cf : Nat → RsP} {rd O D : Loc 
     Cta (eb h hρ r) (mem0 k d) (Given k) rd O D false (B + 9) Fin (m + 3) b M Ts := by
   have hl (q : Nat) (hq : q < 1024) : (tb h hρ r q).2.val % 32 = q % 32 := by rw [show (tb h hρ r q).2.val = q from th_val h hq]
   have rg (q : Nat) (hq : q < 1024) := prb_regs h hρ hr hq
-  refine pre2k h hρ (b := b) (n := m + 2) (B := B) (site := 7868) (o := 528) (H := H) (v1 := fun q => v393 k (tb h hρ r q)) (v2 := fun q => v398 k (tb h hρ r q)) (v3 := fun q => v403 k (tb h hρ r q)) (v4 := fun q => v408 k (tb h hρ r q)) (v5 := fun q => v413 k (tb h hρ r q)) (v6 := fun q => v416 k (tb h hρ r q))
+  refine pre2k h hρ (b := b) (n := m + 2) (B := B) (site := 7825) (o := 528) (H := H) (v1 := fun q => v393 k (tb h hρ r q)) (v2 := fun q => v398 k (tb h hρ r q)) (v3 := fun q => v403 k (tb h hρ r q)) (v4 := fun q => v408 k (tb h hρ r q)) (v5 := fun q => v413 k (tb h hρ r q)) (v6 := fun q => v416 k (tb h hρ r q))
     (Nx := fun q a0 a1 x => rsA (tb h hρ r q) (cf q) i p rm c1 c2 (T14681 (t := tb h hρ r q) F (T12956 (t := tb h hρ r q) F m')) a0 a1 x (cf q).nl) hr Fr hpl hs hH
     (lnc_of (l := fun q => v47 k (tb h hρ r q)) (fun q hq => (rg q hq).1) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)) (fun q hq => ?_) (fun q hq => tab_adr h hρ hr hq) (fun q hq => (rg q hq).2.2.2.1) (fun q hq => by rw [hT q hq, rsS_next, hl q hq]) (fun q _ a0 a1 x => ⟨_, rfl⟩) fun M1 T1 hp1 hf1 hw1 hT1 => ?_
   · beta_reduce; rw [v416, (rg q hq).1, a_ne]; exact ind_iff (by omega)
-  refine pre2k0 h hρ (b := b + 1) (n := m + 1) (B := B) (site := 7893) (o := 528) (H := H) (v1 := fun q => v393 k (tb h hρ r q)) (v2 := fun q => v398 k (tb h hρ r q)) (v3 := fun q => v403 k (tb h hρ r q)) (v4 := fun q => v408 k (tb h hρ r q)) (v5 := fun q => v413 k (tb h hρ r q)) (v6 := fun q => v3548 k (tb h hρ r q))
+  refine pre2k0 h hρ (b := b + 1) (n := m + 1) (B := B) (site := 7850) (o := 528) (H := H) (v1 := fun q => v393 k (tb h hρ r q)) (v2 := fun q => v398 k (tb h hρ r q)) (v3 := fun q => v403 k (tb h hρ r q)) (v4 := fun q => v408 k (tb h hρ r q)) (v5 := fun q => v413 k (tb h hρ r q)) (v6 := fun q => v3548 k (tb h hρ r q))
     (Nx := fun q => rsA (tb h hρ r q) (cf q) i p rm c1 c2 (T14709 (t := tb h hρ r q) F (T12956 (t := tb h hρ r q) F m')) (H (2 * q)) (H (2 * q + 1)) (cuH H (2 * q + 2) - cuH H (64 * (q / 32))) (cf q).nl) hr Fr hp1 hs hw1
     (lnc_of (l := fun q => v47 k (tb h hρ r q)) (fun q hq => (rg q hq).1) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)) (fun q hq => ?_) (fun q hq => (rg q hq).2.2.2.2.1) (fun q hq => by rw [hT1 q hq, T14681_next, hl q hq]) (fun q _ => ⟨_, rfl⟩) fun M2 T2 hp2 hf2 hw2 hT2 => ?_
   · beta_reduce; rw [v3548, (rg q hq).2.1, a_ne]; exact ind_iff (by omega)
-  refine mgn2k h hρ (b := b + 1 + 1) (n := m) (B := B + 5) (site := 7914) (o := 528) (H := H) (x := x) (rm := rm) (v6 := fun q => v3578 k (tb h hρ r q)) (ad := fun q => dis 32 (v418 k (tb h hρ r q)) 396) (i1 := fun q => v3587 k (tb h hρ r q)) (i0 := fun q => v1342 k (tb h hρ r q))
+  refine mgn2k h hρ (b := b + 1 + 1) (n := m) (B := B + 5) (site := 7871) (o := 528) (H := H) (x := x) (rm := rm) (v6 := fun q => v3578 k (tb h hρ r q)) (ad := fun q => dis 32 (v418 k (tb h hρ r q)) 396) (i1 := fun q => v3587 k (tb h hρ r q)) (i0 := fun q => v1342 k (tb h hρ r q))
     (Nx := fun q => rsA (tb h hρ r q) (cf q) i p rm c1 c2 (T14731 (t := tb h hρ r q) F (T12956 (t := tb h hρ r q) F m')) (cf q).nl) hr Fr hp2 hs hrm hx hb hw2 (fun q hq => ?_) (fun q hq _ => (rg q hq).2.2.2.2.2.1) (fun q hq => (rg q hq).2.2.2.2.2.2) (fun q hq => by rw [hT2 q hq, T14709_next]) (fun q _ => ⟨_, rfl⟩) fun M3 T3 hp3 hf3 hw3 hT3 => next M3 T3 hp3 ((hf1.trans hf2).trans hf3) hw3 hT3
   beta_reduce; rw [v3578, (rg q hq).2.1, a_eq]; exact ind_iff (by omega)
 

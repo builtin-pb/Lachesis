@@ -1,6 +1,6 @@
 import Kernels.MoeGemm.Arith
 
-/-! # The tiles that a block takes, and that their copies read what the host wrote -/
+/-! # The tiles that a block takes and the bounds of their copies -/
 
 namespace Lachesis.MoeGemm
 open Front
@@ -104,25 +104,12 @@ theorem within_tokens (h : Setup k d) (hG : Here k i G) (hT : TileAt k i G m r X
   · change Y + 64 * c + 64 ≤ 32 * M k; omega
   · change (128 * j * 1 + (Y + 64 * c) * (1 * 7168)) % 16 = 0; omega
   · omega
-theorem written_tokens (hG : Here k i G) (hT : TileAt k i G m r X Y) {j c : Nat} (hj : j < 56) (hc : c < 2) (h : Setup k d) :
-    ∀ q1 < Mat.tokens.box.2.1, ∀ q0 < Mat.tokens.box.1, ∀ e < Mat.tokens.elem, ∃ p w, k.Written p w ∧ p ≤ (Mat.tokens.plane k).from_ (128 * j) (Y + 64 * c) q0 q1 e ∧ (Mat.tokens.plane k).from_ (128 * j) (Y + 64 * c) q0 q1 e < p + w := by
-  intro q1 h1 q0 h0 e he
-  change q1 < 64 at h1; change q0 < 128 at h0; change e < 1 at he
-  obtain ⟨-, -, -, h4⟩ := hT.low
-  refine ⟨_, _, h.host.tokens G hG.lt, ?_⟩
-  change Mat.tokens.base k + G * M k * 7168 ≤ Mat.tokens.base k + ((128 * j + q0) * 1 + (Y + 64 * c + q1) * (1 * 7168)) + e ∧ Mat.tokens.base k + ((128 * j + q0) * 1 + (Y + 64 * c + q1) * (1 * 7168)) + e < Mat.tokens.base k + G * M k * 7168 + tiled k G * 7168
-  rw [hT.eY]; omega
-
 theorem within_weights (hG : Here k i G) (hT : TileAt k i G m r X Y) {j : Nat} (hj : j < 56) : Within k .weights (128 * j) (4096 * G + X) := by
   obtain ⟨h1, h2, h3, h4⟩ := hT.low; have := hG.lt
   refine ⟨?_, ?_, ?_, by omega⟩
   · change 128 * j + 128 ≤ 7168; omega
   · change 4096 * G + X + 128 ≤ 32 * 4096; omega
   · change (128 * j * 1 + (4096 * G + X) * (1 * 7168)) % 16 = 0; omega
-theorem written_all (h : Setup k d) {a : Mat} (ha : a ∈ [Mat.weights, .weightScales]) {x y : Nat} (hw : Within k a x y) :
-    ∀ q1 < a.box.2.1, ∀ q0 < a.box.1, ∀ e < a.elem, ∃ p w, k.Written p w ∧ p ≤ (a.plane k).from_ x y q0 q1 e ∧ (a.plane k).from_ x y q0 q1 e < p + w :=
-  fun _ h1 _ h0 _ he => ⟨_, _, h.host.weights a ha, hw.byte h0 h1 he⟩
-
 theorem within_sfa (h : Setup k d) (hG : Here k i G) (hT : TileAt k i G m r X Y) {j : Nat} (hj : j < 14) : Within k .tokenScales (128 * (r % (16 * m) / 16)) (14 * G + j) := by
   obtain ⟨h1, h2, h3, h4⟩ := hT.low; have := hG.lt; have h6 := roomM h
   refine ⟨?_, ?_, ?_, by omega⟩
@@ -131,16 +118,6 @@ theorem within_sfa (h : Setup k d) (hG : Here k i G) (hT : TileAt k i G m r X Y)
   · change (128 * (r % (16 * m) / 16) * 4 + (14 * G + j) * (4 * M k)) % 16 = 0
     obtain ⟨z, hz⟩ := h6.2.1
     rw [hz, show (14 * G + j) * (4 * (4 * z)) = 16 * ((14 * G + j) * z) by ring]; omega
-theorem written_sfa (h : Setup k d) (hG : Here k i G) (hT : TileAt k i G m r X Y) {j : Nat} (hj : j < 14) :
-    ∀ q1 < Mat.tokenScales.box.2.1, ∀ q0 < Mat.tokenScales.box.1, ∀ e < Mat.tokenScales.elem, ∃ p w, k.Written p w ∧ p ≤ (Mat.tokenScales.plane k).from_ (128 * (r % (16 * m) / 16)) (14 * G + j) q0 q1 e ∧ (Mat.tokenScales.plane k).from_ (128 * (r % (16 * m) / 16)) (14 * G + j) q0 q1 e < p + w := by
-  intro q1 h1 q0 h0 e he
-  change q1 < 1 at h1; change q0 < 128 at h0; change e < 4 at he
-  obtain ⟨-, -, -, h4⟩ := hT.low
-  obtain rfl : q1 = 0 := by omega
-  refine ⟨_, _, h.host.tokenScales G hG.lt j hj, ?_⟩
-  change Mat.tokenScales.base k + (14 * G + j) * (4 * M k) ≤ Mat.tokenScales.base k + ((128 * (r % (16 * m) / 16) + q0) * 4 + (14 * G + j) * (4 * M k)) + e ∧ Mat.tokenScales.base k + ((128 * (r % (16 * m) / 16) + q0) * 4 + (14 * G + j) * (4 * M k)) + e < Mat.tokenScales.base k + (14 * G + j) * (4 * M k) + 4 * tiled k G
-  generalize (14 * G + j) * (4 * M k) = z
-  omega
 theorem within_sfb (hG : Here k i G) (hT : TileAt k i G m r X Y) {j : Nat} (hj : j < 14) : Within k .weightScales X (14 * G + j) := by
   obtain ⟨h1, h2, h3, h4⟩ := hT.low; have := hG.lt
   refine ⟨?_, ?_, ?_, by omega⟩

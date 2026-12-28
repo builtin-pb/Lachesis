@@ -56,10 +56,10 @@ theorem grant_stage (h : Contract ℓ text.program) (zero : kind t = 0)
   all_goals subst x; simp [env_meet,bytes,Dynamic.bytes] at mem
   all_goals exact ⟨lead,even,rfl,rfl⟩
 
-theorem free_stage (h : Contract ℓ text.program) (zero : kind t = 0) {pc : Nat} (line : pc = 872 ∨ pc = 881)
+theorem free_stage (h : Contract ℓ text.program) (zero : kind t = 0) {pc : Nat} (line : pc = 875 ∨ pc = 888)
     (run : Took Eₜ s (callAt t (farewell t pc) (data s)) r z)
     (hit : (r.own[k]?).bind (·[j]?) = some (.acc x)) (mem : Loc.cell u i n ∈ x.fp) :
-    t.2.val = 0 ∧ pc = 881 ∧ k = 2 ∧ j = 1 ∧
+    t.2.val = 0 ∧ pc = 888 ∧ k = 2 ∧ j = 1 ∧
     ∃ w, x = ⟨rectangle t.1 0 128 512,.rmw .weak (.dealloc (rank t) 0 16) none w⟩ := by
   obtain ⟨told,key,y,v,blk,rest,last,_,eq⟩ := (leave_record h zero line run).2 (.inr ⟨_,_,_,hit⟩)
   rw [eq] at hit
