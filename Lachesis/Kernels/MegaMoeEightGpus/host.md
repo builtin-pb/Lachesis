@@ -42,7 +42,7 @@ We ran DeepGEMM's own host files on the CPU, with torch and the driver replaced 
 
 # The text
 
-nvcc 13.3's output of DeepGEMM's own template with this call's numbers (`tu.cu`), by DeepJIT's options, for `sm_103f`, with `edits.patch`; comments and what the kernel does not name are cut. The shipped text has 6,966 lines, this one 7,306. Eight ranks were not run. The same edited source built for two ranks gave the shipped one's outputs, byte for byte.
+nvcc 13.3's output of DeepGEMM's own template with this call's numbers (`tu.cu`), by DeepJIT's options, for `sm_103f`, with `edits.patch`; comments and what the kernel does not name are cut. The shipped text has 6,966 lines, this one 7,306. On eight B300s it gave the shipped one's outputs, byte for byte; three of them were shared with other people's jobs, and there it took 6 % longer at 1024 rows a GPU, timed once. The same edited source built for two ranks gave the shipped one's outputs, byte for byte.
 
 **Time.** This kernel's own time, not a served model's, on two B300s with nothing else running, against the library's build: the mean of 5 processes, with the least and the greatest.
 

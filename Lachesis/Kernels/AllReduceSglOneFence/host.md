@@ -30,7 +30,7 @@ The contract admits the same data and sequences as the original's, including cha
 | 16.8 MB | 94.0 | +2.4 % (+2.3 to +2.9) | −29.3 % (−29.5 to −28.9) |
 | 2.1 MB | 25.9 | +10.5 % (+10.4 to +10.5) | −6.5 % (−6.6 to −6.4) |
 
-Most of the difference comes from the order of the loop's loads and stores, which is for speed; the edits' own cost is against the shipped kernels with that loop alone. We timed two GPUs, not eight: with a quarter of the bytes each thread has the work that it has where eight GPUs share the sum. The skew, the traffic and the topology of eight can change the result.
+Most of the difference comes from the order of the loop's loads and stores, which is for speed; the edits' own cost is against the shipped kernels with that loop alone. These are times of two GPUs: with a quarter of the bytes each thread has the work that it has where eight GPUs share the sum. On eight, three of them shared with other people's jobs, the loop gained nothing, and the whole text took 1 to 4 % longer than the shipped one at 8.4 and 16.8 MB.
 
 ## Why the ordering suffices
 

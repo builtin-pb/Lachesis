@@ -45,7 +45,7 @@ Twenty-six production kernels, all proved safe. The last column says what else w
 
 **Edits.** We edited all but the FP8 cast before proving them, mostly to add what PTX's rules ask for, such as a missing fence, or to make the code easier to judge. The proofs are about the edited kernels, which are in this repository.
 
-**Cost.** At common sizes, a proved kernel usually takes about 1% longer than the library's, and at most about 5%.
+**Cost.** At common sizes, a proved kernel usually takes about 1% longer than the library's, and at most about 6%.
 
 **Moving a proof.** Fourteen times, our AI agents moved a finished proof to a new edit of its kernel, in 0.6 to 3.8 hours each.
 

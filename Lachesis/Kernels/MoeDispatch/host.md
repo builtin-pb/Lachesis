@@ -68,7 +68,7 @@ The alias rule for **flags** still matters. D-VA treats conflicting full .sys ac
 | 2,048 tokens a GPU, staged | 153.5 | +4.2 % (+2.7 to +6.2) | −0.2 % (−1.3 to +1.5) |
 | 16,384 tokens a GPU, staged | 893.0 | +0.6 % (−0.4 to +1.2) | −0.2 % (−1.5 to +0.8) |
 
-*Direct* means that the experts' answers are read where they were written, *staged* that they are copied first. The edits alone are against FlashInfer's kernels with our changes for speed. The claim is of eight GPUs, and we did not time eight. Fewer than 512 tokens a GPU were not timed, though the claim admits them, and 512 is the dearest size here. A call at 512 tokens takes about 55 us, and single calls vary by tens of percent; the shipped text against itself differs by up to 3.6 % in a process.
+*Direct* means that the experts' answers are read where they were written, *staged* that they are copied first. The edits alone are against FlashInfer's kernels with our changes for speed. On eight GPUs, three of them shared with other people's jobs, the whole text took at most 1 % longer at 512 and 2,048 tokens, or 3.5 % at one size by the least disturbed rounds. Fewer than 512 tokens a GPU were not timed, though the claim admits them, and 512 is the dearest size here. A call at 512 tokens takes about 55 us, and single calls vary by tens of percent; the shipped text against itself differs by up to 3.6 % in a process.
 
 ## What the output statement covers
 

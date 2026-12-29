@@ -124,7 +124,7 @@ Beside it stands what every complete run computes. Where a bound is stated, the 
 
 **Between eight GPUs**
 
-Each of these claims is of eight B300s that work in one another's memory, over any number of calls one after another, and assumes that all blocks of a launch run at once, which no host line ensures. We ran none of these kernels on eight GPUs.
+Each of these claims is of eight B300s that work in one another's memory, over any number of calls one after another, and assumes that all blocks of a launch run at once, which no host line ensures. On eight B300s, all but FlashInfer's all-reduce gave the right outputs in every call we timed.
 
 - **FlashInfer's exchange of tokens** (`Kernels/MoeDispatch/`; v0.7.6.post1, one-sided over NVLink): as vLLM calls it for a mixture-of-experts model of DeepSeek-V3's shape, 256 experts and eight a token, where the busiest GPU has more than 256 tokens and none more than 16,384. A call is six launches on each GPU: five of FlashInfer's and, in place of the experts, one of ours (`expert.ptx`) that reads what came and gives back any numbers. `results`: each token's row arrives once, bit for bit, at each GPU that owns one of its experts, where both maps say; unused places are marked −1; each output row is the sum, as the last kernel rounds it, of one answer from each such GPU; and the workspace is ready for the next call. Nothing is said of the experts' numbers, or of the sum's distance from the exact one. Left out: steps of at most 256 tokens on every GPU, which use another protocol, and the change between the two. The edits also take out the kernels' watchdog, so that a wait has no timeout.
 - **FlashInfer's all-reduce with RMSNorm** (`Kernels/AllReduce/`; 0.7.8): two launches on each GPU, as SGLang runs them for DeepSeek-V3's sum after the experts, 75 to 2,048 rows of 7,168 numbers a call, from a moment when no GPU uses that workspace. `results`: every GPU gets the same sum, added in one order; the residual is added and the row divided by its root mean square and multiplied by the norm's weight; each output byte is written once; the workspace is ready for the next call. For finite inputs whose sizes add up to at most 2^50, and a weight no larger than that (`Inputs.Moderate`), both outputs are within a stated bound of the exact ones (`Spec.lean`). Left out: smaller calls, which run other kernels, and the sum after attention. Above 1,688 rows a GPU cannot hold all the blocks that may wait for one another, so there the proof that it never hangs assumes more than a B300 has room for.
@@ -205,7 +205,7 @@ We timed each proved text against the library's own build of the kernel, on B300
 | `FA4SplitContext` | 256 queries, 8192 keys; 256 queries, 16384 keys; 256 queries, 40000 keys | +0.7 %; +1.4 %; +0.4 % | the same |
 | `SpeculativeTree` | 1 request of 16 nodes; 8 requests of 16 nodes; 32 requests of 16 nodes | −1.6 %; −4.0 %; −2.1 % | the same |
 
-Two kernels that work between GPUs cost more than 5% at some loads by our edits alone. Faster code in the same text makes up for it in SGLang's all-reduce, and in part in FlashInfer's exchange of tokens:
+Two kernels that work between GPUs cost more than 5% at some loads by our edits alone. On two GPUs, faster code in the same text makes up for it in SGLang's all-reduce, and in part in FlashInfer's exchange of tokens:
 
 - **SGLang's all-reduce** takes 10.5, 5.1 and 2.4% longer by the edits at 2.1, 8.4 and 16.8 MB. With the faster loop of our text it takes 6.5% less time than SGLang's at 2.1 MB, where each thread has the work that it has when eight GPUs share 8.4 MB, and 23 and 29% less at the two larger sizes, on two GPUs.
 - **FlashInfer's exchange** takes 6.0% longer by the edits at 512 tokens when the answers go straight into the output (*direct*) and 7.4% when they pass through a buffer (*staged*); with its other changes, 3.3 and 4.1%, and there one process of three gave 5.2%. The claim begins at 257 tokens on the busiest GPU, and we did not time fewer than 512.
@@ -224,7 +224,7 @@ Each kernel's `host.md` gives these times too.
 
 What these figures do not say:
 
-- **Eight GPUs.** We timed the kernels for eight GPUs on two, all but the exchange as builds for two, so what eight would show we do not know.
+- **Eight GPUs.** The table's times of the kernels for eight GPUs are from two, all but the exchange as builds for two. On eight B300s, three of them shared with other people's jobs, Mega MoE took 6% longer at 1,024 rows a GPU, timed once; SGLang's all-reduce 1 to 4% longer at 8.4 and 16.8 MB, since its faster loop gains nothing there; and the exchange of tokens at most 1% longer at 512 and 2,048 tokens, or 3.5% at one size by the least disturbed rounds. We did not time FlashInfer's all-reduce on eight.
 - **Other machines.** All ran on one machine, with other people's work on its other GPUs. The three claims for a B200 (`Llama4Routing`, `Llama4RoutingNext`, `TopK`) were timed on a B300.
 - **Every part of an edit.** `AllReduce`, `DeepSeekRouter` and the grouped multiplication also have a small change that saves time, which we did not time apart.
 
