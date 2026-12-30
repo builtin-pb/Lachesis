@@ -13,7 +13,7 @@ rev = "v4.37.0"
 [[require]]
 name = "floatlib"
 git = "https://github.com/lean-dojo/FloatLib"
-rev = "1f57cff33a33aceea760e09002b1166733c25356"
+rev = "fdbbf09499c5693bbbdb49c3d3e32ec414521a89"
 
 [[lean_lib]]
 name = "Lachesis"
